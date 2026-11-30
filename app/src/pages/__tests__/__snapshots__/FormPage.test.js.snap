@@ -35,21 +35,6 @@ exports[`FormPage component should render component correctly 1`] = `
       ]
     }
   >
-    <Text
-      numberOfLines={2}
-      style={
-        [
-          {
-            "fontSize": 15,
-            "fontWeight": "400",
-            "lineHeight": 22,
-          },
-          {
-            "color": "#333333",
-          },
-        ]
-      }
-    />
     <View
       style={
         [

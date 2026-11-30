@@ -44,7 +44,6 @@ const geoshapeIdsByName = (json) =>
 
 const FormPage = ({ navigation, route }) => {
   const selectedForm = FormState.useState((s) => s.form);
-  const previousForm = FormState.useState((s) => s.previousForm);
   const surveyDuration = FormState.useState((s) => s.surveyDuration);
   const surveyStart = FormState.useState((s) => s.surveyStart);
   const currentValues = FormState.useState((s) => s.currentValues);
@@ -480,8 +479,10 @@ const FormPage = ({ navigation, route }) => {
   const headerTitle = isMonitoring
     ? parentDatapointName || liveDpName || formName
     : liveDpName || formName;
-  const breadcrumb =
-    isMonitoring && previousForm?.name ? `${previousForm.name} › ${formName}` : formName;
+  // Registration: the breadcrumb would just repeat the form name already in the title, so
+  // it is hidden (null). Monitoring: the title is the parent datapoint name, so the breadcrumb
+  // shows this monitoring form's own name (not a parent › child path).
+  const breadcrumb = isMonitoring ? formName : null;
   // Progress counts the GROUPS the user actually navigates (D-6). transformForm can collapse
   // or expand the raw JSON by dependencies, so we take totalGroup minus the synthetic Overview
   // step — the same count the groups sheet shows — instead of the raw formJSON group count,
@@ -526,9 +527,11 @@ const FormPage = ({ navigation, route }) => {
           },
         ]}
       >
-        <Text style={[styles.breadcrumb, { color: theme.text.secondary }]} numberOfLines={2}>
-          {breadcrumb}
-        </Text>
+        {breadcrumb ? (
+          <Text style={[styles.breadcrumb, { color: theme.text.secondary }]} numberOfLines={2}>
+            {breadcrumb}
+          </Text>
+        ) : null}
         {questionGroupCount > 0 && (
           <View style={[styles.stepCard, { backgroundColor: theme.bg.surfaceTertiary }]}>
             {!isOverviewStep && (
