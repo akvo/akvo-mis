@@ -200,6 +200,23 @@ fades `opacity 0→1` while only the sheet `translateY`-slides up from the botto
 top of the screen briefly undimmed — it read as a panel, not a lightbox.
 **Impact**: `QuestionGroupList` holds one `Animated.Value`, native-driven, 220ms.
 
+### D-13: Monitoring title/name resolves the parent datapoint name from the DB (never the form name)
+**Problem (device review)**: A monitoring submission opened from a **family view**
+(`Submission.openFamilyDraft`) navigated to `FormPage` **without** `route.params.subTitle`, so
+`parentDatapointName` was undefined and both the header **title** and the **persisted name**
+fell back to the *form* name — e.g. a title reading "Water Source Rehabilitation Monitoring"
+instead of the parent datapoint's name.
+**Decision**: A monitoring submission's identity is **always** its parent datapoint name
+(`FormData.parent.name`). `FormPage` resolves it from the local DB when `subTitle` is absent —
+by the shared family `uuid` + the parent form's local id (`crudForms.getByFormId(parentId)` →
+`crudDataPoints.getByUUID`) — into `effectiveParentName`, used by the title and by
+`resolveSubmissionName` at both save paths. This is the §3 "resolve by family uuid + parent form
+local id" fallback, now implemented at a single shared point so **every** entry path is covered,
+not just the launch flow that happens to pass `subTitle`.
+**Impact**: `FormPage` gains one `useEffect` resolver + `effectiveParentName`; no new store field,
+no schema/API change. If the parent is itself unnamed, the title degrades to the live/own name
+then the form name (unchanged).
+
 ### D-12: FAB centered via full-width overlay
 **Decision**: Center the groups FAB with an absolute, full-width `pointerEvents="box-none"`
 wrapper (`alignItems: center`) rather than `left: '50%' + marginLeft`.
