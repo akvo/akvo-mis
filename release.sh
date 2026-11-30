@@ -13,9 +13,11 @@ else
     git pull
 fi
 
-MAJOR=$(echo "${CURRENT_TAG}" | awk -F. '{print $1}')
-MINOR=$(echo "${CURRENT_TAG}" | awk -F. '{print $2}')
-PATCH=$(echo "${CURRENT_TAG}" | awk -F. '{print $3}')
+VERSION="${CURRENT_TAG#v}"            # tolerate tags with or without a leading v
+
+MAJOR=$(echo "${VERSION}" | awk -F. '{print $1}')
+MINOR=$(echo "${VERSION}" | awk -F. '{print $2}')
+PATCH=$(echo "${VERSION}" | awk -F. '{print $3}')
 
 printf "Last Release: %s\n" "${CURRENT_TAG}"
 read -r -p "Do you want to release new version? [y/N] " response
@@ -23,11 +25,11 @@ if [[ "$response" =~ ^([yY][eE][sS]|[yY])+$ ]]; then
     read -r -p "Please select release type [major/minor/patch] " response
     # GENERATE NEW VERSION
     if [[ "$response" == "major" ]]; then
-        NEW_VERSION=$(echo "${CURRENT_TAG}" | awk -F. '{$1 = $1 + 1; $2=0; $3=0;} 1' OFS=.)
+        NEW_VERSION="v$((MAJOR + 1)).0.0"
     elif [[ "$response" == "minor" ]]; then
-        NEW_VERSION="${MAJOR}.$((MINOR + 1)).0"
+        NEW_VERSION="v${MAJOR}.$((MINOR + 1)).0"
     elif [[ "$response" == "patch" ]]; then
-        NEW_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+        NEW_VERSION="v${MAJOR}.${MINOR}.$((PATCH + 1))"
     else
         printf "Aborted\n"
         exit 0
