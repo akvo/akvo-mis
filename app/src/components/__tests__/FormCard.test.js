@@ -20,25 +20,33 @@ describe.each([
     });
   });
 
-  it.each(['home', 'monitoring'])('%s variant colors counts per D-2', (variant) => {
+  it.each(['home', 'monitoring'])('%s variant renders title, version and counts', (variant) => {
     const { getByText } = render(
       <FormCard
         variant={variant}
         title="Form A"
         version="1.0.0"
+        total={7}
         submitted={5}
         draft={3}
         synced={1}
       />,
     );
     expect(getByText('Form A')).toBeTruthy();
-    expect(getByText('Version: 1.0.0')).toBeTruthy();
-    expect(getByText('Submitted')).toBeTruthy();
     expect(getByText('Draft')).toBeTruthy();
     expect(getByText('Synced')).toBeTruthy();
-    expect(colorOf(getByText('5'))).toBe(palette.text.primary);
-    expect(colorOf(getByText('3'))).toBe(palette.status.warning);
-    expect(colorOf(getByText('1'))).toBe(palette.status.success);
+    if (variant === 'home') {
+      // Home: filled tiles, "Pending sync" label, and the device total after the version (v5).
+      expect(getByText('Version: 1.0.0 · 7 on device')).toBeTruthy();
+      expect(getByText('Pending sync')).toBeTruthy();
+    } else {
+      // Monitoring: plain coloured counts with the "Submitted" label.
+      expect(getByText('Version: 1.0.0')).toBeTruthy();
+      expect(getByText('Submitted')).toBeTruthy();
+      expect(colorOf(getByText('5'))).toBe(palette.text.primary);
+      expect(colorOf(getByText('3'))).toBe(palette.status.warning);
+      expect(colorOf(getByText('1'))).toBe(palette.status.success);
+    }
   });
 
   it('shows the sync progress bar only while syncing', () => {

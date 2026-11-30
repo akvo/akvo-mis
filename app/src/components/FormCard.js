@@ -18,6 +18,7 @@ const FormCard = ({
   variant = 'home',
   title,
   version,
+  total = 0,
   submitted = 0,
   draft = 0,
   synced = 0,
@@ -60,7 +61,9 @@ const FormCard = ({
     </Text>
   );
 
-  const subFormLabel = `${subFormCount} ${subFormCount > 1 ? trans.subFormsText : trans.subFormText}`;
+  const subFormLabel = `${subFormCount} ${
+    subFormCount > 1 ? trans.subFormsText : trans.subFormText
+  }`;
 
   // Aggregated monitoring totals, shown on the collapsed header so sub-form status is
   // visible without expanding. Only non-zero states appear.
@@ -91,7 +94,9 @@ const FormCard = ({
         </View>
       )}
       <Text style={[sizes.version, { color: isHome ? theme.text.highlight : theme.text.tertiary }]}>
-        {`${trans.versionLabel}${version}`}
+        {isHome
+          ? `${trans.versionLabel}${version} · ${total} ${trans.onDeviceText}`
+          : `${trans.versionLabel}${version}`}
       </Text>
 
       {isHome ? (

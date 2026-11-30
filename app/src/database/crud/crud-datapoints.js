@@ -1,12 +1,13 @@
 import sql from '../sql';
 
 // Status → WHERE clause for family (registration + its monitoring forms) datapoint queries
-// (APP-586). Pending/Synced require locallyCreated = 1 (the user's own work); server-downloaded
-// master data is excluded, matching Home's tile semantics. Keys are fixed, never user input.
+// (APP-586). Pending requires locallyCreated = 1 (the user's own unsynced work); Synced counts
+// EVERY submission that reached the server, including master data downloaded from the platform
+// (v5 feedback: master counts as synced). Keys are fixed, never user input.
 const FAMILY_STATUS_SQL = {
   draft: 'dp.submitted = 0',
   pending: 'dp.submitted = 1 AND dp.locallyCreated = 1 AND dp.syncedAt IS NULL',
-  synced: 'dp.submitted = 1 AND dp.locallyCreated = 1 AND dp.syncedAt IS NOT NULL',
+  synced: 'dp.submitted = 1 AND dp.syncedAt IS NOT NULL',
 };
 
 /**
