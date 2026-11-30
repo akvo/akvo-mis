@@ -32,6 +32,7 @@ const FormCard = ({
   onToggleExpand = null,
   subForms = [],
   loadingSubForms = false,
+  isSubCard = false,
 }) => {
   const theme = useTheme();
   const activeLang = UIState.useState((s) => s.lang);
@@ -93,10 +94,13 @@ const FormCard = ({
           <Icon name="chevron-forward" size={20} color={theme.text.tertiary} />
         </View>
       )}
+      {isHome && !isSubCard && (
+        <Text style={[sizes.onDevice, { color: theme.text.primary }]}>
+          {`${trans.onDeviceLabel}${total}`}
+        </Text>
+      )}
       <Text style={[sizes.version, { color: isHome ? theme.text.highlight : theme.text.tertiary }]}>
-        {isHome
-          ? `${trans.versionLabel}${version} · ${total} ${trans.onDeviceText}`
-          : `${trans.versionLabel}${version}`}
+        {`${trans.versionLabel}${version}`}
       </Text>
 
       {isHome ? (
@@ -187,6 +191,7 @@ const FormCard = ({
                   >
                     <FormCard
                       variant="home"
+                      isSubCard
                       title={sf.name}
                       version={sf.version}
                       submitted={sf.submitted}
@@ -205,6 +210,7 @@ const FormCard = ({
 
 const homeSizes = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '500', lineHeight: 24 },
+  onDevice: { fontSize: 13, fontWeight: '600', lineHeight: 18, marginTop: 2 },
   version: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 2 },
 });
 

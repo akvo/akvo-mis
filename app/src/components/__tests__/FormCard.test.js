@@ -36,8 +36,10 @@ describe.each([
     expect(getByText('Draft')).toBeTruthy();
     expect(getByText('Synced')).toBeTruthy();
     if (variant === 'home') {
-      // Home: filled tiles, "Pending sync" label, and the device total after the version (v5).
-      expect(getByText('Version: 1.0.0 · 7 on device')).toBeTruthy();
+      // Home: filled tiles, "Pending sync" label, the device total ABOVE the version (v5), and
+      // the version on its own line.
+      expect(getByText('Total datapoints on device: 7')).toBeTruthy();
+      expect(getByText('Version: 1.0.0')).toBeTruthy();
       expect(getByText('Pending sync')).toBeTruthy();
     } else {
       // Monitoring: plain coloured counts with the "Submitted" label.

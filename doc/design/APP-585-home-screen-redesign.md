@@ -102,9 +102,12 @@ breakdown per sub-form, and sync from a clear button — without drilling into a
 
 > **Superseded (2026-11-30, v5 feedback — [APP-585-596-v5-feedback-subtasks](APP-585-596-v5-feedback-subtasks.md)):**
 > **Synced now includes master data** — the `AND locallyCreated = 1` term is dropped from Synced
-> (Draft/Pending keep it). The **`registered` count moves out of the card title** to a line after
-> `Version: N`, now showing the **total datapoints on device** for the form (all statuses), not just
-> registered. Parent/child separation (D-5) is unchanged.
+> (Draft/Pending keep it). The **`registered` count moves out of the card title** onto its own line
+> **above** `Version: N`, labelled **`Total datapoints on device: N`** (reviewer's wording, "datapoints" one word
+to match the app's `Search datapoint` / `Sync Datapoint` labels),
+> now showing the **total datapoints on device** for the form (all statuses), not just registered.
+> It is shown on top-level form cards only (not nested sub-form cards). Parent/child separation (D-5)
+> is unchanged.
 
 ### Change 1 — parent-only card counts in `selectLatestFormVersion` (D-5)
 
