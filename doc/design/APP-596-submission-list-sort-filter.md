@@ -111,6 +111,15 @@ them so the user can add monitoring); All ≥ Draft+Pending+Synced by that diffe
   Draft, matching Home. Monitoring list: counts derived from the loaded rows.
 - `pending`/`synced` require `locallyCreated = 1` (master data excluded); `draft = submitted 0`.
 
+> **Revised after device review (2026-11-30, v5 feedback):** when a family view loads
+> (`getFamilyByStatus`), **registration rows keep their meta** — the date is formatted (not raw
+> ISO) by annotating `syncedAt` as well as `createdAt`, and the `· N monitoring` segment is restored
+> by attaching the family-wide monitoring count (`getMonitoringStats`) to registration rows (those
+> with `groupParentId` null). **Child/monitoring rows get no monitoring count**, so `getMeta` never
+> renders "undefined monitoring" / "· N monitoring" for them. Also note Synced now **includes master
+> data** (the `locallyCreated = 1` term is dropped from `synced`; Draft/Pending keep it) — see
+> [APP-585](APP-585-home-screen-redesign.md).
+
 ### Distance (new util `lib/distance.js`)
 
 ```
@@ -202,6 +211,11 @@ feedback). **Impact**: chips are independent filters, not a strict partition of 
 a monitoring row routes to its own detail/edit (D-7).
 
 ### D-5: Master data (server-downloaded registrations) is not "synced"
+> **SUPERSEDED (2026-11-30, v5 feedback — [APP-585-596-v5-feedback-subtasks](APP-585-596-v5-feedback-subtasks.md)):**
+> Reversed. **Synced now includes master data** (the `locallyCreated = 1` term is dropped from the
+> Synced clause only; Pending keeps it), and master rows now **show the green Synced badge** —
+> `getStatus` no longer returns `'master'`. The original decision below is kept for history.
+
 **Decision**: Pending/Synced require `locallyCreated = 1`; downloaded registrations
 (`locallyCreated 0`) are master data — excluded from Pending/Synced counts and shown with **no**
 status badge (only the user's own uploads get the green check). **Rationale**: matches Home

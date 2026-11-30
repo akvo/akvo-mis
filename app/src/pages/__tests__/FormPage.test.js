@@ -221,7 +221,8 @@ describe('FormPage component', () => {
   test('should render the FormPage with the correct form title and questions', async () => {
     const wrapper = render(<FormPage navigation={mockNavigation} route={mockRoute} />);
     await waitFor(() => {
-      // Form name now shows both as the header title and in the breadcrumb path.
+      // Registration: the form name shows as the header title (breadcrumb is hidden to
+      // avoid repeating it).
       expect(wrapper.getAllByText('Form Name').length).toBeGreaterThanOrEqual(1);
       expect(wrapper.queryByText('Your Name')).toBeDefined();
     });

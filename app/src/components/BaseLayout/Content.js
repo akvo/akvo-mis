@@ -15,13 +15,7 @@ import useTheme from '../../lib/theme';
  *    headers over one container). Kept for any other caller.
  * Without either: a plain wrapper for `children`.
  */
-const Content = ({
-  children = null,
-  data = null,
-  sections = [],
-  action = null,
-  footer = null,
-}) => {
+const Content = ({ children = null, data = null, sections = [], action = null, footer = null }) => {
   const theme = useTheme();
   const db = useSQLiteContext();
   const userId = UserState.useState((s) => s.id);
@@ -103,8 +97,9 @@ const Content = ({
     const syncPercent = progress?.total > 0 ? (progress.processed / progress.total) * 100 : 0;
     const card = (
       <FormCard
-        title={d?.registered ? `${d?.name} (${d.registered})` : d?.name}
+        title={d?.name}
         version={d?.version}
+        total={d?.total || 0}
         submitted={d?.submitted}
         draft={d?.draft}
         synced={d?.synced}

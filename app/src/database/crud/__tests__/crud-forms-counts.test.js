@@ -9,7 +9,10 @@
  *    per-sub-form cards (selectSubFormsByParent) — no "header says 2, cards show 1".
  *  - A monitoring datapoint saved under an earlier form VERSION still counts on its child's
  *    latest card (cross-version by formId).
- *  - Draft counts every unsubmitted row (incl. downloaded); pending/synced require locallyCreated.
+ *  - Draft counts every unsubmitted row (incl. downloaded); pending requires locallyCreated;
+ *    synced counts every submitted+synced row INCLUDING downloaded master data (v5 feedback).
+ *  - `total` is every datapoint of the family on device, any status — parent datapoints PLUS
+ *    every latest-child monitoring submission (v5 feedback: total includes child submissions).
  *  - countPendingSync is device-wide (parent + monitoring).
  */
 import Database from 'better-sqlite3';
@@ -41,7 +44,14 @@ let db;
 let formId = 0;
 let dpId = 0;
 
-const addForm = ({ formId: fId, parentId = null, latest = 1, user = 1, name = 'Form', version = '1' }) => {
+const addForm = ({
+  formId: fId,
+  parentId = null,
+  latest = 1,
+  user = 1,
+  name = 'Form',
+  version = '1',
+}) => {
   formId += 1;
   db.raw
     .prepare(
@@ -95,6 +105,9 @@ describe('selectLatestFormVersion — parent-only counts (D-5)', () => {
     expect(row.submitted).toBe(1); // pending
     expect(row.synced).toBe(2);
     expect(row.registered).toBe(2); // synced registrations held by the backend
+    // all datapoints on device for the family: 4 parent (2 synced + 1 pending + 1 draft)
+    // + 2 child monitoring (1 synced + 1 draft) = 6 (v5 feedback: total includes children)
+    expect(row.total).toBe(6);
     expect(row.subFormCount).toBe(1);
     // Monitoring totals live in their own columns.
     expect(row.subDraft).toBe(1);
@@ -131,7 +144,11 @@ describe('header aggregate == sum of sub-form cards (the 2-vs-1 bug)', () => {
     const subs = await crudForms.selectSubFormsByParent(db, { parentFormId: 100, user: 1 });
 
     const sum = subs.reduce(
-      (a, s) => ({ draft: a.draft + s.draft, pending: a.pending + s.submitted, synced: a.synced + s.synced }),
+      (a, s) => ({
+        draft: a.draft + s.draft,
+        pending: a.pending + s.submitted,
+        synced: a.synced + s.synced,
+      }),
       { draft: 0, pending: 0, synced: 0 },
     );
     expect(sum).toEqual({ draft: 1, pending: 0, synced: 2 });
@@ -170,17 +187,17 @@ describe('header aggregate == sum of sub-form cards (the 2-vs-1 bug)', () => {
 });
 
 describe('selectSubFormsByParent — per-child semantics', () => {
-  it('draft counts downloaded rows; pending/synced require locallyCreated', async () => {
+  it('draft + synced count downloaded rows; pending requires locallyCreated', async () => {
     addForm({ formId: 100 });
     const child = addForm({ formId: 200, parentId: 100 });
     addPoints(child, 1, 'draft', 1);
     addPoints(child, 1, 'downloadedDraft', 1); // locallyCreated 0, still a draft
-    addPoints(child, 1, 'downloadedSynced', 1); // locallyCreated 0 — NOT counted as synced
+    addPoints(child, 1, 'downloadedSynced', 1); // locallyCreated 0 — now counts as synced (v5)
     addPoints(child, 1, 'synced', 1);
 
     const [row] = await crudForms.selectSubFormsByParent(db, { parentFormId: 100, user: 1 });
     expect(row.draft).toBe(2); // both drafts
-    expect(row.synced).toBe(1); // only the locally-created synced one
+    expect(row.synced).toBe(2); // downloaded + locally-created synced (v5: master counts)
     expect(row.submitted).toBe(0);
   });
 

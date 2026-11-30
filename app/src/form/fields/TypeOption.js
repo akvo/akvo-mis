@@ -109,6 +109,7 @@ const TypeOption = ({
       <View ref={anchor} collapsable={false}>
         <Dropdown
           style={style}
+          activeColor={theme.bg.surfaceTranslucent}
           dropdownPosition={placement.dropdownPosition}
           onFocus={() => place(anchor)}
           selectedTextStyle={[selectedStyle, !color && { color: theme.input.textInput }]}
@@ -165,10 +166,13 @@ const pillStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    borderRadius: 24,
+    paddingHorizontal: 12,
+    borderRadius: 20,
   },
   pillText: {
     fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });
 

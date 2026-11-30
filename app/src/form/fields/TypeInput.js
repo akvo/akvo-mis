@@ -6,33 +6,25 @@ import { FieldLabel } from '../support';
 import getStyles from '../styles';
 import useTheme from '../../lib/theme';
 
+// A unit addon (e.g. "L", "kg") renders as a muted, vertically-centred label inside the field,
+// not a filled gray block — the block was shorter than the 52px field and poked out its corner.
+const addonUnitStyle = (theme) => ({ color: theme.text.tertiary, fontSize: 15, fontWeight: '500' });
+
 export const addPreffix = (addonBefore, theme) => {
   if (!addonBefore) {
     return {};
   }
   const testID = 'field-preffix';
-  let element = addonBefore;
-  if (element && isValidElement(element)) {
-    element = <View testID={testID}>{element}</View>;
-  }
-  if (element && !isValidElement(element)) {
-    element = <Text testID={testID}>{element}</Text>;
-  }
+  const element = isValidElement(addonBefore) ? (
+    <View testID={testID}>{addonBefore}</View>
+  ) : (
+    <Text testID={testID} style={addonUnitStyle(theme)}>
+      {addonBefore}
+    </Text>
+  );
   return {
     leftIcon: element,
-    leftIconContainerStyle: {
-      backgroundColor: theme.bg.surfaceTertiary,
-      marginLeft: -16,
-      marginRight: 10,
-      marginVertical: 0,
-      paddingLeft: 12,
-      paddingRight: 12,
-      borderWidth: 0,
-      borderTopLeftRadius: 12,
-      borderBottomLeftRadius: 12,
-      borderTopRightRadius: 0,
-      borderBottomRightRadius: 0,
-    },
+    leftIconContainerStyle: { marginVertical: 0, marginLeft: -4, marginRight: 8 },
   };
 };
 
@@ -41,28 +33,16 @@ export const addSuffix = (addonAfter, theme) => {
     return {};
   }
   const testID = 'field-suffix';
-  let element = addonAfter;
-  if (element && isValidElement(element)) {
-    element = <View testID={testID}>{element}</View>;
-  }
-  if (element && !isValidElement(element)) {
-    element = <Text testID={testID}>{element}</Text>;
-  }
+  const element = isValidElement(addonAfter) ? (
+    <View testID={testID}>{addonAfter}</View>
+  ) : (
+    <Text testID={testID} style={addonUnitStyle(theme)}>
+      {addonAfter}
+    </Text>
+  );
   return {
     rightIcon: element,
-    rightIconContainerStyle: {
-      backgroundColor: theme.bg.surfaceTertiary,
-      marginRight: -16,
-      marginLeft: 10,
-      marginVertical: 0,
-      paddingLeft: 12,
-      paddingRight: 12,
-      borderWidth: 0,
-      borderTopRightRadius: 12,
-      borderBottomRightRadius: 12,
-      borderTopLeftRadius: 0,
-      borderBottomLeftRadius: 0,
-    },
+    rightIconContainerStyle: { marginVertical: 0, marginRight: -4, marginLeft: 8 },
   };
 };
 

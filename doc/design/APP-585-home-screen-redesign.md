@@ -100,6 +100,21 @@ breakdown per sub-form, and sync from a clear button — without drilling into a
 - **Synced** = `submitted = 1 AND locallyCreated = 1 AND syncedAt IS NOT NULL`
 - **registered** (card title suffix) = backend-held registrations (downloaded + synced); parent-only today
 
+> **Superseded (2026-11-30, v5 feedback — [APP-585-596-v5-feedback-subtasks](APP-585-596-v5-feedback-subtasks.md)):**
+> **Synced now includes master data** — the `AND locallyCreated = 1` term is dropped from Synced
+> (Draft/Pending keep it). The **`registered` count moves out of the card title** onto its own line
+> **above** `Version: N`, labelled **`Total datapoints on device: N`** (reviewer's wording, "datapoints" one word
+to match the app's `Search datapoint` / `Sync Datapoint` labels),
+> now showing the **total datapoints on device** for the form (all statuses), not just registered.
+> It is shown on top-level form cards only (not nested sub-form cards).
+>
+> **This total is family-wide** (revised after device review): it counts the parent (registration)
+> datapoints **plus every latest-child monitoring submission**, any status — e.g. 4 parent + 1 child
+> reads **5**. (`selectLatestFormVersion.total` = `COUNT(DISTINCT parent dp) + COUNT(DISTINCT latest-child
+> monitoring dp)`.) This is the one place child datapoints are summed into a parent-card figure; the
+> Draft/Pending/Synced tiles stay **parent-only** (D-5 separation unchanged) and the expander still lists
+> each sub-form's own counts.
+
 ### Change 1 — parent-only card counts in `selectLatestFormVersion` (D-5)
 
 **Counts must NOT mix parent and child.** Today the parent card's `submitted` / `draft` /

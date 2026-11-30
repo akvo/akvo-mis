@@ -44,7 +44,6 @@ const geoshapeIdsByName = (json) =>
 
 const FormPage = ({ navigation, route }) => {
   const selectedForm = FormState.useState((s) => s.form);
-  const previousForm = FormState.useState((s) => s.previousForm);
   const surveyDuration = FormState.useState((s) => s.surveyDuration);
   const surveyStart = FormState.useState((s) => s.surveyStart);
   const currentValues = FormState.useState((s) => s.currentValues);
@@ -70,6 +69,11 @@ const FormPage = ({ navigation, route }) => {
   // route.params.subTitle (set by FormOptions when the monitoring form is opened).
   const isMonitoring = !!selectedForm?.parentId;
   const parentDatapointName = route?.params?.subTitle;
+  // Resolved from the local DB when subTitle is absent (see the effect below).
+  const [resolvedParentName, setResolvedParentName] = useState(null);
+  // A monitoring submission's identity is always its parent datapoint name; use whichever
+  // source we have. Drives both the header title and the persisted submission name.
+  const effectiveParentName = parentDatapointName || resolvedParentName;
   const [currentDataPoint, setCurrentDataPoint] = useState({});
   const [loading, setLoading] = useState(false);
   const db = SQLite.useSQLiteContext();
@@ -97,6 +101,33 @@ const FormPage = ({ navigation, route }) => {
     }
     return JSON.parse(selectedForm.json);
   }, [selectedForm]);
+
+  // A monitoring submission's identity is its PARENT datapoint's name. It normally rides in on
+  // route.params.subTitle, but some entry paths (e.g. opening a monitoring draft from a family
+  // view) don't carry it. Resolve it from the local DB by the shared family uuid + parent form,
+  // so the header title and the persisted name never fall back to the form name.
+  useEffect(() => {
+    if (!isMonitoring || parentDatapointName || !selectedForm?.parentId) {
+      return undefined;
+    }
+    let cancelled = false;
+    crudForms
+      .getByFormId(db, { formId: selectedForm.parentId })
+      .then((parentForm) =>
+        parentForm?.id
+          ? crudDataPoints.getByUUID(db, { uuid: submissionUuidRef.current, form: parentForm.id })
+          : null,
+      )
+      .then((parentDp) => {
+        if (!cancelled && parentDp?.name) {
+          setResolvedParentName(parentDp.name);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isMonitoring, parentDatapointName, selectedForm?.parentId, db]);
 
   const refreshForm = useCallback(async () => {
     const { cascades: cascadesFiles } = formJSON || {};
@@ -285,7 +316,7 @@ const FormPage = ({ navigation, route }) => {
         name: resolveSubmissionName({
           dpName,
           isMonitoring,
-          parentName: parentDatapointName,
+          parentName: effectiveParentName,
           untitledText: trans.untitled,
         }),
         submitted: 0,
@@ -344,7 +375,7 @@ const FormPage = ({ navigation, route }) => {
       const datapoitName = resolveSubmissionName({
         dpName: values?.name,
         isMonitoring,
-        parentName: parentDatapointName,
+        parentName: effectiveParentName,
         untitledText: trans.untitled,
       });
       const submitData = {
@@ -478,10 +509,12 @@ const FormPage = ({ navigation, route }) => {
   const liveDpName = generateDataPointName(formJSON, currentValues, cascades)?.dpName;
   const formName = route?.params?.name;
   const headerTitle = isMonitoring
-    ? parentDatapointName || liveDpName || formName
+    ? effectiveParentName || liveDpName || formName
     : liveDpName || formName;
-  const breadcrumb =
-    isMonitoring && previousForm?.name ? `${previousForm.name} › ${formName}` : formName;
+  // Registration: the breadcrumb would just repeat the form name already in the title, so
+  // it is hidden (null). Monitoring: the title is the parent datapoint name, so the breadcrumb
+  // shows this monitoring form's own name (not a parent › child path).
+  const breadcrumb = isMonitoring ? formName : null;
   // Progress counts the GROUPS the user actually navigates (D-6). transformForm can collapse
   // or expand the raw JSON by dependencies, so we take totalGroup minus the synthetic Overview
   // step — the same count the groups sheet shows — instead of the raw formJSON group count,
@@ -526,9 +559,11 @@ const FormPage = ({ navigation, route }) => {
           },
         ]}
       >
-        <Text style={[styles.breadcrumb, { color: theme.text.secondary }]} numberOfLines={2}>
-          {breadcrumb}
-        </Text>
+        {breadcrumb ? (
+          <Text style={[styles.breadcrumb, { color: theme.text.secondary }]} numberOfLines={2}>
+            {breadcrumb}
+          </Text>
+        ) : null}
         {questionGroupCount > 0 && (
           <View style={[styles.stepCard, { backgroundColor: theme.bg.surfaceTertiary }]}>
             {!isOverviewStep && (
