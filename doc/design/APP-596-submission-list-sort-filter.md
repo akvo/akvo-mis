@@ -202,6 +202,11 @@ feedback). **Impact**: chips are independent filters, not a strict partition of 
 a monitoring row routes to its own detail/edit (D-7).
 
 ### D-5: Master data (server-downloaded registrations) is not "synced"
+> **SUPERSEDED (2026-11-30, v5 feedback — [APP-585-596-v5-feedback-subtasks](APP-585-596-v5-feedback-subtasks.md)):**
+> Reversed. **Synced now includes master data** (the `locallyCreated = 1` term is dropped from the
+> Synced clause only; Pending keeps it), and master rows now **show the green Synced badge** —
+> `getStatus` no longer returns `'master'`. The original decision below is kept for history.
+
 **Decision**: Pending/Synced require `locallyCreated = 1`; downloaded registrations
 (`locallyCreated 0`) are master data — excluded from Pending/Synced counts and shown with **no**
 status badge (only the user's own uploads get the green check). **Rationale**: matches Home
