@@ -17,6 +17,7 @@ import {
   Empty,
   Space,
   Pagination,
+  Popconfirm,
   Spin,
 } from "antd";
 import {
@@ -124,6 +125,47 @@ const FormLibrary = () => {
       .finally(() => setUsingId(null));
   };
 
+  const renderUseAction = (template) => {
+    if (!canUse) {
+      return (
+        <span key="use-disabled" className="form-library-card-muted">
+          {text.formLibraryViewOnly}
+        </span>
+      );
+    }
+    if (!template.imported) {
+      return (
+        <Button
+          key="use"
+          type="link"
+          icon={<DownloadOutlined />}
+          loading={usingId === template.id}
+          onClick={() => onUse(template)}
+        >
+          {text.formLibraryUseButton}
+        </Button>
+      );
+    }
+    // Already imported → confirm before adding another copy (Popconfirm owns
+    // the click; the inner button carries no onClick of its own).
+    return (
+      <Popconfirm
+        key="use"
+        title={text.formLibraryReimportConfirm}
+        okText={text.formLibraryUseButton}
+        onConfirm={() => onUse(template)}
+      >
+        <Button
+          type="link"
+          icon={<DownloadOutlined />}
+          loading={usingId === template.id}
+        >
+          {text.formLibraryUseButton}
+        </Button>
+      </Popconfirm>
+    );
+  };
+
   const renderCard = (template) => {
     const monitoringCount = template.monitoring_count || 0;
     return (
@@ -141,25 +183,14 @@ const FormLibrary = () => {
             >
               {text.formLibraryPreviewButton}
             </Button>,
-            canUse ? (
-              <Button
-                key="use"
-                type="link"
-                icon={<DownloadOutlined />}
-                loading={usingId === template.id}
-                onClick={() => onUse(template)}
-              >
-                {text.formLibraryUseButton}
-              </Button>
-            ) : (
-              <span key="use-disabled" className="form-library-card-muted">
-                {text.formLibraryViewOnly}
-              </span>
-            ),
+            renderUseAction(template),
           ]}
         >
           <Space direction="vertical" size="small" style={{ width: "100%" }}>
             <div className="form-library-card-tags">
+              {template.imported && (
+                <Tag color="gold">{text.formLibraryAlreadyImported}</Tag>
+              )}
               {(template.categories || []).length === 0 ? (
                 <Tag>{text.formLibraryUncategorized}</Tag>
               ) : (

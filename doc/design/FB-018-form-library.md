@@ -158,13 +158,22 @@ and it pre-fills from the parent's submissions. So the library's unit is the who
   2. for each published child in `registration.children`: `duplicate_form(child)`,
      then re-point `clone.parent_id = new_registration.id` (the one step
      `duplicate_form` can't do — it copies `parent_id` verbatim).
-  3. stamp the new registration's `meta.copied_from = {form_id, name, at}`
-     (provenance only; no link back to the template at runtime).
-  4. **preserve the template's names** (`clone_family(..., preserve_names=True)`):
-     `duplicate_form` appends " (Copy)" to disambiguate an in-tenant Form Builder
-     duplicate sitting beside its original, but a library import seeds the caller's
-     own workspace, so the clean template name is kept and the user renames if they
-     wish.
+  3. stamp the new registration's `meta.copied_from = {form_id, name, at}`.
+     `form_id` is the **Origin Form ID** — the template's registration id, kept on
+     every import of that template (provenance only; no link back at runtime).
+  4. **name the clone by import count** (per caller tenant + Origin Form ID). The
+     first import keeps the template's clean name; each re-import gets a
+     differentiating suffix:
+     - 1st import → `Form Name`
+     - 2nd import → `Form Name (Copy)`
+     - 3rd import → `Form Name (Copy 2)`
+     - Nth import → `Form Name (Copy N-1)`
+
+     The count is the number of forms already in the caller's tenant whose
+     `meta.copied_from.form_id` equals this template's id, so it survives renames
+     and deletions and all imports share the same Origin Form ID. (This overrides
+     `duplicate_form`'s own " (Copy)" suffix, which exists for the in-tenant
+     Duplicate action.) Monitoring children keep the template's child names.
 - **Family discovery = the `parent`/`children` FK**, not `meta`. `meta` only carries
   provenance, so child ids are never duplicated into it where they could drift.
 - **Browse lists registration family-roots only** (`parent__isnull=True`). Monitoring
@@ -241,9 +250,8 @@ All routes live on the existing `FormBuilderViewSet`
 }
 
 // POST /api/v1/manage/forms/library/901/use
-// Response 201  (the whole family, now owned by the caller's tenant;
-// names are preserved — no " (Copy)" suffix, since the clone seeds the
-// caller's own workspace rather than sitting beside the original)
+// Response 201 (the whole family, now owned by the caller's tenant). First
+// import keeps the clean name; a re-import would be "… (Copy)", "… (Copy 2)", …
 {
   "registration": { "id": 1457, "name": "JMP Core WASH Household", "status": "draft" },
   "monitoring": [ { "id": 1458, "name": "JMP WASH — Routine Monitoring", "status": "draft" } ]
@@ -317,6 +325,23 @@ templates never appear here.
 > through them one by one — landing on just the registration's editor hid the children
 > and implied publishing the parent published the family.
 
+### Already-imported detection & re-import naming (UAC)
+
+Every imported form stores the **Origin Form ID** (`meta.copied_from.form_id`, the
+template's registration id). From it:
+
+- **Already-Imported indicator.** `library_list` (consumer) annotates each template
+  with `imported` — true when the caller's tenant already holds a form whose
+  `meta.copied_from.form_id` equals the template id (one set query over the tenant's
+  copied forms, not N queries). The browse card shows an **"Already imported"** badge so
+  the user doesn't duplicate by accident; a re-import still goes through a confirm.
+- **Re-import is non-destructive and keeps the Origin Form ID.** Re-importing clones a
+  fresh family (new ids), never touching existing forms, and every copy keeps the same
+  `copied_from.form_id`.
+- **Count-based name suffix** (see §3.4): the Nth import of a template into a tenant is
+  named `Form Name`, `… (Copy)`, `… (Copy 2)`, `… (Copy 3)`, …, where the count is the
+  tenant's existing imports of that Origin Form ID.
+
 ### Implementation note — NULL-safe template exclusion
 
 Every place that must keep templates out of a list filters with
@@ -342,10 +367,12 @@ form, being tenant-less, is still read via the plain detail endpoint — that's 
 console's single-form Preview above.)
 
 **`LibraryFormSerializer`** carries `status`, the `monitoring` children (id/name/type/
-status, for the console sub-rows), and `source` (`meta.source`, or null) so the console
-can show provenance. `library_list` accepts a comma-separated `category` (match any),
-and shows **drafts to a curator** (tenant-less platform admin) so a from-scratch
-template is visible before it is published — consumers still see published only.
+status, for the console sub-rows), `source` (`meta.source`, or null) so the console can
+show provenance, and `imported` (the already-imported flag, computed from a per-request
+set of the caller tenant's Origin Form IDs passed in serializer context). `library_list`
+accepts a comma-separated `category` (match any), and shows **drafts to a curator**
+(tenant-less platform admin) so a from-scratch template is visible before it is published
+— consumers still see published only.
 
 **Curator builder access (frontend).** The CASL ability grants a tenant-less
 `is_platform_admin` the `form-builder` verbs (read/create/edit/publish/delete) so the
@@ -554,6 +581,11 @@ All four resolved with product; kept as the rationale record.
   "where it came from" reference in `meta.copied_from` (template id + name + date); edits
   to a template never notify or update its copies — copies are fully independent (D-3/D-6).
   So `use` writes `meta.copied_from` and nothing else links the two.
+- [x] **Already-imported + re-import naming (feedback UAC).** The Origin Form ID stored in
+  `meta.copied_from.form_id` drives an "Already imported" badge on the browse page and the
+  count-based name suffix on re-import (1st `Name`, 2nd `(Copy)`, 3rd `(Copy 2)`, …).
+  Re-import is non-destructive and every copy keeps the same Origin Form ID. See §4
+  "Already-imported detection & re-import naming" and §3.4.
 
 ---
 

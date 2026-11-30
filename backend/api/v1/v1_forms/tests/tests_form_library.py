@@ -98,8 +98,11 @@ class FormLibraryTestCase(TestCase):
         )
         return reg, child
 
-    def _user_with_access(self, email, accesses):
+    def _user_with_access(self, email, accesses, tenant=None):
         user = SystemUser.objects.create_user(email=email, password="Test105*")
+        if tenant is not None:
+            user.tenant = tenant
+            user.save()
         level = Levels.objects.first()
         role = Role.objects.create(
             name="role_" + email, administration_level=level
@@ -194,6 +197,43 @@ class FormLibraryTestCase(TestCase):
             f"/api/v1/manage/forms/library/{tpl_reg.id}/use", **viewer
         )
         self.assertEqual(res.status_code, 403)
+
+    def test_reimport_suffix_and_shared_origin_id(self):
+        # Re-importing the same template appends a differentiating suffix,
+        # keeps every copy's Origin Form ID, and never touches earlier copies.
+        tpl_reg, _ = self._make_family(None, "ReImport", template=True)
+        names, ids = [], []
+        for _ in range(3):
+            res = self.client.post(
+                f"/api/v1/manage/forms/library/{tpl_reg.id}/use", **self.header
+            )
+            self.assertEqual(res.status_code, 201)
+            reg = Forms.objects.get(pk=res.json()["registration"]["id"])
+            names.append(reg.name)
+            ids.append(reg.id)
+            self.assertEqual(reg.meta["copied_from"]["form_id"], tpl_reg.id)
+        self.assertEqual(
+            names, ["ReImport", "ReImport (Copy)", "ReImport (Copy 2)"]
+        )
+        self.assertEqual(len(set(ids)), 3)  # three distinct forms
+
+    def test_library_list_marks_already_imported(self):
+        tenant = Tenant.objects.create(subdomain="impws")
+        header = self._user_with_access(
+            "importer@akvo.org",
+            [FeatureAccessTypes.form_view, FeatureAccessTypes.form_create],
+            tenant=tenant,
+        )
+        tpl_a, _ = self._make_family(None, "Imported One", template=True)
+        tpl_b, _ = self._make_family(None, "Untouched", template=True)
+
+        self.client.post(
+            f"/api/v1/manage/forms/library/{tpl_a.id}/use", **header
+        )
+        res = self.client.get("/api/v1/manage/forms/library", **header)
+        rows = {r["id"]: r for r in res.json()["data"]}
+        self.assertTrue(rows[tpl_a.id]["imported"])
+        self.assertFalse(rows[tpl_b.id]["imported"])
 
     # ── promote (Path 1) ──────────────────────────
 

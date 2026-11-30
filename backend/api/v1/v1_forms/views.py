@@ -785,8 +785,24 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
             .distinct()
             .prefetch_related("categories", "children")
         )
+        # Origin Form IDs the caller's tenant has already imported, so each row
+        # can carry an "already imported" flag (one set query, not N).
+        imported_ids = set()
+        tenant_id = getattr(user, "tenant_id", None)
+        if tenant_id is not None:
+            imported_ids = {
+                (m or {}).get("copied_from", {}).get("form_id")
+                for m in Forms.objects.filter(
+                    tenant_id=tenant_id, meta__copied_from__isnull=False
+                ).values_list("meta", flat=True)
+            }
+            imported_ids.discard(None)
         page = self.paginate_queryset(qs)
-        data = LibraryFormSerializer(page, many=True).data
+        data = LibraryFormSerializer(
+            page,
+            many=True,
+            context={"imported_template_ids": imported_ids},
+        ).data
         return self.get_paginated_response(data)
 
     def library_preview(self, request, *args, **kwargs):
@@ -820,11 +836,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 {"message": "Template not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        # Keep the template's names (no " (Copy)" suffix): the clone seeds the
-        # caller's own workspace, not a duplicate sitting beside the original.
-        new_reg, new_children = clone_family(
-            form, request.user, preserve_names=True
-        )
+        new_reg, new_children = clone_family(form, request.user)
 
         def _row(f):
             return {
