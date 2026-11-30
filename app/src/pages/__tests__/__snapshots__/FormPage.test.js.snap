@@ -421,19 +421,12 @@ exports[`FormPage component should render component correctly 1`] = `
                           style={
                             {
                               "alignItems": "center",
-                              "backgroundColor": "#EAEAEA",
-                              "borderBottomLeftRadius": 12,
-                              "borderBottomRightRadius": 0,
-                              "borderTopLeftRadius": 12,
-                              "borderTopRightRadius": 0,
-                              "borderWidth": 0,
                               "height": 40,
                               "justifyContent": "center",
-                              "marginLeft": -16,
-                              "marginRight": 10,
+                              "marginLeft": -4,
+                              "marginRight": 8,
                               "marginVertical": 0,
-                              "paddingLeft": 12,
-                              "paddingRight": 12,
+                              "paddingRight": 4,
                             }
                           }
                         >
@@ -441,7 +434,9 @@ exports[`FormPage component should render component correctly 1`] = `
                             accessibilityRole="text"
                             style={
                               {
-                                "color": "#242424",
+                                "color": "#545454",
+                                "fontSize": 15,
+                                "fontWeight": "500",
                               }
                             }
                             testID="field-preffix"
