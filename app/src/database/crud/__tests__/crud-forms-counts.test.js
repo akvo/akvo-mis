@@ -11,7 +11,8 @@
  *    latest card (cross-version by formId).
  *  - Draft counts every unsubmitted row (incl. downloaded); pending requires locallyCreated;
  *    synced counts every submitted+synced row INCLUDING downloaded master data (v5 feedback).
- *  - `total` is every datapoint of the parent form on device, any status (v5 feedback).
+ *  - `total` is every datapoint of the family on device, any status — parent datapoints PLUS
+ *    every latest-child monitoring submission (v5 feedback: total includes child submissions).
  *  - countPendingSync is device-wide (parent + monitoring).
  */
 import Database from 'better-sqlite3';
@@ -104,7 +105,9 @@ describe('selectLatestFormVersion — parent-only counts (D-5)', () => {
     expect(row.submitted).toBe(1); // pending
     expect(row.synced).toBe(2);
     expect(row.registered).toBe(2); // synced registrations held by the backend
-    expect(row.total).toBe(4); // all parent datapoints on device: 2 synced + 1 pending + 1 draft
+    // all datapoints on device for the family: 4 parent (2 synced + 1 pending + 1 draft)
+    // + 2 child monitoring (1 synced + 1 draft) = 6 (v5 feedback: total includes children)
+    expect(row.total).toBe(6);
     expect(row.subFormCount).toBe(1);
     // Monitoring totals live in their own columns.
     expect(row.subDraft).toBe(1);

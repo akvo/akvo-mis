@@ -106,8 +106,14 @@ breakdown per sub-form, and sync from a clear button — without drilling into a
 > **above** `Version: N`, labelled **`Total datapoints on device: N`** (reviewer's wording, "datapoints" one word
 to match the app's `Search datapoint` / `Sync Datapoint` labels),
 > now showing the **total datapoints on device** for the form (all statuses), not just registered.
-> It is shown on top-level form cards only (not nested sub-form cards). Parent/child separation (D-5)
-> is unchanged.
+> It is shown on top-level form cards only (not nested sub-form cards).
+>
+> **This total is family-wide** (revised after device review): it counts the parent (registration)
+> datapoints **plus every latest-child monitoring submission**, any status — e.g. 4 parent + 1 child
+> reads **5**. (`selectLatestFormVersion.total` = `COUNT(DISTINCT parent dp) + COUNT(DISTINCT latest-child
+> monitoring dp)`.) This is the one place child datapoints are summed into a parent-card figure; the
+> Draft/Pending/Synced tiles stay **parent-only** (D-5 separation unchanged) and the expander still lists
+> each sub-form's own counts.
 
 ### Change 1 — parent-only card counts in `selectLatestFormVersion` (D-5)
 

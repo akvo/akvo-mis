@@ -39,9 +39,18 @@ const formsQuery = () => ({
               AND dp.syncedAt IS NOT NULL
             THEN dp.id END
           ) AS synced,
-          -- "N on device": every datapoint of this (parent) form held locally, any status
-          -- (v5 feedback: shown after the version instead of the registered count in the title).
-          COUNT(DISTINCT dp.id) AS total,
+          -- "Total datapoints on device": every datapoint held locally for this family, any
+          -- status — the parent (registration) datapoints PLUS every latest-child monitoring
+          -- submission (v5 feedback: the total must include child submissions, so 4 parent +
+          -- 1 child reads 5). Same latest-child rule as subDraft/subSynced below.
+          COUNT(DISTINCT dp.id) + COALESCE((
+            SELECT COUNT(DISTINCT mdp.id)
+            FROM forms cf
+            JOIN forms cfv ON cfv.formId = cf.formId
+            JOIN datapoints mdp ON mdp.form = cfv.id
+            WHERE cf.parentId = f.formId AND cf.latest = 1
+              AND mdp.user = ?
+          ), 0) AS total,
           -- Whether to show the card's sub-form expander: a count of child FORMS
           -- (not datapoints), so it never mixes with the counts above.
           (
@@ -82,9 +91,9 @@ const formsQuery = () => ({
         LEFT JOIN datapoints dp ON f.id = dp.form AND dp.user = ?
         WHERE f.latest = ? AND f.parentId IS NULL
         GROUP BY f.id, f.formId, f.version, f.name, f.json;`;
-    // Five ? binds, in SQL order: subDraft / subPending / subSynced subqueries (user),
-    // the LEFT JOIN dp.user, and f.latest.
-    const rows = await sql.executeQuery(db, selectJoin, [user, user, user, user, latest]);
+    // Six ? binds, in SQL order: the total child subquery (user), subDraft / subPending /
+    // subSynced subqueries (user), the LEFT JOIN dp.user, and f.latest.
+    const rows = await sql.executeQuery(db, selectJoin, [user, user, user, user, user, latest]);
     return rows;
   },
   // Each sub-form of a parent registration, with its OWN draft/pending/synced counts,
