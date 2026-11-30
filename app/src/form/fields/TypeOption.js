@@ -109,6 +109,7 @@ const TypeOption = ({
       <View ref={anchor} collapsable={false}>
         <Dropdown
           style={style}
+          activeColor={theme.bg.surfaceTranslucent}
           dropdownPosition={placement.dropdownPosition}
           onFocus={() => place(anchor)}
           selectedTextStyle={[selectedStyle, !color && { color: theme.input.textInput }]}
