@@ -166,10 +166,13 @@ const pillStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    borderRadius: 24,
+    paddingHorizontal: 12,
+    borderRadius: 20,
   },
   pillText: {
     fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });
 
