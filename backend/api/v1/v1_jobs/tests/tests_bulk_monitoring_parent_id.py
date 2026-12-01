@@ -5,16 +5,18 @@ import pandas as pd
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from api.v1.v1_data.models import FormData
+from api.v1.v1_data.models import Answers, FormData
 from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, QuestionGroup, Questions
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 from api.v1.v1_jobs.functions import ValidationText
+from api.v1.v1_jobs.job import download_monitoring_data
 from api.v1.v1_jobs.models import Jobs
 from api.v1.v1_jobs.seed_data import (
     collect_answers,
     get_administration,
     get_geo_value,
+    resolve_column_question,
     seed_excel_data,
 )
 from api.v1.v1_jobs.validate_upload import validate, validate_administration
@@ -291,6 +293,163 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
             },
         )
         return seed_excel_data(job=job, test=True)
+
+    def _add_repeatable_number(self, form, group_name, q_name):
+        group = QuestionGroup.objects.create(
+            form=form, name=group_name, repeatable=True, order=97
+        )
+        return Questions.objects.create(
+            form=form,
+            question_group=group,
+            name=q_name,
+            type=QuestionTypes.number,
+            order=1,
+        )
+
+    def test_resolve_column_question_repeat_suffix(self):
+        # JOB-580 feedback: repeat instances export as `{name}_{index+1}`;
+        # the importer must resolve the suffix to the base question + index,
+        # while an exact question name (even one ending in _<digit>) wins.
+        rep = self._add_repeatable_number(
+            self.child_form, "reps", "rep_num"
+        )
+        q, idx = resolve_column_question("rep_num_1", self.child_form.id)
+        self.assertEqual((q.id, idx), (rep.id, 0))
+        q, idx = resolve_column_question("rep_num_3", self.child_form.id)
+        self.assertEqual((q.id, idx), (rep.id, 2))
+        # Non-repeatable base with a numeric suffix does not resolve.
+        self.assertEqual(
+            resolve_column_question(f"{self.text_question.name}_2",
+                                    self.child_form.id),
+            (None, 0),
+        )
+        # A real question literally named with a numeric suffix wins exactly.
+        exact = Questions.objects.create(
+            form=self.child_form,
+            question_group=QuestionGroup.objects.filter(
+                form=self.child_form
+            ).first(),
+            name="photo_1",
+            type=QuestionTypes.input,
+            order=96,
+        )
+        q, idx = resolve_column_question("photo_1", self.child_form.id)
+        self.assertEqual((q.id, idx), (exact.id, 0))
+
+    def test_seed_monitoring_without_admin_geo_columns(self):
+        # JOB-580 feedback: a monitoring sheet need not carry administration /
+        # geolocation columns — the child inherits both from its parent. A
+        # sheet without them must seed, not raise KeyError and silently fail.
+        path = self._write_sheet([{
+            self.text_question.name: "08123456789",
+            "parent_id": self.parent_dp.id,
+        }])
+        records = self._seed(path)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(
+            records[0].administration_id, self.parent_dp.administration_id
+        )
+
+    def test_seed_repeat_group_answers_persist_with_index(self):
+        # JOB-580 feedback: repeat-group answers were dropped on import
+        # because the importer matched column names exactly and never set
+        # Answers.index. Both instances must now persist in order.
+        rep = self._add_repeatable_number(
+            self.child_form, "reps", "rep_num"
+        )
+        path = self._write_sheet([{
+            self.text_question.name: "08123456789",
+            "administration": None,
+            "geolocation": None,
+            "parent_id": self.parent_dp.id,
+            "rep_num_1": 10,
+            "rep_num_2": 20,
+        }])
+        records = self._seed(path)
+        self.assertEqual(len(records), 1)
+        answers = records[0].data_answer.filter(question=rep).order_by("index")
+        self.assertEqual(
+            [(a.index, a.value) for a in answers], [(0, 10.0), (1, 20.0)]
+        )
+
+    def _seed_update(self, path):
+        job = Jobs.objects.create(
+            type=JobTypes.seed_data,
+            status=JobStatus.done,
+            user=self.user,
+            info={
+                "file": path,
+                "form": self.child_form.id,
+                "administration": self.administration.id,
+                "is_update": True,
+            },
+        )
+        return seed_excel_data(job=job, test=True)
+
+    def test_seed_edit_updates_existing_answer(self):
+        # JOB-580 feedback #8: editing a row (is_update) that changes an
+        # answer must persist the NEW value with updated set — the old value
+        # must not be left behind blank/deleted.
+        q = self.text_question
+        child = FormData.objects.create(
+            name="Child",
+            form=self.child_form,
+            administration=self.administration,
+            geo=["-6.2", "106.8"],
+            uuid=self.parent_dp.uuid,
+            parent=self.parent_dp,
+            created_by=self.user,
+        )
+        Answers.objects.create(
+            data=child, question=q, name="old impression",
+            created_by=self.user,
+        )
+        path = self._write_sheet([{
+            "id": child.id,
+            q.name: "new impression",
+            "administration": None,
+            "geolocation": None,
+            "parent_id": self.parent_dp.id,
+        }])
+        self._seed_update(path)
+        child.refresh_from_db()
+        answers = child.data_answer.filter(question=q)
+        self.assertEqual(answers.count(), 1)
+        a = answers.first()
+        self.assertEqual(a.name, "new impression")
+        self.assertIsNotNone(a.updated)
+
+    def test_export_orphaned_child_after_parent_deleted(self):
+        # JOB-580 feedback #2 (decision c): after the registration parent is
+        # deleted, its monitoring child stays in the export and the download
+        # must not crash dereferencing the parent. A still-reachable
+        # (soft-deleted) parent keeps showing its name.
+        child = FormData.objects.create(
+            name="Child monitoring",
+            form=self.child_form,
+            administration=self.administration,
+            geo=["-6.2", "106.8"],
+            uuid=self.parent_dp.uuid,
+            parent=self.parent_dp,
+            created_by=self.user,
+        )
+        Answers.objects.create(
+            data=child, question=self.text_question, name="08123456789",
+            created_by=self.user,
+        )
+        parent_name = self.parent_dp.name
+        self.parent_dp.delete()  # soft delete the registration parent
+
+        items = download_monitoring_data(
+            parent_form=self.form,
+            child_form=self.child_form,
+            user=self.user,
+        )
+        rows = [i for i in items if i.get("parent_id") == child.parent_id]
+        self.assertEqual(len(rows), 1)
+        # Orphan stays visible; parent still reachable → stale name shown,
+        # and crucially the export did not raise.
+        self.assertEqual(rows[0]["datapoint_name"], parent_name)
 
     def test_get_administration_unresolvable_level_returns_none(self):
         # Regression (JOB-580): a name path whose middle level does not exist
