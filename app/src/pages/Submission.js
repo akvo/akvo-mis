@@ -37,6 +37,22 @@ import { QUESTION_TYPES } from '../lib/constants';
 // Direction a sort mode opens on; re-tapping the active mode flips it (APP-586 D-4).
 const DEFAULT_DIR = { name: 'asc', date: 'desc', distance: 'asc' };
 
+const toMs = (x) => {
+  const ms = x ? moment(x).valueOf() : 0;
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
+// "Latest first" sort key. Must match the date shown by getMeta (local → createdAt, downloaded →
+// syncedAt), not the raw createdAt: a downloaded row's createdAt is its download time, so sorting
+// on it left the Synced/Pending/Draft family lists looking unsorted (dates jumped around) even
+// though All sorted correctly. Registrations also rise by their newest monitoring submission.
+const activityTimestamp = (row, lastMonitoringAt = null) => {
+  const regMs = row.locallyCreated
+    ? toMs(row.submittedAt) || toMs(row.createdAt)
+    : toMs(row.syncedAt) || toMs(row.createdAt);
+  return Math.max(regMs, toMs(lastMonitoringAt));
+};
+
 // Pending counts THIS device's own unsynced submissions (locallyCreated = 1). Synced counts
 // EVERY submission that reached the server, including master data downloaded from the platform
 // (v5 feedback: master counts as synced), matching Home's tile semantics.
@@ -140,22 +156,12 @@ const Submission = ({ navigation, route }) => {
       }
     }
     const monitoring = statsByUuid?.get(res.uuid);
-    const toMs = (x) => {
-      const ms = x ? moment(x).valueOf() : 0;
-      return Number.isNaN(ms) ? 0 : ms;
-    };
-    // "Latest first" uses the family's most recent activity: the registration's own date OR its
-    // newest monitoring submission, so a plot with recent monitoring rises to the top (APP-586).
-    const regMs = res.locallyCreated
-      ? toMs(res.submittedAt) || toMs(res.createdAt)
-      : toMs(res.syncedAt) || toMs(res.createdAt);
-    const monMs = toMs(monitoring?.lastSubmissionAt);
     return {
       ...res,
       createdAt,
       syncedAt,
       createdTs: toMs(res.createdAt),
-      activityTs: Math.max(regMs, monMs),
+      activityTs: activityTimestamp(res, monitoring?.lastSubmissionAt),
       isSynced: !!res.syncedAt,
       needsRetake,
       monitoringDrafts: monitoring?.draftCount || 0,
@@ -238,13 +244,21 @@ const Submission = ({ navigation, route }) => {
           ...r,
           createdAt: moment(r.createdAt).format('DD/MM/YYYY hh:mm A'),
           syncedAt: r.syncedAt ? moment(r.syncedAt).format('DD/MM/YYYY hh:mm A') : '-',
-          createdTs: moment(r.createdAt).valueOf(),
+          createdTs: toMs(r.createdAt),
+          // Same "Latest first" key as the All list, so Synced/Pending/Draft sort by the shown
+          // date too; child/monitoring rows have no family monitoring timestamp.
+          activityTs: activityTimestamp(
+            r,
+            r.groupParentId ? null : monitoringStatsRef.current.get(r.uuid)?.lastSubmissionAt,
+          ),
           isSynced: !!r.syncedAt,
           // Registration rows (no parent form) keep the family-wide monitoring count so the
           // "· N monitoring" meta shows here too; child rows stay without it (getMeta hides it).
           ...(r.groupParentId
             ? {}
-            : { monitoringSubmissions: monitoringStatsRef.current.get(r.uuid)?.submissionCount || 0 }),
+            : {
+                monitoringSubmissions: monitoringStatsRef.current.get(r.uuid)?.submissionCount || 0,
+              }),
         }));
         setFamilyRows((prev) => ({ ...prev, [statusFilter]: annotated }));
       })
