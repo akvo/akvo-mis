@@ -1154,11 +1154,12 @@ def seed_data_job(job_id):
     try:
         job = Jobs.objects.get(pk=job_id)
         result = seed_excel_data(job)
-    except (ValueError, OSError, NameError, TypeError):
-        logger.error("Error seed data job")
-        return False
-    except Exception as unknown_error:
-        logger.error("Unknown error seed data job: %s", unknown_error)
+    except Exception:
+        # logger.exception attaches the full traceback (and feeds it to
+        # Sentry), so a seed failure is no longer a bare "Unknown error …"
+        # one-liner with no stack — which is what made a KeyError here a
+        # silent, undiagnosable upload failure.
+        logger.exception("Error seed data job (job_id=%s)", job_id)
         return False
     # seed_excel_data returns the seeded records, or None when the upload
     # had no changes (it already sent the "No Data Updates" email). Report
