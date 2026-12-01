@@ -52,6 +52,12 @@ const getStyles = (theme) =>
       color: theme.status.error,
       fontStyle: 'italic',
     },
+    previousValueText: {
+      paddingHorizontal: 10,
+      marginTop: 4,
+      fontSize: 12,
+      color: theme.text.tertiary,
+    },
     fieldLabelContainer: {
       flex: 1,
       flexDirection: 'row',

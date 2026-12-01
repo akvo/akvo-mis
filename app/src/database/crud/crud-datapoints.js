@@ -437,6 +437,44 @@ const dataPointsQuery = () => ({
     );
     return res?.total || 0;
   },
+  /**
+   * The single most-recent completed submission for one plot + monitoring form, for the
+   * "Last reported value" hint (APP-606). Matches the family `uuid`, the signed-in `user`,
+   * and the backend `formId` — stable across form versions, unlike the local `form` id, so a
+   * prior round submitted under an older version still qualifies.
+   *
+   * "Original submission time" is `submittedAt` for device rows (`locallyCreated = 1`) and
+   * `syncedAt` (the server's last_updated) for downloaded rows (APP-481 A18); a downloaded row
+   * with no `syncedAt` cannot qualify. Only rows strictly before `cutoff` (now for a new form,
+   * the draft's createdAt when reopening) are considered, which also excludes the current
+   * submission. Ordered newest-first, ties broken by local row id. Returns the parsed answers
+   * map, or null when there is no qualifying row (so the caller shows no hints).
+   */
+  selectPreviousSubmission: async (db, { uuid, user, backendFormId, cutoff }) => {
+    if (!uuid || !user || !backendFormId || !cutoff) {
+      return null;
+    }
+    const rows = await sql.safeExecuteQuery(
+      db,
+      `SELECT dp.id, dp.json
+         FROM datapoints dp
+         JOIN forms f ON dp.form = f.id
+        WHERE dp.uuid = ?
+          AND dp.user = ?
+          AND f.formId = ?
+          AND dp.submitted = 1
+          AND (
+            (dp.locallyCreated = 1 AND dp.submittedAt IS NOT NULL AND dp.submittedAt < ?)
+            OR (dp.locallyCreated = 0 AND dp.syncedAt IS NOT NULL AND dp.syncedAt < ?)
+          )
+        ORDER BY CASE WHEN dp.locallyCreated = 1 THEN dp.submittedAt ELSE dp.syncedAt END DESC,
+                 dp.id DESC
+        LIMIT 1`,
+      [uuid, user, backendFormId, cutoff, cutoff],
+      'selectPreviousSubmission',
+    );
+    return parseAnswers(rows?.[0]?.json);
+  },
 });
 
 const crudDataPoints = dataPointsQuery();

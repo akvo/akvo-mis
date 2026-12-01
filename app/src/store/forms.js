@@ -33,6 +33,10 @@ const FormState = new Store({
   repeats: {}, // to store repeatable question groups: { groupId: [0, 1, 2, ...] }
   forceUpdateToken: null, // to force re-render when needed
   previousForm: null,
+  // APP-606: last reported value per question id, read once from the previous completed
+  // submission when a monitoring form opens. Read-only hints; kept separate from
+  // currentValues/feedback/prefill so they never touch the answer or validation.
+  previousValues: {},
   // True once anything has written to currentValues that was not the app itself
   // loading or clearing them. Gates the save/exit dialog: without it, opening a saved
   // draft and pressing back always prompted, because loading the answers looked the

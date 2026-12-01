@@ -18,8 +18,10 @@ import {
   TypeGeoDrawing,
 } from '../fields';
 import getStyles from '../styles';
+import { formatPreviousValue } from '../lib/previous-value';
 import { FormState } from '../../store';
 import { QUESTION_TYPES } from '../../lib/constants';
+import { i18n } from '../../lib';
 import useTheme from '../../lib/theme';
 
 const QuestionField = ({
@@ -37,10 +39,20 @@ const QuestionField = ({
   const displayValue =
     questionField?.hidden || Object.keys(defaultValQuestion).length ? 'none' : 'flex';
   const formFeedback = FormState.useState((s) => s.feedback);
+  const activeLang = FormState.useState((s) => s.lang);
+  const previousValues = FormState.useState((s) => s.previousValues);
   const viewRef = useRef(null);
   const hasError = useMemo(
     () => formFeedback?.[questionField?.id] && formFeedback?.[questionField?.id] !== true,
     [formFeedback, questionField?.id],
+  );
+  // APP-606: last reported value hint. previousValues is keyed by the same id scheme as live
+  // fields (`qid` / `qid-repeatIndex`), so a repeatable field matches the prior submission's
+  // answer at the same repeat index directly (D-6). Null when there is no prior answer at that
+  // index or the type is unsupported.
+  const previousHint = useMemo(
+    () => formatPreviousValue(questionField, previousValues?.[questionField?.id]),
+    [questionField, previousValues],
   );
 
   const handleOnChangeField = useCallback(
@@ -208,6 +220,11 @@ const QuestionField = ({
         <Text style={styles.validationErrorText} testID="err-validation-text">
           {/* Yup messages start with a placeholder "this"; the label sits right above. */}
           {`${formFeedback[questionField.id]}`.replace(/^this /, 'This ')}
+        </Text>
+      )}
+      {previousHint !== null && (
+        <Text style={styles.previousValueText} testID={`previous-value-${questionField?.id}`}>
+          {`${i18n.text(activeLang).lastReportedValue}: ${previousHint}`}
         </Text>
       )}
     </View>
