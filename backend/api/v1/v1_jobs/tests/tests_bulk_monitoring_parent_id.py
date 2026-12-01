@@ -15,6 +15,7 @@ from api.v1.v1_jobs.seed_data import (
     collect_answers,
     get_administration,
     get_geo_value,
+    resolve_column_question,
     seed_excel_data,
 )
 from api.v1.v1_jobs.validate_upload import validate, validate_administration
@@ -291,6 +292,70 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
             },
         )
         return seed_excel_data(job=job, test=True)
+
+    def _add_repeatable_number(self, form, group_name, q_name):
+        group = QuestionGroup.objects.create(
+            form=form, name=group_name, repeatable=True, order=97
+        )
+        return Questions.objects.create(
+            form=form,
+            question_group=group,
+            name=q_name,
+            type=QuestionTypes.number,
+            order=1,
+        )
+
+    def test_resolve_column_question_repeat_suffix(self):
+        # JOB-580 feedback: repeat instances export as `{name}_{index+1}`;
+        # the importer must resolve the suffix to the base question + index,
+        # while an exact question name (even one ending in _<digit>) wins.
+        rep = self._add_repeatable_number(
+            self.child_form, "reps", "rep_num"
+        )
+        q, idx = resolve_column_question("rep_num_1", self.child_form.id)
+        self.assertEqual((q.id, idx), (rep.id, 0))
+        q, idx = resolve_column_question("rep_num_3", self.child_form.id)
+        self.assertEqual((q.id, idx), (rep.id, 2))
+        # Non-repeatable base with a numeric suffix does not resolve.
+        self.assertEqual(
+            resolve_column_question(f"{self.text_question.name}_2",
+                                    self.child_form.id),
+            (None, 0),
+        )
+        # A real question literally named with a numeric suffix wins exactly.
+        exact = Questions.objects.create(
+            form=self.child_form,
+            question_group=QuestionGroup.objects.filter(
+                form=self.child_form
+            ).first(),
+            name="photo_1",
+            type=QuestionTypes.input,
+            order=96,
+        )
+        q, idx = resolve_column_question("photo_1", self.child_form.id)
+        self.assertEqual((q.id, idx), (exact.id, 0))
+
+    def test_seed_repeat_group_answers_persist_with_index(self):
+        # JOB-580 feedback: repeat-group answers were dropped on import
+        # because the importer matched column names exactly and never set
+        # Answers.index. Both instances must now persist in order.
+        rep = self._add_repeatable_number(
+            self.child_form, "reps", "rep_num"
+        )
+        path = self._write_sheet([{
+            self.text_question.name: "08123456789",
+            "administration": None,
+            "geolocation": None,
+            "parent_id": self.parent_dp.id,
+            "rep_num_1": 10,
+            "rep_num_2": 20,
+        }])
+        records = self._seed(path)
+        self.assertEqual(len(records), 1)
+        answers = records[0].data_answer.filter(question=rep).order_by("index")
+        self.assertEqual(
+            [(a.index, a.value) for a in answers], [(0, 10.0), (1, 20.0)]
+        )
 
     def test_get_administration_unresolvable_level_returns_none(self):
         # Regression (JOB-580): a name path whose middle level does not exist

@@ -75,6 +75,29 @@ def get_administration(aw: str, tenant_id=None) -> Administration:
     return adm_list[-1] if adm_list else None
 
 
+def resolve_column_question(header, form_id):
+    """Resolve an excel column header to (question, index).
+
+    Exact name -> (question, 0). A `<base>_<n>` header whose base is a
+    question in a repeatable group -> (question, n-1) — the shape repeat
+    instances export as (Answers.to_data_frame: `{name}_{index+1}`). Exact
+    match wins, so a real question literally named e.g. `photo_1` is never
+    mistaken for a repeat instance. Returns (None, 0) when nothing resolves.
+    """
+    question = Questions.objects.filter(name=header, form_id=form_id).first()
+    if question:
+        return question, 0
+    base, _, suffix = header.rpartition("_")
+    if base and suffix.isdigit():
+        question = Questions.objects.filter(
+            name=base, form_id=form_id
+        ).first()
+        if question and question.question_group_id \
+                and question.question_group.repeatable:
+            return question, max(int(suffix) - 1, 0)
+    return None, 0
+
+
 def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
                     tenant_id=None):
     # check if prev submission exist
@@ -103,6 +126,17 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
             continue
         aw = dp[a]
         q = qs[a]
+        # A repeat-group instance is keyed "<question_id>#<index>" (index 0
+        # keeps the bare id); recover the index so each instance persists as
+        # its own Answers row (JOB-580 feedback: repeat answers were dropped).
+        index = 0
+        if isinstance(a, str) and "#" in a:
+            try:
+                index = int(a.split("#", 1)[1])
+            except ValueError:
+                index = 0
+        # Only the first instance feeds the datapoint name.
+        name_meta = q.meta and index == 0
         if aw != aw:
             continue
         if isinstance(aw, str):
@@ -112,7 +146,7 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
         valid = True
 
         # Create an Answers object instead of PendingAnswers
-        answer = Answers(question_id=q.id, created_by=user)
+        answer = Answers(question_id=q.id, created_by=user, index=index)
         if q.type == QuestionTypes.cascade:
             extra_type = (q.extra or {}).get("type")
             if extra_type not in ("entity",):
@@ -121,13 +155,13 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
                     if adm:
                         administration = adm.id
                         answer.value = administration
-                        if q.meta:
+                        if name_meta:
                             names.append(adm.name)
                 else:
                     adm = Administration.objects.get(pk=aw)
                     administration = aw
                     answer.value = administration
-                    if adm and q.meta:
+                    if adm and name_meta:
                         names.append(adm.name)
 
         if q.type == QuestionTypes.geo:
@@ -137,12 +171,12 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
                 valid = False
         if q.type == QuestionTypes.text or q.type == QuestionTypes.input:
             answer.name = aw
-            if q.meta:
+            if name_meta:
                 names.append(aw)
         if q.type == QuestionTypes.date:
             if aw:
                 answer.name = aw
-                if q.meta:
+                if name_meta:
                     names.append(str(aw))
             else:
                 valid = False
@@ -154,20 +188,20 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
                 valid = False
             if valid:
                 answer.value = aw
-                if q.meta:
+                if name_meta:
                     names.append(str(aw))
         if q.type == QuestionTypes.option:
             answer.options = [aw] if aw else None
-            if q.meta and aw:
+            if name_meta and aw:
                 names.append(aw)
         if q.type == QuestionTypes.multiple_option:
             if isinstance(aw, str):
                 answer.options = aw.split("|")
-                if q.meta:
+                if name_meta:
                     names.append(aw.replace("|", "-"))
             else:
                 answer.options = aw
-                if q.meta and aw:
+                if name_meta and aw:
                     names.append("-".join(aw))
         if q.type == QuestionTypes.cascade and aw:
             answer.name = aw
@@ -197,7 +231,9 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
             if data_id:
                 try:
                     form_answer = Answers.objects.get(
-                        data_id=data_id, question_id=answer.question_id
+                        data_id=data_id,
+                        question_id=answer.question_id,
+                        index=answer.index,
                     )
                     if not (
                         form_answer.name == answer.name
@@ -384,6 +420,8 @@ def save_data(
                 value=val.value,
                 options=val.options,
                 created_by=val.created_by,
+                index=val.index,
+                updated=val.updated,
             )
         )
     Answers.objects.bulk_create(answer_to_create)
@@ -417,12 +455,18 @@ def seed_excel_data(job: Jobs, test: bool = False):
     form_tenant_id = Forms.objects.filter(pk=form_id).values_list(
         "tenant_id", flat=True
     ).first()
-    for q in list(df):
-        question = Questions.objects.filter(name=q, form_id=form_id).first()
-        if question:
-            columns.update({q: question.id})
-            id = question.id
-            questions.update({id: question})
+    for header in list(df):
+        if header == "data_id":
+            continue
+        question, index = resolve_column_question(header, form_id)
+        if not question:
+            continue
+        # index 0 keeps the bare question id (unchanged for non-repeat
+        # forms); deeper repeat instances get a distinct "<id>#<index>" key
+        # so collect_answers persists each with its own Answers.index.
+        key = question.id if index == 0 else f"{question.id}#{index}"
+        columns[header] = key
+        questions[key] = question
     df = df.rename(columns=columns)
     datapoints = df.to_dict("records")
     batch = None
