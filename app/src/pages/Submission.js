@@ -32,14 +32,15 @@ import { getCurrentTimestamp } from '../form/lib';
 import { crudDataPoints, crudForms } from '../database/crud';
 import { refreshStorageWarning } from '../lib/submission-fallback';
 import { parseGeo, geoFromAnswers, haversineMeters, formatDistance } from '../lib/distance';
+import { toMs, activityTimestamp } from '../lib/submission-sort';
 import { QUESTION_TYPES } from '../lib/constants';
 
 // Direction a sort mode opens on; re-tapping the active mode flips it (APP-586 D-4).
 const DEFAULT_DIR = { name: 'asc', date: 'desc', distance: 'asc' };
 
-// Pending/Synced count THIS device's own submissions (locallyCreated = 1), matching Home's
-// tile semantics (crud-forms.selectLatestFormVersion). Registrations downloaded from the
-// server are master data, not the user's synced work, so they are excluded from both.
+// Pending counts THIS device's own unsynced submissions (locallyCreated = 1). Synced counts
+// EVERY submission that reached the server, including master data downloaded from the platform
+// (v5 feedback: master counts as synced), matching Home's tile semantics.
 const matchesStatus = (d, filter) => {
   if (filter === 'draft') {
     return d.submitted === 0;
@@ -48,7 +49,7 @@ const matchesStatus = (d, filter) => {
     return d.submitted === 1 && !d.isSynced && d.locallyCreated === 1;
   }
   if (filter === 'synced') {
-    return d.submitted === 1 && d.isSynced && d.locallyCreated === 1;
+    return d.submitted === 1 && d.isSynced;
   }
   return true; // 'all'
 };
@@ -67,6 +68,9 @@ const Submission = ({ navigation, route }) => {
   const [familyCounts, setFamilyCounts] = useState({ draft: 0, pending: 0, synced: 0 });
   // Armed only by openFamilyDraft, which is the one place that swaps the active form.
   const restoreFormOnFocusRef = useRef(false);
+  // Family-wide monitoring counts per registration uuid (getMonitoringStats), captured by
+  // fetchData so the status-filtered path can show the same "· N monitoring" on registration rows.
+  const monitoringStatsRef = useRef(new Map());
 
   const previousForm = FormState.useState((s) => s.previousForm);
   const activeForm = FormState.useState((s) => s.form);
@@ -137,22 +141,12 @@ const Submission = ({ navigation, route }) => {
       }
     }
     const monitoring = statsByUuid?.get(res.uuid);
-    const toMs = (x) => {
-      const ms = x ? moment(x).valueOf() : 0;
-      return Number.isNaN(ms) ? 0 : ms;
-    };
-    // "Latest first" uses the family's most recent activity: the registration's own date OR its
-    // newest monitoring submission, so a plot with recent monitoring rises to the top (APP-586).
-    const regMs = res.locallyCreated
-      ? toMs(res.submittedAt) || toMs(res.createdAt)
-      : toMs(res.syncedAt) || toMs(res.createdAt);
-    const monMs = toMs(monitoring?.lastSubmissionAt);
     return {
       ...res,
       createdAt,
       syncedAt,
       createdTs: toMs(res.createdAt),
-      activityTs: Math.max(regMs, monMs),
+      activityTs: activityTimestamp(res, monitoring?.lastSubmissionAt),
       isSynced: !!res.syncedAt,
       needsRetake,
       monitoringDrafts: monitoring?.draftCount || 0,
@@ -181,6 +175,7 @@ const Submission = ({ navigation, route }) => {
         ? await crudDataPoints.getMonitoringStats(db, activeForm.formId, activeUserId)
         : [];
       const statsByUuid = new Map(stats.map((st) => [st.uuid, st]));
+      monitoringStatsRef.current = statsByUuid;
       const baseRows = await crudDataPoints.selectDataPointsByFormAndSubmitted(db, {
         form: activeForm.id,
         user: activeUserId,
@@ -197,7 +192,15 @@ const Submission = ({ navigation, route }) => {
     } finally {
       setLoading(false);
     }
-  }, [activeForm?.id, activeForm?.formId, activeForm?.parentId, activeUserId, db, route?.params?.uuid, annotateRow]);
+  }, [
+    activeForm?.id,
+    activeForm?.formId,
+    activeForm?.parentId,
+    activeUserId,
+    db,
+    route?.params?.uuid,
+    annotateRow,
+  ]);
 
   useEffect(() => {
     fetchData();
@@ -225,8 +228,22 @@ const Submission = ({ navigation, route }) => {
         const annotated = rows.map((r) => ({
           ...r,
           createdAt: moment(r.createdAt).format('DD/MM/YYYY hh:mm A'),
-          createdTs: moment(r.createdAt).valueOf(),
+          syncedAt: r.syncedAt ? moment(r.syncedAt).format('DD/MM/YYYY hh:mm A') : '-',
+          createdTs: toMs(r.createdAt),
+          // Same "Latest first" key as the All list, so Synced/Pending/Draft sort by the shown
+          // date too; child/monitoring rows have no family monitoring timestamp.
+          activityTs: activityTimestamp(
+            r,
+            r.groupParentId ? null : monitoringStatsRef.current.get(r.uuid)?.lastSubmissionAt,
+          ),
           isSynced: !!r.syncedAt,
+          // Registration rows (no parent form) keep the family-wide monitoring count so the
+          // "· N monitoring" meta shows here too; child rows stay without it (getMeta hides it).
+          ...(r.groupParentId
+            ? {}
+            : {
+                monitoringSubmissions: monitoringStatsRef.current.get(r.uuid)?.submissionCount || 0,
+              }),
         }));
         setFamilyRows((prev) => ({ ...prev, [statusFilter]: annotated }));
       })
@@ -285,8 +302,9 @@ const Submission = ({ navigation, route }) => {
     return {
       all: data.length,
       draft: data.filter((d) => d.submitted === 0).length,
-      pending: data.filter((d) => d.submitted === 1 && !d.isSynced && d.locallyCreated === 1).length,
-      synced: data.filter((d) => d.submitted === 1 && d.isSynced && d.locallyCreated === 1).length,
+      pending: data.filter((d) => d.submitted === 1 && !d.isSynced && d.locallyCreated === 1)
+        .length,
+      synced: data.filter((d) => d.submitted === 1 && d.isSynced).length,
     };
   }, [data, familyCounts, isRegistrationList]);
 
@@ -526,7 +544,13 @@ const Submission = ({ navigation, route }) => {
       '{date}',
       date,
     );
-    if (item.submitted !== 1 || activeForm?.parentId) {
+    // Monitoring (child) rows carry no monitoringSubmissions annotation; never append a
+    // "· N monitoring" segment for them (v5 feedback: no "undefined monitoring").
+    if (
+      item.submitted !== 1 ||
+      activeForm?.parentId ||
+      typeof item.monitoringSubmissions !== 'number'
+    ) {
       return created;
     }
     return `${created} · ${trans.monitoringCount.replace('{count}', item.monitoringSubmissions)}`;
@@ -606,7 +630,7 @@ const Submission = ({ navigation, route }) => {
         testID="submission-empty-state"
       />
     );
-  
+
   return (
     <BaseLayout
       title={route?.params?.name}
@@ -620,7 +644,12 @@ const Submission = ({ navigation, route }) => {
     >
       <BaseLayout.Content>
         <View style={styles.container}>
-          <StatusChips counts={counts} active={statusFilter} onSelect={setStatusFilter} trans={trans} />
+          <StatusChips
+            counts={counts}
+            active={statusFilter}
+            onSelect={setStatusFilter}
+            trans={trans}
+          />
           <SortControl
             mode={effectiveSortMode}
             dir={sortDir}

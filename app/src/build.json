@@ -6,7 +6,7 @@
   "dataSyncInterval": 30,
   "errorHandling": true,
   "loggingLevel": "verbose",
-  "appVersion": "5.0.5",
+  "appVersion": "5.1.1",
   "lang": "en",
   "gpsThreshold": 30,
   "apkName": "Akvo AIMS"

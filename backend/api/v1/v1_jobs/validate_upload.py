@@ -400,6 +400,14 @@ def validate(form: int, administration: int, file: str):
                         dependency = questions.filter(
                             id=qd.get("id")
                         ).first()
+                        # A dependency may reference a question id that is not
+                        # in this form (e.g. the dependency question was
+                        # deleted, or a stale id baked into the form
+                        # definition). Skip it instead of dereferencing None,
+                        # which crashed the whole validate job — the upload
+                        # then failed silently with no error email.
+                        if dependency is None:
+                            continue
                         dependencies.append({
                             "id": dependency.id,
                             "name": dependency.name

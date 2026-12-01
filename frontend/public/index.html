@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
@@ -22,12 +23,11 @@
     <meta name="application-name" content="AIMS" />
     <meta name="apple-mobile-web-app-title" content="AIMS" />
 
-    <!-- Social previews. Deliberately no og:url and no og:image: one build
-         serves every workspace on its own subdomain, so a hardcoded URL is
-         wrong for all but one of them, and public/ holds no raster logo to
-         point at — manifest.json references logo192.png and logo512.png,
-         neither of which exists. An og:image pointing at a 404 renders worse
-         than none at all. -->
+    <!-- Social previews. Deliberately no og:url: one build serves every
+         workspace on its own subdomain, so a hardcoded URL is wrong for all
+         but one of them. og:image is a relative path on purpose — scrapers
+         resolve it against the host that served the page, so it stays correct
+         on every subdomain. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="AIMS" />
     <meta property="og:title" content="AIMS" />
@@ -36,12 +36,14 @@
       property="og:description"
       content="AIMS is a real-time monitoring information system: offline mobile data collection, approval workflows and live dashboards for field programmes."
     />
+    <meta property="og:image" content="%PUBLIC_URL%/logo512.png" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="AIMS" />
     <meta
       name="twitter:description"
       content="AIMS is a real-time monitoring information system: offline mobile data collection, approval workflows and live dashboards for field programmes."
     />
+    <meta name="twitter:image" content="%PUBLIC_URL%/logo512.png" />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <!--
       manifest.json provides metadata used when your web app is installed on a

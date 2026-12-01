@@ -32,13 +32,18 @@ const formsQuery = () => ({
             DISTINCT CASE WHEN dp.submitted = 0
             THEN dp.id END
           ) AS draft,
-          -- "Synced": this device's submissions that reached the server.
+          -- "Synced": every submission that reached the server, this device's own AND
+          -- master data downloaded from the platform (v5 feedback: master counts as synced).
           COUNT(
             DISTINCT CASE WHEN dp.submitted = 1
-              AND dp.locallyCreated = 1
               AND dp.syncedAt IS NOT NULL
             THEN dp.id END
           ) AS synced,
+          -- "Total datapoints on device": the REGISTRATION (parent) datapoints held locally,
+          -- any status — i.e. the sum of this card's Draft + Pending + Synced (v5 feedback: a
+          -- "datapoint" is a registration/plot, NOT a submission; monitoring submissions are
+          -- repeat visits to the same datapoint and are counted in the sub-forms, not here).
+          COUNT(DISTINCT dp.id) AS total,
           -- Whether to show the card's sub-form expander: a count of child FORMS
           -- (not datapoints), so it never mixes with the counts above.
           (
@@ -73,7 +78,7 @@ const formsQuery = () => ({
             JOIN forms cfv ON cfv.formId = cf.formId
             JOIN datapoints mdp ON mdp.form = cfv.id
             WHERE cf.parentId = f.formId AND cf.latest = 1
-              AND mdp.user = ? AND mdp.locallyCreated = 1 AND mdp.submitted = 1 AND mdp.syncedAt IS NOT NULL
+              AND mdp.user = ? AND mdp.submitted = 1 AND mdp.syncedAt IS NOT NULL
           ), 0) AS subSynced
         FROM forms f
         LEFT JOIN datapoints dp ON f.id = dp.form AND dp.user = ?
@@ -105,7 +110,6 @@ const formsQuery = () => ({
           ) AS submitted,
           COUNT(
             DISTINCT CASE WHEN dp.submitted = 1
-              AND dp.locallyCreated = 1
               AND dp.syncedAt IS NOT NULL
             THEN dp.id END
           ) AS synced

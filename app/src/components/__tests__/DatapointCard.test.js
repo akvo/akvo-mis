@@ -15,6 +15,7 @@ describe('getStatus', () => {
     [{ submitted: 0 }, 'draft'],
     [{ submitted: 1, isSynced: false }, 'pending'],
     [{ submitted: 1, isSynced: true }, 'synced'],
+    [{ submitted: 1, isSynced: true, locallyCreated: 0 }, 'synced'], // master counts as synced (v5)
   ])('%j -> %s', (item, expected) => {
     expect(getStatus(item)).toBe(expected);
   });
@@ -41,9 +42,10 @@ describe.each([
     expect(StyleSheet.flatten(getByText('Registered 28/09/2026').props.style).color).toBe(
       palette.text.tertiary,
     );
-    const icon = await findByTestId('status-synced-1');
-    expect(icon.props.accessibilityLabel).toBe(trans.legendSynced);
-    expect(StyleSheet.flatten(icon.props.style).color).toBe(palette.status.success);
+    const badge = await findByTestId('status-synced-1');
+    expect(badge.props.accessibilityLabel).toBe(trans.legendSynced);
+    // Circular badge (APP-596): fill is the synced tile's fg token.
+    expect(StyleSheet.flatten(badge.props.style).backgroundColor).toBe(palette.tile.synced.fg);
   });
 
   it('explains only the icons the list shows', () => {

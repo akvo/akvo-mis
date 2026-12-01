@@ -94,6 +94,14 @@ class HostCollisionTestCase(SimpleTestCase):
             host_collision_reason("embed"), HOST_RESERVED_MESSAGE
         )
 
+    def test_the_community_forum_host_is_refused(self):
+        self.assertEqual(
+            host_collision_reason("community"), HOST_RESERVED_MESSAGE
+        )
+        self.assertEqual(
+            host_collision_reason("Community"), HOST_RESERVED_MESSAGE
+        )
+
     def test_an_ordinary_name_is_allowed(self):
         self.assertIsNone(host_collision_reason("acme"))
 

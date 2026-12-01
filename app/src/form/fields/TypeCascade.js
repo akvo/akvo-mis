@@ -299,6 +299,7 @@ const TypeCascade = ({
             >
               <Dropdown
                 dropdownPosition={placement.dropdownPosition}
+                activeColor={theme.bg.surfaceTranslucent}
                 onFocus={() => place({ current: anchors.current[index] })}
                 labelField="name"
                 valueField="id"

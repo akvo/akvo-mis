@@ -8,9 +8,7 @@ import { makeInMemoryDb, createCrudSchema } from '../../test-helpers/in-memory-d
 let db;
 
 const insertForm = (id, formId) =>
-  db.raw
-    .prepare('INSERT INTO forms (id, formId, latest, userId) VALUES (?,?,1,1)')
-    .run(id, formId);
+  db.raw.prepare('INSERT INTO forms (id, formId, latest, userId) VALUES (?,?,1,1)').run(id, formId);
 
 beforeEach(() => {
   db = makeInMemoryDb();
@@ -83,25 +81,63 @@ describe('updateDataPoint', () => {
 describe('selectDataPointsByFormAndSubmitted', () => {
   beforeEach(async () => {
     // form 123: two submitted (user 1), one draft (user 1), one draft (user 2)
-    await crudDataPoints.saveDataPoint(db, { form: 123, user: 1, name: 'a', submitted: 1, duration: 1, json: [{}] });
-    await crudDataPoints.saveDataPoint(db, { form: 123, user: 1, name: 'b', submitted: 1, duration: 1, json: [{}] });
-    await crudDataPoints.saveDataPoint(db, { form: 123, user: 1, name: 'c', submitted: 0, duration: 1, json: [{}] });
-    await crudDataPoints.saveDataPoint(db, { form: 123, user: 2, name: 'd', submitted: 0, duration: 1, json: [{}] });
+    await crudDataPoints.saveDataPoint(db, {
+      form: 123,
+      user: 1,
+      name: 'a',
+      submitted: 1,
+      duration: 1,
+      json: [{}],
+    });
+    await crudDataPoints.saveDataPoint(db, {
+      form: 123,
+      user: 1,
+      name: 'b',
+      submitted: 1,
+      duration: 1,
+      json: [{}],
+    });
+    await crudDataPoints.saveDataPoint(db, {
+      form: 123,
+      user: 1,
+      name: 'c',
+      submitted: 0,
+      duration: 1,
+      json: [{}],
+    });
+    await crudDataPoints.saveDataPoint(db, {
+      form: 123,
+      user: 2,
+      name: 'd',
+      submitted: 0,
+      duration: 1,
+      json: [{}],
+    });
   });
 
   it('returns submitted rows for the form', async () => {
-    const rows = await crudDataPoints.selectDataPointsByFormAndSubmitted(db, { form: 123, submitted: 1 });
+    const rows = await crudDataPoints.selectDataPointsByFormAndSubmitted(db, {
+      form: 123,
+      submitted: 1,
+    });
     expect(rows).toHaveLength(2);
     expect(rows.every((r) => r.submitted === 1)).toBe(true);
   });
 
   it('returns draft rows for the form', async () => {
-    const rows = await crudDataPoints.selectDataPointsByFormAndSubmitted(db, { form: 123, submitted: 0 });
+    const rows = await crudDataPoints.selectDataPointsByFormAndSubmitted(db, {
+      form: 123,
+      submitted: 0,
+    });
     expect(rows).toHaveLength(2);
   });
 
   it('filters by user id', async () => {
-    const rows = await crudDataPoints.selectDataPointsByFormAndSubmitted(db, { form: 123, submitted: 0, user: 2 });
+    const rows = await crudDataPoints.selectDataPointsByFormAndSubmitted(db, {
+      form: 123,
+      submitted: 0,
+      user: 2,
+    });
     expect(rows).toHaveLength(1);
     expect(rows[0].name).toBe('d');
   });
@@ -111,13 +147,19 @@ describe('selectSubmissionToSync', () => {
   it('returns submitted rows with syncedAt NULL, joined to their form', async () => {
     insertForm(1, 123);
     db.raw
-      .prepare('INSERT INTO datapoints (id, form, user, submitted, syncedAt, locallyCreated, createdAt) VALUES (?,?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO datapoints (id, form, user, submitted, syncedAt, locallyCreated, createdAt) VALUES (?,?,?,?,?,?,?)',
+      )
       .run(1, 1, 1, 1, null, 1, '2026-01-01'); // pending
     db.raw
-      .prepare('INSERT INTO datapoints (id, form, user, submitted, syncedAt, locallyCreated, createdAt) VALUES (?,?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO datapoints (id, form, user, submitted, syncedAt, locallyCreated, createdAt) VALUES (?,?,?,?,?,?,?)',
+      )
       .run(2, 1, 1, 1, '2026-01-02', 1, '2026-01-02'); // already synced
     db.raw
-      .prepare('INSERT INTO datapoints (id, form, user, submitted, syncedAt, locallyCreated, createdAt) VALUES (?,?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO datapoints (id, form, user, submitted, syncedAt, locallyCreated, createdAt) VALUES (?,?,?,?,?,?,?)',
+      )
       .run(3, 1, 1, 0, null, 1, '2026-01-03'); // draft
     const rows = await crudDataPoints.selectSubmissionToSync(db);
     expect(rows).toHaveLength(1);
@@ -134,7 +176,9 @@ describe('selectSubmissionToSync', () => {
 describe('family status queries (APP-596)', () => {
   const addFamForm = (id, formId, parentId, name) =>
     db.raw
-      .prepare('INSERT INTO forms (id, formId, parentId, name, latest, userId) VALUES (?,?,?,?,1,1)')
+      .prepare(
+        'INSERT INTO forms (id, formId, parentId, name, latest, userId) VALUES (?,?,?,?,1,1)',
+      )
       .run(id, formId, parentId, name);
   const addDp = ({ id, form, user = 1, submitted, synced = false, lc = 1 }) =>
     db.raw
@@ -155,13 +199,14 @@ describe('family status queries (APP-596)', () => {
     addDp({ id: 7, form: 10, user: 2, submitted: 1, synced: true }); // other user
   });
 
-  it('countFamilyByStatus counts registration + monitoring, excluding master data and other users', async () => {
+  it('countFamilyByStatus counts registration + monitoring, incl master as synced, excl other users', async () => {
     const res = await crudDataPoints.countFamilyByStatus(db, {
       formDbId: 10,
       backendFormId: 100,
       user: 1,
     });
-    expect(res).toEqual({ draft: 2, pending: 1, synced: 2 });
+    // synced = reg synced (3) + reg master (4) + monitoring synced (5) — master now counts (v5).
+    expect(res).toEqual({ draft: 2, pending: 1, synced: 3 });
   });
 
   it('getFamilyByStatus(synced) returns family synced rows with group info, registration first', async () => {
@@ -171,9 +216,12 @@ describe('family status queries (APP-596)', () => {
       user: 1,
       status: 'synced',
     });
-    expect(rows.map((r) => r.id).sort()).toEqual([3, 5]); // not master (4) nor other user (7)
+    expect(rows.map((r) => r.id).sort()).toEqual([3, 4, 5]); // incl master (4); not other user (7)
     expect(rows[0].groupParentId).toBeNull(); // registration group first
-    expect(rows.find((r) => r.id === 5)).toMatchObject({ groupName: 'Monitoring', groupParentId: 100 });
+    expect(rows.find((r) => r.id === 5)).toMatchObject({
+      groupName: 'Monitoring',
+      groupParentId: 100,
+    });
   });
 
   it('getFamilyByStatus(draft) includes monitoring drafts', async () => {

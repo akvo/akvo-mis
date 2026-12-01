@@ -16,9 +16,9 @@ const getStatus = (item) => {
   if (!item.isSynced) {
     return 'pending';
   }
-  // Only the user's own uploads get the green check. Registrations downloaded from the server
-  // (locallyCreated 0) are master data — no badge (APP-586).
-  return item.locallyCreated === 1 ? 'synced' : 'master';
+  // Every submission that reached the server is "synced", including master data downloaded
+  // from the platform (v5 feedback) — so it gets the green check too.
+  return 'synced';
 };
 
 /**
@@ -27,10 +27,30 @@ const getStatus = (item) => {
  * status without a tile, so it uses the error color with a white glyph.
  */
 const BADGE = {
-  missing: { icon: 'alert', fill: (t) => t.status.error, glyph: () => '#FFFFFF', label: 'photoMissingText' },
-  draft: { icon: 'pencil', fill: (t) => t.tile.draft.fg, glyph: (t) => t.tile.draft.bg, label: 'draftText' },
-  pending: { icon: 'time', fill: (t) => t.tile.pending.fg, glyph: (t) => t.tile.pending.bg, label: 'legendPending' },
-  synced: { icon: 'checkmark', fill: (t) => t.tile.synced.fg, glyph: (t) => t.tile.synced.bg, label: 'legendSynced' },
+  missing: {
+    icon: 'alert',
+    fill: (t) => t.status.error,
+    glyph: () => '#FFFFFF',
+    label: 'photoMissingText',
+  },
+  draft: {
+    icon: 'pencil',
+    fill: (t) => t.tile.draft.fg,
+    glyph: (t) => t.tile.draft.bg,
+    label: 'draftText',
+  },
+  pending: {
+    icon: 'time',
+    fill: (t) => t.tile.pending.fg,
+    glyph: (t) => t.tile.pending.bg,
+    label: 'legendPending',
+  },
+  synced: {
+    icon: 'checkmark',
+    fill: (t) => t.tile.synced.fg,
+    glyph: (t) => t.tile.synced.bg,
+    label: 'legendSynced',
+  },
 };
 
 /** Name, one meta line, an optional distance line, and a circular status badge. */

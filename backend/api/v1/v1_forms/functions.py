@@ -475,11 +475,36 @@ def save_form(data, instance=None, user=None):
     return form
 
 
+# Trailing " (Copy)" / " (Copy N)" suffixes, one or more, at the end of a name.
+_COPY_SUFFIX_RE = re.compile(r"^(?P<base>.*?)(?: \(Copy(?: \d+)?\))+$")
+
+
+def _next_copy_name(name, tenant):
+    """Next free copy name for a duplicate within one tenant.
+
+    Strips any existing " (Copy)"/" (Copy N)" suffix to the root, then picks
+    the first free of "root (Copy)", "root (Copy 2)", ... among the tenant's
+    active form names. Avoids stacking "(Copy 2) (Copy)" and stays consistent
+    with the Form Library re-import naming.
+    """
+    match = _COPY_SUFFIX_RE.match(name)
+    root = match.group("base") if match else name
+    taken = set(
+        Forms.objects.filter(tenant=tenant).values_list("name", flat=True)
+    )
+    candidate, n = f"{root} (Copy)", 1
+    while candidate in taken:
+        n += 1
+        candidate = f"{root} (Copy {n})"
+    return candidate
+
+
 @transaction.atomic
 def duplicate_form(original_form, user=None):
     """Create a DRAFT deep copy of any form."""
+    tenant = getattr(user, "tenant", None) or original_form.tenant
     new_form = Forms.objects.create(
-        name=f"{original_form.name} (Copy)",
+        name=_next_copy_name(original_form.name, tenant),
         type=original_form.type,
         status=FormStatus.draft,
         version=1,
@@ -489,7 +514,7 @@ def duplicate_form(original_form, user=None):
         languages=original_form.languages,
         default_language=original_form.default_language,
         translations=original_form.translations,
-        tenant=getattr(user, "tenant", None) or original_form.tenant,
+        tenant=tenant,
         created_by=user,
     )
     for group in original_form.form_question_group.all().order_by("order"):

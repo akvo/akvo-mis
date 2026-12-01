@@ -45,10 +45,11 @@ This is mobile-only (React Native / Expo). No backend, API, or SQLite schema cha
 
 ### User Acceptance Criteria
 - [ ] Opening a **monitoring** form shows the **parent datapoint name** as the header title
-      and `‹parent form name› › ‹this form name›` beneath it.
+      and **this monitoring form's own name** beneath it (just the form name — not a
+      `‹parent form› › ‹child form›` path; the parent is already implied by the title).
 - [ ] Opening a **registration** form shows its own datapoint name — or the **form name**
-      until a meta question is answered — as the title, and a single-segment path (just the
-      form name), no `›`.
+      until a meta question is answered — as the title, and **no breadcrumb** (a single-segment
+      path would just repeat the form name already in the title — revised after device review).
 - [ ] A **center FAB** in the bottom nav opens a **groups bottom-sheet**; tapping a group
       jumps to it and closes the sheet; the active group is marked "Current".
 - [ ] The groups sheet shows a **filled/required tally** in its header (all groups) and under
@@ -112,8 +113,12 @@ launch route already supplies parent identity (`FormOptions.js` → `Submission`
 title line; (C) keep type-chip + single form name as drawn.
 **Decision**: A.
 **Rationale**: Keeps the tappable datapoint identity (→ full-names sheet, screen 14) while
-adding the hierarchy the user asked for. Registration forms collapse to a single segment.
-**Impact**: `FormPage` header render; new i18n for the breadcrump separator is none (use `›`).
+adding the hierarchy the user asked for.
+**Breadcrumb (revised after device review)**: on **registration** the breadcrumb is **hidden**
+(`null`) — a single form-name segment just repeats the title. On **monitoring** the breadcrumb is
+**this form's own name only** (not `parent-form › this-form`); the parent is already the title, so
+the path was redundant.
+**Impact**: `FormPage` header render; `previousForm` is no longer read for the breadcrumb.
 
 ### D-2: Monitoring name fallback = `parent datapoint name — short datetime`, **persisted**
 **Options**: display-only fallback; persist parent name; parent name + suffix.
@@ -195,6 +200,23 @@ fades `opacity 0→1` while only the sheet `translateY`-slides up from the botto
 top of the screen briefly undimmed — it read as a panel, not a lightbox.
 **Impact**: `QuestionGroupList` holds one `Animated.Value`, native-driven, 220ms.
 
+### D-13: Monitoring title/name resolves the parent datapoint name from the DB (never the form name)
+**Problem (device review)**: A monitoring submission opened from a **family view**
+(`Submission.openFamilyDraft`) navigated to `FormPage` **without** `route.params.subTitle`, so
+`parentDatapointName` was undefined and both the header **title** and the **persisted name**
+fell back to the *form* name — e.g. a title reading "Water Source Rehabilitation Monitoring"
+instead of the parent datapoint's name.
+**Decision**: A monitoring submission's identity is **always** its parent datapoint name
+(`FormData.parent.name`). `FormPage` resolves it from the local DB when `subTitle` is absent —
+by the shared family `uuid` + the parent form's local id (`crudForms.getByFormId(parentId)` →
+`crudDataPoints.getByUUID`) — into `effectiveParentName`, used by the title and by
+`resolveSubmissionName` at both save paths. This is the §3 "resolve by family uuid + parent form
+local id" fallback, now implemented at a single shared point so **every** entry path is covered,
+not just the launch flow that happens to pass `subTitle`.
+**Impact**: `FormPage` gains one `useEffect` resolver + `effectiveParentName`; no new store field,
+no schema/API change. If the parent is itself unnamed, the title degrades to the live/own name
+then the form name (unchanged).
+
 ### D-12: FAB centered via full-width overlay
 **Decision**: Center the groups FAB with an absolute, full-width `pointerEvents="box-none"`
 wrapper (`alignItems: center`) rather than `left: '50%' + marginLeft`.
@@ -208,7 +230,7 @@ horizontal padding; the wrapper centers on the whole bar and still lets touches 
 | Design element | Source value |
 |----------------|--------------|
 | Header title | parent datapoint name (monitoring) / generated datapoint name → `form.name` (registration) |
-| Breadcrumb subtitle | `previousForm.name › form.name` (monitoring) / `form.name` (registration) |
+| Breadcrumb subtitle | `form.name` (monitoring) / **hidden** (registration) |
 | "Step N of M" | `activeGroup + 1` / (`totalGroup - 1`) |
 | Groups-sheet row | `${index + 1} · ${group.label}` |
 | Sheet header tally | `Question groups (${totalFilled}/${totalRequired})` |
@@ -282,7 +304,7 @@ flowchart TD
     C --> D{form.parentId?}
     D -->|non-null: monitoring| E[Title = parent datapoint name]
     D -->|null: registration| F[Title = own datapoint name / form name]
-    E --> G[Subtitle = parent form name › this form name]
+    E --> G[Subtitle = this monitoring form name]
     F --> H[Subtitle = this form name only]
     C --> I[Header card: Step N of M · group label]
     C --> J[Bottom nav: Back · FAB · Next]

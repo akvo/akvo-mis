@@ -4,9 +4,9 @@ Two families of rule live here, and the split between them is the
 scope decision made visible.
 
 `host_collision_reason` refuses names that would shadow a host this
-deployment needs -- the console and the embed origin. Those are
-security properties, not tidiness, so they apply everywhere a
-subdomain is set, including the operator console.
+deployment needs -- the console, the embed origin and the community
+forum. Those are security properties, not tidiness, so they apply
+everywhere a subdomain is set, including the operator console.
 
 `self_service_reason` answers a narrower question: why may a
 *self-service registrant* not have this name? Profanity and reserved
@@ -35,6 +35,10 @@ from utils.tenant_host import admin_subdomain, embed_hostname
 # Kept as the existing wording, because the console path already
 # returns it and its tests assert on it.
 HOST_RESERVED_MESSAGE = "This subdomain is reserved."
+
+# The community forum's host, a sibling of the workspaces under
+# BASE_DOMAIN but not one of them.
+COMMUNITY_SUBDOMAIN = "community"
 
 
 RESERVED_MESSAGE = (
@@ -501,6 +505,10 @@ def host_collision_reason(value):
     deployment run.
     """
     if value.lower() == admin_subdomain():
+        return HOST_RESERVED_MESSAGE
+    # The Discourse forum has an explicit DNS record that shadows the
+    # `*.aims` wildcard, so a workspace here would be unreachable.
+    if value.lower() == COMMUNITY_SUBDOMAIN:
         return HOST_RESERVED_MESSAGE
     embed = embed_hostname()
     if embed and settings.BASE_DOMAIN:

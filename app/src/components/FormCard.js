@@ -18,6 +18,7 @@ const FormCard = ({
   variant = 'home',
   title,
   version,
+  total = 0,
   submitted = 0,
   draft = 0,
   synced = 0,
@@ -31,6 +32,7 @@ const FormCard = ({
   onToggleExpand = null,
   subForms = [],
   loadingSubForms = false,
+  isSubCard = false,
 }) => {
   const theme = useTheme();
   const activeLang = UIState.useState((s) => s.lang);
@@ -60,7 +62,9 @@ const FormCard = ({
     </Text>
   );
 
-  const subFormLabel = `${subFormCount} ${subFormCount > 1 ? trans.subFormsText : trans.subFormText}`;
+  const subFormLabel = `${subFormCount} ${
+    subFormCount > 1 ? trans.subFormsText : trans.subFormText
+  }`;
 
   // Aggregated monitoring totals, shown on the collapsed header so sub-form status is
   // visible without expanding. Only non-zero states appear.
@@ -89,6 +93,11 @@ const FormCard = ({
           {titleText}
           <Icon name="chevron-forward" size={20} color={theme.text.tertiary} />
         </View>
+      )}
+      {isHome && !isSubCard && (
+        <Text style={[sizes.onDevice, { color: theme.text.primary }]}>
+          {`${trans.onDeviceLabel}${total}`}
+        </Text>
       )}
       <Text style={[sizes.version, { color: isHome ? theme.text.highlight : theme.text.tertiary }]}>
         {`${trans.versionLabel}${version}`}
@@ -182,6 +191,7 @@ const FormCard = ({
                   >
                     <FormCard
                       variant="home"
+                      isSubCard
                       title={sf.name}
                       version={sf.version}
                       submitted={sf.submitted}
@@ -200,6 +210,7 @@ const FormCard = ({
 
 const homeSizes = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '500', lineHeight: 24 },
+  onDevice: { fontSize: 13, fontWeight: '600', lineHeight: 18, marginTop: 2 },
   version: { fontSize: 12, fontWeight: '500', lineHeight: 16, marginTop: 2 },
 });
 

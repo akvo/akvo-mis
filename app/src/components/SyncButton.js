@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { UIState } from '../store';
 import i18n from '../lib/i18n';
@@ -35,7 +35,10 @@ const SyncButton = ({
 
   return (
     <TouchableOpacity
-      style={[styles.button, { backgroundColor: disabled ? theme.text.tertiary : theme.text.highlight }]}
+      style={[
+        styles.button,
+        { backgroundColor: disabled ? theme.text.tertiary : theme.text.highlight },
+      ]}
       onPress={disabled ? null : onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -43,9 +46,15 @@ const SyncButton = ({
       accessibilityLabel={label}
       testID={testID}
     >
-      <Icon name={online ? 'sync' : 'cloud-offline-outline'} size={26} color="#FFFFFF" />
+      {syncing ? (
+        <ActivityIndicator color="#FFFFFF" testID="home-sync-spinner" />
+      ) : (
+        <Icon name={online ? 'sync' : 'cloud-offline-outline'} size={26} color="#FFFFFF" />
+      )}
       {online && !syncing && pending > 0 && (
-        <View style={[styles.badge, { backgroundColor: '#FFFFFF', borderColor: theme.text.highlight }]}>
+        <View
+          style={[styles.badge, { backgroundColor: '#FFFFFF', borderColor: theme.text.highlight }]}
+        >
           <Text style={[styles.badgeText, { color: theme.text.highlight }]} numberOfLines={1}>
             {pending > 99 ? '99+' : pending}
           </Text>
