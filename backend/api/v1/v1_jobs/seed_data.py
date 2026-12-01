@@ -29,6 +29,7 @@ from api.v1.v1_approval.models import (
 )
 from api.v1.v1_approval.constants import DataApprovalStatus
 from utils.email_helper import send_email, EmailTypes
+from django_q.tasks import async_task
 from uuid import uuid4
 
 
@@ -527,6 +528,20 @@ def seed_excel_data(job: Jobs, test: bool = False):
         if not test:
             os.remove(file)
         return None
+    # Directly-approved superadmin registration uploads need their datapoint
+    # files (storage/datapoints/<uuid>.json) generated, mirroring the web
+    # submit path (v1_data.tasks.seed_approved_data); without them, opening a
+    # monitoring form for the bulk-uploaded parent fails to load parent data
+    # (frontend JSON.parse error) (JOB-580 feedback). This is heavy I/O — one
+    # storage write per datapoint plus a full materialized-view refresh — so it
+    # runs ONCE as its own async job off the seed path, not inline. Non-
+    # superadmin uploads are pending and get their files on approval
+    # (finalize_batch_approval); child forms have no own file.
+    if is_super_admin and not is_child_form and not test and records:
+        async_task(
+            "api.v1.v1_jobs.job.generate_registration_datapoint_files",
+            [r.id for r in records],
+        )
     approvers = batch.approvers() if batch else []
     if approvers:
         # Assign approvers so the batch can move through the approval workflow.

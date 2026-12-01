@@ -26,6 +26,7 @@ from api.v1.v1_forms.models import (
 from api.v1.v1_forms.constants import QuestionTypes
 from django.db.models import Prefetch, F
 from api.v1.v1_data.models import FormData, Answers
+from api.v1.v1_visualization.functions import refresh_materialized_data
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 
 from api.v1.v1_jobs.models import Jobs
@@ -1153,6 +1154,32 @@ def job_generate_data_download_result(task):
     else:
         job.status = JobStatus.failed
     job.save()
+
+
+def generate_registration_datapoint_files(record_ids):
+    """Write storage/datapoints/<uuid>.json for bulk-seeded registration
+    datapoints and refresh the materialized views, once, off the seed path.
+
+    One storage write per datapoint is unavoidable (each blob is a distinct
+    file), but the materialized-view refresh runs a SINGLE time for the whole
+    batch — a per-record refresh previously exhausted Postgres connection
+    slots (see v1_data.tasks.finalize_batch_approval). Idempotent:
+    save_to_file overwrites the same blob, so a re-delivered task simply
+    regenerates it. (JOB-580 feedback.)
+    """
+    if settings.TEST_ENV:
+        return
+    records = (
+        FormData.objects.filter(id__in=record_ids, parent__isnull=True)
+        .select_related("form")
+        .iterator()
+    )
+    wrote = False
+    for data in records:
+        data.save_to_file
+        wrote = True
+    if wrote:
+        refresh_materialized_data()
 
 
 def seed_data_job(job_id):

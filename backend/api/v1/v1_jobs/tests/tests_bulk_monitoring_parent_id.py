@@ -10,7 +10,12 @@ from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, QuestionGroup, Questions
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 from api.v1.v1_jobs.functions import ValidationText
-from api.v1.v1_jobs.job import download_monitoring_data
+from unittest.mock import patch
+
+from api.v1.v1_jobs.job import (
+    download_monitoring_data,
+    generate_registration_datapoint_files,
+)
 from api.v1.v1_jobs.models import Jobs
 from api.v1.v1_jobs.seed_data import (
     collect_answers,
@@ -457,6 +462,31 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         parent_ids = [i.get("parent_id") for i in items]
         self.assertNotIn(orphan.parent_id, parent_ids)   # excluded
         self.assertIn(live_child.parent_id, parent_ids)  # kept
+
+    @override_settings(USE_TZ=False, TEST_ENV=False)
+    @patch("api.v1.v1_jobs.job.refresh_materialized_data")
+    @patch("api.v1.v1_data.models.storage")
+    def test_generate_registration_datapoint_files(
+        self, mock_storage, mock_refresh
+    ):
+        # JOB-580 feedback: bulk-seeded registration datapoints must get their
+        # storage/datapoints/<uuid>.json (so a monitoring form can load the
+        # parent). The separate job writes one file per registration, skips
+        # child datapoints, and refreshes the materialized views exactly once.
+        reg = FormData.objects.create(
+            name="Reg", form=self.form,
+            administration=self.administration, created_by=self.user,
+        )
+        child = FormData.objects.create(
+            name="Child", form=self.child_form,
+            administration=self.administration, parent=reg, uuid=reg.uuid,
+            created_by=self.user,
+        )
+        generate_registration_datapoint_files([reg.id, child.id])
+        # one storage write (registration only; child is filtered out)
+        self.assertEqual(mock_storage.upload.call_count, 1)
+        # the heavy view refresh runs once for the whole batch
+        mock_refresh.assert_called_once()
 
     def test_get_administration_unresolvable_level_returns_none(self):
         # Regression (JOB-580): a name path whose middle level does not exist
