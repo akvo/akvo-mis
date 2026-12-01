@@ -32,26 +32,11 @@ import { getCurrentTimestamp } from '../form/lib';
 import { crudDataPoints, crudForms } from '../database/crud';
 import { refreshStorageWarning } from '../lib/submission-fallback';
 import { parseGeo, geoFromAnswers, haversineMeters, formatDistance } from '../lib/distance';
+import { toMs, activityTimestamp } from '../lib/submission-sort';
 import { QUESTION_TYPES } from '../lib/constants';
 
 // Direction a sort mode opens on; re-tapping the active mode flips it (APP-586 D-4).
 const DEFAULT_DIR = { name: 'asc', date: 'desc', distance: 'asc' };
-
-const toMs = (x) => {
-  const ms = x ? moment(x).valueOf() : 0;
-  return Number.isNaN(ms) ? 0 : ms;
-};
-
-// "Latest first" sort key. Must match the date shown by getMeta (local → createdAt, downloaded →
-// syncedAt), not the raw createdAt: a downloaded row's createdAt is its download time, so sorting
-// on it left the Synced/Pending/Draft family lists looking unsorted (dates jumped around) even
-// though All sorted correctly. Registrations also rise by their newest monitoring submission.
-const activityTimestamp = (row, lastMonitoringAt = null) => {
-  const regMs = row.locallyCreated
-    ? toMs(row.submittedAt) || toMs(row.createdAt)
-    : toMs(row.syncedAt) || toMs(row.createdAt);
-  return Math.max(regMs, toMs(lastMonitoringAt));
-};
 
 // Pending counts THIS device's own unsynced submissions (locallyCreated = 1). Synced counts
 // EVERY submission that reached the server, including master data downloaded from the platform
