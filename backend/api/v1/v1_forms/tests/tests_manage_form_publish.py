@@ -202,6 +202,28 @@ class ManageFormPublishTestCase(TestCase):
         self.assertIn("(Copy)", data["name"])
         self.assertTrue(Forms.objects.filter(pk=form_id).exists())
 
+    def test_duplicate_names_increment_without_stacking(self):
+        """Re-duplicating never stacks "(Copy 2) (Copy)": it increments."""
+        form_id = self._create_form()
+        base = Forms.objects.get(pk=form_id).name
+
+        def _dup(target_id):
+            res = self.client.post(
+                f"/api/v1/manage/forms/{target_id}/duplicate",
+                content_type="application/json",
+                **self.header,
+            )
+            self.assertEqual(res.status_code, 201)
+            return res.json()
+
+        first = _dup(form_id)
+        self.assertEqual(first["name"], f"{base} (Copy)")
+        second = _dup(form_id)
+        self.assertEqual(second["name"], f"{base} (Copy 2)")
+        # Duplicating the already-suffixed copy strips, not stacks.
+        third = _dup(second["id"])
+        self.assertEqual(third["name"], f"{base} (Copy 3)")
+
     # ─────────────────────────────────────────────
     # GET /api/v1/manage/forms/{id}/versions
     # ─────────────────────────────────────────────

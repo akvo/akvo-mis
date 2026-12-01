@@ -858,6 +858,13 @@ class LibraryFormSerializer(serializers.ModelSerializer):
     monitoring = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
     source = serializers.SerializerMethodField()
+    imported = serializers.SerializerMethodField()
+
+    def get_imported(self, obj):
+        # True when the requesting tenant already holds a form imported from
+        # this template (Origin Form ID). The view passes the tenant's set of
+        # imported origin ids in context so this is O(1) per row.
+        return obj.id in self.context.get("imported_template_ids", set())
 
     def get_source(self, obj):
         # Provenance of a promoted template (origin workspace + date); None
@@ -899,5 +906,6 @@ class LibraryFormSerializer(serializers.ModelSerializer):
             "monitoring",
             "categories",
             "source",
+            "imported",
             "updated",
         ]

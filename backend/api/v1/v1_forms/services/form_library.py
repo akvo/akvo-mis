@@ -43,26 +43,40 @@ def _published_children(registration):
     ).order_by("id")
 
 
+def _import_copy_suffix(existing_count):
+    # Nth import of a template into a tenant: 0 -> "", 1 -> " (Copy)",
+    # n -> " (Copy n)".
+    if existing_count <= 0:
+        return ""
+    if existing_count == 1:
+        return " (Copy)"
+    return f" (Copy {existing_count})"
+
+
 @transaction.atomic
-def clone_family(registration, user, preserve_names=False):
+def clone_family(registration, user):
     """'Use this form': clone the template family into the caller's tenant.
 
-    duplicate_form already re-tenants each copy to ``user.tenant`` and sets it
-    draft, and does NOT copy meta, so the clone carries no template flag. We
-    only re-point the children's parent, stamp provenance, and bump the
-    template's import_count.
-
-    With ``preserve_names`` the clones keep the template's real names instead
-    of duplicate_form's " (Copy)" suffix. That suffix disambiguates a Form
-    Builder duplicate sitting beside its original (same tenant), but a library
-    import seeds the caller's own workspace where there is nothing to
-    disambiguate. Both such callers ("Use this form" and LP-004 onboarding
-    starter forms) pass it True; the default stays False so the shared helper
-    is unchanged.
+    duplicate_form re-tenants each copy to ``user.tenant``, sets it draft, and
+    does NOT copy meta, so the clone carries no template flag. We re-point the
+    children's parent, stamp provenance (the Origin Form ID), bump
+    import_count, and name the registration by how many times this tenant has
+    already imported this template: the first import keeps the clean name,
+    re-imports get " (Copy)", " (Copy 2)", ... (overriding duplicate_form's
+    own " (Copy)", for the in-tenant Duplicate action). Children keep names.
 
     Returns (new_registration, [new_monitoring, ...]).
     """
+    caller_tenant = getattr(user, "tenant", None)
+    already = Forms.objects.filter(
+        tenant=caller_tenant,
+        meta__copied_from__form_id=registration.id,
+    ).count()
+
     new_registration = duplicate_form(registration, user=user)
+    new_registration.name = (
+        f"{registration.name}{_import_copy_suffix(already)}"
+    )
     new_registration.meta = {
         "copied_from": {
             "form_id": registration.id,
@@ -70,23 +84,16 @@ def clone_family(registration, user, preserve_names=False):
             "at": timezone.now().date().isoformat(),
         }
     }
-    reg_fields = ["meta"]
-    if preserve_names:
-        new_registration.name = registration.name
-        reg_fields.append("name")
-    new_registration.save(update_fields=reg_fields)
+    new_registration.save(update_fields=["name", "meta"])
 
     new_children = []
     for child in _published_children(registration):
         new_child = duplicate_form(child, user=user)
+        new_child.name = child.name
         # duplicate_form copies parent_id verbatim (the library registration);
         # re-point it to the freshly created registration in the caller tenant.
         new_child.parent_id = new_registration.id
-        child_fields = ["parent"]
-        if preserve_names:
-            new_child.name = child.name
-            child_fields.append("name")
-        new_child.save(update_fields=child_fields)
+        new_child.save(update_fields=["name", "parent"])
         new_children.append(new_child)
 
     Forms.objects.filter(pk=registration.id).update(

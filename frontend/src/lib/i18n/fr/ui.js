@@ -39,6 +39,9 @@ const fr = {
   formLibraryMonitoringLabel: "formulaire(s) de suivi",
   formLibraryPreviewButton: "Aperçu",
   formLibraryUseButton: "Utiliser ce formulaire",
+  formLibraryAlreadyImported: "Déjà importé",
+  formLibraryReimportConfirm:
+    "Vous avez déjà importé ce modèle. En importer une autre copie ?",
   formLibraryViewOnly: "Lecture seule",
   formLibraryEmptyText: "Aucun modèle disponible",
   formLibraryPreviewTitle: "Aperçu du modèle",
