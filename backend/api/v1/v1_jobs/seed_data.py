@@ -292,6 +292,7 @@ def save_data(
     form_id: int,
     batch: DataBatch = None,
     form_tenant_id=None,
+    is_child_form=False,
 ):
     # form_tenant_id scopes administration-name resolution and the submitter's
     # subtree in the async worker, which has no request context and therefore
@@ -332,11 +333,18 @@ def save_data(
         parent = FormData.objects.filter(
             uuid=data_uuid, parent__isnull=True
         ).first()
-    elif not data_id:
-        # Inherit identity from the registration parent.
-        data_uuid = parent.uuid
+    if is_child_form and parent is not None:
+        # A monitoring child always sits at its registration parent's place,
+        # and the child sheet carries no administration/geo — so inherit both
+        # on create AND edit. Without the edit case, an edit row's
+        # administration is None, the admin-scope gate below drops the row,
+        # and collect_answers has already deleted the changed answer: the edit
+        # is lost (JOB-580 feedback #8). Only a NEW row also adopts the
+        # parent's uuid (parent is fixed on edit, D-4).
         administration = parent.administration_id
         geo = parent.geo
+        if not data_id:
+            data_uuid = parent.uuid
 
     # Datapoint name comes from meta-question answers (collect_answers). When
     # the form has no meta question, fall back to the parent's name so
@@ -452,9 +460,9 @@ def seed_excel_data(job: Jobs, test: bool = False):
     questions = {}
     columns = {}
     form_id = job.info.get("form")
-    form_tenant_id = Forms.objects.filter(pk=form_id).values_list(
-        "tenant_id", flat=True
-    ).first()
+    form = Forms.objects.filter(pk=form_id).first()
+    form_tenant_id = form.tenant_id if form else None
+    is_child_form = bool(form and form.parent_id)
     for header in list(df):
         if header == "data_id":
             continue
@@ -486,6 +494,7 @@ def seed_excel_data(job: Jobs, test: bool = False):
             form_id=form_id,
             batch=batch,
             form_tenant_id=form_tenant_id,
+            is_child_form=is_child_form,
         )
         answer_count = data.data_answer.count() if data else 0
         if answer_count:

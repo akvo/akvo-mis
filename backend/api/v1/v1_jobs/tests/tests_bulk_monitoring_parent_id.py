@@ -5,7 +5,7 @@ import pandas as pd
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from api.v1.v1_data.models import FormData
+from api.v1.v1_data.models import Answers, FormData
 from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, QuestionGroup, Questions
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
@@ -356,6 +356,53 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(
             [(a.index, a.value) for a in answers], [(0, 10.0), (1, 20.0)]
         )
+
+    def _seed_update(self, path):
+        job = Jobs.objects.create(
+            type=JobTypes.seed_data,
+            status=JobStatus.done,
+            user=self.user,
+            info={
+                "file": path,
+                "form": self.child_form.id,
+                "administration": self.administration.id,
+                "is_update": True,
+            },
+        )
+        return seed_excel_data(job=job, test=True)
+
+    def test_seed_edit_updates_existing_answer(self):
+        # JOB-580 feedback #8: editing a row (is_update) that changes an
+        # answer must persist the NEW value with updated set — the old value
+        # must not be left behind blank/deleted.
+        q = self.text_question
+        child = FormData.objects.create(
+            name="Child",
+            form=self.child_form,
+            administration=self.administration,
+            geo=["-6.2", "106.8"],
+            uuid=self.parent_dp.uuid,
+            parent=self.parent_dp,
+            created_by=self.user,
+        )
+        Answers.objects.create(
+            data=child, question=q, name="old impression",
+            created_by=self.user,
+        )
+        path = self._write_sheet([{
+            "id": child.id,
+            q.name: "new impression",
+            "administration": None,
+            "geolocation": None,
+            "parent_id": self.parent_dp.id,
+        }])
+        self._seed_update(path)
+        child.refresh_from_db()
+        answers = child.data_answer.filter(question=q)
+        self.assertEqual(answers.count(), 1)
+        a = answers.first()
+        self.assertEqual(a.name, "new impression")
+        self.assertIsNotNone(a.updated)
 
     def test_get_administration_unresolvable_level_returns_none(self):
         # Regression (JOB-580): a name path whose middle level does not exist
