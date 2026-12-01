@@ -88,8 +88,10 @@ read -r seed_form
 if [[ "${seed_form}" == 'y' || "${seed_form}" == 'Y' ]]; then
     python manage.py form_seeder --tenant="${tenant}" \
         || { echo "Form seeding failed — aborting."; exit 1; }
-    python manage.py generate_config
-    python manage.py clear_cache
+    python manage.py generate_config \
+        || { echo "generate_config failed — aborting."; exit 1; }
+    python manage.py clear_cache \
+        || { echo "clear_cache failed — aborting."; exit 1; }
 fi
 
 echo "Add New Super Admin? [y/n]"
