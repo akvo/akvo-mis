@@ -3,7 +3,7 @@
     "newArchEnabled": true,
     "name": "Akvo AIMS",
     "slug": "akvo-mis-mobile",
-    "version": "5.1.0",
+    "version": "5.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -22,7 +22,7 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.akvo.akvo_mis",
-      "versionCode": 5100
+      "versionCode": 5101
     },
     "web": {
       "favicon": "./assets/favicon.png"
