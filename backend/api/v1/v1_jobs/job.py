@@ -420,8 +420,14 @@ def download_monitoring_data(
     for fd in monitoring_records:
         item = fd.to_data_frame
         item["parent_id"] = fd.parent_id
-        item["datapoint_name"] = fd.parent.name
-        parent_admin = fd.parent.administration
+        # The parent may be gone (deleted registration): keep the orphaned
+        # child in the export but blank the parent-derived columns instead of
+        # dereferencing None and crashing the whole download (JOB-580
+        # feedback). A still-reachable (soft-deleted) parent keeps showing its
+        # name, as before.
+        parent = fd.parent
+        item["datapoint_name"] = parent.name if parent else None
+        parent_admin = parent.administration if parent else None
         item["administration"] = (
             parent_admin.administration_column if parent_admin else None
         )

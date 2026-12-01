@@ -10,6 +10,7 @@ from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, QuestionGroup, Questions
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 from api.v1.v1_jobs.functions import ValidationText
+from api.v1.v1_jobs.job import download_monitoring_data
 from api.v1.v1_jobs.models import Jobs
 from api.v1.v1_jobs.seed_data import (
     collect_answers,
@@ -403,6 +404,38 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         a = answers.first()
         self.assertEqual(a.name, "new impression")
         self.assertIsNotNone(a.updated)
+
+    def test_export_orphaned_child_after_parent_deleted(self):
+        # JOB-580 feedback #2 (decision c): after the registration parent is
+        # deleted, its monitoring child stays in the export and the download
+        # must not crash dereferencing the parent. A still-reachable
+        # (soft-deleted) parent keeps showing its name.
+        child = FormData.objects.create(
+            name="Child monitoring",
+            form=self.child_form,
+            administration=self.administration,
+            geo=["-6.2", "106.8"],
+            uuid=self.parent_dp.uuid,
+            parent=self.parent_dp,
+            created_by=self.user,
+        )
+        Answers.objects.create(
+            data=child, question=self.text_question, name="08123456789",
+            created_by=self.user,
+        )
+        parent_name = self.parent_dp.name
+        self.parent_dp.delete()  # soft delete the registration parent
+
+        items = download_monitoring_data(
+            parent_form=self.form,
+            child_form=self.child_form,
+            user=self.user,
+        )
+        rows = [i for i in items if i.get("parent_id") == child.parent_id]
+        self.assertEqual(len(rows), 1)
+        # Orphan stays visible; parent still reachable → stale name shown,
+        # and crucially the export did not raise.
+        self.assertEqual(rows[0]["datapoint_name"], parent_name)
 
     def test_get_administration_unresolvable_level_returns_none(self):
         # Regression (JOB-580): a name path whose middle level does not exist
