@@ -142,6 +142,15 @@ monitoring submittedAt)` (from `getMonitoringStats.lastSubmissionAt`), so a plot
 monitoring sorts first; family submission rows fall back to their own `createdTs`. Name sort uses
 `localeCompare`; distance sort uses the computed metres.
 
+> **Fix (#602):** `activityTs` must use the **same date the row displays** — `createdAt` for local
+> rows, `syncedAt` for downloaded/master rows (`getMeta`) — not the raw `createdAt`. The family-row
+> annotation (`getFamilyByStatus` path) originally set only `createdTs = createdAt`, so the Synced /
+> Pending / Draft lists sorted by a downloaded row's **download time** instead of its shown
+> `syncedAt`, making them look unsorted while **All** sorted correctly. Both the base path and the
+> family path now share one `activityTimestamp(row, lastMonitoringAt)` helper, extracted with `toMs`
+> to `app/src/lib/submission-sort.js` (keeps `Submission.js` under the 800-line limit and makes the
+> key unit-testable: `lib/__tests__/submission-sort.test.js`).
+
 ---
 
 ## 5. Component design

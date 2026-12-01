@@ -129,6 +129,47 @@ const FormPage = ({ navigation, route }) => {
     };
   }, [isMonitoring, parentDatapointName, selectedForm?.parentId, db]);
 
+  // APP-606: load the previous round's answers once, so each supported question can show a
+  // read-only "Last reported value" hint. Monitoring forms only, fully offline. The cutoff is
+  // now for a new form and the draft's createdAt when reopening, so the current submission is
+  // never its own reference. Any failure leaves previousValues empty and the form is unchanged.
+  useEffect(() => {
+    if (!isMonitoring || !selectedForm?.formId || !userId) {
+      return undefined;
+    }
+    let cancelled = false;
+    const resolveCutoff = async () => {
+      if (!savedDataPointId) {
+        return new Date().toISOString();
+      }
+      const draft = await crudDataPoints.selectDataPointById(db, { id: savedDataPointId });
+      return draft?.createdAt || new Date().toISOString();
+    };
+    resolveCutoff()
+      .then((cutoff) =>
+        crudDataPoints.selectPreviousSubmission(db, {
+          uuid: submissionUuidRef.current,
+          user: userId,
+          backendFormId: selectedForm.formId,
+          cutoff,
+        }),
+      )
+      .then((answers) => {
+        if (!cancelled && answers) {
+          FormState.update((s) => {
+            s.previousValues = answers;
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      FormState.update((s) => {
+        s.previousValues = {};
+      });
+    };
+  }, [isMonitoring, selectedForm?.formId, userId, savedDataPointId, db]);
+
   const refreshForm = useCallback(async () => {
     const { cascades: cascadesFiles } = formJSON || {};
     if (cascadesFiles?.length) {

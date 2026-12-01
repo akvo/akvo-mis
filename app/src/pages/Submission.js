@@ -32,6 +32,7 @@ import { getCurrentTimestamp } from '../form/lib';
 import { crudDataPoints, crudForms } from '../database/crud';
 import { refreshStorageWarning } from '../lib/submission-fallback';
 import { parseGeo, geoFromAnswers, haversineMeters, formatDistance } from '../lib/distance';
+import { toMs, activityTimestamp } from '../lib/submission-sort';
 import { QUESTION_TYPES } from '../lib/constants';
 
 // Direction a sort mode opens on; re-tapping the active mode flips it (APP-586 D-4).
@@ -140,22 +141,12 @@ const Submission = ({ navigation, route }) => {
       }
     }
     const monitoring = statsByUuid?.get(res.uuid);
-    const toMs = (x) => {
-      const ms = x ? moment(x).valueOf() : 0;
-      return Number.isNaN(ms) ? 0 : ms;
-    };
-    // "Latest first" uses the family's most recent activity: the registration's own date OR its
-    // newest monitoring submission, so a plot with recent monitoring rises to the top (APP-586).
-    const regMs = res.locallyCreated
-      ? toMs(res.submittedAt) || toMs(res.createdAt)
-      : toMs(res.syncedAt) || toMs(res.createdAt);
-    const monMs = toMs(monitoring?.lastSubmissionAt);
     return {
       ...res,
       createdAt,
       syncedAt,
       createdTs: toMs(res.createdAt),
-      activityTs: Math.max(regMs, monMs),
+      activityTs: activityTimestamp(res, monitoring?.lastSubmissionAt),
       isSynced: !!res.syncedAt,
       needsRetake,
       monitoringDrafts: monitoring?.draftCount || 0,
@@ -238,13 +229,21 @@ const Submission = ({ navigation, route }) => {
           ...r,
           createdAt: moment(r.createdAt).format('DD/MM/YYYY hh:mm A'),
           syncedAt: r.syncedAt ? moment(r.syncedAt).format('DD/MM/YYYY hh:mm A') : '-',
-          createdTs: moment(r.createdAt).valueOf(),
+          createdTs: toMs(r.createdAt),
+          // Same "Latest first" key as the All list, so Synced/Pending/Draft sort by the shown
+          // date too; child/monitoring rows have no family monitoring timestamp.
+          activityTs: activityTimestamp(
+            r,
+            r.groupParentId ? null : monitoringStatsRef.current.get(r.uuid)?.lastSubmissionAt,
+          ),
           isSynced: !!r.syncedAt,
           // Registration rows (no parent form) keep the family-wide monitoring count so the
           // "· N monitoring" meta shows here too; child rows stay without it (getMeta hides it).
           ...(r.groupParentId
             ? {}
-            : { monitoringSubmissions: monitoringStatsRef.current.get(r.uuid)?.submissionCount || 0 }),
+            : {
+                monitoringSubmissions: monitoringStatsRef.current.get(r.uuid)?.submissionCount || 0,
+              }),
         }));
         setFamilyRows((prev) => ({ ...prev, [statusFilter]: annotated }));
       })
