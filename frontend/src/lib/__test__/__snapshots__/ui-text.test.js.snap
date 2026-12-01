@@ -860,6 +860,7 @@ Object {
       Once you have sumitted a webform, please do not forget to add it as part of a batch and send it for approval.
     </p>,
     "formLibraryAllCategories": "All categories",
+    "formLibraryAlreadyImported": "Already imported",
     "formLibraryDescription": "Browse curated, ready-to-use form templates and start a new form from one with a single click.",
     "formLibraryEmptyText": "No templates available",
     "formLibraryMonitoringLabel": "monitoring form(s)",
@@ -867,6 +868,7 @@ Object {
     "formLibraryPreviewButton": "Preview",
     "formLibraryPreviewTitle": "Template preview",
     "formLibraryRegistrationTab": "Registration",
+    "formLibraryReimportConfirm": "You already imported this template. Import another copy?",
     "formLibrarySearchPlaceholder": "Search templates",
     "formLibraryTitle": "Form Library",
     "formLibraryUncategorized": "Uncategorized",
@@ -2225,6 +2227,7 @@ Object {
       Una vez que haya enviado un formulario web, no olvide añadirlo como parte de un lote y enviarlo para su aprobación.
     </p>,
     "formLibraryAllCategories": "Todas las categorías",
+    "formLibraryAlreadyImported": "Already imported",
     "formLibraryDescription": "Explore plantillas de formularios listas para usar y cree un formulario nuevo a partir de una con un solo clic.",
     "formLibraryEmptyText": "No hay plantillas disponibles",
     "formLibraryMonitoringLabel": "formulario(s) de seguimiento",
@@ -2232,6 +2235,7 @@ Object {
     "formLibraryPreviewButton": "Vista previa",
     "formLibraryPreviewTitle": "Vista previa de la plantilla",
     "formLibraryRegistrationTab": "Registro",
+    "formLibraryReimportConfirm": "You already imported this template. Import another copy?",
     "formLibrarySearchPlaceholder": "Buscar plantillas",
     "formLibraryTitle": "Biblioteca de formularios",
     "formLibraryUncategorized": "Sin categoría",
@@ -3595,6 +3599,7 @@ Object {
       Une fois que vous avez soumis un formulaire web, n'oubliez pas de l'ajouter dans un lot et de l'envoyer pour approbation.
     </p>,
     "formLibraryAllCategories": "Toutes les catégories",
+    "formLibraryAlreadyImported": "Déjà importé",
     "formLibraryDescription": "Parcourez des modèles de formulaires prêts à l'emploi et créez un nouveau formulaire à partir de l'un d'eux en un clic.",
     "formLibraryEmptyText": "Aucun modèle disponible",
     "formLibraryMonitoringLabel": "formulaire(s) de suivi",
@@ -3602,6 +3607,7 @@ Object {
     "formLibraryPreviewButton": "Aperçu",
     "formLibraryPreviewTitle": "Aperçu du modèle",
     "formLibraryRegistrationTab": "Enregistrement",
+    "formLibraryReimportConfirm": "Vous avez déjà importé ce modèle. En importer une autre copie ?",
     "formLibrarySearchPlaceholder": "Rechercher des modèles",
     "formLibraryTitle": "Bibliothèque de formulaires",
     "formLibraryUncategorized": "Sans catégorie",

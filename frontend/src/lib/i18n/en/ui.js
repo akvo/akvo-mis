@@ -363,6 +363,9 @@ const en = {
   formLibraryMonitoringLabel: "monitoring form(s)",
   formLibraryPreviewButton: "Preview",
   formLibraryUseButton: "Use this form",
+  formLibraryAlreadyImported: "Already imported",
+  formLibraryReimportConfirm:
+    "You already imported this template. Import another copy?",
   formLibraryViewOnly: "View only",
   formLibraryEmptyText: "No templates available",
   formLibraryPreviewTitle: "Template preview",

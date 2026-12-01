@@ -859,9 +859,10 @@ def _clone_starter_forms(user):
             continue
         seen.add(template_id)
         try:
-            # Starter forms seed a fresh workspace, so keep the template's real
-            # names rather than the " (Copy)" suffix (LP-004 review).
-            clone_family(template, user=user, preserve_names=True)
+            # Starter forms seed a fresh workspace: the first import of each
+            # template keeps its clean name (clone_family counts prior
+            # imports per tenant).
+            clone_family(template, user=user)
         except Exception:
             logger.exception(
                 "LP-004: starter-form clone failed for template %s "
