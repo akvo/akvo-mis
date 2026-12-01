@@ -107,12 +107,16 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
 
     is_super_admin = user.is_superuser
     names = []
-    administration = dp["administration"]
+    # administration/geolocation are optional columns: a monitoring (child)
+    # sheet need not carry them — the child inherits both from its registration
+    # parent in save_data. Use .get() so a sheet without these columns does not
+    # raise KeyError and silently fail the whole seed (JOB-580 feedback).
+    administration = dp.get("administration")
     if isinstance(administration, str):
         adm = get_administration(aw=administration, tenant_id=tenant_id)
         if adm:
             administration = adm.id
-    geo = get_geo_value(aw=dp["geolocation"])
+    geo = get_geo_value(aw=dp.get("geolocation"))
     answerlist = []
     answer_history_list = []
 
@@ -299,7 +303,7 @@ def save_data(
     # no tenant-filtered managers (JOB-580). It is the same for every row in a
     # job, so seed_excel_data looks it up once and passes it in.
     is_super_admin = user.is_superuser
-    data_id = None if pd.isnull(dp["data_id"]) else dp["data_id"]
+    data_id = None if pd.isnull(dp.get("data_id")) else dp.get("data_id")
     temp = collect_answers(
         user=user, dp=dp, qs=qs, data_id=data_id, tenant_id=form_tenant_id
     )

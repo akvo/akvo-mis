@@ -336,6 +336,20 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         q, idx = resolve_column_question("photo_1", self.child_form.id)
         self.assertEqual((q.id, idx), (exact.id, 0))
 
+    def test_seed_monitoring_without_admin_geo_columns(self):
+        # JOB-580 feedback: a monitoring sheet need not carry administration /
+        # geolocation columns — the child inherits both from its parent. A
+        # sheet without them must seed, not raise KeyError and silently fail.
+        path = self._write_sheet([{
+            self.text_question.name: "08123456789",
+            "parent_id": self.parent_dp.id,
+        }])
+        records = self._seed(path)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(
+            records[0].administration_id, self.parent_dp.administration_id
+        )
+
     def test_seed_repeat_group_answers_persist_with_index(self):
         # JOB-580 feedback: repeat-group answers were dropped on import
         # because the importer matched column names exactly and never set
