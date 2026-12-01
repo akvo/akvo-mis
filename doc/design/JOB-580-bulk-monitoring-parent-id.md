@@ -236,11 +236,14 @@ persistence is decided — a broader refactor tracked separately.
 **Options**: (a) exclude orphaned children; (b) export with blank parent
 columns; (c) keep current + guard the crash.
 
-**Decision**: (c). `download_monitoring_data` keeps the orphaned child in the
-export; a still-reachable (soft-deleted) parent keeps showing its name, and a
-missing parent blanks the parent-derived columns (`datapoint_name`,
-`administration`) instead of crashing the download. Re-uploading such a row then
-fails parent_id validation (D-3), which is the correct signal to re-parent.
+**Decision**: (a) — revised from an initial (c). `download_monitoring_data`
+excludes children whose registration parent has been deleted, via a
+`parent__deleted_at__isnull=True` filter (the `parent__form` join otherwise
+matches soft-deleted parents). Rationale: the frontend has no UI to show or
+restore a deleted datapoint, so exporting an un-restorable orphan — with a
+parent_id that would then fail upload validation — only confuses the operator.
+The loop keeps a cheap `None`-guard on `fd.parent` so a null FK can never crash
+the download.
 
 **Impact**: `job.download_monitoring_data`.
 
@@ -312,7 +315,7 @@ fails parent_id validation (D-3), which is the correct signal to re-parent.
 | Unit — repeat (D-7) | `resolve_column_question` exact/suffix/non-repeatable/exact-wins; repeat instances persist in order with correct `index` |
 | Unit — edit (D-8) | editing an existing child answer persists the new value with `updated` set (no delete-and-lose) |
 | Unit — admin (D-10) | parent outside the uploader subtree rejected; unresolvable admin level → None; blank geo → None; registration requires geo on new rows, edit rows exempt, monitoring exempt |
-| Unit — export (D-9) | after the parent is soft-deleted, the monitoring child stays in the export and the download does not raise |
+| Unit — export (D-9) | after the parent is soft-deleted, its monitoring child is excluded from the export while a child with a live parent is kept; download never raises |
 
 Reuse the `pending()` pattern, not `expectedFailure`, and patch `utils.storage.STORAGE_PATH` to tmp per project test conventions.
 

@@ -369,6 +369,13 @@ def download_monitoring_data(
         "form": child_form,
         "parent__form": parent_form,
         "parent__isnull": False,
+        # Exclude orphaned children whose registration parent was deleted
+        # (JOB-580 feedback, decision a): the parent__form join matches
+        # soft-deleted parents too, and the frontend has no UI to show or
+        # restore a deleted datapoint, so exporting an un-restorable orphan
+        # only confuses the operator. deleted_at__isnull=True keeps only
+        # children with a live parent.
+        "parent__deleted_at__isnull": True,
         "is_pending": False,
     }
     if selection_ids:
@@ -420,11 +427,9 @@ def download_monitoring_data(
     for fd in monitoring_records:
         item = fd.to_data_frame
         item["parent_id"] = fd.parent_id
-        # The parent may be gone (deleted registration): keep the orphaned
-        # child in the export but blank the parent-derived columns instead of
-        # dereferencing None and crashing the whole download (JOB-580
-        # feedback). A still-reachable (soft-deleted) parent keeps showing its
-        # name, as before.
+        # Children with a deleted parent are already excluded by the
+        # parent__deleted_at filter above; the None-guard here is just cheap
+        # defense so a null FK can never crash the whole download.
         parent = fd.parent
         item["datapoint_name"] = parent.name if parent else None
         parent_admin = parent.administration if parent else None
