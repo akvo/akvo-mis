@@ -5,7 +5,7 @@
 **Task ID**: JOB-580
 **Author**: Iwan Firmawan
 **Date**: 2026-11-19
-**Status**: Draft
+**Status**: In Review — PR #590 (implemented; code review + QA feedback incorporated, see D-7–D-10)
 
 ---
 
@@ -196,6 +196,72 @@ seed/validate changes.
 
 **Impact**: `blank_data_template` must pick the meta set by `form.parent_id`, and `rearrange_definition_columns` ([export_form.py:147](../../backend/utils/export_form.py#L147)) currently strips any column not in `meta_columns` — so `parent_id` would be mis-ordered as a question unless the rearrange also honors `monitoring_meta_columns` for child forms. Hint is added as a `parent_id` row in the `questions` definition sheet (e.g. label "Registration datapoint id this monitoring record belongs to").
 
+### D-7: Repeat-group answers on import (QA feedback)
+
+**Problem**: Repeat-group answers export as `{question}_{index+1}`
+(`Answers.to_data_frame`), but the importer matched columns to questions by
+exact name and wrote every answer with `index` 0, so every repeat instance
+(including the first, exported as `_1`) matched no question and was silently
+dropped.
+
+**Decision**: `resolve_column_question()` maps an exact name to `(question, 0)`,
+else a `<base>_<n>` header whose base is a **repeatable-group** question to
+`(question, n-1)`. Exact match wins, so a real question named e.g. `photo_1`
+is never mistaken for a repeat instance. `seed_excel_data` keys deeper
+instances `"<id>#<index>"`; `collect_answers` sets `Answers.index`; `save_data`
+preserves `index` (and `updated`) when rebuilding answers.
+
+**Impact**: `seed_data.py`. Non-repeat forms unchanged.
+
+### D-8: Monitoring edit must not lose the edited answer (QA feedback)
+
+**Problem**: Editing a monitoring row (`is_update`) deleted the old answer and
+never created the new one. A child sheet carries no administration, so
+`collect_answers` left `administration` None; the inherit-from-parent block ran
+only for new rows, so on edit the admin-scope gate returned `None` and
+`save_data` aborted — after `collect_answers` had already eagerly deleted the
+changed answer.
+
+**Decision**: A monitoring child inherits administration/geo from its
+registration parent on edit as well as create (only a new row adopts the parent
+uuid; parent stays fixed per D-4). `seed_excel_data` passes an `is_child_form`
+flag computed once.
+
+**Impact**: `seed_data.save_data`. Registration edits unchanged (they honour the
+sheet's administration). Latent: `collect_answers` still deletes eagerly before
+persistence is decided — a broader refactor tracked separately.
+
+### D-9: Orphaned child export when the parent is deleted (QA feedback)
+
+**Options**: (a) exclude orphaned children; (b) export with blank parent
+columns; (c) keep current + guard the crash.
+
+**Decision**: (c). `download_monitoring_data` keeps the orphaned child in the
+export; a still-reachable (soft-deleted) parent keeps showing its name, and a
+missing parent blanks the parent-derived columns (`datapoint_name`,
+`administration`) instead of crashing the download. Re-uploading such a row then
+fails parent_id validation (D-3), which is the correct signal to re-parent.
+
+**Impact**: `job.download_monitoring_data`.
+
+### D-10: Review hardening (PR #590)
+
+- **Parent subtree scope**: `validate_parent_id` restricts `parent_id` to the
+  uploader's administration subtree (`get_decendants`), so a cross-subtree
+  parent that `save_data` would inherit-then-drop is rejected up front.
+- **Strict administration resolution**: `get_administration` returns `None` on
+  the first unresolvable level instead of falling back to the deepest ancestor
+  (no silent misfiling under a wrong parent).
+- **Geo required on NEW registration rows**: registration forms that have a geo
+  question require a non-blank, valid geolocation on new rows (edit rows exempt,
+  monitoring children exempt — they inherit geo); blank geolocation normalises
+  to `None` (`NaN` crashed the JSON write and aborted the whole seed).
+- **uuid parent lookup pinned**: `FormData.filter(uuid=…, parent__isnull=True)`
+  so the edit-path parent lookup can't match a sibling monitoring row.
+- **Tenant scoping**: administration-name resolution and the submitter subtree
+  are scoped to the form's tenant (the async worker has no request/tenant
+  context, so `.objects` is not tenant-filtered).
+
 ---
 
 ## 6. Type/Constant Mappings
@@ -243,6 +309,10 @@ seed/validate changes.
 | Unit — validate | child-form sheet: blank parent_id → error; non-existent id → error; wrong-form id → error; valid id → no error; registration form sheet unaffected |
 | Unit — seed | valid parent_id links parent + inherits uuid/admin/geo; registration upload still orphan-free; row with data_id ignores parent_id (D-4) |
 | Integration | end-to-end `seed_excel_data(job, test=True)` on a monitoring sheet → FormData.parent set, uuid == parent.uuid |
+| Unit — repeat (D-7) | `resolve_column_question` exact/suffix/non-repeatable/exact-wins; repeat instances persist in order with correct `index` |
+| Unit — edit (D-8) | editing an existing child answer persists the new value with `updated` set (no delete-and-lose) |
+| Unit — admin (D-10) | parent outside the uploader subtree rejected; unresolvable admin level → None; blank geo → None; registration requires geo on new rows, edit rows exempt, monitoring exempt |
+| Unit — export (D-9) | after the parent is soft-deleted, the monitoring child stays in the export and the download does not raise |
 
 Reuse the `pending()` pattern, not `expectedFailure`, and patch `utils.storage.STORAGE_PATH` to tmp per project test conventions.
 
