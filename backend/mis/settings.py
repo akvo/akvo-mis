@@ -19,7 +19,7 @@ from pathlib import Path
 APP_NAME = environ.get("APP_NAME", "mis")
 APP_SHORT_NAME = environ.get("APP_SHORT_NAME", "mis")
 APK_SHORT_NAME = environ.get("APK_SHORT_NAME", "mis-mobile")
-APK_NAME = environ.get("APK_NAME", "MIS mobile")
+APK_NAME = environ.get("APK_NAME", "AIMS mobile")
 # Asana form for "Log an Issue" sidebar item. Empty hides the menu item.
 ISSUE_REPORT_URL = environ.get("ISSUE_REPORT_URL", "")
 

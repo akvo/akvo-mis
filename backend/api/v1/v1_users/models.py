@@ -89,11 +89,6 @@ class Tenant(models.Model):
     def display_name(self):
         return self.name if self.name else self.subdomain
 
-    @property
-    def mis_title(self):
-        base = self.display_name
-        return base if base.upper().endswith("MIS") else f"{base} MIS"
-
     class Meta:
         db_table = "tenant"
 

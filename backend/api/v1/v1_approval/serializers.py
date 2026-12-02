@@ -288,7 +288,7 @@ class ApproveDataRequestSerializer(serializers.Serializer):
             "batch": batch,
             "user": user,
         }
-        mis_name = user.tenant.mis_title if user.tenant else APP_NAME
+        mis_name = user.tenant.display_name if user.tenant else APP_NAME
         listing = [
             {
                 "name": "Batch Name",

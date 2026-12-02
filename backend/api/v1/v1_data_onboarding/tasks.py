@@ -54,7 +54,7 @@ Draft a Proposal:
   that hold the location (one column per level below the root, top
   level first), and aliases from a misspelt unit name to the correct
   one, both among the listed values (not column names; you do not see
-  the tenant's units, so never rename a place). MIS reads the units to
+  the tenant's units, so never rename a place). The platform reads the units to
   add from the location columns.
 - forms: one registration form per entity sheet, monitoring forms for
   repeated visits (parent = the registration form key). A sheet with
@@ -103,7 +103,7 @@ every group repeatable false.
 )
 
 DEFINITION_INSTRUCTIONS = """\
-You turn a form definition into AIMS forms. You get sheets that
+You turn a form definition into the platform's forms. You get sheets that
 describe a questionnaire: a question list, a paper survey, or an
 export from another tool (Akvo Flow, Kobo, ODK, SurveyCTO, Google
 Forms). Per sheet you get the rows above its header (titles, group

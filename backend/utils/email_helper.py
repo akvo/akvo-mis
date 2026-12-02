@@ -104,18 +104,10 @@ def resolve_email_tenant_name(context: dict) -> str:
     return sanitized or APP_NAME
 
 
-def format_mis_name(raw_name: str) -> str:
-    """Format raw name with MIS suffix unless already present."""
-    if not raw_name:
-        return APP_NAME
-    if raw_name.upper().endswith("MIS"):
-        return raw_name
-    return f"{raw_name} MIS"
-
-
 def email_context(context: dict, type: str):
     raw_tenant_name = resolve_email_tenant_name(context)
-    mis_name = format_mis_name(raw_tenant_name)
+    # Workspace display name as-is (no "MIS" suffix); APP_NAME when unknown.
+    mis_name = raw_tenant_name or APP_NAME
 
     # Determine logo URL: custom tenant logo if available, else default
     tenant_logo = None

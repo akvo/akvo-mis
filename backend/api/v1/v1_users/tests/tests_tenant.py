@@ -62,7 +62,7 @@ class TenantModelTestCase(TestCase):
         tenant.refresh_from_db()
         self.assertEqual(tenant.name, "Ministry of Health & Human Services")
 
-    def test_tenant_display_name_and_mis_title_properties(self):
+    def test_tenant_display_name_property(self):
         named_tenant = Tenant.objects.create(
             subdomain="mohhs",
             name="Ministry of Health & Human Services",
@@ -70,21 +70,9 @@ class TenantModelTestCase(TestCase):
         self.assertEqual(
             named_tenant.display_name, "Ministry of Health & Human Services"
         )
-        self.assertEqual(
-            named_tenant.mis_title,
-            "Ministry of Health & Human Services MIS",
-        )
-
-        already_mis = Tenant.objects.create(
-            subdomain="kenya-mis",
-            name="Kenya MIS",
-        )
-        self.assertEqual(already_mis.display_name, "Kenya MIS")
-        self.assertEqual(already_mis.mis_title, "Kenya MIS")
 
         unnamed = Tenant.objects.create(subdomain="legacy")
         self.assertEqual(unnamed.display_name, "legacy")
-        self.assertEqual(unnamed.mis_title, "legacy MIS")
 
     def test_backfill_tenant_name_from_subdomain(self):
         import importlib

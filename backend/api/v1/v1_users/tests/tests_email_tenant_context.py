@@ -39,7 +39,7 @@ class EmailTenantNamingTestCase(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(
             mail.outbox[0].subject,
-            "Ministry of Health & Human Services MIS - Registration",
+            "Ministry of Health & Human Services - Registration",
         )
 
     def test_send_email_deduplicates_mis_suffix(self):
@@ -71,7 +71,7 @@ class EmailTenantNamingTestCase(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(
             mail.outbox[0].subject,
-            "Ministry of Health & Human Services MIS - Registration",
+            "Ministry of Health & Human Services - Registration",
         )
 
     def test_send_email_falls_back_to_app_name_when_no_tenant(self):
@@ -101,7 +101,7 @@ class EmailTenantNamingTestCase(TestCase):
         self.assertNotIn("\n", mail.outbox[0].subject)
         self.assertEqual(
             mail.outbox[0].subject,
-            "Malicious NameBcc: spammer@bad.org MIS - Registration",
+            "Malicious NameBcc: spammer@bad.org - Registration",
         )
 
     def test_email_context_sets_site_name_and_mis_name(self):
@@ -111,11 +111,11 @@ class EmailTenantNamingTestCase(TestCase):
         )
         self.assertEqual(
             ctx["site_name"],
-            "Ministry of Health & Human Services MIS",
+            "Ministry of Health & Human Services",
         )
         self.assertEqual(
             ctx["mis_name"],
-            "Ministry of Health & Human Services MIS",
+            "Ministry of Health & Human Services",
         )
 
     def test_email_bodies_use_dynamic_mis_name(self):
@@ -124,7 +124,7 @@ class EmailTenantNamingTestCase(TestCase):
             type=EmailTypes.user_register,
         )
         self.assertIn(
-            "Ministry of Health & Human Services MIS", ctx_reg["body"]
+            "Ministry of Health & Human Services", ctx_reg["body"]
         )
 
         ctx_act = email_context(
@@ -132,7 +132,7 @@ class EmailTenantNamingTestCase(TestCase):
             type=EmailTypes.user_activation,
         )
         self.assertIn(
-            "Ministry of Health & Human Services MIS", ctx_act["body"]
+            "Ministry of Health & Human Services", ctx_act["body"]
         )
 
         ctx_upd = email_context(
@@ -140,7 +140,7 @@ class EmailTenantNamingTestCase(TestCase):
             type=EmailTypes.user_update,
         )
         self.assertIn(
-            "Ministry of Health & Human Services MIS", ctx_upd["body"]
+            "Ministry of Health & Human Services", ctx_upd["body"]
         )
 
         ctx_err = email_context(
@@ -148,7 +148,7 @@ class EmailTenantNamingTestCase(TestCase):
             type=EmailTypes.upload_error,
         )
         self.assertIn(
-            "Ministry of Health & Human Services MIS",
+            "Ministry of Health & Human Services",
             ctx_err["info_text"],
         )
 
@@ -169,7 +169,7 @@ class EmailTenantNamingTestCase(TestCase):
         self.assertEqual(len(ctx["post_button_steps"]), 3)
         self.assertIn(
             "Dr. Alice has invited you to join Ministry of Health & Human "
-            "Services MIS.",
+            "Services.",
             ctx["body_paragraphs"],
         )
         self.assertIn(
@@ -177,14 +177,14 @@ class EmailTenantNamingTestCase(TestCase):
             ctx["post_button_steps"],
         )
         self.assertIn(
-            "Sign in to Ministry of Health & Human Services MIS using your "
+            "Sign in to Ministry of Health & Human Services using your "
             "registered email address and password.",
             ctx["post_button_steps"],
         )
         self.assertTrue(bool(ctx["warning_note"]))
         self.assertIn(
             "We look forward to welcoming you to Ministry of Health & Human "
-            "Services MIS.",
+            "Services.",
             ctx["sign_off"],
         )
 
@@ -204,12 +204,12 @@ class EmailTenantNamingTestCase(TestCase):
         decoded = html_lib.unescape(html)
         self.assertEqual(
             sent.subject,
-            "Ministry of Health & Human Services MIS - New Invitation",
+            "Ministry of Health & Human Services - New Invitation",
         )
         self.assertIn("Set Up Your Password", decoded)
         self.assertIn("What happens next?", decoded)
         self.assertIn("Dr. Alice has invited you to join", decoded)
-        self.assertIn("Ministry of Health & Human Services MIS", decoded)
+        self.assertIn("Ministry of Health & Human Services", decoded)
         self.assertIn("Set up a secure password for your account.", decoded)
         self.assertIn("If you weren't expecting this invitation", decoded)
         self.assertIn("We look forward to welcoming you", decoded)
