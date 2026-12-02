@@ -12,6 +12,7 @@ services:
       - APP_SHORT_NAME=$APP_SHORT_NAME
       - APK_SHORT_NAME=$APK_SHORT_NAME
       - APK_NAME=$APK_NAME
+      - ISSUE_REPORT_URL
       - DB_SCHEMA=mis
       - DB_USER=akvo
       - DB_PASSWORD=password
@@ -41,6 +42,7 @@ services:
     environment:
       - APP_NAME=$APP_NAME
       - APP_SHORT_NAME=$APP_SHORT_NAME
+      - ISSUE_REPORT_URL
       - DB_SCHEMA=mis
       - DB_USER=akvo
       - DB_PASSWORD=password

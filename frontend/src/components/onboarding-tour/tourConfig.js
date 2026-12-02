@@ -3,6 +3,8 @@
  * Corresponds to [#561] TOUR-001 specification.
  */
 
+import { issueReportUrl } from "../../util/tenant";
+
 export const GOALS = Object.freeze({
   SETUP: "setup",
   REVIEW: "review",
@@ -127,6 +129,27 @@ export const GOAL_DEFINITIONS = Object.freeze({
   },
 });
 
+// Shared across every goal path: the community forum and issue-report
+// menu items, introduced just before the final "Get help" step.
+const SUPPORT_STEPS = [
+  {
+    targetSelector: '[data-tour="sidebar-ask-community"]',
+    fallbackSelector: "#menu-ask-community",
+    titleKey: "tourAskCommunityTitle",
+    descKey: "tourAskCommunityDesc",
+  },
+  {
+    targetSelector: '[data-tour="sidebar-log-issue"]',
+    fallbackSelector: "#menu-log-issue",
+    titleKey: "tourLogIssueTitle",
+    descKey: "tourLogIssueDesc",
+    // Only tour this step when the menu item itself is shown, i.e. the
+    // issue-report URL is configured. Pointing the spotlight at a hidden
+    // item leaves the tour with no target and traps the user.
+    permission: () => Boolean(issueReportUrl()),
+  },
+];
+
 export const TOUR_PATHS = Object.freeze({
   [GOALS.SETUP]: [
     {
@@ -154,6 +177,7 @@ export const TOUR_PATHS = Object.freeze({
       permission: (ability) =>
         ability.can("manage", "submissions") || ability.can("read", "data"),
     },
+    ...SUPPORT_STEPS,
     {
       targetSelector: ".chatbot-fab-btn",
       fallbackSelector: '[data-tour="sidebar-documentation"]',
@@ -191,6 +215,7 @@ export const TOUR_PATHS = Object.freeze({
       descKey: "tourReviewStep2Desc",
       permission: (ability) => ability.can("read", "data"),
     },
+    ...SUPPORT_STEPS,
     {
       targetSelector: ".chatbot-fab-btn",
       fallbackSelector: '[data-tour="sidebar-documentation"]',
@@ -235,6 +260,7 @@ export const TOUR_PATHS = Object.freeze({
       descKey: "tourExploreStep3Desc",
       permission: (ability) => ability.can("read", "downloads"),
     },
+    ...SUPPORT_STEPS,
     {
       targetSelector: ".chatbot-fab-btn",
       fallbackSelector: '[data-tour="sidebar-documentation"]',

@@ -55,7 +55,7 @@ describe("OnboardingTour Component", () => {
     );
 
     expect(screen.getByText("Welcome to AIMS")).toBeInTheDocument();
-    expect(screen.getByText(/STEP 1 OF 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 1 OF 6/i)).toBeInTheDocument();
     expect(screen.getByText("Set up a data collection")).toBeInTheDocument();
     expect(screen.getByText("Review and approve data")).toBeInTheDocument();
     expect(screen.getByText("Explore data and dashboards")).toBeInTheDocument();
@@ -77,12 +77,12 @@ describe("OnboardingTour Component", () => {
       </BrowserRouter>
     );
 
-    // Initial state is Setup (5 steps)
-    expect(screen.getByText(/STEP 1 OF 5/i)).toBeInTheDocument();
+    // Initial state is Setup (6 steps: + Ask the Community)
+    expect(screen.getByText(/STEP 1 OF 6/i)).toBeInTheDocument();
 
-    // Click Review and approve data (4 steps)
+    // Click Review and approve data (5 steps)
     fireEvent.click(screen.getByText("Review and approve data"));
-    expect(screen.getByText(/STEP 1 OF 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 1 OF 5/i)).toBeInTheDocument();
   });
 
   test("clicking Skip dismisses tour and sets localStorage flag", () => {
@@ -170,7 +170,7 @@ describe("OnboardingTour Component", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith("/control-center");
     // Step 2 in Path A (Setup): "Build a form"
-    expect(screen.getByText(/STEP 2 OF 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 2 OF 6/i)).toBeInTheDocument();
     expect(screen.getByText("Build a form")).toBeInTheDocument();
     expect(screen.getByText("Next")).toBeInTheDocument();
     expect(screen.getByText("Back")).toBeInTheDocument();
@@ -314,7 +314,7 @@ describe("OnboardingTour Component", () => {
     store.update((s) => {
       s.tourOpen = true;
       s.tourGoal = "setup";
-      s.tourStep = 4; // Final step (Step 5 of 5)
+      s.tourStep = 5; // Final step (Step 6 of 6)
     });
 
     render(
@@ -323,7 +323,7 @@ describe("OnboardingTour Component", () => {
       </BrowserRouter>
     );
 
-    expect(screen.getByText(/STEP 5 OF 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 6 OF 6/i)).toBeInTheDocument();
     expect(screen.getByText("Get help any time")).toBeInTheDocument();
 
     const ctaBtn = screen.getByText("Create your first form");
@@ -347,7 +347,7 @@ describe("OnboardingTour Component", () => {
     store.update((s) => {
       s.tourOpen = true;
       s.tourGoal = "review";
-      s.tourStep = 3; // Final step in Review is Step 4 of 4
+      s.tourStep = 4; // Final step in Review is Step 5 of 5
     });
 
     render(
@@ -356,7 +356,7 @@ describe("OnboardingTour Component", () => {
       </BrowserRouter>
     );
 
-    expect(screen.getByText(/STEP 4 OF 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 5 OF 5/i)).toBeInTheDocument();
     const ctaBtn = screen.getByText("Review pending approvals");
     expect(ctaBtn).toBeInTheDocument();
 
@@ -372,7 +372,7 @@ describe("OnboardingTour Component", () => {
     store.update((s) => {
       s.tourOpen = true;
       s.tourGoal = "explore";
-      s.tourStep = 4; // Final step (Step 5 of 5)
+      s.tourStep = 5; // Final step (Step 6 of 6)
     });
 
     render(
@@ -423,28 +423,37 @@ describe("OnboardingTour Component", () => {
       </BrowserRouter>
     );
 
-    // Total steps for Data Viewer should be 4 (not 5)
-    expect(screen.getByText(/STEP 1 OF 4/i)).toBeInTheDocument();
+    // Dashboard step is filtered out (no permission) and Log an Issue is
+    // gated out (no issue-report URL), so the Data Viewer path is 5 steps:
+    // Welcome + Data + Downloads + Ask the Community + Get help.
+    expect(screen.getByText(/STEP 1 OF 5/i)).toBeInTheDocument();
 
     // Advance to Step 2 (Manage Data)
     act(() => {
       fireEvent.click(screen.getByText("Show me how"));
     });
-    expect(screen.getByText(/STEP 2 OF 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 2 OF 5/i)).toBeInTheDocument();
     expect(screen.getByText("Browse your data")).toBeInTheDocument();
 
     // Advance to Step 3 (Downloads - skips sidebar-dashboards!)
     act(() => {
       fireEvent.click(screen.getByText("Next"));
     });
-    expect(screen.getByText(/STEP 3 OF 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 3 OF 5/i)).toBeInTheDocument();
     expect(screen.getByText("Download your data")).toBeInTheDocument();
 
-    // Advance to Step 4 (Get help)
+    // Advance to Step 4 (Ask the Community)
     act(() => {
       fireEvent.click(screen.getByText("Next"));
     });
-    expect(screen.getByText(/STEP 4 OF 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/STEP 4 OF 5/i)).toBeInTheDocument();
+    expect(screen.getByText("Ask the Community")).toBeInTheDocument();
+
+    // Advance to Step 5 (Get help)
+    act(() => {
+      fireEvent.click(screen.getByText("Next"));
+    });
+    expect(screen.getByText(/STEP 5 OF 5/i)).toBeInTheDocument();
     expect(screen.getByText("Get help any time")).toBeInTheDocument();
 
     // CTA should say "Browse data" instead of "Create a dashboard"
@@ -463,6 +472,57 @@ describe("OnboardingTour Component", () => {
     dataTarget.remove();
     downloadsTarget.remove();
     helpTarget.remove();
+  });
+
+  test("includes the Log an Issue step only when issueReportUrl is configured", () => {
+    window.appConfig = { issueReportUrl: "https://asana.example/form" };
+    store.update((s) => {
+      s.tourOpen = true;
+    });
+
+    render(
+      <BrowserRouter>
+        <OnboardingTour />
+      </BrowserRouter>
+    );
+
+    // Setup now has 7 steps: + Ask the Community + Log an Issue
+    expect(screen.getByText(/STEP 1 OF 7/i)).toBeInTheDocument();
+
+    delete window.appConfig;
+  });
+
+  test("renders a centered, dismissible card when a step target is missing (no spotlight)", () => {
+    // No [data-tour] / .chatbot-fab-btn elements are added, so the final
+    // "Get help" step has no target and must fall back to a centered card
+    // rather than trapping the user behind a blank backdrop.
+    store.update((s) => {
+      s.tourOpen = true;
+      s.tourGoal = "setup";
+      s.tourStep = 5; // Final step (Get help any time)
+    });
+
+    const { container } = render(
+      <BrowserRouter>
+        <OnboardingTour />
+      </BrowserRouter>
+    );
+
+    // Card content is visible even without a spotlight target
+    expect(screen.getByText("Get help any time")).toBeInTheDocument();
+    const card = container.querySelector(
+      ".onboarding-tour-card.fallback-center"
+    );
+    expect(card).toBeInTheDocument();
+
+    // Clicking the fallback backdrop dismisses the tour (not a dead end)
+    const backdrop = container.querySelector(
+      ".onboarding-tour-backdrop.centered"
+    );
+    act(() => {
+      fireEvent.click(backdrop);
+    });
+    expect(store.getRawState().tourOpen).toBe(false);
   });
 
   test("getStorageKey generates correct scoped localStorage key", () => {

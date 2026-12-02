@@ -10,6 +10,7 @@ from mis.settings import (
     APP_SHORT_NAME,
     APK_NAME,
     BASE_DOMAIN,
+    ISSUE_REPORT_URL,
     MATOMO_URL,
     MATOMO_SITE_ID,
     MATOMO_DIM_TENANT,
@@ -91,6 +92,11 @@ class Command(BaseCommand):
                         # against this. Stale config.js falls back to
                         # "admin" on the frontend side.
                         "adminSubdomain": ADMIN_SUBDOMAIN,
+                        # Asana "Log an Issue" form. Empty hides the
+                        # sidebar item; the community URL is derived on
+                        # the frontend from the host, so only this one
+                        # needs to travel through config.
+                        "issueReportUrl": ISSUE_REPORT_URL,
                         "matomoUrl": MATOMO_URL,
                         "matomoSiteId": (
                             str(MATOMO_SITE_ID) if MATOMO_SITE_ID else ""

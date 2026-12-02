@@ -545,7 +545,10 @@ const OnboardingTour = () => {
           />
         </>
       ) : (
-        <div className="onboarding-tour-backdrop centered" />
+        <div
+          className="onboarding-tour-backdrop centered"
+          onClick={() => handleDismiss(true)}
+        />
       )}
 
       <div

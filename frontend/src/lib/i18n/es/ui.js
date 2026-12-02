@@ -27,6 +27,8 @@ const es = {
   menuManageDraft: "Gestionar borradores",
   menuDownloadApps: "Descargar la aplicación",
   menuDocumentation: "Documentación",
+  menuAskCommunity: "Preguntar a la comunidad",
+  menuLogIssue: "Informar de un problema/Comentarios",
   menuProductTour: "Hacer un recorrido",
   menuFormBuilder: "Creador de formularios",
   // FB-018 Form Library
@@ -687,6 +689,12 @@ const es = {
   tourGetHelpTitle: "Obtener ayuda en cualquier momento",
   tourGetHelpDesc:
     "¿Preguntas? Use nuestro asistente de IA en cualquier momento en la parte inferior derecha, o consulte nuestra documentación.",
+  tourAskCommunityTitle: "Preguntar a la comunidad",
+  tourAskCommunityDesc:
+    "Conéctese con otros usuarios en el foro de la comunidad para hacer preguntas, compartir consejos y descubrir cómo los equipos usan la plataforma.",
+  tourLogIssueTitle: "Reportar un problema",
+  tourLogIssueDesc:
+    "¿Encontró un error o tiene comentarios o una sugerencia? Repórtelo aquí y nuestro equipo lo revisará.",
 
   // --- Auto-added translations (previously fell back to English) ---
   actionColumn: "Acción",

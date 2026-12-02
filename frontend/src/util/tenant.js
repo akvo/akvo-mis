@@ -10,6 +10,16 @@ import { api, store } from "../lib";
 // two need opposite behaviour from the login route.
 export const baseDomain = () => window?.appConfig?.baseDomain || "";
 
+// The community forum. `community` is a reserved workspace subdomain
+// (#608), so the forum lives at community.<base domain> on every
+// deployment — no per-environment list, and a new env just works.
+export const communityUrl = () =>
+  `${window.location.protocol}//community.${baseDomain()}`;
+
+// The Asana "Log an Issue" form, set per deployment via config.js. Empty
+// means not configured yet, and the sidebar item is hidden.
+export const issueReportUrl = () => window?.appConfig?.issueReportUrl || "";
+
 // Is the browser on the main site itself, rather than on a workspace?
 //
 // Read off the address bar, and deliberately not off the tenant lookup:
