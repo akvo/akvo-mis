@@ -86,9 +86,11 @@ describe("tourConfig - Role Engine & Goal Routing", () => {
 
   describe("getTotalStepsForGoal", () => {
     test("calculates correct total steps including Step 1 Goal Picker", () => {
-      expect(getTotalStepsForGoal(GOALS.SETUP)).toBe(5);
-      expect(getTotalStepsForGoal(GOALS.REVIEW)).toBe(4);
-      expect(getTotalStepsForGoal(GOALS.EXPLORE)).toBe(5);
+      // No ability => unfiltered base path, which includes both support
+      // steps (Ask the Community + Log an Issue) before Get help.
+      expect(getTotalStepsForGoal(GOALS.SETUP)).toBe(7);
+      expect(getTotalStepsForGoal(GOALS.REVIEW)).toBe(6);
+      expect(getTotalStepsForGoal(GOALS.EXPLORE)).toBe(7);
     });
 
     test("defaults to 5 steps for unknown goal", () => {
@@ -107,8 +109,9 @@ describe("tourConfig - Role Engine & Goal Routing", () => {
           return false;
         },
       };
-      // Explore has 3 valid path steps for viewer + 1 Welcome modal = 4 total steps
-      expect(getTotalStepsForGoal(GOALS.EXPLORE, viewerAbility)).toBe(4);
+      // Viewer explore path = data + downloads + Ask the Community + Get help
+      // (dashboards and Log an Issue filtered out) + 1 Welcome modal = 5.
+      expect(getTotalStepsForGoal(GOALS.EXPLORE, viewerAbility)).toBe(5);
     });
   });
 
@@ -129,14 +132,17 @@ describe("tourConfig - Role Engine & Goal Routing", () => {
         can: () => true,
       };
       const path = getTourPath(GOALS.EXPLORE, adminAbility);
-      expect(path).toHaveLength(4);
+      // Log an Issue is gated on issueReportUrl() (empty in tests), so it is
+      // filtered out even for an all-permissions ability.
+      expect(path).toHaveLength(5);
       expect(path.map((s) => s.targetSelector)).toEqual([
         '[data-tour="sidebar-data"]',
         '[data-tour="sidebar-dashboards"]',
         '[data-tour="sidebar-downloads"]',
+        '[data-tour="sidebar-ask-community"]',
         ".chatbot-fab-btn",
       ]);
-      const lastStep = path[3];
+      const lastStep = path[4];
       expect(lastStep.ctaLabelKey).toBe("tourExploreFinalBtn");
       expect(lastStep.ctaRoute).toBe("/control-center/dashboard");
       expect(lastStep.ctaState).toEqual({ openCreate: true });
@@ -155,13 +161,14 @@ describe("tourConfig - Role Engine & Goal Routing", () => {
         },
       };
       const path = getTourPath(GOALS.EXPLORE, viewerAbility);
-      expect(path).toHaveLength(3);
+      expect(path).toHaveLength(4);
       expect(path.map((s) => s.targetSelector)).toEqual([
         '[data-tour="sidebar-data"]',
         '[data-tour="sidebar-downloads"]',
+        '[data-tour="sidebar-ask-community"]',
         ".chatbot-fab-btn",
       ]);
-      const lastStep = path[2];
+      const lastStep = path[3];
       expect(lastStep.ctaLabelKey).toBe("tourExploreViewDataBtn");
       expect(lastStep.ctaRoute).toBe("/control-center/data");
       expect(lastStep.ctaState).toBeNull();
@@ -199,33 +206,41 @@ describe("tourConfig - Role Engine & Goal Routing", () => {
   });
 
   describe("TOUR_PATHS integrity", () => {
-    test("setup path has 4 steps and ends on Get help with form builder create CTA", () => {
+    test("setup path has 6 steps and ends on Get help with form builder create CTA", () => {
       const steps = TOUR_PATHS[GOALS.SETUP];
-      expect(steps).toHaveLength(4);
+      // 4 original + Ask the Community + Log an Issue before Get help.
+      expect(steps).toHaveLength(6);
       // Step 2 (first in path array)
       expect(steps[0].titleKey).toBe("tourSetupStep1Title");
       // Step 3 (second in path array) has copy app link
       expect(steps[1].action).toBe("copy_app_link");
-      // Step 5 (last in path array)
-      expect(steps[3].titleKey).toBe("tourGetHelpTitle");
-      expect(steps[3].ctaRoute).toBe("/control-center/form-builder/create");
+      // Support steps sit just before Get help
+      expect(steps[3].titleKey).toBe("tourAskCommunityTitle");
+      expect(steps[4].titleKey).toBe("tourLogIssueTitle");
+      // Last in path array
+      expect(steps[5].titleKey).toBe("tourGetHelpTitle");
+      expect(steps[5].ctaRoute).toBe("/control-center/form-builder/create");
     });
 
-    test("review path has 3 steps and ends on approvals CTA", () => {
+    test("review path has 5 steps and ends on approvals CTA", () => {
       const steps = TOUR_PATHS[GOALS.REVIEW];
-      expect(steps).toHaveLength(3);
+      expect(steps).toHaveLength(5);
       expect(steps[0].titleKey).toBe("tourReviewStep1Title");
-      expect(steps[2].titleKey).toBe("tourGetHelpTitle");
-      expect(steps[2].ctaRoute).toBe("/control-center/approvals");
+      expect(steps[2].titleKey).toBe("tourAskCommunityTitle");
+      expect(steps[3].titleKey).toBe("tourLogIssueTitle");
+      expect(steps[4].titleKey).toBe("tourGetHelpTitle");
+      expect(steps[4].ctaRoute).toBe("/control-center/approvals");
     });
 
-    test("explore path has 4 steps and ends on dashboard builder CTA with create state", () => {
+    test("explore path has 6 steps and ends on dashboard builder CTA with create state", () => {
       const steps = TOUR_PATHS[GOALS.EXPLORE];
-      expect(steps).toHaveLength(4);
+      expect(steps).toHaveLength(6);
       expect(steps[0].titleKey).toBe("tourExploreStep1Title");
-      expect(steps[3].titleKey).toBe("tourGetHelpTitle");
-      expect(steps[3].ctaRoute).toBe("/control-center/dashboard");
-      expect(steps[3].ctaState).toEqual({ openCreate: true });
+      expect(steps[3].titleKey).toBe("tourAskCommunityTitle");
+      expect(steps[4].titleKey).toBe("tourLogIssueTitle");
+      expect(steps[5].titleKey).toBe("tourGetHelpTitle");
+      expect(steps[5].ctaRoute).toBe("/control-center/dashboard");
+      expect(steps[5].ctaState).toEqual({ openCreate: true });
     });
   });
 

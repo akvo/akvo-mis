@@ -26,6 +26,8 @@ const fr = {
   menuManageDraft: "Gérer les brouillons",
   menuDownloadApps: "Télécharger l'application",
   menuDocumentation: "Documentation",
+  menuAskCommunity: "Demander à la communauté",
+  menuLogIssue: "Signaler un problème/Commentaires",
   menuProductTour: "Faire une visite guidée",
   menuFormBuilder: "Générateur de formulaires",
   // FB-018 Form Library
@@ -695,6 +697,12 @@ const fr = {
   tourGetHelpTitle: "Obtenir de l'aide à tout moment",
   tourGetHelpDesc:
     "Des questions ? Utilisez notre assistant IA à tout moment en bas à droite, ou consultez notre documentation.",
+  tourAskCommunityTitle: "Demander à la communauté",
+  tourAskCommunityDesc:
+    "Échangez avec d'autres utilisateurs sur le forum de la communauté pour poser des questions, partager des astuces et découvrir comment les équipes utilisent la plateforme.",
+  tourLogIssueTitle: "Signaler un problème",
+  tourLogIssueDesc:
+    "Vous avez trouvé un bug, ou un commentaire ou une suggestion ? Signalez-le ici et notre équipe l'examinera.",
 
   // --- Auto-added translations (previously fell back to English) ---
   actionColumn: "Action",

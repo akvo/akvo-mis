@@ -29,6 +29,8 @@ const en = {
   menuManageDraft: "Manage Drafts",
   menuDownloadApps: "Download App",
   menuDocumentation: "Documentation",
+  menuAskCommunity: "Ask the Community",
+  menuLogIssue: "Issue/Feedback",
   menuProductTour: "Take a tour",
   menuFormBuilder: "Form Builder",
   menuDashboards: "Dashboards",
@@ -1467,6 +1469,12 @@ const en = {
   tourGetHelpTitle: "Get help any time",
   tourGetHelpDesc:
     "Have questions? Use our AI assistant anytime at the bottom right, or browse our Documentation for in-depth guides.",
+  tourAskCommunityTitle: "Ask the Community",
+  tourAskCommunityDesc:
+    "Connect with other users on the community forum to ask questions, share tips, and learn how teams use the platform.",
+  tourLogIssueTitle: "Log an Issue",
+  tourLogIssueDesc:
+    "Hit a bug, or have feedback or a suggestion? Report it here and our team will take a look.",
 };
 
 export default en;

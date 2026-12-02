@@ -48,6 +48,7 @@ SENTRY_MOBILE_ENV="<<your sentry env>>"
 SENTRY_MOBILE_DSN="<<your_sentry_mobile_DSN>>"
 SENTRY_MOBILE_AUTH_TOKEN="<<your_sentry_mobile_auth_token>>"
 REACT_APP_CARTO_API_KEY="<<your CARTO basemap key, optional>>"
+ISSUE_REPORT_URL="<<Asana form URL for the Log an Issue menu, optional>>"
 ```
 
 
@@ -73,6 +74,24 @@ Two things to know before setting it:
 For deployed environments the value is read by [`ci/build.sh`](ci/build.sh)
 at image build time, so it has to be present in the CI environment — see
 the `REACT_APP_CARTO_API_KEY` secret in `.github/workflows/main.yml`.
+
+#### Report an issue (`ISSUE_REPORT_URL`)
+
+The sidebar's **Log an Issue/Feedback** menu item opens this URL (an Asana
+form) in a new tab. The variable is **optional**: leave it empty and the
+menu item — and its onboarding-tour step — are hidden; set it and both
+appear. The value is baked into `config.js` by `generate_config` on backend
+start, so after changing it:
+
+```bash
+./dc.sh up -d --force-recreate backend worker
+./dc.sh exec backend python manage.py generate_config
+```
+
+The community forum link beside it (**Ask the Community**) needs no
+configuration — it points at `community.<BASE_DOMAIN>`, the reserved
+`community` workspace subdomain, so it resolves correctly on every
+deployment.
 
 #### Workspaces (multi-tenancy)
 

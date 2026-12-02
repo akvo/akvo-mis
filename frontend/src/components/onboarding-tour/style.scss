@@ -53,11 +53,15 @@
     padding: 20px 24px;
     transition: top 0.2s ease, left 0.2s ease;
 
+    // No target to anchor to (e.g. a tour step whose menu item is hidden).
+    // Center in the viewport with fixed positioning so the card is visible
+    // above the backdrop regardless of where it sits in the DOM.
     &.fallback-center {
-      position: relative;
-      top: auto !important;
-      left: auto !important;
-      margin: auto;
+      position: fixed;
+      top: 50% !important;
+      left: 50% !important;
+      transform: translate(-50%, -50%);
+      margin: 0;
     }
   }
 

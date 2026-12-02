@@ -15,8 +15,11 @@ import {
   BarChartOutlined,
   SettingOutlined,
   CompassOutlined,
+  CommentOutlined,
+  FlagOutlined,
 } from "@ant-design/icons";
 import { AbilityContext } from "../can";
+import { communityUrl, issueReportUrl } from "../../util/tenant";
 
 const { Sider } = Layout;
 
@@ -358,6 +361,28 @@ const Sidebar = () => {
         >
           {text.menuDocumentation}
         </Menu.Item>
+        <Menu.Item
+          key="menu-ask-community"
+          data-tour="sidebar-ask-community"
+          icon={<CommentOutlined />}
+          onClick={() => {
+            window.open(communityUrl(), "_blank", "noopener,noreferrer");
+          }}
+        >
+          {text.menuAskCommunity}
+        </Menu.Item>
+        {issueReportUrl() && (
+          <Menu.Item
+            key="menu-log-issue"
+            data-tour="sidebar-log-issue"
+            icon={<FlagOutlined />}
+            onClick={() => {
+              window.open(issueReportUrl(), "_blank", "noopener,noreferrer");
+            }}
+          >
+            {text.menuLogIssue}
+          </Menu.Item>
+        )}
         <Menu.Item
           key="menu-product-tour"
           data-tour="sidebar-product-tour"
