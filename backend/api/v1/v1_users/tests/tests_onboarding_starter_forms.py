@@ -83,7 +83,7 @@ class FormLibraryEndpointTestCase(TestCase):
         extra = {"HTTP_HOST": host} if host else {}
         return self.client.get("/api/v1/register/form-library", **extra)
 
-    def test_groups_published_templates_by_category_with_counts(self):
+    def test_groups_published_templates_by_category_with_children(self):
         wash = FormCategory.objects.create(name="WASH", slug="wash")
         agri = FormCategory.objects.create(
             name="Agriculture", slug="agriculture"
@@ -108,19 +108,29 @@ class FormLibraryEndpointTestCase(TestCase):
         self.assertEqual(
             set(wash_templates), {"JMP WASH Household", "Water Point Mapping"}
         )
+        # Each template carries its published monitoring children as {id, name}
+        # (the tree rows), not a bare count.
+        jmp_children = wash_templates["JMP WASH Household"]["children"]
         self.assertEqual(
-            wash_templates["JMP WASH Household"]["monitoring_count"], 1
+            [c["name"] for c in jmp_children],
+            ["JMP WASH Household Monitoring 0"],
         )
         self.assertEqual(
-            wash_templates["Water Point Mapping"]["monitoring_count"], 0
+            wash_templates["Water Point Mapping"]["children"], []
         )
+        farm_children = by_name["Agriculture"]["templates"][0]["children"]
         self.assertEqual(
-            by_name["Agriculture"]["templates"][0]["monitoring_count"], 2
+            [c["name"] for c in farm_children],
+            ["Farm Census Monitoring 0", "Farm Census Monitoring 1"],
         )
-        # Never the question structure -- names / ids / counts only.
+        # Never the question structure -- names / ids only.
         self.assertEqual(
             set(wash_templates["JMP WASH Household"]),
-            {"id", "name", "monitoring_count"},
+            {"id", "name", "children"},
+        )
+        self.assertEqual(
+            set(wash_templates["JMP WASH Household"]["children"][0]),
+            {"id", "name"},
         )
 
     def test_empty_and_uncategorised_are_omitted(self):
