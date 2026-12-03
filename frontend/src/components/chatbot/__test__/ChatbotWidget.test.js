@@ -44,9 +44,9 @@ describe("ChatbotWidget", () => {
     // Click to open panel
     fireEvent.click(fab);
 
-    // Header should show Mira and MIS Assistant
+    // Header should show Mira and the AI Assistant badge
     expect(screen.getByText("Mira")).toBeInTheDocument();
-    expect(screen.getByText("MIS Assistant")).toBeInTheDocument();
+    expect(screen.getByText("AI Assistant")).toBeInTheDocument();
     expect(screen.getAllByText("General Platform").length).toBeGreaterThan(0);
 
     // Empty state welcome text

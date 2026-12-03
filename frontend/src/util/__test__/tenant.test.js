@@ -174,7 +174,7 @@ describe("tenant util", () => {
     expect(store.getRawState().tenant.name).toBe("Acme Corp");
     expect(store.getRawState().tenant.logo).toBe("/images/logo.png");
     expect(store.getRawState().language.active).toBe("fr");
-    expect(document.title).toBe("Acme Corp MIS");
+    expect(document.title).toBe("Acme Corp");
   });
 
   test("fetchTenant falls back to title-cased subdomain when tenant name is empty", async () => {
@@ -187,10 +187,10 @@ describe("tenant util", () => {
       },
     });
     await fetchTenant();
-    expect(document.title).toBe("Test Workspace MIS");
+    expect(document.title).toBe("Test Workspace");
   });
 
-  test("fetchTenant deduplicates MIS suffix when name already ends with MIS", async () => {
+  test("fetchTenant uses the tenant name as-is for the document title", async () => {
     axios.mockResolvedValue({
       status: 200,
       data: {
@@ -209,7 +209,8 @@ describe("tenant util", () => {
     axios.mockResolvedValue({ status: 204, data: "" });
     expect(await fetchTenant()).toBeNull();
     expect(store.getRawState().tenant).toBeNull();
-    expect(document.title).toBe("AIMS");
+    // No workspace -> the configured brand name (window.appConfig.name).
+    expect(document.title).toBe(window.appConfig.name);
   });
 
   test("a 404 means this host serves no workspace at all", async () => {
