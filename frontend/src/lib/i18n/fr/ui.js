@@ -464,6 +464,13 @@ const fr = {
   formBuilderDataOnboardingButton: "Créer depuis un tableur",
   dataOnboardingUploadHint:
     "Cliquez ou déposez ici un fichier CSV ou xlsx (10 Mo et 50 000 lignes au plus)",
+  dataOnboardingGuideTitle: "Avant le téléversement",
+  dataOnboardingGuide: [
+    "Un fichier correspond à une intégration. Elle crée toujours de nouveaux formulaires ; elle ne peut pas ajouter d'enregistrements à un formulaire déjà présent dans MIS.",
+    "Mettez les données d'enregistrement et de suivi dans le même fichier : une feuille d'enregistrement, et une feuille de suivi avec une colonne contenant l'identifiant de chaque enregistrement. Des données de suivi seules ne peuvent pas être liées à un téléversement précédent.",
+    "Chaque feuille d'enregistrement doit avoir des colonnes de localisation, une par niveau administratif, du niveau le plus haut au plus bas. Les feuilles de suivi n'en ont pas besoin : les visites prennent la localisation de leur enregistrement.",
+    "Les photos et fichiers ne peuvent pas être chargés depuis un tableur.",
+  ],
   dataOnboardingDrafting:
     "Rédaction de la proposition. Un gros fichier peut prendre quelques minutes.",
   dataOnboardingFailed: "La proposition n'a pas pu être rédigée.",

@@ -87,3 +87,16 @@ This document provides quick answers to common questions and explicit boundaries
   - **XLSForm (`.xlsx` / `.xls`)**: For spreadsheets authored in KoboToolbox, ODK Build, or Excel.
 - Select the form type (Registration or Monitoring), upload your file, review preflight compatibility notes, and open the generated draft in the Form Builder.
 
+
+### Q: How do I onboard an existing spreadsheet (forms and data) with "Onboard spreadsheet"?
+
+- On the Form Builder List page (**Control Centre > Form Builder**), click **`Onboard spreadsheet`** and upload one CSV or `.xlsx` file (up to 10 MB and 50,000 rows; an `.xlsx` may hold several sheets).
+- MIS drafts a **Proposal**: administration units to add, the forms and their questions, the column-to-question mapping and the columns it will not load. Review it, keep or drop columns, or type a change and click **Revise**. **Blocked** forms must be resolved or they are left out. Click **Apply** to create the forms and load the records; the **Onboarding Report** lists records loaded and every skipped row or dropped answer (source: `frontend/src/pages/data-onboarding/`, `docs/source/inputChannel.rst`).
+- Past onboardings are listed under **Data Onboardings** (`/control-center/data-onboarding`).
+
+### Q: How do I link monitoring data to a registration form with Spreadsheet Onboarding?
+
+- Put both in **the same file**. One onboarding always creates new forms; it cannot attach monitoring data to a form already in MIS or created by an earlier onboarding.
+- Use a registration sheet (one row per record) and a monitoring sheet (one row per visit) with a column holding the registration record's ID. A single sheet where the ID repeats on several rows also works: constant values become the registration form, changing values a monitoring form.
+- Uploaded alone, monitoring data is read as a registration form. Registration forms need location (administration level) columns, so the form is **Blocked** with "The sheet has no location column". Fix: merge the monitoring sheet into the registration file and upload again. Monitoring sheets need no location columns: visits take the location of their registration record (source: `backend/api/v1/v1_data_onboarding/ambiguity.py`, `backend/api/v1/v1_data_onboarding/tasks.py`).
+- To add more records to a form that already exists, use **Data > Data Upload** (bulk upload) instead.

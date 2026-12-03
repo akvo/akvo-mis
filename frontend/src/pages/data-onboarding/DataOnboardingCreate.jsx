@@ -55,6 +55,19 @@ const DataOnboardingCreate = () => {
               style={{ marginBottom: 16 }}
             />
           )}
+          <Alert
+            type="info"
+            showIcon
+            message={text.dataOnboardingGuideTitle}
+            description={
+              <ul style={{ margin: 0, paddingLeft: 20 }}>
+                {text.dataOnboardingGuide.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            }
+            style={{ marginBottom: 16 }}
+          />
           <Upload.Dragger
             accept=".csv,.xlsx"
             multiple={false}
