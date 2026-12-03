@@ -1,11 +1,17 @@
 import moment from 'moment';
 import { QUESTION_TYPES } from '../../lib/constants';
 
-// Types whose previous value is meaningful as a one-line hint (APP-606 D-5). Plain
-// single-line inputs have type 'input', which has no QUESTION_TYPES entry (it is the
-// renderer's default case), so it is listed as a literal. Everything else — media,
-// spatial, cascade, autofield, table — shows no hint.
-const SCALAR_TYPES = [QUESTION_TYPES.text, QUESTION_TYPES.number, 'input'];
+// Types whose previous value is meaningful as a one-line hint (APP-606 D-5, extended by
+// APP-616 to include autofield). Plain single-line inputs have type 'input', which has no
+// QUESTION_TYPES entry (it is the renderer's default case), so it is listed as a literal.
+// An autofield's stored value is a single computed scalar, shown raw like text/number.
+// Everything else — media, spatial, cascade, table — shows no hint.
+const SCALAR_TYPES = [
+  QUESTION_TYPES.text,
+  QUESTION_TYPES.number,
+  QUESTION_TYPES.autofield,
+  'input',
+];
 
 const formatScalar = (rawValue) => {
   if (Array.isArray(rawValue)) {

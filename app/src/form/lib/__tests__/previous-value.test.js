@@ -15,10 +15,12 @@ describe('formatPreviousValue (APP-606)', () => {
     expect(formatPreviousValue(q('number'), '0')).toBe('0');
   });
 
-  it('shows scalar number / text / plain input', () => {
+  it('shows scalar number / text / plain input / autofield', () => {
     expect(formatPreviousValue(q('number'), 42)).toBe('42');
     expect(formatPreviousValue(q('text'), 'hello')).toBe('hello');
     expect(formatPreviousValue(q('input'), 'plain')).toBe('plain');
+    // APP-616: an autofield's computed value is shown raw, like text/number.
+    expect(formatPreviousValue(q('autofield'), 'Limited')).toBe('Limited');
   });
 
   it('resolves option values to their (translated) labels', () => {
@@ -41,10 +43,8 @@ describe('formatPreviousValue (APP-606)', () => {
   });
 
   it('renders no hint for unsupported types (D-5)', () => {
-    ['image', 'geo', 'cascade', 'signature', 'autofield', 'attachment', 'geoshape'].forEach(
-      (type) => {
-        expect(formatPreviousValue(q(type), 'anything')).toBeNull();
-      },
-    );
+    ['image', 'geo', 'cascade', 'signature', 'attachment', 'geoshape'].forEach((type) => {
+      expect(formatPreviousValue(q(type), 'anything')).toBeNull();
+    });
   });
 });
