@@ -460,6 +460,13 @@ const es = {
   formBuilderDataOnboardingButton: "Crear desde una hoja de cálculo",
   dataOnboardingUploadHint:
     "Haga clic o arrastre aquí un archivo CSV o xlsx (hasta 10 MB y 50 000 filas)",
+  dataOnboardingGuideTitle: "Antes de cargar",
+  dataOnboardingGuide: [
+    "Un archivo es una incorporación. Siempre crea formularios nuevos; no puede añadir registros a un formulario que ya existe en MIS.",
+    "Ponga los datos de registro y de monitoreo en el mismo archivo: una hoja de registro y una hoja de monitoreo con una columna que contenga el ID de cada registro. Los datos de monitoreo por sí solos no se pueden vincular a una carga anterior.",
+    "Cada hoja de registro necesita columnas de ubicación, una por nivel administrativo, del nivel superior hacia abajo. Las hojas de monitoreo no las necesitan: las visitas toman la ubicación de su registro.",
+    "Las fotos y los archivos no se pueden cargar desde una hoja de cálculo.",
+  ],
   dataOnboardingDrafting:
     "Redactando la propuesta. Un archivo grande puede tardar unos minutos.",
   dataOnboardingFailed: "No se pudo redactar la propuesta.",

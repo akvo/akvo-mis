@@ -386,6 +386,13 @@ const en = {
   formBuilderDataOnboardingButton: "Onboard spreadsheet",
   dataOnboardingUploadHint:
     "Click or drag one CSV or xlsx file here (up to 10 MB and 50,000 rows)",
+  dataOnboardingGuideTitle: "Before you upload",
+  dataOnboardingGuide: [
+    "One file is one onboarding. It always creates new forms; it cannot add records to a form that is already in MIS.",
+    "Put registration and monitoring data in the same file: a registration sheet, and a monitoring sheet with a column that holds each registration record's ID. Monitoring data alone cannot be linked to an earlier upload.",
+    "Each registration sheet needs location columns, one per administration level, top level first. Monitoring sheets need none: visits take the location of their registration record.",
+    "Photos and files cannot be loaded from a spreadsheet.",
+  ],
   dataOnboardingDrafting:
     "Drafting the Proposal. A large file can take a few minutes.",
   dataOnboardingFailed: "The Proposal could not be drafted.",
