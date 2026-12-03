@@ -190,9 +190,9 @@ No backend or API changes. Mobile-only, offline, reads existing local data. No s
 
 **Options Considered**: numbers only; number+text+choice(+date); all types best-effort.
 
-**Decision**: `number`, `text`, `input` (plain text), `option`, `multiple_option`, `date`. Hidden for `photo`, `signature`, `attachment`, `geo`, `geoshape`/`geotrace`, `cascade` (incl. administration/entity), `autofield`, `table`.
+**Decision**: `number`, `text`, `input` (plain text), `option`, `multiple_option`, `date`, and `autofield` (added by [APP-616](APP-616-autofield-refresh-and-last-reported.md), 2026-12-03). Hidden for `photo`, `signature`, `attachment`, `geo`, `geoshape`/`geotrace`, `cascade` (incl. administration/entity), `table`.
 
-**Rationale** (user decision, 2026-12-01): these types have a meaningful one-line prior value; media/spatial/cascade/computed types do not, and raw coordinates or file refs would be noise. The render slot is type-agnostic, so this is a scope allow-list, not a technical limit.
+**Rationale** (user decision, 2026-12-01): these types have a meaningful one-line prior value; media/spatial/cascade types do not, and raw coordinates or file refs would be noise. The render slot is type-agnostic, so this is a scope allow-list, not a technical limit. **APP-616 update**: `autofield` is included — its stored value is a single computed scalar (e.g. the JMP service level), shown raw like text/number, and the prior round's computed value is a useful sanity-check reference.
 
 **Impact**: An allow-list check in the hint renderer; unsupported types simply render no hint.
 
@@ -250,7 +250,7 @@ Rendered as `{lastReportedValue}: {formattedValue}`. Option labels and the forma
 | Test Type | Coverage |
 |---|---|
 | Unit (real SQL) | `selectPreviousSubmission`: picks the latest completed row by computed original submission time; cross-version match via `forms.formId`; excludes drafts and the current submission; includes pending-sync rows; downloaded row with `NULL` syncedAt excluded; tie broken by `id`; cutoff respected for new vs draft open; user scoping |
-| Unit | Value formatter: `0` shown, empty/missing hidden, option value → translated label, multi-option join, unsupported types render nothing (D-5) |
+| Unit | Value formatter: `0` shown, empty/missing hidden, option value → translated label, multi-option join, `autofield` shown as scalar (APP-616), unsupported types render nothing (D-5) |
 | Unit (real SQL) | `selectPreviousSubmission` preserves `qid-repeatIndex` answer keys, so repeatable fields match by index (D-6) |
 | Unit | `QuestionField.js` renders the hint from `FormState.previousValues` below the input, and nothing when absent; does not alter `currentValues`/`feedback` |
 | Manual (device) | New monitoring form and reopened draft show prior values offline; `0` shows; theme light/dark; large-change visual check; read failure path (no hints, form usable) |

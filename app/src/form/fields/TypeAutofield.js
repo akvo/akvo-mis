@@ -20,7 +20,10 @@ const TypeAutofield = ({
 }) => {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const [value, setValue] = useState(null);
+  // Seed from the stored value so a re-mount (e.g. navigating back) shows the last value
+  // immediately instead of flashing empty, and so the mount pass does not clobber the store
+  // before the first recompute (APP-616).
+  const [value, setValue] = useState(autofieldValue);
   const [fieldColor, setFieldColor] = useState(null);
   const { fnString: nameFnString, fnColor } = fn;
 
@@ -31,26 +34,27 @@ const TypeAutofield = ({
       }
       try {
         const automateValue = strToFunction(nameFnString, currentValues, questions);
-        if (typeof automateValue === 'function') {
-          const answer = automateValue();
-          if (answer !== value && (answer || answer === 0)) {
-            setValue(answer);
-
-            if (typeof fnColor === 'string') {
-              const fnColorFunction = strToFunction(fnColor, currentValues, questions);
-              if (typeof fnColorFunction === 'function') {
-                const fnColorValue = fnColorFunction();
-                if (fnColorValue && fnColorValue !== fieldColor) {
-                  setFieldColor(fnColorValue);
-                }
-              }
-            } else if (typeof fnColor === 'object' && fnColor?.[answer]) {
-              setFieldColor(fnColor[answer]);
-            } else {
-              setFieldColor(null);
-            }
-          }
+        if (typeof automateValue !== 'function') {
+          return;
         }
+        const answer = automateValue();
+        // Apply the live result on every change, including when it clears. Keep 0 (a valid
+        // answer); collapse '', NaN, false, null and undefined to null so the field reflects
+        // the current computation instead of sticking on a stale value (APP-616).
+        const nextValue = answer === 0 ? 0 : answer || null;
+        setValue(nextValue);
+
+        // Recompute colour every tick from the current result; reset when there is none.
+        let nextColor = null;
+        if (typeof fnColor === 'string') {
+          const fnColorFunction = strToFunction(fnColor, currentValues, questions);
+          if (typeof fnColorFunction === 'function') {
+            nextColor = fnColorFunction() || null;
+          }
+        } else if (typeof fnColor === 'object' && fnColor?.[nextValue]) {
+          nextColor = fnColor[nextValue];
+        }
+        setFieldColor(nextColor);
       } catch {
         // Ignore errors in fnString evaluation to avoid breaking the form
       }
@@ -59,10 +63,14 @@ const TypeAutofield = ({
     return () => {
       unsubsValues();
     };
-  }, [fnColor, nameFnString, id, value, fieldColor, questions]);
+  }, [fnColor, nameFnString, questions]);
 
   useEffect(() => {
-    if (value !== null && value !== autofieldValue && !displayOnly) {
+    // Keep the stored answer in sync with what is shown, including clearing it when the
+    // result is empty, so dependent fields and copies of this question stay consistent.
+    // The fn never references this field's own id, so writing the value settles on the next
+    // tick (answer unchanged) without looping (APP-616).
+    if (value !== autofieldValue && !displayOnly) {
       FormState.update((s) => {
         s.currentValues[id] = value;
       });
