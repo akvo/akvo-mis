@@ -118,12 +118,7 @@ export const fetchTenant = () =>
       });
       const rawTitle =
         tenant?.name || (tenant?.subdomain ? startCase(tenant.subdomain) : "");
-      if (rawTitle) {
-        document.title = rawTitle.toUpperCase().endsWith("MIS")
-          ? rawTitle
-          : `${rawTitle} MIS`;
-      } else {
-        document.title = "AIMS";
-      }
+      // Workspace name as-is (no "MIS" suffix); the configured brand otherwise.
+      document.title = rawTitle || window?.appConfig?.name || "AIMS";
       return tenant;
     });

@@ -167,7 +167,7 @@ const ChatbotWidget = () => {
               <div className="persona-title">
                 <span className="online-status-dot" />
                 <span className="persona-name">Mira</span>
-                <span className="persona-badge">MIS Assistant</span>
+                <span className="persona-badge">AI Assistant</span>
               </div>
               <div className="context-chip" title="Current Page Context">
                 <CompassOutlined />
