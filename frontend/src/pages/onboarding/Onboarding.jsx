@@ -535,30 +535,52 @@ const Onboarding = () => {
                     <div className="mt-5 flex flex-col gap-3">
                       {chosenTemplates.map((t) => {
                         const ticked = data.template_ids.includes(t.id);
+                        const children = t.children || [];
                         return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            aria-pressed={ticked}
-                            onClick={() => toggleTemplate(t.id)}
-                            className={tileCls(ticked)}
-                          >
-                            <span
-                              className={
-                                ticked
-                                  ? "flex h-5 w-5 items-center justify-center rounded border-2 border-brand bg-brand text-xs text-white"
-                                  : "flex h-5 w-5 items-center justify-center rounded border-2 border-brand-border text-xs"
-                              }
+                          <div key={t.id}>
+                            {/* Checkbox is on the parent (registration form);
+                                ticking it selects the whole family. The
+                                monitoring children below are a read-only tree,
+                                not independently selectable. */}
+                            <button
+                              type="button"
+                              aria-pressed={ticked}
+                              onClick={() => toggleTemplate(t.id)}
+                              className={tileCls(ticked)}
                             >
-                              {ticked ? "✓" : ""}
-                            </span>
-                            <span className="flex-1">{t.name}</span>
-                            {t.monitoring_count > 0 ? (
-                              <span className="rounded-full bg-brand-light px-2 py-0.5 font-mono text-xs text-brand-text">
-                                +{t.monitoring_count} {c.monitoring}
+                              <span
+                                className={
+                                  ticked
+                                    ? "flex h-5 w-5 items-center justify-center rounded border-2 border-brand bg-brand text-xs text-white"
+                                    : "flex h-5 w-5 items-center justify-center rounded border-2 border-brand-border text-xs"
+                                }
+                              >
+                                {ticked ? "✓" : ""}
                               </span>
+                              <span className="flex-1">{t.name}</span>
+                            </button>
+                            {children.length > 0 ? (
+                              <ul className="ml-12 mt-1 flex flex-col gap-1">
+                                {children.map((child, i) => {
+                                  const last = i === children.length - 1;
+                                  return (
+                                    <li
+                                      key={child.id}
+                                      className="flex items-center gap-2 text-sm text-text-muted dark:text-gray-400"
+                                    >
+                                      <span
+                                        aria-hidden="true"
+                                        className="select-none font-mono text-brand-text/60 dark:text-gray-500"
+                                      >
+                                        {last ? "└─" : "├─"}
+                                      </span>
+                                      <span>{child.name}</span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
                             ) : null}
-                          </button>
+                          </div>
                         );
                       })}
                     </div>

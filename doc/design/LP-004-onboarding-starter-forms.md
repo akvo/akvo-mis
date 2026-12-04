@@ -110,14 +110,15 @@ endpoint**, **no new tenant-creation path**.
 
 | Method | URL | Purpose | Auth |
 |--------|-----|---------|------|
-| **GET** | `/api/v1/register/form-library` | **New (read-only).** Categories each with their published templates (names + monitoring counts) for the pre-auth wizard. | Public (rate-limited, cacheable) |
+| **GET** | `/api/v1/register/form-library` | **New (read-only).** Categories each with their published templates (registration name + its monitoring children's names) for the pre-auth wizard. | Public (rate-limited, cacheable) |
 | POST | `/api/v1/register` | **Existing.** `meta` now also carries `category` + `template_ids` (bounded, §4.2). | Public |
 | POST | `/api/v1/register/configure` | **Existing.** After configuration, clones `meta.template_ids` into the new tenant (§4.3). Signature unchanged. | Session |
 
 ### 4.1 `GET /register/form-library`
 
 Read-only projection over `library_registration_qs()` grouped by `FormCategory`.
-Returns **only** names/ids/counts — never question structure.
+Each template carries its published monitoring children as `{id, name}` (the
+tree rows). Returns **only** names/ids — never question structure.
 
 ```jsonc
 // 200
@@ -126,8 +127,9 @@ Returns **only** names/ids/counts — never question structure.
     {
       "id": 4, "name": "WASH", "slug": "wash",
       "templates": [
-        { "id": 901, "name": "JMP Core WASH Household", "monitoring_count": 1 },
-        { "id": 905, "name": "Water Point Mapping",     "monitoring_count": 0 }
+        { "id": 901, "name": "JMP Core WASH Household",
+          "children": [ { "id": 902, "name": "WASH Monitoring Visit" } ] },
+        { "id": 905, "name": "Water Point Mapping", "children": [] }
       ]
     },
     { "id": 7, "name": "Agriculture", "slug": "agriculture", "templates": [ … ] }
@@ -136,7 +138,9 @@ Returns **only** names/ids/counts — never question structure.
 ```
 
 - Source query: `library_registration_qs()` (published, tenant-less, registration
-  roots) joined to `categories`; `monitoring_count` = published children count.
+  roots) joined to `categories`; `children` = each template's published
+  monitoring forms as `{id, name}`, ordered by id (filtered off a `children`
+  prefetch in Python — the catalogue is small, no serializer).
 - Categories with **zero** published templates are **omitted** (nothing to pick).
 - Caching: the catalogue changes rarely; cache with a short TTL / low-rate throttle
   like the LP-002 subdomain helper. No tenant data, so no isolation concern.
@@ -205,8 +209,11 @@ flowchart LR
   response fetched once on mount (store in state). Each category is a tile (single-
   select, D-1), plus a **"Something else / skip"** tile. Selecting a category sets
   `data.category`; skip sets `category = null`.
-- **Step 2 (new)**: if a category is chosen, list that category's `templates`
-  (name + "+N monitoring" badge) as **unchecked** checkboxes (R3) → `data.template_ids`.
+- **Step 2 (new)**: if a category is chosen, list that category's `templates` as
+  a **read-only tree** — each registration form is an **unchecked** parent
+  checkbox (R3) → `data.template_ids`, with its monitoring children's names
+  listed beneath it (display-only, not independently selectable; ticking the
+  parent selects the whole family). Pure form names, no role labels, no badge.
   **When the chosen path offers no templates** (the "Something else / skip" tile,
   or a category with none) the step is **auto-skipped** — `advance`/`back` jump
   straight between step 1 and step 3 — rather than showing a dead empty screen
@@ -240,7 +247,7 @@ flowchart LR
 - One `api.get("register/form-library")` on mount; tolerate failure (empty →
   step 1 falls back to the skip-only state so onboarding never dead-ends, FR-1).
 - The whole wizard chrome (step prompts, labels, buttons, validation messages,
-  the step-2 template badges / empty state / skip tile) lives in the `onboarding`
+  the step-2 template tree / empty state / skip tile) lives in the `onboarding`
   namespace of the global i18n library — `lib/i18n/<locale>/onboarding.json`, read
   with `useTranslation("onboarding")`, **en** default/fallback. (As built this
   also migrated the pre-existing LP-002 wizard copy, which was hardcoded English.)
@@ -266,7 +273,7 @@ flowchart LR
 ## 7. Security Considerations
 
 - [x] **New endpoint is read-only & public** — rate-limited + cacheable like the
-      LP-002 availability helper; returns only catalogue names/ids/counts (no
+      LP-002 availability helper; returns only catalogue names/ids (no
       schema, no tenant data). Templates are already a cross-tenant public
       catalogue by FB-018 design.
 - [x] **Tamper-proof selection** — configure re-validates every id through
@@ -288,7 +295,7 @@ flowchart LR
 
 | Test | Coverage |
 |------|----------|
-| Unit (backend) | `GET /register/form-library`: groups published templates by category; omits empty categories; excludes drafts, monitoring children, workspace forms; returns counts not schema. |
+| Unit (backend) | `GET /register/form-library`: groups published templates by category; omits empty categories; excludes drafts + workspace forms; each template lists its published monitoring children as `{id, name}` (not schema). |
 | Unit (backend) | `validate_meta`: accepts `template_ids` list ≤10 ints; rejects non-list / non-int / >10; `meta` size/key bounds still enforced. |
 | Integration (backend) | configure with `meta.template_ids=[valid, invalid, draft]` → only the valid published template family cloned into the tenant (new ids, `status=draft`, children re-pointed, `import_count+1`); invalid/draft ids skipped; response 200. |
 | Integration (backend) | configure clone failure (simulate `clone_family` raise) → configuration still succeeds, workspace configured, 200. (`HTTP_HOST` override per CLAUDE.md.) |

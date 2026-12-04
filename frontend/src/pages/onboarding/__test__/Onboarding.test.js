@@ -15,8 +15,12 @@ const CATEGORIES = {
       name: "WASH",
       slug: "wash",
       templates: [
-        { id: 901, name: "JMP Core WASH Household", monitoring_count: 1 },
-        { id: 905, name: "Water Point Mapping", monitoring_count: 0 },
+        {
+          id: 901,
+          name: "JMP Core WASH Household",
+          children: [{ id: 902, name: "WASH Monitoring Visit" }],
+        },
+        { id: 905, name: "Water Point Mapping", children: [] },
       ],
     },
   ],
@@ -60,14 +64,16 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
     expect(screen.getByText("Something else / skip")).toBeInTheDocument();
   });
 
-  test("choosing a category shows its templates on step 2, unticked", async () => {
+  test("choosing a category shows its templates on step 2 as a tree, unticked", async () => {
     renderWizard();
     fireEvent.click(await screen.findByText("WASH"));
     fireEvent.click(screen.getByText("Continue"));
+    // Parent registration form names.
     expect(screen.getByText("JMP Core WASH Household")).toBeInTheDocument();
-    // monitoring count surfaces as a badge; the one with 0 shows no badge.
-    expect(screen.getByText("+1 monitoring")).toBeInTheDocument();
-    expect(screen.queryByText(/\+0 monitoring/)).not.toBeInTheDocument();
+    expect(screen.getByText("Water Point Mapping")).toBeInTheDocument();
+    // The monitoring child name shows beneath its parent as a read-only tree
+    // row (the family with no children renders none).
+    expect(screen.getByText("WASH Monitoring Visit")).toBeInTheDocument();
   });
 
   test("skip auto-advances past the forms step and renumbers to 6", async () => {

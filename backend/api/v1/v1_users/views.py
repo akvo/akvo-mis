@@ -555,8 +555,9 @@ def register_subdomain(request, version):
 def register_form_library(request, version):
     """Public starter-forms catalogue for the onboarding wizard (LP-004).
 
-    Published registration templates grouped by their FormCategory, returned
-    as names / ids / monitoring counts only -- never question structure. A
+    Published registration templates grouped by their FormCategory, each with
+    its published monitoring children as {id, name} -- names/ids only, never
+    question structure (shown as a read-only tree in the wizard). A
     category with no published template is omitted, and an uncategorised
     template is not surfaced (the wizard groups by category). The register
     POST remains the only write; this read only spares a pre-auth visitor a
@@ -573,17 +574,19 @@ def register_form_library(request, version):
         )
     templates = (
         library_registration_qs()
-        .annotate(
-            monitoring_count=Count(
-                "children",
-                filter=Q(children__status=FormStatus.published),
-            )
-        )
-        .prefetch_related("categories")
+        .prefetch_related("categories", "children")
         .order_by("name")
     )
     by_category = {}
     for tpl in templates:
+        # The monitoring children shown beneath the registration form as a
+        # read-only tree -- names/ids only, never question structure. Filtered
+        # and ordered in Python off the prefetch; the catalogue is small.
+        children = [
+            {"id": child.id, "name": child.name}
+            for child in sorted(tpl.children.all(), key=lambda c: c.id)
+            if child.status == FormStatus.published
+        ]
         for category in tpl.categories.all():
             group = by_category.setdefault(
                 category.id,
@@ -598,7 +601,7 @@ def register_form_library(request, version):
                 {
                     "id": tpl.id,
                     "name": tpl.name,
-                    "monitoring_count": tpl.monitoring_count,
+                    "children": children,
                 }
             )
     categories = sorted(by_category.values(), key=lambda c: c["name"])
