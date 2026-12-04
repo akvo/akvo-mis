@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, store } from "../../lib";
+import {
+  api,
+  store,
+  LOGO_ALLOWED_MIME_TYPES,
+  LOGO_MAX_SIZE_MB,
+  LOGO_ACCEPT_TYPES,
+} from "../../lib";
 import { useTranslation, LANGS } from "../../lib/i18n";
 import { baseDomain, workspaceUrl } from "../../util/tenant";
 import LandingShell from "../landing/LandingShell";
@@ -8,9 +14,13 @@ import HeroDotField from "../landing/HeroDotField";
 import Turnstile from "../../components/Turnstile";
 
 // LP-002 guided onboarding wizard (route + card style, D-4), extended by LP-004
-// with live Form Library categories and a starter-forms step. Six input steps
-// over the existing two-phase registration:
-//   1 category · 2 starter forms · 3 org · 4 place · 5 address · 6 admin
+// with live Form Library categories and a starter-forms step, and LP-005 with an
+// optional logo step. Eight input steps over the existing two-phase registration:
+//   1 category · 2 starter forms · 3 org · 4 logo · 5 place · 6 address ·
+//   7 language · 8 admin
+// The optional logo (LP-005) rides /register as a data URL and is stored on the
+// tenant server-side, so it survives the hop to the workspace subdomain (which
+// per-origin client storage cannot bridge).
 // The final step POSTs /register with the four fields it needs
 // (email/password/subdomain/language) + name = the workspace (org) display
 // name, and meta = { category, template_ids, org, adminName, place }: free-form
@@ -20,6 +30,31 @@ import Turnstile from "../../components/Turnstile";
 // Chrome strings come from the global i18n library (en/es/fr, en fallback):
 // lib/i18n/<locale>/onboarding.json, read with useTranslation("onboarding").
 const DRAFT_KEY = "akvo_onboarding_draft";
+// LP-005: the picked logo is held client-side as a data URL under its OWN key
+// (separate from the draft) so a resumed wizard shows the preview. It is sent to
+// the server with /register; this copy is cleared on success and on "Start over".
+const PENDING_LOGO_KEY = "akvo_onboarding_pending_logo";
+const readPendingLogo = () => {
+  try {
+    return window.localStorage.getItem(PENDING_LOGO_KEY) || "";
+  } catch (err) {
+    return "";
+  }
+};
+const writePendingLogo = (dataUrl) => {
+  try {
+    window.localStorage.setItem(PENDING_LOGO_KEY, dataUrl);
+  } catch (err) {
+    // ignore storage failures (private mode, quota): logo simply not persisted
+  }
+};
+const clearPendingLogo = () => {
+  try {
+    window.localStorage.removeItem(PENDING_LOGO_KEY);
+  } catch (err) {
+    // ignore storage failures
+  }
+};
 const SUBDOMAIN_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // The ordered input steps — the single source of truth for the wizard. Render,
@@ -30,6 +65,7 @@ const STEPS = [
   "category",
   "forms",
   "org",
+  "logo",
   "place",
   "address",
   "language",
@@ -106,6 +142,9 @@ const Onboarding = () => {
   // A request-level failure (captcha, throttle, 5xx, network) that maps to no
   // single field — shown near the submit button so the visitor is never stuck.
   const [formError, setFormError] = useState("");
+  // The picked logo as a data URL (LP-005), seeded from its persistent key so a
+  // resumed draft shows the preview. Held separately from `data`/the draft.
+  const [logo, setLogo] = useState(readPendingLogo);
   const siteKey = window?.appConfig?.turnstileSiteKey || "";
   const [captchaToken, setCaptchaToken] = useState("");
   // Bumped on a failed submit to reset the single-use Turnstile widget.
@@ -229,6 +268,37 @@ const Onboarding = () => {
     });
   };
 
+  // LP-005: validate type/size (mirrors the server's UploadLogoSerializer), read
+  // the file to a data URL, and persist it to the dedicated key. Nothing is
+  // uploaded here — the visitor is still anonymous.
+  const pickLogo = (file) => {
+    if (!file) {
+      return;
+    }
+    if (!LOGO_ALLOWED_MIME_TYPES.includes(file.type)) {
+      setErrors((e) => ({ ...e, logo: c.logoBadType }));
+      return;
+    }
+    if (file.size / (1024 * 1024) > LOGO_MAX_SIZE_MB) {
+      setErrors((e) => ({ ...e, logo: c.logoTooBig }));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      setLogo(dataUrl);
+      writePendingLogo(dataUrl);
+      setErrors((e) => ({ ...e, logo: "" }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeLogo = () => {
+    setLogo("");
+    clearPendingLogo();
+    setErrors((e) => ({ ...e, logo: "" }));
+  };
+
   const toggleTemplate = (id) => {
     setData((d) => {
       if (d.template_ids.includes(id)) {
@@ -320,6 +390,10 @@ const Onboarding = () => {
       language,
       name: data.org.trim(),
       captcha_token: captchaToken,
+      // LP-005: the picked logo (data URL) rides the register call so it is
+      // stored on the tenant server-side — surviving the activation hop to the
+      // workspace subdomain, which per-origin client storage cannot.
+      logo,
       meta: {
         category: chosenCategory,
         // Only submit ids that belong to the chosen (loaded) category, so a
@@ -341,6 +415,9 @@ const Onboarding = () => {
         } catch (err) {
           // ignore
         }
+        // The logo was sent with register and persisted on the tenant; drop the
+        // client copy so a later sign-up in this browser never reuses it.
+        clearPendingLogo();
         setStep(DONE_STEP);
       })
       .catch((err) => {
@@ -420,6 +497,8 @@ const Onboarding = () => {
     }
     setData({ ...EMPTY });
     setPassword("");
+    setLogo("");
+    clearPendingLogo();
     setErrors({});
     setFormError("");
     setAvail(null);
@@ -607,6 +686,48 @@ const Onboarding = () => {
                     />
                   </label>
                   {err("org")}
+                </>
+              ) : null}
+
+              {stepKey === "logo" ? (
+                <>
+                  <h2 className="mt-2 font-title text-2xl font-bold text-text-primary dark:text-white">
+                    {c.logoTitle}
+                  </h2>
+                  <p className="mt-1 text-text-muted dark:text-gray-400">
+                    {c.logoHint}
+                  </p>
+                  <div className="mt-5 flex flex-col items-start gap-3">
+                    {logo ? (
+                      <img
+                        src={logo}
+                        alt={c.logoPreviewAlt}
+                        className="h-24 w-24 rounded-xl border border-brand-border object-contain p-2 dark:border-white/20"
+                      />
+                    ) : null}
+                    <label className="inline-flex cursor-pointer items-center rounded-full border border-brand-border px-5 py-2.5 text-sm font-semibold text-text-secondary hover:bg-bg-secondary dark:text-gray-300">
+                      {logo ? c.logoReplace : c.logoChoose}
+                      <input
+                        type="file"
+                        accept={LOGO_ACCEPT_TYPES}
+                        className="hidden"
+                        onChange={(e) => {
+                          pickLogo(e.target.files && e.target.files[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {logo ? (
+                      <button
+                        type="button"
+                        onClick={removeLogo}
+                        className="text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
+                      >
+                        {c.logoRemove}
+                      </button>
+                    ) : null}
+                  </div>
+                  {err("logo")}
                 </>
               ) : null}
 

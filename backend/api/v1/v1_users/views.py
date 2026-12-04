@@ -1,9 +1,12 @@
 # Create your views here.
+import base64
+import binascii
 import datetime
 import logging
 import re
 from math import ceil
 from pathlib import Path
+from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -40,6 +43,8 @@ from api.v1.v1_forms.services.form_library import (
     clone_family,
     library_registration_qs,
 )
+from api.v1.v1_files.functions import upload_file
+from django.core.files.base import ContentFile
 from api.v1.v1_profile.constants import OrganisationTypes
 from api.v1.v1_profile.models import (
     Administration,
@@ -139,6 +144,39 @@ def send_activation_email(user):
             ),
         },
     )
+
+
+# LP-005: the onboarding wizard's optional logo arrives on /register as a data
+# URL. Decode it server-side and store it on the tenant at creation time (this
+# view is privileged, so it does not need the authenticated upload/logo path).
+# Non-fatal by contract: any problem here just skips the logo and lets sign-up
+# proceed, so a malformed image can never block creating the workspace.
+_LOGO_ALLOWED_EXT = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+}
+_LOGO_MAX_BYTES = 2 * 1024 * 1024
+_LOGO_DATA_URL_RE = re.compile(r"^data:(image/[a-z]+);base64,(.+)$", re.DOTALL)
+
+
+def _save_tenant_logo(tenant, data_url):
+    match = _LOGO_DATA_URL_RE.match(data_url or "")
+    if not match:
+        return
+    ext = _LOGO_ALLOWED_EXT.get(match.group(1))
+    if not ext:
+        return
+    try:
+        raw = base64.b64decode(match.group(2), validate=True)
+    except (binascii.Error, ValueError):
+        return
+    if not raw or len(raw) > _LOGO_MAX_BYTES:
+        return
+    filename = f"logo-{uuid4()}.{ext}"
+    upload_file(file=ContentFile(raw), filename=filename, folder="logo")
+    tenant.logo = f"/logo/{filename}"
+    tenant.save(update_fields=["logo"])
 
 
 def send_invitation_email(user, invited_by):
@@ -687,6 +725,13 @@ def register(request, version):
             {"message": message, "details": {field: [message]}},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    # Store the wizard's optional logo (LP-005). Outside the create transaction
+    # and best-effort: a logo failure must never undo a created workspace.
+    try:
+        if validated.get("logo"):
+            _save_tenant_logo(tenant, validated["logo"])
+    except Exception:
+        logger.exception("register: failed to store tenant logo")
     send_activation_email(user)
     # Deliberately no auth token: the account cannot authenticate until the
     # link is followed, so handing one back would only mislead the client.
