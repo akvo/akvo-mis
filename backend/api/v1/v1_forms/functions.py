@@ -517,6 +517,10 @@ def duplicate_form(original_form, user=None):
         tenant=tenant,
         created_by=user,
     )
+    # dependency[].id references point at the SOURCE question ids; copying them
+    # verbatim leaves them dangling in the new form (Skip Logic silently
+    # disappears). Remap them the same way the import path does.
+    q_id_map = {}
     for group in original_form.form_question_group.all().order_by("order"):
         new_group = QuestionGroup.objects.create(
             form=new_form,
@@ -557,6 +561,7 @@ def duplicate_form(original_form, user=None):
                 data_api_url=q.data_api_url,
                 center=q.center,
             )
+            q_id_map[q.id] = new_q.id
             for opt in q.options.all().order_by("order"):
                 QuestionOptions.objects.create(
                     question=new_q,
@@ -567,6 +572,7 @@ def duplicate_form(original_form, user=None):
                     color=opt.color,
                     translations=opt.translations,
                 )
+    _fixup_import_dependency_refs(new_form, q_id_map)
     return new_form
 
 

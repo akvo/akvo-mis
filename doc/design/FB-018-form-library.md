@@ -151,8 +151,15 @@ A Monitoring form is not standalone — `Forms.parent` ties it to its Registrati
 and it pre-fills from the parent's submissions. So the library's unit is the whole
 **family**, handled without changing shared code:
 
-- **`duplicate_form` is left unchanged** (it is shared with the existing single-form
-  "duplicate" action). The library **use** action orchestrates the family copy:
+- **`duplicate_form` remaps `dependency[].id`** (fix #620). A question's Skip Logic
+  stores the controlling question's id in `dependency[].id`; the deep copy mints fresh
+  question ids, so copying the dependency verbatim left it pointing at the *source*
+  form's ids — dangling, and the builder silently dropped the Skip Logic. `duplicate_form`
+  now builds an old→new question-id map during the copy and reuses the existing import
+  fixup (`_fixup_import_dependency_refs`) before returning. This fixes every copy path at
+  once: library **promote**, library **use**, and the in-tenant **Duplicate** action.
+  (Everything else about `duplicate_form` is unchanged; it is still shared with the
+  single-form "duplicate" action.) The library **use** action orchestrates the family copy:
   1. `duplicate_form(registration)` → new registration in the user's tenant
      (its `parent_id` is already `None`).
   2. for each published child in `registration.children`: `duplicate_form(child)`,
@@ -421,7 +428,8 @@ dead-end resolved by a scoped permission, which is where the problem always live
 **Impact**: `Forms.categories`/`import_count`/`meta` only (no `Tenant` change, no
 dedicated tenant to provision); a `for_user`-bounded curator bypass in
 `FormBuilderAccess`; `create` stamps `meta.template` for curator-authored roots;
-no change to tenant isolation or to `duplicate_form`.
+no change to tenant isolation. (`duplicate_form` later gained a dependency-id remap —
+fix #620, §3 "Form family"; the original design assumed it needed none.)
 
 ### D-2: Who curates the library?
 
@@ -648,6 +656,13 @@ Implemented on `feature/fb-018-form-library`. State vs. the original plan:
 - [x] **Onboarding tour** — enriched `setup` step-1 copy (§11), EN + FR.
 - [x] **Lint + tests green** — backend `flake8` clean, `tests_form_library` (14 tests)
   green; frontend `eslint` clean per changed file.
+
+> **Post-v1 fix #620 — Skip Logic lost on copy.** `duplicate_form` copied
+> `dependency[].id` verbatim while minting fresh question ids, so promoted/imported
+> forms lost their Skip Logic (the dependency pointed at the source form's ids). Fixed
+> by remapping dependency ids in `duplicate_form` via the existing
+> `_fixup_import_dependency_refs` (one fix covers promote, use, and in-tenant Duplicate);
+> regression test `test_duplicate_form_remaps_dependency_ids` in `tests_form_library`.
 
 > **Divergences from the original prototype**, by decision: "Use" lands on the Form
 > Builder list rather than the editor; the tour reuses the existing step instead of
