@@ -7,6 +7,7 @@ from api.v1.v1_forms.constants import (
     FormTypes,
     QuestionTypes,
 )
+from api.v1.v1_forms.functions import duplicate_form
 from api.v1.v1_forms.models import (
     FormCategory,
     Forms,
@@ -97,6 +98,36 @@ class FormLibraryTestCase(TestCase):
             order=1,
         )
         return reg, child
+
+    def test_duplicate_form_remaps_dependency_ids(self):
+        # Regression (#620): duplicate_form copied dependency[].id verbatim, so
+        # a copied form's Skip Logic pointed at the SOURCE question ids and
+        # silently disappeared. The copy must reference its own question ids.
+        src = Forms.objects.create(
+            name="Dep Source", type=FormTypes.registration,
+            status=FormStatus.published, tenant=None,
+        )
+        g = QuestionGroup.objects.create(
+            form=src, name="g", label="G", order=1
+        )
+        q_a = Questions.objects.create(
+            form=src, question_group=g, name="a", label="A",
+            type=QuestionTypes.option, order=1,
+        )
+        q_b = Questions.objects.create(
+            form=src, question_group=g, name="b", label="B",
+            type=QuestionTypes.input, order=2,
+            dependency=[{"id": q_a.id, "options": ["Bottled water"]}],
+        )
+
+        copy = duplicate_form(src)
+
+        new_a = Questions.objects.get(form=copy, name="a")
+        new_b = Questions.objects.get(form=copy, name="b")
+        self.assertEqual(new_b.dependency[0]["id"], new_a.id)
+        self.assertNotEqual(new_b.dependency[0]["id"], q_a.id)
+        self.assertEqual(new_b.dependency[0]["options"], ["Bottled water"])
+        self.assertEqual(q_b.dependency[0]["id"], q_a.id)  # source untouched
 
     def _user_with_access(self, email, accesses, tenant=None):
         user = SystemUser.objects.create_user(email=email, password="Test105*")
