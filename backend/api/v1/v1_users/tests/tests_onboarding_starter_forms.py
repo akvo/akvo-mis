@@ -4,6 +4,7 @@ Covers the three backend seams: the public catalogue endpoint
 (GET /register/form-library), the register `meta.template_ids` bound, and the
 clone step that runs at /register/configure.
 """
+import base64
 from unittest import mock
 
 from django.core import signing
@@ -210,6 +211,52 @@ class RegisterMetaTemplateIdsTestCase(TestCase):
         self.assertEqual(
             self.register({"template_ids": [0]}).status_code, 400
         )
+
+
+@override_settings(USE_TZ=False)
+class RegisterLogoTestCase(TestCase):
+    """POST /register stores the wizard's optional logo (LP-005).
+
+    The logo rides register (not a later authenticated upload) so it survives
+    the base-domain -> workspace-subdomain origin hop. upload_file is mocked:
+    this asserts the view's decode/store logic, not the filesystem write.
+    """
+
+    def register(self, logo=None, subdomain="acme"):
+        payload = {
+            "email": "founder@acme.org",
+            "password": "Secret#Pass123",
+            "subdomain": subdomain,
+        }
+        if logo is not None:
+            payload["logo"] = logo
+        with mock.patch("api.v1.v1_users.views.send_email"):
+            return self.client.post(
+                "/api/v1/register", payload, content_type="application/json"
+            )
+
+    def test_valid_logo_is_decoded_and_stored_on_the_tenant(self):
+        png = base64.b64encode(b"\x89PNG\r\n\x1a\nfake-bytes").decode()
+        data_url = f"data:image/png;base64,{png}"
+        with mock.patch("api.v1.v1_users.views.upload_file") as up:
+            res = self.register(logo=data_url)
+        self.assertEqual(res.status_code, 200)
+        up.assert_called_once()
+        tenant = Tenant.objects.get(subdomain="acme")
+        self.assertTrue(tenant.logo.startswith("/logo/"))
+        self.assertTrue(tenant.logo.endswith(".png"))
+
+    def test_malformed_logo_is_skipped_but_signup_still_succeeds(self):
+        with mock.patch("api.v1.v1_users.views.upload_file") as up:
+            res = self.register(logo="not-a-data-url")
+        self.assertEqual(res.status_code, 200)
+        up.assert_not_called()
+        self.assertIsNone(Tenant.objects.get(subdomain="acme").logo)
+
+    def test_no_logo_leaves_the_tenant_logo_unset(self):
+        res = self.register()
+        self.assertEqual(res.status_code, 200)
+        self.assertIsNone(Tenant.objects.get(subdomain="acme").logo)
 
 
 @override_settings(USE_TZ=False)

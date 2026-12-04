@@ -23,6 +23,11 @@ const renderAt = (token) =>
 describe("Activate", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    try {
+      window.localStorage.clear();
+    } catch (err) {
+      // ignore
+    }
   });
 
   test("a good token confirms, then carries the user on", async () => {
