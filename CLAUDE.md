@@ -22,7 +22,7 @@ Examples:
 ```bash
 # Correct
 ./dc.sh exec backend python manage.py migrate
-./dc.sh exec backend flake8
+make check PART=backend
 make check PART=frontend
 ./dc-mobile.sh exec app npm test
 
@@ -354,10 +354,12 @@ Common commands:
 
 #### Linting Backend
 ```bash
-./dc.sh exec backend flake8
+make check PART=backend
 ```
 
-Configuration in `backend/setup.cfg` and `backend/pylsp.toml`
+`ruff format --check`, then `ruff check` on the lines your branch changed
+(old findings never fail it). Configuration in `backend/ruff.toml`; ruff is
+pinned in `backend/requirements-dev.txt`.
 
 #### Backend dependencies
 Declared in `backend/pyproject.toml` (`[dependency-groups] dev` for test

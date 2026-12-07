@@ -1,0 +1,3 @@
+# Dev tools, exact pins; the source for pyproject's dev group:
+# `uv add --dev -r requirements-dev.txt` after editing.
+ruff==0.17.6

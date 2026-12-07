@@ -3,12 +3,19 @@
 PART ?= backend frontend app
 FILES ?=
 UV_VERSION := 0.13.0
+# bash for `set -o pipefail` in ratcheted recipes.
+SHELL := bash
+# The reviewdog rule below would otherwise be the default goal.
+.DEFAULT_GOAL := check
 REVIEWDOG_VERSION := 0.20.3
 # Changed lines are measured against where this branch left main.
 BASE ?= $(shell git merge-base origin/main HEAD)
 REVIEWDOG := .bin/reviewdog
 # Report only findings on lines this branch added; old code never fails.
 RATCHET = $(REVIEWDOG) -reporter=local -filter-mode=added -fail-level=error -diff="git diff $(BASE)"
+
+$(REVIEWDOG):
+	mkdir -p .bin && curl -sSfL https://raw.githubusercontent.com/reviewdog/reviewdog/v$(REVIEWDOG_VERSION)/install.sh | sh -s -- -b .bin v$(REVIEWDOG_VERSION)
 
 RUN := docker compose run --rm --no-deps
 # Backend tools run as the host user so files they write (coverage, caches) stay
@@ -43,8 +50,12 @@ deps-frontend deps-app: deps-%:
 	$(RUN) --entrypoint sh $* -c 'chown "$$(stat -c %u:%g .)" node_modules \
 		&& exec run-as-user.sh sh -c "$(YARN_INSTALL)"'
 
-check-backend: deps-backend
-	$(RUN) $(AS_ME) $(VENV) backend flake8 $(FILES)
+# Lint: --exit-zero hands findings to the ratchet; pipefail still fails on a ruff
+# crash. Ruff marks every finding WARNING, which -fail-level=error would let pass.
+check-backend: deps-backend $(REVIEWDOG)
+	$(RUN) $(AS_ME) $(VENV) backend ruff format --check $(FILES)
+	set -o pipefail; $(RUN) -T $(AS_ME) $(VENV) backend ruff check --exit-zero --output-format=rdjson $(FILES) \
+		| sed -e "s#\"/app/#\"backend/#" -e "s/\"WARNING\"/\"ERROR\"/" | $(RATCHET) -f=rdjson -name=ruff
 # eslint exits 1 on findings (reviewdog judges those) and 2 when it crashes;
 # pipefail keeps a crash or a prettier failure from passing as "no findings".
 check-frontend check-app: SHELL := bash
