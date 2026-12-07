@@ -26,6 +26,8 @@ jobs:
       PART: ${{ matrix.part }}
       REVIEWDOG_REPORTER: github-pr-review
       REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A fixed type error must also leave backend/pyrefly-baseline.json.
+      PYREFLY_FLAGS: --error-stale-baseline
     steps:
       - uses: actions/checkout@v4
         with:

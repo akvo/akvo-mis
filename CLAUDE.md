@@ -359,7 +359,11 @@ make check PART=backend
 
 `ruff format --check`, then `ruff check` on the lines your branch changed
 (old findings never fail it). Configuration in `backend/ruff.toml`; ruff is
-pinned in `backend/requirements-dev.txt`.
+pinned in `backend/requirements-dev.txt`. Then `pyrefly check`: errors
+listed in `backend/pyrefly-baseline.json` are old debt, any other fails.
+After fixing a listed error, shrink the file with
+`pyrefly check --prune-baseline` in the backend container (CI fails on
+stale entries).
 
 #### Backend dependencies
 Declared in `backend/pyproject.toml` (`[dependency-groups] dev` for test
