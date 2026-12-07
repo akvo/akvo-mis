@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  Row,
-  Col,
-  Form,
-  Button,
-  Input,
-  Select,
-  Checkbox,
-  Modal,
-  Table,
-  Spin,
-  Radio,
-} from "antd";
+import { Row, Col, Form, Button, Input, Select, Checkbox, Modal, Table, Spin, Radio } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, store, config, uiText } from "../../lib";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
@@ -26,9 +14,7 @@ const { Option } = Select;
 // they would outlive their registration form being removed. The backend
 // adds them back on save.
 export const withoutMonitoringForms = (ids, allForms) => {
-  const monitoring = new Set(
-    (allForms || []).filter((f) => f?.content?.parent).map((f) => f.id)
-  );
+  const monitoring = new Set((allForms || []).filter((f) => f?.content?.parent).map((f) => f.id));
   return (ids || []).filter((formId) => !monitoring.has(formId));
 };
 
@@ -42,10 +28,7 @@ const AddUser = () => {
   } = store.useState((s) => s);
   const { active: activeLang } = language;
   const forms = allForms.filter((f) => !f?.content?.parent);
-  const withoutMonitoring = useCallback(
-    (ids) => withoutMonitoringForms(ids, allForms),
-    [allForms]
-  );
+  const withoutMonitoring = useCallback((ids) => withoutMonitoringForms(ids, allForms), [allForms]);
 
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -125,23 +108,19 @@ const AddUser = () => {
             form.setFields([
               {
                 name: "email",
-                errors: Array.isArray(details.email)
-                  ? details.email
-                  : [details.email],
+                errors: Array.isArray(details.email) ? details.email : [details.email],
               },
             ]);
             notify({
               type: "error",
               message:
-                err?.response?.data?.message ||
-                `User could not be ${id ? "updated" : "added"}`,
+                err?.response?.data?.message || `User could not be ${id ? "updated" : "added"}`,
             });
           } else {
             notify({
               type: "error",
               message:
-                err?.response?.data?.message ||
-                `User could not be ${id ? "updated" : "added"}`,
+                err?.response?.data?.message || `User could not be ${id ? "updated" : "added"}`,
             });
           }
         }
@@ -181,11 +160,7 @@ const AddUser = () => {
                 role: r.role,
                 administration: r.adm_path,
               })) || [],
-            inform_user: !id
-              ? true
-              : authUser?.email === res.data?.email
-              ? false
-              : true,
+            inform_user: !id ? true : authUser?.email === res.data?.email ? false : true,
           });
           setLoading(false);
           fetchData(res.data.administration?.id, []);
@@ -235,10 +210,7 @@ const AddUser = () => {
         <Row justify="space-between">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={text.addUserDescription}
-              title={panelTitle}
-            />
+            <DescriptionPanel description={text.addUserDescription} title={panelTitle} />
           </Col>
         </Row>
       </div>
@@ -332,9 +304,7 @@ const AddUser = () => {
                     <Form.Item
                       name="organisation"
                       label={text.userOrganisation}
-                      rules={[
-                        { required: true, message: text.valOrganization },
-                      ]}
+                      rules={[{ required: true, message: text.valOrganization }]}
                     >
                       <Select
                         getPopupContainer={(trigger) => trigger.parentNode}
@@ -343,9 +313,7 @@ const AddUser = () => {
                         showSearch
                         optionFilterProp="children"
                         filterOption={(input, option) =>
-                          option.children
-                            .toLowerCase()
-                            .indexOf(input.toLowerCase()) >= 0
+                          option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
                         }
                       >
                         {organisations?.map((o, oi) => (
@@ -358,10 +326,7 @@ const AddUser = () => {
                   </div>
                   {authUser?.is_superuser && (
                     <div className="form-row">
-                      <Form.Item
-                        label={text.isSuperAdminLabel}
-                        name="is_superuser"
-                      >
+                      <Form.Item label={text.isSuperAdminLabel} name="is_superuser">
                         <Radio.Group disabled={isSelfData}>
                           <Radio value={true}>{text.yesText}</Radio>
                           <Radio value={false}>{text.noText}</Radio>
@@ -398,9 +363,7 @@ const AddUser = () => {
                               {text.questionnairesLabel}
                             </label>
                           </div>
-                          <p style={{ paddingLeft: 12, color: "#6b6b6f" }}>
-                            {text.loadingText}
-                          </p>
+                          <p style={{ paddingLeft: 12, color: "#6b6b6f" }}>{text.loadingText}</p>
                         </>
                       ) : (
                         <Form.Item
@@ -446,12 +409,7 @@ const AddUser = () => {
                   </Row>
                   <Row justify="center" align="middle">
                     <Col span={18} offset={6}>
-                      <Button
-                        type="primary"
-                        htmlType="submit"
-                        shape="round"
-                        loading={submitting}
-                      >
+                      <Button type="primary" htmlType="submit" shape="round" loading={submitting}>
                         {id ? text.updateUser : text.addUser}
                       </Button>
                     </Col>

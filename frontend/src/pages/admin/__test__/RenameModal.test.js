@@ -14,13 +14,7 @@ const impact = {
 };
 
 const dialog = (props = {}) => (
-  <RenameModal
-    tenant={tenant}
-    open
-    onClose={() => {}}
-    onRenamed={() => {}}
-    {...props}
-  />
+  <RenameModal tenant={tenant} open onClose={() => {}} onRenamed={() => {}} {...props} />
 );
 
 let rerender;
@@ -40,16 +34,13 @@ const type = async (field, value) => {
   });
 };
 
-const confirmButton = () =>
-  screen.getByRole("button", { name: /rename workspace/i });
+const confirmButton = () => screen.getByRole("button", { name: /rename workspace/i });
 
 describe("Rename dialog", () => {
   it("states the impact as live counts", async () => {
     await open(resolveImpact);
     expect(screen.getByText(/3 dashboard links/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/2 publicly shared dashboards/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/2 publicly shared dashboards/)).toBeInTheDocument();
   });
 
   it("does not claim mobile devices break", async () => {
@@ -116,9 +107,7 @@ describe("Rename dialog", () => {
     // The new address, not the confirmation. They are different fields
     // and posting the wrong one would rename nothing and look fine.
     expect(call[0].data).toEqual({ subdomain: "moh-new" });
-    expect(onRenamed).toHaveBeenCalledWith(
-      expect.objectContaining({ subdomain: "moh-new" })
-    );
+    expect(onRenamed).toHaveBeenCalledWith(expect.objectContaining({ subdomain: "moh-new" }));
     expect(onClose).toHaveBeenCalled();
   });
 

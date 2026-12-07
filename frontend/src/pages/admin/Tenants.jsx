@@ -171,9 +171,7 @@ const Tenants = () => {
       // Not sortable: the segmented filter above the table already
       // answers "show me the suspended ones", and answers it better.
       render: (value) => (
-        <Tag color={{ active: "green", suspended: "orange" }[value]}>
-          {stateLabel(value)}
-        </Tag>
+        <Tag color={{ active: "green", suspended: "orange" }[value]}>{stateLabel(value)}</Tag>
       ),
     },
     ...COUNTS.map((key) => ({
@@ -210,10 +208,7 @@ const Tenants = () => {
 
   return (
     <div>
-      <Space
-        style={{ width: "100%", justifyContent: "space-between" }}
-        align="end"
-      >
+      <Space style={{ width: "100%", justifyContent: "space-between" }} align="end">
         <h1>{text.consoleTenants}</h1>
         <Space>
           <Search
@@ -230,15 +225,9 @@ const Tenants = () => {
             }}
           >
             <Radio.Button value="all">{text.consoleStateAll}</Radio.Button>
-            <Radio.Button value="active">
-              {text.consoleStateActive}
-            </Radio.Button>
-            <Radio.Button value="suspended">
-              {text.consoleStateSuspended}
-            </Radio.Button>
-            <Radio.Button value="deleted">
-              {text.consoleStateDeleted}
-            </Radio.Button>
+            <Radio.Button value="active">{text.consoleStateActive}</Radio.Button>
+            <Radio.Button value="suspended">{text.consoleStateSuspended}</Radio.Button>
+            <Radio.Button value="deleted">{text.consoleStateDeleted}</Radio.Button>
           </Radio.Group>
         </Space>
       </Space>
@@ -263,10 +252,7 @@ const Tenants = () => {
                   // alternative to a zero here is `undefined.
                   // toLocaleString()`, which white-screens the whole
                   // console over a tile.
-                  (key === "workspaces"
-                    ? total ?? 0
-                    : summary?.[key] ?? 0
-                  ).toLocaleString("en-US")
+                  (key === "workspaces" ? total ?? 0 : summary?.[key] ?? 0).toLocaleString("en-US")
                 )}
               </div>
             </Card>
@@ -287,16 +273,10 @@ const Tenants = () => {
           summary ? (
             <Table.Summary>
               <Table.Summary.Row>
-                <Table.Summary.Cell index={0}>
-                  {text.consoleTotalsRow}
-                </Table.Summary.Cell>
+                <Table.Summary.Cell index={0}>{text.consoleTotalsRow}</Table.Summary.Cell>
                 <Table.Summary.Cell index={1} />
                 {COUNTS.map((key, position) => (
-                  <Table.Summary.Cell
-                    key={key}
-                    index={2 + position}
-                    align="right"
-                  >
+                  <Table.Summary.Cell key={key} index={2 + position} align="right">
                     {(summary[key] ?? 0).toLocaleString("en-US")}
                   </Table.Summary.Cell>
                 ))}

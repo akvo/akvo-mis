@@ -40,8 +40,11 @@ const CanvasWidgetCard = memo(
     onDragOver,
     onDrop,
   }) => {
-    const { data, renderWidget, pagination, loading, error, refetch } =
-      useWidgetData(widget, filters, { rootFormId });
+    const { data, renderWidget, pagination, loading, error, refetch } = useWidgetData(
+      widget,
+      filters,
+      { rootFormId }
+    );
 
     const body = () => {
       // Before anything else: a widget still being configured has no data
@@ -50,9 +53,7 @@ const CanvasWidgetCard = memo(
       // widget still needs.
       if (NEEDS_FORM.has(widget.type) && !widget.form) {
         return (
-          <div className="builder-widget-note">
-            Choose a data source in the panel on the right.
-          </div>
+          <div className="builder-widget-note">Choose a data source in the panel on the right.</div>
         );
       }
       if (loading) {
@@ -86,9 +87,7 @@ const CanvasWidgetCard = memo(
 
     return (
       <div
-        className={`builder-widget-card${
-          isSelected ? " builder-widget-card--selected" : ""
-        }`}
+        className={`builder-widget-card${isSelected ? " builder-widget-card--selected" : ""}`}
         style={{ gridColumn: `span ${widget.col_span || 24}` }}
         draggable
         onClick={(e) => {
@@ -100,9 +99,7 @@ const CanvasWidgetCard = memo(
         onDrop={(e) => onDrop(e, index)}
       >
         <div className="builder-widget-header">
-          <div className="builder-widget-title">
-            {widget.title || "Untitled"}
-          </div>
+          <div className="builder-widget-title">{widget.title || "Untitled"}</div>
           <div className="builder-widget-actions">
             <span className="builder-widget-type-label">
               {TYPE_LABELS[widget.type] || widget.type}
@@ -154,11 +151,7 @@ const CanvasWidgetCard = memo(
           // The same per-type height the viewer uses. Without it the
           // canvas card grew around App.scss's global 500px chart and the
           // author reviewed a taller chart than anyone else would see.
-          style={
-            WIDGET_BODY_HEIGHT[widget.type]
-              ? { height: WIDGET_BODY_HEIGHT[widget.type] }
-              : {}
-          }
+          style={WIDGET_BODY_HEIGHT[widget.type] ? { height: WIDGET_BODY_HEIGHT[widget.type] } : {}}
         >
           {body()}
         </div>
@@ -265,9 +258,7 @@ const BuilderCanvas = ({
                 />
               </svg>
             </div>
-            <div className="builder-canvas-empty-title">
-              Your canvas is empty
-            </div>
+            <div className="builder-canvas-empty-title">Your canvas is empty</div>
             <div className="builder-canvas-empty-sub">
               Add a widget from the left panel to start building.
             </div>

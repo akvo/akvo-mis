@@ -102,31 +102,19 @@ const Approvals = () => {
       </div>
       <div className="table-section">
         <div className="table-wrapper">
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 30 }}
-          >
-            <Tabs
-              defaultActiveKey={approvalTab}
-              items={panelItems}
-              onChange={setApprovalTab}
-            />
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 30 }}>
+            <Tabs defaultActiveKey={approvalTab} items={panelItems} onChange={setApprovalTab} />
             <Table
               dataSource={batches}
               onChange={handleChange}
-              columns={
-                finalApproval
-                  ? columns.filter((c) => c.key !== "approver")
-                  : columns
-              }
+              columns={finalApproval ? columns.filter((c) => c.key !== "approver") : columns}
               loading={loading}
               pagination={{
                 current: currentPage,
                 total: totalCount,
                 pageSize: 10,
                 showSizeChanger: false,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} users`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} users`,
               }}
               expandedRowKeys={expandedKeys}
               onRow={(record) => ({
@@ -136,10 +124,7 @@ const Approvals = () => {
                       prevExpandedKeys.filter((key) => key !== record.id)
                     );
                   } else {
-                    setExpandedKeys((prevExpandedKeys) => [
-                      ...prevExpandedKeys,
-                      record.id,
-                    ]);
+                    setExpandedKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
                   }
                 },
               })}
@@ -152,9 +137,7 @@ const Approvals = () => {
                       setReload={setReload}
                       expandedParentKeys={expandedKeys}
                       setExpandedParentKeys={setExpandedKeys}
-                      readonly={
-                        record.approver?.status_text === "Rejected" || false
-                      }
+                      readonly={record.approver?.status_text === "Rejected" || false}
                       approvalTab={approvalTab}
                     />
                   );
@@ -163,9 +146,7 @@ const Approvals = () => {
                   expanded ? (
                     <DownCircleOutlined
                       onClick={(e) => {
-                        setExpandedKeys(
-                          expandedKeys.filter((k) => k !== record.id)
-                        );
+                        setExpandedKeys(expandedKeys.filter((k) => k !== record.id));
                         onExpand(record, e);
                       }}
                       style={{ color: "#404797", fontSize: "19px" }}

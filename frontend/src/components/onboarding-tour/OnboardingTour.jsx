@@ -1,11 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useRef,
-  useContext,
-} from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useContext } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, message } from "antd";
 import { CloseOutlined } from "@ant-design/icons";
@@ -49,10 +42,7 @@ const OnboardingTour = () => {
   const text = useMemo(() => uiText[activeLang] || uiText.en, [activeLang]);
 
   const availableGoals = useMemo(() => getAvailableGoals(authUser), [authUser]);
-  const recommendedGoal = useMemo(
-    () => getRecommendedGoal(authUser),
-    [authUser]
-  );
+  const recommendedGoal = useMemo(() => getRecommendedGoal(authUser), [authUser]);
 
   const [selectedGoal, setSelectedGoal] = useState(() => {
     return tourGoal || recommendedGoal;
@@ -168,10 +158,7 @@ const OnboardingTour = () => {
     let popTop = targetCenterY - cardHeight / 2;
 
     // 1. If target is in bottom-right corner (Chatbot FAB button)
-    if (
-      rect.right > window.innerWidth - 120 &&
-      rect.bottom > window.innerHeight - 120
-    ) {
+    if (rect.right > window.innerWidth - 120 && rect.bottom > window.innerHeight - 120) {
       popLeft = Math.max(16, rect.right - cardWidth + 8);
       popTop = Math.max(16, rect.top - cardHeight - POPOVER_OFFSET);
       arrow = "bottom";
@@ -233,8 +220,7 @@ const OnboardingTour = () => {
         currentStepConfig?.targetSelector === "#panel-approvals";
 
       const rect = targetEl.getBoundingClientRect();
-      const viewportHeight =
-        window.innerHeight || document.documentElement.clientHeight || 800;
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 800;
       const isOffscreen = rect.top < 90 || rect.bottom > viewportHeight - 40;
 
       if (isPanel || isOffscreen) {
@@ -250,14 +236,8 @@ const OnboardingTour = () => {
         // Also scroll window / root container directly as fallback taking fixed header into account
         const headerOffset = 100;
         const currentScroll =
-          window.pageYOffset ||
-          document.documentElement.scrollTop ||
-          document.body.scrollTop ||
-          0;
-        const targetScrollTop = Math.max(
-          0,
-          rect.top + currentScroll - headerOffset
-        );
+          window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        const targetScrollTop = Math.max(0, rect.top + currentScroll - headerOffset);
 
         if (typeof window.scrollTo === "function") {
           try {
@@ -338,13 +318,7 @@ const OnboardingTour = () => {
       window.removeEventListener("resize", handleResizeOrScroll);
       window.removeEventListener("scroll", handleResizeOrScroll, true);
     };
-  }, [
-    tourOpen,
-    tourStep,
-    currentStepConfig,
-    updateSpotlightPosition,
-    location.pathname,
-  ]);
+  }, [tourOpen, tourStep, currentStepConfig, updateSpotlightPosition, location.pathname]);
 
   // Fallback copy for environments without navigator.clipboard
   const fallbackCopy = (textToCopy) => {
@@ -360,18 +334,12 @@ const OnboardingTour = () => {
       const successful = document.execCommand("copy");
       document.body.removeChild(textArea);
       if (successful) {
-        message.success(
-          text.tourLinkCopied || "App download link copied to clipboard"
-        );
+        message.success(text.tourLinkCopied || "App download link copied to clipboard");
       } else {
-        message.error(
-          text.tourLinkCopyError || "Unable to copy link to clipboard"
-        );
+        message.error(text.tourLinkCopyError || "Unable to copy link to clipboard");
       }
     } catch (err) {
-      message.error(
-        text.tourLinkCopyError || "Unable to copy link to clipboard"
-      );
+      message.error(text.tourLinkCopyError || "Unable to copy link to clipboard");
     }
   };
 
@@ -381,9 +349,7 @@ const OnboardingTour = () => {
       navigator.clipboard
         .writeText(appUrl)
         .then(() => {
-          message.success(
-            text.tourLinkCopied || "App download link copied to clipboard"
-          );
+          message.success(text.tourLinkCopied || "App download link copied to clipboard");
         })
         .catch(() => {
           fallbackCopy(appUrl);
@@ -405,11 +371,7 @@ const OnboardingTour = () => {
       .replace("{total}", totalSteps);
 
     return (
-      <div
-        className="onboarding-tour-backdrop centered"
-        role="dialog"
-        aria-modal="true"
-      >
+      <div className="onboarding-tour-backdrop centered" role="dialog" aria-modal="true">
         <div className="onboarding-tour-card modal-view">
           <span
             className="tour-close-btn"
@@ -451,21 +413,13 @@ const OnboardingTour = () => {
                   {...(isSingleGoal ? {} : { "aria-checked": isSelected })}
                 >
                   {!isSingleGoal && (
-                    <div
-                      className={`tour-radio-indicator ${
-                        isSelected ? "checked" : ""
-                      }`}
-                    />
+                    <div className={`tour-radio-indicator ${isSelected ? "checked" : ""}`} />
                   )}
                   <div className="tour-goal-content">
                     <div className="tour-goal-header">
-                      <span className="tour-goal-title">
-                        {text[def.titleKey]}
-                      </span>
+                      <span className="tour-goal-title">{text[def.titleKey]}</span>
                       {isRecommended && !isSingleGoal && (
-                        <span className="tour-badge-recommended">
-                          {text.tourGoalRecommended}
-                        </span>
+                        <span className="tour-badge-recommended">{text.tourGoalRecommended}</span>
                       )}
                     </div>
                     <div className="tour-goal-desc">{text[def.descKey]}</div>
@@ -479,17 +433,12 @@ const OnboardingTour = () => {
             <div className="tour-footer-left">
               <div className="tour-dots">
                 {Array.from({ length: totalSteps }).map((_, idx) => (
-                  <span
-                    key={idx}
-                    className={`tour-dot ${idx === 0 ? "active" : ""}`}
-                  />
+                  <span key={idx} className={`tour-dot ${idx === 0 ? "active" : ""}`} />
                 ))}
               </div>
             </div>
             <div className="tour-footer-right">
-              <Button onClick={() => handleDismiss(true)}>
-                {text.tourBtnSkip}
-              </Button>
+              <Button onClick={() => handleDismiss(true)}>{text.tourBtnSkip}</Button>
               <Button
                 type="primary"
                 onClick={() => {
@@ -539,23 +488,15 @@ const OnboardingTour = () => {
               height: `${spotlightRect.height}px`,
             }}
           />
-          <div
-            className="onboarding-tour-backdrop"
-            onClick={() => handleDismiss(true)}
-          />
+          <div className="onboarding-tour-backdrop" onClick={() => handleDismiss(true)} />
         </>
       ) : (
-        <div
-          className="onboarding-tour-backdrop centered"
-          onClick={() => handleDismiss(true)}
-        />
+        <div className="onboarding-tour-backdrop centered" onClick={() => handleDismiss(true)} />
       )}
 
       <div
         ref={cardRef}
-        className={`onboarding-tour-card popover-view ${
-          hasSpotlight ? "" : "fallback-center"
-        }`}
+        className={`onboarding-tour-card popover-view ${hasSpotlight ? "" : "fallback-center"}`}
         style={
           hasSpotlight && popoverCoords
             ? {
@@ -605,11 +546,7 @@ const OnboardingTour = () => {
 
         {currentStepConfig.action === "copy_app_link" && (
           <div className="tour-step-action">
-            <button
-              className="tour-dashed-copy-btn"
-              onClick={handleCopyAppLink}
-              type="button"
-            >
+            <button className="tour-dashed-copy-btn" onClick={handleCopyAppLink} type="button">
               {text[currentStepConfig.actionLabelKey]}
             </button>
           </div>
@@ -619,17 +556,10 @@ const OnboardingTour = () => {
           <div className="tour-footer-left">
             <div className="tour-dots">
               {Array.from({ length: totalSteps }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`tour-dot ${idx === tourStep ? "active" : ""}`}
-                />
+                <span key={idx} className={`tour-dot ${idx === tourStep ? "active" : ""}`} />
               ))}
             </div>
-            <span
-              className="tour-skip-tour-link"
-              onClick={() => handleDismiss(true)}
-              role="button"
-            >
+            <span className="tour-skip-tour-link" onClick={() => handleDismiss(true)} role="button">
               {text.tourBtnSkip || "Skip tour"}
             </span>
           </div>

@@ -35,12 +35,7 @@ describe("ImportFormModal XLSForm Review Messaging", () => {
 
     render(
       <MemoryRouter>
-        <ImportFormModal
-          open={true}
-          onClose={jest.fn()}
-          onImported={jest.fn()}
-          text={uiText.en}
-        />
+        <ImportFormModal open={true} onClose={jest.fn()} onImported={jest.fn()} text={uiText.en} />
       </MemoryRouter>
     );
 
@@ -57,9 +52,7 @@ describe("ImportFormModal XLSForm Review Messaging", () => {
 
     // Wait for preflight to resolve and review screen to show
     await waitFor(() => {
-      expect(
-        screen.getByText("This import needs a quick review")
-      ).toBeInTheDocument();
+      expect(screen.getByText("This import needs a quick review")).toBeInTheDocument();
     });
 
     // Verify main body text
@@ -74,9 +67,7 @@ describe("ImportFormModal XLSForm Review Messaging", () => {
 
     // Verify each checklist item
     expect(
-      screen.getByText(
-        /Calculated fields – formulas may need to be re-verified/i
-      )
+      screen.getByText(/Calculated fields – formulas may need to be re-verified/i)
     ).toBeInTheDocument();
     expect(
       screen.getByText(

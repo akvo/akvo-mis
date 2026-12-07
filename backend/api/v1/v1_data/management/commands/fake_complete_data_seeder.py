@@ -4,6 +4,7 @@ Every row this command writes carries DUMMY_PREFIX so a human can tell
 generated data from real data at a glance, and so `--clean` can remove it
 again. See doc/design/SEED-tenant-aware-seeders.md.
 """
+
 import re
 import time as time_module
 from datetime import datetime, timedelta, time
@@ -82,9 +83,7 @@ def find_administration(name, level, tenant):
 
 def pick_target_administrations(tenant):
     """The leaf-most administrations datapoints may attach to."""
-    qs = Administration.objects.filter(
-        parent__isnull=False, tenant=tenant
-    )
+    qs = Administration.objects.filter(parent__isnull=False, tenant=tenant)
     if not qs.exists():
         return []
     # Deepest level present in THIS workspace. An install-wide max would
@@ -113,8 +112,7 @@ def require_targets_with_bbox(tenant):
     attribute = get_bbox_attribute(tenant)
     cache = {}
     with_bbox = [
-        adm for adm in targets
-        if resolve_bbox(adm, attribute, cache) is not None
+        adm for adm in targets if resolve_bbox(adm, attribute, cache) is not None
     ]
     if not with_bbox:
         raise CommandError(
@@ -149,9 +147,7 @@ def clean_dummy_data(tenant, stdout):
     # included in the same queryset. Monitoring children cascade via
     # FormData.parent; Answers and AnswerHistory via their `data` FK.
     fake_data = scoped(
-        FormData.objects_with_deleted.filter(
-            name__startswith=DUMMY_PREFIX
-        ),
+        FormData.objects_with_deleted.filter(name__startswith=DUMMY_PREFIX),
         "form__tenant",
     )
     counts["FormData"] = fake_data.count()
@@ -187,9 +183,7 @@ def clean_dummy_data(tenant, stdout):
     # Tier 4 -- generated administrations, deepest level first: the
     # self-referential PROTECT on Administration.parent means a parent
     # cannot go before its children.
-    fake_admins = scoped(
-        Administration.objects.filter(name__startswith=DUMMY_PREFIX)
-    )
+    fake_admins = scoped(Administration.objects.filter(name__startswith=DUMMY_PREFIX))
     counts["Administration"] = fake_admins.count()
     if counts["Administration"]:
         # EntityData PROTECTs its administration, and entity-cascade
@@ -207,9 +201,9 @@ def clean_dummy_data(tenant, stdout):
     # Tier 5 -- generated levels, only once nothing is left at them.
     # Levels CASCADE to Administration, so an unguarded delete here would
     # silently take real units with it.
-    fake_levels = scoped(
-        Levels.objects.filter(name__startswith=DUMMY_PREFIX)
-    ).exclude(administrator_level__isnull=False)
+    fake_levels = scoped(Levels.objects.filter(name__startswith=DUMMY_PREFIX)).exclude(
+        administrator_level__isnull=False
+    )
     counts["Levels"] = fake_levels.count()
     fake_levels.delete()
 
@@ -234,9 +228,7 @@ def assignable_forms(tenant):
     generator: that one must stay registration-only, because it is what
     a datapoint is created against and monitoring children hang off it.
     """
-    return Forms.objects.filter(
-        status=FormStatus.published, tenant=tenant
-    )
+    return Forms.objects.filter(status=FormStatus.published, tenant=tenant)
 
 
 def pick_role(data_access, level, tenant):
@@ -247,9 +239,7 @@ def pick_role(data_access, level, tenant):
     create levels that default_roles_seeder never saw, so the level-exact
     lookup legitimately misses and the fallback carries it.
     """
-    base = Role.objects.filter(
-        role_role_access__data_access=data_access, tenant=tenant
-    )
+    base = Role.objects.filter(role_role_access__data_access=data_access, tenant=tenant)
     role = base.filter(administration_level=level).order_by("?").first()
     if role:
         return role
@@ -271,17 +261,20 @@ def create_approver_user(administration, org, tenant):
     approver_email = "{0}approver.{1}{2}{3}".format(
         DUMMY_EMAIL_PREFIX, adm_name, fake_digit, DUMMY_EMAIL_DOMAIN
     )
-    approver = SystemUser.objects.filter(
-        Q(
-            user_user_role__role__role_role_access__data_access=da,
-            user_user_role__administration=administration,
-        ) | Q(email=approver_email)
-    ).order_by("?").first()
+    approver = (
+        SystemUser.objects.filter(
+            Q(
+                user_user_role__role__role_role_access__data_access=da,
+                user_user_role__administration=administration,
+            )
+            | Q(email=approver_email)
+        )
+        .order_by("?")
+        .first()
+    )
     if not approver:
         # Check if a deleted user with the same email exists
-        approver = SystemUser.objects_deleted.filter(
-            email=approver_email
-        ).first()
+        approver = SystemUser.objects_deleted.filter(email=approver_email).first()
         if approver:
             approver.restore()
             return
@@ -316,12 +309,9 @@ def create_approvers_recursively(
     """Create approvers for an administration and its descendants."""
     if current_depth >= max_depth:
         return
-    create_approver_user(
-        administration=administration, org=org, tenant=tenant
-    )
+    create_approver_user(administration=administration, org=org, tenant=tenant)
     if administration.parent_administration.exists():
-        child_admin = administration.parent_administration\
-            .order_by("?").first()
+        child_admin = administration.parent_administration.order_by("?").first()
         create_approvers_recursively(
             administration=child_admin,
             org=org,
@@ -338,10 +328,8 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        boolean = lambda x: x.lower() in ('true', '1', 'yes', 'on')  # noqa: E731,E501
-        parser.add_argument(
-            "-r", "--repeat", nargs="?", const=5, default=5, type=int
-        )
+        boolean = lambda x: x.lower() in ("true", "1", "yes", "on")  # noqa: E731,E501
+        parser.add_argument("-r", "--repeat", nargs="?", const=5, default=5, type=int)
         parser.add_argument(
             "-m", "--monitoring", nargs="?", const=2, default=2, type=int
         )
@@ -366,7 +354,10 @@ class Command(BaseCommand):
             ),
         )
         parser.add_argument(
-            "-t", "--tenant", type=str, default=None,
+            "-t",
+            "--tenant",
+            type=str,
+            default=None,
             help=(
                 "Workspace subdomain to seed into. Required unless "
                 "--test. 'default' exists on any migrated database."
@@ -394,9 +385,7 @@ class Command(BaseCommand):
         clean = options.get("clean", False)
         # --test drives a closed fixture seeded with tenant=None, which
         # is how all 34 existing callers invoke this command.
-        tenant = resolve_tenant(
-            options.get("tenant"), required=not is_test
-        )
+        tenant = resolve_tenant(options.get("tenant"), required=not is_test)
         if clean:
             # Terminal, not a prelude to seeding. `--clean` reads as an
             # imperative, so a run that quietly repopulated afterwards
@@ -417,9 +406,9 @@ class Command(BaseCommand):
         bbox_attribute = None
         bbox_cache = {}
         if is_test:
-            last_level_obj = Levels.objects.filter(
-                tenant=tenant
-            ).order_by("-level").first()
+            last_level_obj = (
+                Levels.objects.filter(tenant=tenant).order_by("-level").first()
+            )
             last_level = last_level_obj.level if last_level_obj else 0
             targets = [
                 find_administration(geo["name"], last_level, tenant)
@@ -432,13 +421,9 @@ class Command(BaseCommand):
                     "No administrations available to attach datapoints to."
                 )
         else:
-            targets, bbox_attribute, bbox_cache = require_targets_with_bbox(
-                tenant
-            )
+            targets, bbox_attribute, bbox_cache = require_targets_with_bbox(tenant)
             geos = None
-            self.stdout.write(
-                f"-- {len(targets)} administrations with a bounding box"
-            )
+            self.stdout.write(f"-- {len(targets)} administrations with a bounding box")
 
         da = DataAccessTypes.approve
         ds = DataAccessTypes.submit
@@ -464,9 +449,7 @@ class Command(BaseCommand):
         if existing_data_count > 0:
             index = existing_data_count % total_points
 
-        root_forms = Forms.objects.filter(
-            parent__isnull=True, tenant=tenant
-        )
+        root_forms = Forms.objects.filter(parent__isnull=True, tenant=tenant)
 
         try:
             with transaction.atomic():
@@ -482,21 +465,26 @@ class Command(BaseCommand):
                         geo_value = random_point_in(
                             resolve_bbox(adm, bbox_attribute, bbox_cache)
                         )
-                    parent_adm = adm.ancestors.exclude(
-                        parent__isnull=True
-                    ).first() if adm.path else None
+                    parent_adm = (
+                        adm.ancestors.exclude(parent__isnull=True).first()
+                        if adm.path
+                        else None
+                    )
                     if not parent_adm:
                         parent_adm = adm
-                    org = Organisation.objects.filter(
-                        tenant=tenant
-                    ).order_by("?").first()
-                    user = SystemUser.objects.filter(
-                        **filter_submitter,
-                        user_user_role__administration=parent_adm,
-                        tenant=tenant,
-                    ) \
-                        .exclude(password__exact="") \
-                        .order_by("?").first()
+                    org = (
+                        Organisation.objects.filter(tenant=tenant).order_by("?").first()
+                    )
+                    user = (
+                        SystemUser.objects.filter(
+                            **filter_submitter,
+                            user_user_role__administration=parent_adm,
+                            tenant=tenant,
+                        )
+                        .exclude(password__exact="")
+                        .order_by("?")
+                        .first()
+                    )
                     if not user:
                         # Append a nanosecond timestamp so repeated calls
                         # within the same run never collide on Faker's
@@ -527,40 +515,42 @@ class Command(BaseCommand):
                         user.save()
 
                     p = f"{parent_adm.path}{parent_adm.id}."
-                    mobile_user = user.mobile_assignments \
-                        .filter(administrations__path__startswith=p) \
-                        .order_by("?").first()
-                    if not mobile_user:
-                        uname = (
-                            f"{DUMMY_PREFIX}{adm.name.lower()}."
-                            f"{fake.user_name()}"
+                    mobile_user = (
+                        user.mobile_assignments.filter(
+                            administrations__path__startswith=p
                         )
-                        mobile_user = MobileAssignment.objects \
-                            .create_assignment(
-                                user=user,
-                                name=uname,
-                                passcode=fake.lexify('????????'),
-                            )
-                    adm_children = parent_adm.parent_administration \
-                        .order_by("?").first()
+                        .order_by("?")
+                        .first()
+                    )
+                    if not mobile_user:
+                        uname = f"{DUMMY_PREFIX}{adm.name.lower()}.{fake.user_name()}"
+                        mobile_user = MobileAssignment.objects.create_assignment(
+                            user=user,
+                            name=uname,
+                            passcode=fake.lexify("????????"),
+                        )
+                    adm_children = parent_adm.parent_administration.order_by(
+                        "?"
+                    ).first()
                     if adm_children:
                         mobile_user.administrations.set(
-                            adm_children.parent_administration.all()
-                            or [adm_children]
+                            adm_children.parent_administration.all() or [adm_children]
                         )
                     else:
                         mobile_user.administrations.set([parent_adm])
-                    mobile_user.forms.set(
-                        [uf.form for uf in user.user_form.all()]
-                    )
+                    mobile_user.forms.set([uf.form for uf in user.user_form.all()])
                     mobile_user.save()
 
                     if not is_approved:
-                        approver = SystemUser.objects.filter(
-                            **filter_approver,
-                            user_user_role__administration=parent_adm,
-                            tenant=tenant,
-                        ).order_by("?").first()
+                        approver = (
+                            SystemUser.objects.filter(
+                                **filter_approver,
+                                user_user_role__administration=parent_adm,
+                                tenant=tenant,
+                            )
+                            .order_by("?")
+                            .first()
+                        )
                         if not approver:
                             create_approvers_recursively(
                                 administration=parent_adm,
@@ -580,9 +570,8 @@ class Command(BaseCommand):
                             form_pending_counts[f.name] = 0
 
                         name = f"{adm.full_name} - {fake.sentence(nb_words=3)}"
-                        data_is_pending = (
-                            not is_approved and
-                            (form_data_counts[f.name] % 2 == 1)
+                        data_is_pending = not is_approved and (
+                            form_data_counts[f.name] % 2 == 1
                         )
 
                         current_created += timedelta(days=1)
@@ -610,7 +599,7 @@ class Command(BaseCommand):
                         if data_is_pending:
                             form_pending_counts[f.name] += 1
 
-                        if (not is_test and not form_data.is_pending):
+                        if not is_test and not form_data.is_pending:
                             form_data.save_to_file
 
                         submitter = None
@@ -622,21 +611,14 @@ class Command(BaseCommand):
                         for child_form in f.children.all():
                             for m in range(monitoring):
                                 last_date += timedelta(days=1)
-                                ld_f1 = last_date.strftime('%Y-%m-%d')
-                                ld_f2 = last_date.strftime(
-                                    '%a %b %d %Y %H:%M:%S'
-                                )
-                                curr_time = (
-                                    f"{ld_f1} - {ld_f2} GMT+0700"
-                                )
-                                s_name = submitter \
-                                    if m % 2 == 0 and submitter else None
+                                ld_f1 = last_date.strftime("%Y-%m-%d")
+                                ld_f2 = last_date.strftime("%a %b %d %Y %H:%M:%S")
+                                curr_time = f"{ld_f1} - {ld_f2} GMT+0700"
+                                s_name = submitter if m % 2 == 0 and submitter else None
                                 child_data = form_data.children.create(
                                     name=curr_time,
                                     uuid=form_data.uuid,
-                                    administration=(
-                                        form_data.administration
-                                    ),
+                                    administration=(form_data.administration),
                                     geo=form_data.geo,
                                     form=child_form,
                                     created_by=user,
@@ -663,20 +645,16 @@ class Command(BaseCommand):
                 for form_name, count in form_pending_counts.items():
                     if count > 0:
                         self.stdout.write(
-                            f"Created {count} pending data entries "
-                            f"for form {form_name}"
+                            f"Created {count} pending data entries for form {form_name}"
                         )
             refresh_materialized_data()
             self.stdout.write(
-                self.style.SUCCESS(
-                    f'Successfully created {repeat} fake data entries'
-                )
+                self.style.SUCCESS(f"Successfully created {repeat} fake data entries")
             )
         except Exception as e:
             self.stdout.write(
                 self.style.ERROR(
-                    f'Error occurred: {str(e)}.'
-                    'All changes have been rolled back.'
+                    f"Error occurred: {str(e)}.All changes have been rolled back."
                 )
             )
             raise

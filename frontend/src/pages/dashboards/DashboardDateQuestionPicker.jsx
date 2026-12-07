@@ -74,13 +74,8 @@ const DashboardDateQuestionPicker = ({ forms, value, onChange }) => {
   }
 
   return (
-    <div
-      className="builder-inspector-date-question"
-      data-testid="date-question-picker"
-    >
-      <div className="builder-inspector-sublabel">
-        {text.dashboardDateQuestion}
-      </div>
+    <div className="builder-inspector-date-question" data-testid="date-question-picker">
+      <div className="builder-inspector-sublabel">{text.dashboardDateQuestion}</div>
       <Select
         size="small"
         value={selected}

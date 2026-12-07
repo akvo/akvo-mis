@@ -118,9 +118,7 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
         if "root_form" in kwargs:
             data["root_form"] = kwargs["root_form"]
         return validate_dashboard_payload(
-            data, self.user, dashboard=kwargs.get(
-                "dashboard", self.dashboard
-            )
+            data, self.user, dashboard=kwargs.get("dashboard", self.dashboard)
         )
 
     # ── the happy path, so every failing test below means something ──
@@ -131,38 +129,46 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
     # ── §4.5: config.stack_question (VIZ-015) ──
 
     def test_a_valid_stack_question_is_accepted(self):
-        self.assertIsNone(self.check(self.widget(
-            type="bar",
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "stack_by": "option",
-                "stack_question": 600204,
-            },
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="bar",
+                    config={
+                        "measure": "current_state",
+                        "group_by": "option",
+                        "stack_by": "option",
+                        "stack_question": 600204,
+                    },
+                )
+            )
+        )
 
     def test_stack_question_requires_stack_by(self):
-        err = self.check(self.widget(
-            type="bar",
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "stack_question": 600204,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "stack_question": 600204,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_question")
 
     def test_stack_question_requires_stack_by_option(self):
-        err = self.check(self.widget(
-            type="bar",
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "stack_by": "parent_id",
-                "stack_question": 600204,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "stack_by": "parent_id",
+                    "stack_question": 600204,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_question")
 
@@ -171,99 +177,117 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
         # nothing, so the saved config describes a chart it does not
         # draw.
         for group_by in ("month", "date", "parent_id"):
-            err = self.check(self.widget(
-                type="bar",
-                config={
-                    "measure": "current_state",
-                    "group_by": group_by,
-                    "stack_by": "option",
-                    "stack_question": 600204,
-                },
-            ))
+            err = self.check(
+                self.widget(
+                    type="bar",
+                    config={
+                        "measure": "current_state",
+                        "group_by": group_by,
+                        "stack_by": "option",
+                        "stack_question": 600204,
+                    },
+                )
+            )
             self.assertIsNotNone(err, group_by)
             self.assertEqual(err["field"], "config.stack_question")
 
     def test_stack_question_must_belong_to_the_widgets_form(self):
         # 600102 is on the registration form; the widget is on 6002.
-        err = self.check(self.widget(
-            type="bar",
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "stack_by": "option",
-                "stack_question": self.q_reg_option.id,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "stack_by": "option",
+                    "stack_question": self.q_reg_option.id,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_question")
 
     def test_stack_question_must_be_an_option_question(self):
-        err = self.check(self.widget(
-            type="bar",
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "stack_by": "option",
-                "stack_question": self.q_text.id,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "stack_by": "option",
+                    "stack_question": self.q_text.id,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_question")
 
     def test_stack_by_without_a_stack_question_still_saves(self):
         # The self-stack, which is what stack_by=option has always
         # meant. Every stored dashboard is this case.
-        self.assertIsNone(self.check(self.widget(
-            type="bar",
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "stack_by": "option",
-            },
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="bar",
+                    config={
+                        "measure": "current_state",
+                        "group_by": "option",
+                        "stack_by": "option",
+                    },
+                )
+            )
+        )
 
     # ── §4.5: config.stack_form — cross-form stacking (VIZ-015.a) ──
 
     def test_a_valid_cross_form_stack_is_accepted(self):
-        self.assertIsNone(self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "parent_id",
-                "stack_by": "option",
-                "stack_form": self.root.id,
-                "stack_question": self.q_reg_option.id,
-            },
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="bar",
+                    question=self.q_option.id,
+                    config={
+                        "measure": "current_state",
+                        "group_by": "parent_id",
+                        "stack_by": "option",
+                        "stack_form": self.root.id,
+                        "stack_question": self.q_reg_option.id,
+                    },
+                )
+            )
+        )
 
     def test_cross_form_stack_form_must_exist(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "parent_id",
-                "stack_by": "option",
-                "stack_form": 999999,
-                "stack_question": self.q_reg_option.id,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "parent_id",
+                    "stack_by": "option",
+                    "stack_form": 999999,
+                    "stack_question": self.q_reg_option.id,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_form")
 
     def test_cross_form_stack_form_must_be_in_the_family(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "parent_id",
-                "stack_by": "option",
-                "stack_form": self.other_root.id,
-                "stack_question": self.q_reg_option.id,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "parent_id",
+                    "stack_by": "option",
+                    "stack_form": self.other_root.id,
+                    "stack_question": self.q_reg_option.id,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_form")
 
@@ -271,196 +295,226 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
         # The join keys on the registration datapoint, which is only a
         # key under parent_id. Refused, never silently overridden.
         for group_by in ("option", "month", "date"):
-            err = self.check(self.widget(
-                type="bar",
-                question=self.q_option.id,
-                config={
-                    "measure": "current_state",
-                    "group_by": group_by,
-                    "stack_by": "option",
-                    "stack_form": self.root.id,
-                    "stack_question": self.q_reg_option.id,
-                },
-            ))
+            err = self.check(
+                self.widget(
+                    type="bar",
+                    question=self.q_option.id,
+                    config={
+                        "measure": "current_state",
+                        "group_by": group_by,
+                        "stack_by": "option",
+                        "stack_form": self.root.id,
+                        "stack_question": self.q_reg_option.id,
+                    },
+                )
+            )
             self.assertIsNotNone(err, group_by)
             self.assertEqual(err["field"], "config.stack_form")
 
     def test_cross_form_stack_question_must_be_on_the_stack_form(self):
         # 600203 is on the widget's own form, not on the stack form.
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "parent_id",
-                "stack_by": "option",
-                "stack_form": self.root.id,
-                "stack_question": self.q_option.id,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "parent_id",
+                    "stack_by": "option",
+                    "stack_form": self.root.id,
+                    "stack_question": self.q_option.id,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_question")
 
     def test_cross_form_requires_a_single_select_question(self):
         # The join takes one category answer per site, so a multi-select
         # would have everything after the first dropped without a word.
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_multi.id,
-            config={
-                "measure": "current_state",
-                "group_by": "parent_id",
-                "stack_by": "option",
-                "stack_form": self.root.id,
-                "stack_question": self.q_reg_option.id,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_multi.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "parent_id",
+                    "stack_by": "option",
+                    "stack_form": self.root.id,
+                    "stack_question": self.q_reg_option.id,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "question")
 
     def test_stack_form_equal_to_the_widget_form_is_same_form(self):
         # And is therefore judged by VIZ-015's rules, which want
         # group_by=option rather than parent_id.
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "parent_id",
-                "stack_by": "option",
-                "stack_form": self.monitoring.id,
-                "stack_question": 600204,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "parent_id",
+                    "stack_by": "option",
+                    "stack_form": self.monitoring.id,
+                    "stack_question": 600204,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.stack_question")
 
     # ── §4.5: config.value_question (VIZ-015.b) ──
 
     def test_a_valid_value_question_is_accepted(self):
-        self.assertIsNone(self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "value_question": 600202,
-                "repeat_agg": "sum",
-            },
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="bar",
+                    question=self.q_option.id,
+                    config={
+                        "measure": "current_state",
+                        "group_by": "option",
+                        "value_question": 600202,
+                        "repeat_agg": "sum",
+                    },
+                )
+            )
+        )
 
     def test_an_autofield_value_question_is_accepted(self):
-        self.assertIsNone(self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "value_question": self.q_autofield.id,
-                "repeat_agg": "sum",
-            },
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="bar",
+                    question=self.q_option.id,
+                    config={
+                        "measure": "current_state",
+                        "group_by": "option",
+                        "value_question": self.q_autofield.id,
+                        "repeat_agg": "sum",
+                    },
+                )
+            )
+        )
 
     def test_value_question_requires_an_option_question(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=600202,
-            config={
-                "measure": "current_state",
-                "group_by": "month",
-                "value_question": 600202,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=600202,
+                config={
+                    "measure": "current_state",
+                    "group_by": "month",
+                    "value_question": 600202,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.value_question")
 
     def test_value_question_must_be_a_number_question(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "value_question": self.q_multi.id,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "value_question": self.q_multi.id,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.value_question")
 
     def test_percentage_needs_sum_over_a_value_question(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "value_question": 600202,
-                "value_type": "percentage",
-                "repeat_agg": "average",
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "value_question": 600202,
+                    "value_type": "percentage",
+                    "repeat_agg": "average",
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.value_question")
 
     def test_percentage_is_saved_over_a_summed_value(self):
         """Two barriers, one rule: the same pairing /values accepts."""
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "value_question": 600202,
-                "value_type": "percentage",
-                "repeat_agg": "sum",
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "value_question": 600202,
+                    "value_type": "percentage",
+                    "repeat_agg": "sum",
+                },
+            )
+        )
         self.assertIsNone(err)
 
     def test_value_question_is_refused_with_include_unmonitored(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "value_question": 600202,
-                "repeat_agg": "sum",
-                "include_unmonitored": True,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "value_question": 600202,
+                    "repeat_agg": "sum",
+                    "include_unmonitored": True,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.value_question")
 
     def test_value_question_is_refused_with_a_cross_form_stack(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "parent_id",
-                "stack_by": "option",
-                "stack_form": self.root.id,
-                "stack_question": self.q_reg_option.id,
-                "value_question": 600202,
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "parent_id",
+                    "stack_by": "option",
+                    "stack_form": self.root.id,
+                    "stack_question": self.q_reg_option.id,
+                    "value_question": 600202,
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.value_question")
 
     def test_sum_is_refused_with_a_multi_choice_split(self):
-        err = self.check(self.widget(
-            type="bar",
-            question=self.q_option.id,
-            config={
-                "measure": "current_state",
-                "group_by": "option",
-                "stack_by": "option",
-                "stack_question": self.q_multi.id,
-                "value_question": 600202,
-                "repeat_agg": "sum",
-            },
-        ))
+        err = self.check(
+            self.widget(
+                type="bar",
+                question=self.q_option.id,
+                config={
+                    "measure": "current_state",
+                    "group_by": "option",
+                    "stack_by": "option",
+                    "stack_question": self.q_multi.id,
+                    "value_question": 600202,
+                    "repeat_agg": "sum",
+                },
+            )
+        )
         self.assertIsNotNone(err)
         self.assertEqual(err["field"], "config.repeat_agg")
 
@@ -478,24 +532,32 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
         that rule requires an option question, and a quantity map has
         no option question at all.
         """
-        self.assertIsNone(self.check(self.widget(
-            type="map",
-            question=self.q_number.id,
-            config={
-                "measure": "current_state",
-                "map_mode": "quantity",
-            },
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="map",
+                    question=self.q_number.id,
+                    config={
+                        "measure": "current_state",
+                        "map_mode": "quantity",
+                    },
+                )
+            )
+        )
 
     def test_a_map_on_the_registration_form_takes_a_number_too(self):
         """The case group_by=id exists for: a number asked at
         registration, on the form that also carries `geo`."""
-        self.assertIsNone(self.check(self.widget(
-            type="map",
-            form=self.root.id,
-            question=self.q_reg_number.id,
-            config={"map_mode": "quantity"},
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="map",
+                    form=self.root.id,
+                    question=self.q_reg_number.id,
+                    config={"map_mode": "quantity"},
+                )
+            )
+        )
 
     def test_map_mode_is_not_a_validated_vocabulary(self):
         """Deliberately unchecked, and worth saying so.
@@ -506,11 +568,15 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
         wrong number. The vocabularies that ARE enforced (group_by,
         stack_by, value_type, repeat_agg) all reach a query string.
         """
-        self.assertIsNone(self.check(self.widget(
-            type="map",
-            question=self.q_number.id,
-            config={"measure": "current_state", "map_mode": "nonsense"},
-        )))
+        self.assertIsNone(
+            self.check(
+                self.widget(
+                    type="map",
+                    question=self.q_number.id,
+                    config={"measure": "current_state", "map_mode": "nonsense"},
+                )
+            )
+        )
 
     def test_root_form_must_be_a_registration_form(self):
         err = validate_dashboard_payload(
@@ -564,16 +630,12 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
     def test_widget_on_a_monitoring_form_of_another_parent_is_rejected(
         self,
     ):
-        err = self.check(
-            self.widget(form=self.other_monitoring.id, question=None)
-        )
+        err = self.check(self.widget(form=self.other_monitoring.id, question=None))
         self.assertEqual(err["widget_index"], 0)
         self.assertEqual(err["field"], "form")
 
     def test_widget_on_an_unrelated_registration_form_is_rejected(self):
-        err = self.check(
-            self.widget(form=self.other_root.id, question=None)
-        )
+        err = self.check(self.widget(form=self.other_root.id, question=None))
         self.assertEqual(err["widget_index"], 0)
         self.assertEqual(err["field"], "form")
 
@@ -591,9 +653,7 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_question_must_belong_to_the_widget_form(self):
         err = self.check(
-            self.widget(
-                form=self.monitoring.id, question=self.q_reg_option.id
-            )
+            self.widget(form=self.monitoring.id, question=self.q_reg_option.id)
         )
         self.assertEqual(err["widget_index"], 0)
         self.assertEqual(err["field"], "question")
@@ -697,11 +757,7 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
             self.widget(
                 type="table",
                 question=None,
-                config={
-                    "columns": [
-                        {"source": "parent_name", "label": "Site"}
-                    ]
-                },
+                config={"columns": [{"source": "parent_name", "label": "Site"}]},
             )
         )
         self.assertEqual(err["field"], "config.columns")
@@ -713,11 +769,7 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
                 self.widget(
                     type="table",
                     question=None,
-                    config={
-                        "columns": [
-                            {"key": bad_key, "source": "parent_name"}
-                        ]
-                    },
+                    config={"columns": [{"key": bad_key, "source": "parent_name"}]},
                 )
             )
             self.assertEqual(err["field"], "config.columns", bad_key)
@@ -774,11 +826,7 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
             self.widget(
                 type="table",
                 question=None,
-                config={
-                    "columns": [
-                        {"key": "latest_date", "source": "latest_date"}
-                    ]
-                },
+                config={"columns": [{"key": "latest_date", "source": "latest_date"}]},
             )
         )
         self.assertIsNone(err)
@@ -940,10 +988,15 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_a_widget_id_from_another_dashboard_is_rejected(self):
         other = Dashboard.objects.create(
-            name="Other", slug="other", root_form=self.root,
+            name="Other",
+            slug="other",
+            root_form=self.root,
         )
         stolen = other.widgets.create(
-            order=1, type=1, col_span=6, config={},
+            order=1,
+            type=1,
+            col_span=6,
+            config={},
         )
         err = self.check(self.widget(id=stolen.id))
         self.assertEqual(err["widget_index"], 0)
@@ -954,12 +1007,8 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
         # dashboard" is exactly the feature that would introduce it:
         # both ids are live, so nothing else here would catch it, and
         # apply_widgets would silently collapse the pair to one row.
-        live = self.dashboard.widgets.create(
-            order=1, type=1, col_span=6, config={}
-        )
-        err = self.check(
-            self.widget(id=live.id), self.widget(id=live.id)
-        )
+        live = self.dashboard.widgets.create(order=1, type=1, col_span=6, config={})
+        err = self.check(self.widget(id=live.id), self.widget(id=live.id))
         self.assertEqual(err["widget_index"], 1)
         self.assertEqual(err["field"], "id")
 
@@ -1065,12 +1114,12 @@ class DashboardValidationTestCase(TestCase, ProfileTestHelperMixin):
 
 
 SNIPPET = (
-    "<script type=\"module\" "
-    "src=\"https://public.tableau.com/javascripts/api/"
-    "tableau.embedding.3.latest.min.js\"></script>\n"
+    '<script type="module" '
+    'src="https://public.tableau.com/javascripts/api/'
+    'tableau.embedding.3.latest.min.js"></script>\n'
     "<tableau-viz id='tableauViz' "
     "src='https://public.tableau.com/views/Superstore/Overview' "
-    "toolbar=\"bottom\" hide-tabs></tableau-viz>"
+    'toolbar="bottom" hide-tabs></tableau-viz>'
 )
 
 
@@ -1104,9 +1153,7 @@ class EmbedValidationTestCase(TestCase, ProfileTestHelperMixin):
         # Spec D-4: content is never inspected. A <script> tag, single
         # quotes and a custom element are all ordinary input here.
         self.assertIsNone(
-            self.check(
-                {"name": "Sales", "kind": "embed", "embed_snippet": SNIPPET}
-            )
+            self.check({"name": "Sales", "kind": "embed", "embed_snippet": SNIPPET})
         )
 
     def test_a_javascript_url_in_the_snippet_is_accepted(self):
@@ -1131,15 +1178,11 @@ class EmbedValidationTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(error["field"], "embed_snippet")
 
     def test_a_blank_snippet_is_refused(self):
-        error = self.check(
-            {"name": "Sales", "kind": "embed", "embed_snippet": "   "}
-        )
+        error = self.check({"name": "Sales", "kind": "embed", "embed_snippet": "   "})
         self.assertEqual(error["field"], "embed_snippet")
 
     def test_a_non_string_snippet_is_refused(self):
-        error = self.check(
-            {"name": "Sales", "kind": "embed", "embed_snippet": 12}
-        )
+        error = self.check({"name": "Sales", "kind": "embed", "embed_snippet": 12})
         self.assertEqual(error["field"], "embed_snippet")
 
     def test_an_oversized_snippet_is_refused(self):
@@ -1215,9 +1258,7 @@ class EmbedValidationTestCase(TestCase, ProfileTestHelperMixin):
             root_form=None,
             embed_snippet=SNIPPET,
         )
-        error = self.check(
-            {"name": "Sales", "kind": "widgets"}, dashboard=dashboard
-        )
+        error = self.check({"name": "Sales", "kind": "widgets"}, dashboard=dashboard)
         self.assertEqual(error["field"], "kind")
 
     def test_an_update_omitting_the_snippet_keeps_the_stored_one(self):
@@ -1228,11 +1269,7 @@ class EmbedValidationTestCase(TestCase, ProfileTestHelperMixin):
             root_form=None,
             embed_snippet=SNIPPET,
         )
-        self.assertIsNone(
-            self.check({"name": "Renamed"}, dashboard=dashboard)
-        )
+        self.assertIsNone(self.check({"name": "Renamed"}, dashboard=dashboard))
 
     def test_the_widgets_arm_is_unchanged(self):
-        self.assertIsNone(
-            self.check({"name": "Sales", "root_form": self.root.id})
-        )
+        self.assertIsNone(self.check({"name": "Sales", "root_form": self.root.id}))

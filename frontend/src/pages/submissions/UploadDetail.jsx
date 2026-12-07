@@ -6,14 +6,7 @@ import {
   LoadingOutlined,
   PaperClipOutlined,
 } from "@ant-design/icons";
-import {
-  api,
-  columnsRawData,
-  QUESTION_TYPES,
-  store,
-  uiText,
-  transformRawData,
-} from "../../lib";
+import { api, columnsRawData, QUESTION_TYPES, store, uiText, transformRawData } from "../../lib";
 import { ApproverDetailTable, RawDataTable } from "../../components";
 import { isEqual, flatten } from "lodash";
 import { useNotification } from "../../util/hooks";
@@ -115,14 +108,10 @@ const UploadDetail = ({ record: batch, setReload }) => {
     const formData = [];
     data.data.map((rd) => {
       rd.question.map((rq) => {
-        if (
-          (rq.newValue || rq.newValue === 0) &&
-          !isEqual(rq.value, rq.newValue)
-        ) {
+        if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue)) {
           let value = rq.newValue;
           if (rq.type === QUESTION_TYPES.number) {
-            value =
-              parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
+            value = parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
           }
           formData.push({
             question: rq.id,
@@ -132,10 +121,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
       });
     });
     api
-      .put(
-        `form-pending-data/${batch.form?.id}?pending_data_id=${data.id}`,
-        formData
-      )
+      .put(`form-pending-data/${batch.form?.id}?pending_data_id=${data.id}`, formData)
       .then(() => {
         fetchData(data.id, questionGroups);
         setReload(data.id);
@@ -277,10 +263,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
         ...rd,
         question: rd.question.map((rq) => {
           if (rq.id === key && rI.id === parentId) {
-            if (
-              isEqual(rq.value, value) &&
-              (rq.newValue || rq.newValue === 0)
-            ) {
+            if (isEqual(rq.value, value) && (rq.newValue || rq.newValue === 0)) {
               delete rq.newValue;
             } else {
               rq.newValue = value;
@@ -291,11 +274,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
             }
             return rq;
           }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
+          if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue) && !hasEdits) {
             hasEdits = true;
           }
           return rq;
@@ -321,11 +300,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
             delete rq.newValue;
             return rq;
           }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
+          if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue) && !hasEdits) {
             hasEdits = true;
           }
           return rq;
@@ -341,11 +316,8 @@ const UploadDetail = ({ record: batch, setReload }) => {
   };
 
   const initData = (record) => {
-    setRawValues((rv) =>
-      rv.map((rI) => (rI.id === record?.id ? { ...rI, loading: true } : rI))
-    );
-    const qg = getForms().find((f) => f.id === record?.form).content
-      .question_group;
+    setRawValues((rv) => rv.map((rI) => (rI.id === record?.id ? { ...rI, loading: true } : rI)));
+    const qg = getForms().find((f) => f.id === record?.form).content.question_group;
     setQuestionGroups(qg);
     fetchData(record?.id, qg);
   };
@@ -357,16 +329,12 @@ const UploadDetail = ({ record: batch, setReload }) => {
       .then((res) => {
         const data = transformRawData(questionGroups, res.data);
         setRawValues((rv) =>
-          rv.map((rI) =>
-            rI.id === recordId ? { ...rI, data, loading: false } : rI
-          )
+          rv.map((rI) => (rI.id === recordId ? { ...rI, data, loading: false } : rI))
         );
       })
       .catch((e) => {
         console.error(e);
-        setRawValues((rv) =>
-          rv.map((rI) => (rI.id === recordId ? { ...rI, loading: false } : rI))
-        );
+        setRawValues((rv) => rv.map((rI) => (rI.id === recordId ? { ...rI, loading: false } : rI)));
       })
       .finally(() => {
         setDataLoading(null);
@@ -375,17 +343,13 @@ const UploadDetail = ({ record: batch, setReload }) => {
 
   const isEdited = (id) => {
     return (
-      !!flatten(
-        rawValues.find((d) => d.id === id)?.data?.map((g) => g.question)
-      )?.filter(
+      !!flatten(rawValues.find((d) => d.id === id)?.data?.map((g) => g.question))?.filter(
         (d) => (d.newValue || d.newValue === 0) && !isEqual(d.value, d.newValue)
       )?.length || false
     );
   };
 
-  const isEditable =
-    (batch.approvers || []).filter((a) => a.status_text === "Rejected").length >
-    0;
+  const isEditable = (batch.approvers || []).filter((a) => a.status_text === "Rejected").length > 0;
 
   return (
     <div id="upload-detail">
@@ -409,18 +373,8 @@ const UploadDetail = ({ record: batch, setReload }) => {
                   return (
                     <>
                       {expanded.loading ? (
-                        <Space
-                          style={{ paddingTop: 18, color: "#9e9e9e" }}
-                          size="middle"
-                        >
-                          <Spin
-                            indicator={
-                              <LoadingOutlined
-                                style={{ color: "#1b91ff" }}
-                                spin
-                              />
-                            }
-                          />
+                        <Space style={{ paddingTop: 18, color: "#9e9e9e" }} size="middle">
+                          <Spin indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />} />
                           <span>{text.loadingText}</span>
                         </Space>
                       ) : (
@@ -450,8 +404,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                             type="primary"
                             loading={expanded.id === saving}
                             disabled={
-                              expanded.id === dataLoading ||
-                              isEdited(expanded.id) === false
+                              expanded.id === dataLoading || isEdited(expanded.id) === false
                             }
                             shape="round"
                           >
@@ -496,17 +449,13 @@ const UploadDetail = ({ record: batch, setReload }) => {
               if (!record.data?.length) {
                 initData(record);
               }
-              setExpandedRowKeys((prevExpandedKeys) => [
-                ...prevExpandedKeys,
-                record.id,
-              ]);
+              setExpandedRowKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
             }
           },
         })}
         rowClassName={(record) => {
           const rowEdited =
-            (record.newValue || record.newValue === 0) &&
-            !isEqual(record.value, record.newValue)
+            (record.newValue || record.newValue === 0) && !isEqual(record.value, record.newValue)
               ? "row-edited"
               : "row-normal sticky";
           return `expandable-row ${rowEdited}`;
@@ -575,10 +524,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                     title={
                       <div style={{ fontSize: "12px" }}>
                         <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                          {getTimeDifferenceText(
-                            item.created,
-                            "YYYY-MM-DD hh:mm a"
-                          )}
+                          {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                         </span>
                       </div>
                     }
@@ -629,11 +575,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                           download={item.file_path}
                           key={`${item.id}-view`}
                         >
-                          <Button
-                            type="link"
-                            icon={<PaperClipOutlined />}
-                            style={{ padding: 0 }}
-                          >
+                          <Button type="link" icon={<PaperClipOutlined />} style={{ padding: 0 }}>
                             {text.viewAttachment}
                           </Button>
                         </a>,
@@ -646,10 +588,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                     <div style={{ fontSize: "12px" }}>
                       {item.user.name}
                       <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                        {getTimeDifferenceText(
-                          item.created,
-                          "YYYY-MM-DD hh:mm a"
-                        )}
+                        {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                       </span>
                     </div>
                   }

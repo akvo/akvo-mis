@@ -162,9 +162,7 @@ class AdminRenameTestCase(TestCase, TenantTestHelperMixin):
         self.dashboard("internal-a", DashboardKind.widgets)
         self.dashboard("internal-b", DashboardKind.widgets)
         self.dashboard("shared", DashboardKind.widgets, public=True)
-        self.dashboard(
-            "report", DashboardKind.embed, snippet="<iframe src='x'>"
-        )
+        self.dashboard("report", DashboardKind.embed, snippet="<iframe src='x'>")
         impact = self.impact()
         self.assertEqual(impact["published_dashboards"], 3)
         self.assertEqual(impact["public_dashboards"], 1)
@@ -215,9 +213,7 @@ class AdminRenameTestCase(TestCase, TenantTestHelperMixin):
         """
         from api.v1.v1_mobile.authentication import MobileAssignmentToken
 
-        assignment = MobileAssignment.objects.filter(
-            user=self.acme.admin
-        ).first()
+        assignment = MobileAssignment.objects.filter(user=self.acme.admin).first()
         auth = {
             "HTTP_AUTHORIZATION": "Bearer {0}".format(
                 MobileAssignmentToken.for_assignment(assignment)
@@ -249,9 +245,7 @@ class AdminRenameTestCase(TestCase, TenantTestHelperMixin):
             tenant=self.acme.tenant,
             status=FormStatus.published,
         )
-        assignment = MobileAssignment.objects.filter(
-            user=self.acme.admin
-        ).first()
+        assignment = MobileAssignment.objects.filter(user=self.acme.admin).first()
         assignment.forms.add(mine)
         auth = {
             "HTTP_AUTHORIZATION": "Bearer {0}".format(

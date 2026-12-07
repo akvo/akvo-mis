@@ -40,13 +40,20 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
 
     def setUp(self):
         call_command("form_seeder", "--test")
-        rows = [{
-            "code_0": "ID", "National_0": "Indonesia",
-            "code_1": "ID-JK", "Province_1": "Jakarta",
-            "code_2": "ID-JK-JKE", "District_2": "East Jakarta",
-            "code_3": "ID-JK-JKE-KJ", "Subdistrict_3": "Kramat Jati",
-            "code_4": "ID-JK-JKE-KJ-CW", "Village_4": "Cawang",
-        }]
+        rows = [
+            {
+                "code_0": "ID",
+                "National_0": "Indonesia",
+                "code_1": "ID-JK",
+                "Province_1": "Jakarta",
+                "code_2": "ID-JK-JKE",
+                "District_2": "East Jakarta",
+                "code_3": "ID-JK-JKE-KJ",
+                "Subdistrict_3": "Kramat Jati",
+                "code_4": "ID-JK-JKE-KJ-CW",
+                "Village_4": "Cawang",
+            }
+        ]
         administration_seeder.seed_administration_test(rows=rows)
 
         self.user = SystemUser.objects.create(
@@ -74,9 +81,7 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
     def _write_sheet(self, rows):
         path = os.path.join(tempfile.mkdtemp(), "monitoring.xlsx")
         with pd.ExcelWriter(path, engine="xlsxwriter") as writer:
-            pd.DataFrame(rows).to_excel(
-                writer, sheet_name="data", index=False
-            )
+            pd.DataFrame(rows).to_excel(writer, sheet_name="data", index=False)
         return path
 
     def _row(self, parent_id, answer="08123456789"):
@@ -92,11 +97,15 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
     # ---- validate() -----------------------------------------------------
 
     def test_validate_missing_parent_id_column_errors(self):
-        path = self._write_sheet([{
-            self.text_question.name: "08123456789",
-            "administration": None,
-            "geolocation": None,
-        }])
+        path = self._write_sheet(
+            [
+                {
+                    self.text_question.name: "08123456789",
+                    "administration": None,
+                    "geolocation": None,
+                }
+            ]
+        )
         errors = validate(
             form=self.child_form.id,
             administration=self.administration.id,
@@ -182,19 +191,21 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_validate_registration_form_unaffected(self):
         # Parent (registration) form has no parent → parent_id not required.
-        path = self._write_sheet([{
-            "administration": "Indonesia",
-            "geolocation": None,
-        }])
+        path = self._write_sheet(
+            [
+                {
+                    "administration": "Indonesia",
+                    "geolocation": None,
+                }
+            ]
+        )
         errors = validate(
             form=self.form.id,
             administration=self.administration.id,
             file=path,
         )
         required = ValidationText.parent_id_required.value
-        parent_msgs = [
-            e for e in errors if e.get("error_message") == required
-        ]
+        parent_msgs = [e for e in errors if e.get("error_message") == required]
         self.assertEqual(parent_msgs, [])
 
     def _add_geo_question(self, form, name):
@@ -211,35 +222,39 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         # geolocation — the datapoint geo cannot be edited in the platform
         # after insert.
         self._add_geo_question(self.form, "gps")
-        path = self._write_sheet([{
-            "administration": "Indonesia|Jakarta",
-            "geolocation": None,
-        }])
+        path = self._write_sheet(
+            [
+                {
+                    "administration": "Indonesia|Jakarta",
+                    "geolocation": None,
+                }
+            ]
+        )
         errors = validate(
             form=self.form.id,
             administration=self.administration.id,
             file=path,
         )
         required = ValidationText.geo_required.value
-        self.assertTrue(
-            any(e.get("error_message") == required for e in errors)
-        )
+        self.assertTrue(any(e.get("error_message") == required for e in errors))
 
     def test_validate_registration_valid_geolocation_ok(self):
         self._add_geo_question(self.form, "gps")
-        path = self._write_sheet([{
-            "administration": "Indonesia|Jakarta",
-            "geolocation": "7.28, 168.82",
-        }])
+        path = self._write_sheet(
+            [
+                {
+                    "administration": "Indonesia|Jakarta",
+                    "geolocation": "7.28, 168.82",
+                }
+            ]
+        )
         errors = validate(
             form=self.form.id,
             administration=self.administration.id,
             file=path,
         )
         required = ValidationText.geo_required.value
-        self.assertFalse(
-            any(e.get("error_message") == required for e in errors)
-        )
+        self.assertFalse(any(e.get("error_message") == required for e in errors))
 
     def test_validate_registration_edit_row_blank_geo_ok(self):
         # JOB-580 review: geo is required only on NEW rows. An edit row
@@ -252,20 +267,22 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
             administration=self.administration,
             created_by=self.user,
         )
-        path = self._write_sheet([{
-            "id": existing.id,
-            "administration": "Indonesia|Jakarta",
-            "geolocation": None,
-        }])
+        path = self._write_sheet(
+            [
+                {
+                    "id": existing.id,
+                    "administration": "Indonesia|Jakarta",
+                    "geolocation": None,
+                }
+            ]
+        )
         errors = validate(
             form=self.form.id,
             administration=self.administration.id,
             file=path,
         )
         required = ValidationText.geo_required.value
-        self.assertFalse(
-            any(e.get("error_message") == required for e in errors)
-        )
+        self.assertFalse(any(e.get("error_message") == required for e in errors))
 
     def test_validate_monitoring_geolocation_not_required(self):
         # Child (monitoring) forms inherit geo from their parent, so a blank
@@ -279,9 +296,7 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
             file=path,
         )
         required = ValidationText.geo_required.value
-        self.assertFalse(
-            any(e.get("error_message") == required for e in errors)
-        )
+        self.assertFalse(any(e.get("error_message") == required for e in errors))
 
     # ---- seed_excel_data() ---------------------------------------------
 
@@ -315,25 +330,20 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         # JOB-580 feedback: repeat instances export as `{name}_{index+1}`;
         # the importer must resolve the suffix to the base question + index,
         # while an exact question name (even one ending in _<digit>) wins.
-        rep = self._add_repeatable_number(
-            self.child_form, "reps", "rep_num"
-        )
+        rep = self._add_repeatable_number(self.child_form, "reps", "rep_num")
         q, idx = resolve_column_question("rep_num_1", self.child_form.id)
         self.assertEqual((q.id, idx), (rep.id, 0))
         q, idx = resolve_column_question("rep_num_3", self.child_form.id)
         self.assertEqual((q.id, idx), (rep.id, 2))
         # Non-repeatable base with a numeric suffix does not resolve.
         self.assertEqual(
-            resolve_column_question(f"{self.text_question.name}_2",
-                                    self.child_form.id),
+            resolve_column_question(f"{self.text_question.name}_2", self.child_form.id),
             (None, 0),
         )
         # A real question literally named with a numeric suffix wins exactly.
         exact = Questions.objects.create(
             form=self.child_form,
-            question_group=QuestionGroup.objects.filter(
-                form=self.child_form
-            ).first(),
+            question_group=QuestionGroup.objects.filter(form=self.child_form).first(),
             name="photo_1",
             type=QuestionTypes.input,
             order=96,
@@ -345,37 +355,39 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         # JOB-580 feedback: a monitoring sheet need not carry administration /
         # geolocation columns — the child inherits both from its parent. A
         # sheet without them must seed, not raise KeyError and silently fail.
-        path = self._write_sheet([{
-            self.text_question.name: "08123456789",
-            "parent_id": self.parent_dp.id,
-        }])
+        path = self._write_sheet(
+            [
+                {
+                    self.text_question.name: "08123456789",
+                    "parent_id": self.parent_dp.id,
+                }
+            ]
+        )
         records = self._seed(path)
         self.assertEqual(len(records), 1)
-        self.assertEqual(
-            records[0].administration_id, self.parent_dp.administration_id
-        )
+        self.assertEqual(records[0].administration_id, self.parent_dp.administration_id)
 
     def test_seed_repeat_group_answers_persist_with_index(self):
         # JOB-580 feedback: repeat-group answers were dropped on import
         # because the importer matched column names exactly and never set
         # Answers.index. Both instances must now persist in order.
-        rep = self._add_repeatable_number(
-            self.child_form, "reps", "rep_num"
+        rep = self._add_repeatable_number(self.child_form, "reps", "rep_num")
+        path = self._write_sheet(
+            [
+                {
+                    self.text_question.name: "08123456789",
+                    "administration": None,
+                    "geolocation": None,
+                    "parent_id": self.parent_dp.id,
+                    "rep_num_1": 10,
+                    "rep_num_2": 20,
+                }
+            ]
         )
-        path = self._write_sheet([{
-            self.text_question.name: "08123456789",
-            "administration": None,
-            "geolocation": None,
-            "parent_id": self.parent_dp.id,
-            "rep_num_1": 10,
-            "rep_num_2": 20,
-        }])
         records = self._seed(path)
         self.assertEqual(len(records), 1)
         answers = records[0].data_answer.filter(question=rep).order_by("index")
-        self.assertEqual(
-            [(a.index, a.value) for a in answers], [(0, 10.0), (1, 20.0)]
-        )
+        self.assertEqual([(a.index, a.value) for a in answers], [(0, 10.0), (1, 20.0)])
 
     def _seed_update(self, path):
         job = Jobs.objects.create(
@@ -406,16 +418,22 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
             created_by=self.user,
         )
         Answers.objects.create(
-            data=child, question=q, name="old impression",
+            data=child,
+            question=q,
+            name="old impression",
             created_by=self.user,
         )
-        path = self._write_sheet([{
-            "id": child.id,
-            q.name: "new impression",
-            "administration": None,
-            "geolocation": None,
-            "parent_id": self.parent_dp.id,
-        }])
+        path = self._write_sheet(
+            [
+                {
+                    "id": child.id,
+                    q.name: "new impression",
+                    "administration": None,
+                    "geolocation": None,
+                    "parent_id": self.parent_dp.id,
+                }
+            ]
+        )
         self._seed_update(path)
         child.refresh_from_db()
         answers = child.data_answer.filter(question=q)
@@ -460,26 +478,29 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
             user=self.user,
         )
         parent_ids = [i.get("parent_id") for i in items]
-        self.assertNotIn(orphan.parent_id, parent_ids)   # excluded
+        self.assertNotIn(orphan.parent_id, parent_ids)  # excluded
         self.assertIn(live_child.parent_id, parent_ids)  # kept
 
     @override_settings(USE_TZ=False, TEST_ENV=False)
     @patch("api.v1.v1_jobs.job.refresh_materialized_data")
     @patch("api.v1.v1_data.models.storage")
-    def test_generate_registration_datapoint_files(
-        self, mock_storage, mock_refresh
-    ):
+    def test_generate_registration_datapoint_files(self, mock_storage, mock_refresh):
         # JOB-580 feedback: bulk-seeded registration datapoints must get their
         # storage/datapoints/<uuid>.json (so a monitoring form can load the
         # parent). The separate job writes one file per registration, skips
         # child datapoints, and refreshes the materialized views exactly once.
         reg = FormData.objects.create(
-            name="Reg", form=self.form,
-            administration=self.administration, created_by=self.user,
+            name="Reg",
+            form=self.form,
+            administration=self.administration,
+            created_by=self.user,
         )
         child = FormData.objects.create(
-            name="Child", form=self.child_form,
-            administration=self.administration, parent=reg, uuid=reg.uuid,
+            name="Child",
+            form=self.child_form,
+            administration=self.administration,
+            parent=reg,
+            uuid=reg.uuid,
             created_by=self.user,
         )
         generate_registration_datapoint_files([reg.id, child.id])
@@ -493,13 +514,9 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         # must reject the whole path (return None), not fall back to the
         # deepest resolved ancestor — misfiling a datapoint under an ancestor
         # is worse than rejecting the row. It must also never raise IndexError.
-        self.assertIsNone(
-            get_administration("Indonesia|DoesNotExist|AlsoNope")
-        )
+        self.assertIsNone(get_administration("Indonesia|DoesNotExist|AlsoNope"))
         # A fully-resolvable path still returns its deepest node.
-        self.assertEqual(
-            get_administration("Indonesia|Jakarta").name, "Jakarta"
-        )
+        self.assertEqual(get_administration("Indonesia|Jakarta").name, "Jakarta")
 
     def test_validate_administration_unresolvable_level_no_crash(self):
         # Regression (JOB-580): validate_administration resolved the cascade
@@ -545,15 +562,17 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
     def test_seed_empty_name_falls_back_to_parent(self):
         # A row with only a non-meta answer persists but yields an empty name,
         # which must fall back to the parent's name (JOB-580).
-        nonmeta = Questions.objects.filter(
-            form=self.child_form, meta=False
-        ).first()
-        path = self._write_sheet([{
-            nonmeta.name: 5,
-            "administration": None,
-            "geolocation": None,
-            "parent_id": self.parent_dp.id,
-        }])
+        nonmeta = Questions.objects.filter(form=self.child_form, meta=False).first()
+        path = self._write_sheet(
+            [
+                {
+                    nonmeta.name: 5,
+                    "administration": None,
+                    "geolocation": None,
+                    "parent_id": self.parent_dp.id,
+                }
+            ]
+        )
         records = self._seed(path)
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0].name, self.parent_dp.name)
@@ -565,9 +584,7 @@ class BulkMonitoringParentIdTestCase(TestCase, ProfileTestHelperMixin):
         child = records[0]
         self.assertEqual(child.parent_id, self.parent_dp.id)
         self.assertEqual(str(child.uuid), str(self.parent_dp.uuid))
-        self.assertEqual(
-            child.administration_id, self.parent_dp.administration_id
-        )
+        self.assertEqual(child.administration_id, self.parent_dp.administration_id)
         self.assertEqual(child.geo, self.parent_dp.geo)
 
     # ---- blank_data_template() -----------------------------------------

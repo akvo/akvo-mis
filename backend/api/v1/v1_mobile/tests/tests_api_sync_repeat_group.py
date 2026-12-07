@@ -37,16 +37,12 @@ class MobileAssignmentApiSyncRepeatGroupTest(TestCase, ProfileTestHelperMixin):
             passcode=CustomPasscode().encode("123456"),
         )
         # Assign administration to the mobile assignment
-        mobile_user.administrations.add(
-            user_adm
-        )
+        mobile_user.administrations.add(user_adm)
         # Assign form to the mobile assignment
         mobile_user.forms.add(self.form)
 
         self.mobile_user = mobile_user
-        self.code = CustomPasscode().decode(
-            encoded_passcode=self.mobile_user.passcode
-        )
+        self.code = CustomPasscode().decode(encoded_passcode=self.mobile_user.passcode)
         res = self.client.post(
             "/api/v1/device/auth",
             {"code": self.code},
@@ -89,21 +85,17 @@ class MobileAssignmentApiSyncRepeatGroupTest(TestCase, ProfileTestHelperMixin):
             form=self.form,
             name=payload["name"],
             submitter=self.mobile_user.name,
-            is_pending=True
+            is_pending=True,
         ).first()
 
         self.assertIsNotNone(pending_form_data)
 
         repeat_answers = Answers.objects.filter(
-            question__pk=661,
-            data=pending_form_data
+            question__pk=661, data=pending_form_data
         ).all()
         self.assertEqual(repeat_answers.count(), 3)
         # Check all repeated answers index list
         self.assertEqual(
-            list(
-                repeat_answers.values_list("index", flat=True)
-                .order_by("index")
-            ),
-            [0, 1, 2]
+            list(repeat_answers.values_list("index", flat=True).order_by("index")),
+            [0, 1, 2],
         )

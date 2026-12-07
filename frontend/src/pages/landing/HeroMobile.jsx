@@ -10,16 +10,12 @@ const SPRITE = "/assets/sprites";
 
 const HeroMobile = ({ alt }) => {
   const reduce = useReducedMotion();
-  const src = reduce
-    ? `${SPRITE}/mobile-sync-7.png`
-    : `${SPRITE}/mobile-sync.gif`;
+  const src = reduce ? `${SPRITE}/mobile-sync-7.png` : `${SPRITE}/mobile-sync.gif`;
 
   const float = reduce
     ? { rotateY: -12, rotateX: 5 }
     : { rotateY: [-16, -8, -16], rotateX: [6, 3, 6], y: [0, -12, 0] };
-  const floatTx = reduce
-    ? { duration: 0 }
-    : { duration: 7, repeat: Infinity, ease: "easeInOut" };
+  const floatTx = reduce ? { duration: 0 } : { duration: 7, repeat: Infinity, ease: "easeInOut" };
 
   return (
     <div

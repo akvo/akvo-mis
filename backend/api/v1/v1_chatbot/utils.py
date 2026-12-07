@@ -35,9 +35,7 @@ def get_page_context(page_url: str) -> str:
     segments = [
         s
         for s in sub_path.split("/")
-        if s
-        and not re.match(r"^\d+$", s)
-        and not re.match(r"^[0-9a-f-]{36}$", s)
+        if s and not re.match(r"^\d+$", s) and not re.match(r"^[0-9a-f-]{36}$", s)
     ]
 
     # Titlecase each segment (kebab-case -> Title Words)

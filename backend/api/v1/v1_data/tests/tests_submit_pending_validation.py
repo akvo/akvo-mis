@@ -16,9 +16,7 @@ class SubmitPendingValidationTestCase(TestCase):
     def setUp(self):
         super().setUp()
         level = Levels.objects.create(name="National", level=1)
-        self.administration = Administration.objects.create(
-            name="Admin 1", level=level
-        )
+        self.administration = Administration.objects.create(name="Admin 1", level=level)
         self.user = SystemUser.objects.create_user(
             email="testuser@test.com", password="password123"
         )

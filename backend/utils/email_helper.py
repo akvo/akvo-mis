@@ -64,9 +64,7 @@ class EmailTypes:
 
 
 class ListEmailTypeRequestSerializer(serializers.Serializer):
-    type = CustomChoiceField(
-        choices=list(EmailTypes.FieldStr.keys()), required=True
-    )
+    type = CustomChoiceField(choices=list(EmailTypes.FieldStr.keys()), required=True)
 
 
 def resolve_email_tenant_name(context: dict) -> str:
@@ -85,16 +83,10 @@ def resolve_email_tenant_name(context: dict) -> str:
         raw_name = str(context["name"])
     elif context.get("tenant"):
         tenant = context["tenant"]
-        raw_name = (
-            getattr(tenant, "name", None)
-            or getattr(tenant, "subdomain", None)
-        )
+        raw_name = getattr(tenant, "name", None) or getattr(tenant, "subdomain", None)
     elif context.get("user") and getattr(context["user"], "tenant", None):
         tenant = context["user"].tenant
-        raw_name = (
-            getattr(tenant, "name", None)
-            or getattr(tenant, "subdomain", None)
-        )
+        raw_name = getattr(tenant, "name", None) or getattr(tenant, "subdomain", None)
 
     if not raw_name:
         raw_name = APP_NAME
@@ -283,41 +275,42 @@ def email_context(context: dict, type: str):
         context.update(
             {
                 "subject": "Profile Updated",
-                "body": (
-                    f"Your profile on {mis_name} "
-                    f"has been updated by {admin}"
-                ),
+                "body": (f"Your profile on {mis_name} has been updated by {admin}"),
                 "align": "left",
                 "explore_button": True,
             }
         )
     if type == EmailTypes.data_approval:
-        context.update({
-            "subject": "Data Upload Approved",
-            "body": "Your Data Upload has been approved by Administrator",
-            "image": f"{WEBDOMAIN}/email-icons/check-circle.png",
-            "success_text": "Filename Approved",
-            "explore_button": True,
-        })
+        context.update(
+            {
+                "subject": "Data Upload Approved",
+                "body": "Your Data Upload has been approved by Administrator",
+                "image": f"{WEBDOMAIN}/email-icons/check-circle.png",
+                "success_text": "Filename Approved",
+                "explore_button": True,
+            }
+        )
     if type == EmailTypes.data_rejection:
-        context.update({
-            "subject": "Data Upload Rejected",
-            "body": """Your Data Upload has been rejected by
+        context.update(
+            {
+                "subject": "Data Upload Rejected",
+                "body": """Your Data Upload has been rejected by
                 Your admin""",
-            "image": f"{WEBDOMAIN}/email-icons/close-circle.png",
-            "failed_text": "Filename Rejected",
-            "feedback": [
-                "Donec dictum neque ac cursus sollicitudin.",
-                "Vivamus sodales quam at felis scelerisque, ut tincidunt quam \
+                "image": f"{WEBDOMAIN}/email-icons/close-circle.png",
+                "failed_text": "Filename Rejected",
+                "feedback": [
+                    "Donec dictum neque ac cursus sollicitudin.",
+                    "Vivamus sodales quam at felis scelerisque, ut tincidunt quam \
                 vestibulum.",
-                "Nullam sed magna a ligula ultrices rhoncus nec in sapien.",
-                "Quisque tincidunt diam in ligula ornare condimentum.",
-                "Vivamus sodales quam at felis scelerisque, ut tincidunt quam \
+                    "Nullam sed magna a ligula ultrices rhoncus nec in sapien.",
+                    "Quisque tincidunt diam in ligula ornare condimentum.",
+                    "Vivamus sodales quam at felis scelerisque, ut tincidunt quam \
                 vestibulum.",
-                "Nullam sed magna a ligula ultrices rhoncus nec in sapien.",
-            ],
-            "explore_button": True,
-        })
+                    "Nullam sed magna a ligula ultrices rhoncus nec in sapien.",
+                ],
+                "explore_button": True,
+            }
+        )
     if type == EmailTypes.batch_approval:
         context.update(
             {
@@ -497,12 +490,10 @@ def send_email(
     """
     context = email_context(context=context, type=type)
     try:
-
         email_html_message = render_to_string("email/main.html", context)
         msg = EmailMultiAlternatives(
             "{0} - {1}".format(
-                context.get("mis_name", APP_NAME),
-                context.get("subject")
+                context.get("mis_name", APP_NAME), context.get("subject")
             ),
             "Email plain text",
             EMAIL_FROM,
@@ -512,9 +503,7 @@ def send_email(
         if path:
             msg.attach(Path(path).name, open(path).read(), content_type)
         if excel:
-            msg.attach(
-                excel["name"], excel["file"], "application/vnd.ms-excel"
-            )
+            msg.attach(excel["name"], excel["file"], "application/vnd.ms-excel")
         if not send:
             return email_html_message
         # Stamp our own Message-ID so this log line and the mail server's
@@ -541,7 +530,5 @@ def send_email(
         # replaces was never the swallowing itself -- it was that the swallow
         # left no trace, so a failed send and a successful one looked
         # identical to everybody.
-        logger.exception(
-            "failed to send %s email to %s", type, context.get("send_to")
-        )
+        logger.exception("failed to send %s email to %s", type, context.get("send_to"))
         return False

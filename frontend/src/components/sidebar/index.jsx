@@ -78,9 +78,7 @@ const Sidebar = () => {
     });
     if (authUser?.administration?.id && administration?.length > 1) {
       try {
-        const { data: apiData } = await api.get(
-          `administration/${authUser.administration.id}`
-        );
+        const { data: apiData } = await api.get(`administration/${authUser.administration.id}`);
         store.update((s) => {
           s.administration = [apiData];
         });
@@ -108,9 +106,7 @@ const Sidebar = () => {
   useEffect(() => {
     if (
       (selectedKeys.length === 0 && firstLoad) ||
-      (selectedKeys.length === 1 &&
-        selectedKeys[0] !== `menu-${lastPath}` &&
-        !firstLoad)
+      (selectedKeys.length === 1 && selectedKeys[0] !== `menu-${lastPath}` && !firstLoad)
     ) {
       setFirstLoad(false);
 
@@ -173,28 +169,18 @@ const Sidebar = () => {
           </Menu.Item>
 
           {/* Users SubMenu */}
-          <Menu.SubMenu
-            key="manage-user"
-            icon={<UserOutlined />}
-            title={text.menuUsers}
-          >
+          <Menu.SubMenu key="manage-user" icon={<UserOutlined />} title={text.menuUsers}>
             {/* Wrap each menu item explicitly with a unique key for Can */}
             {ability.can("manage", "user") && (
               <Menu.Item key="menu-users" data-url="/control-center/users">
                 {text.menuManagePlatformUsers}
               </Menu.Item>
             )}
-            <Menu.Item
-              key="menu-tree"
-              data-url="/control-center/approvers/tree"
-            >
+            <Menu.Item key="menu-tree" data-url="/control-center/approvers/tree">
               {text.menuValidationTree}
             </Menu.Item>
             {ability.can("read", "mobile") && (
-              <Menu.Item
-                key="menu-mobile-assignment"
-                data-url="/control-center/mobile-assignment"
-              >
+              <Menu.Item key="menu-mobile-assignment" data-url="/control-center/mobile-assignment">
                 {text.menuManageMobileUsers}
               </Menu.Item>
             )}
@@ -217,19 +203,13 @@ const Sidebar = () => {
             </Menu.Item>
 
             {ability.can("manage", "submissions") && (
-              <Menu.Item
-                key="menu-submissions"
-                data-url="/control-center/data/submissions"
-              >
+              <Menu.Item key="menu-submissions" data-url="/control-center/data/submissions">
                 {text.menuPendingSubmissions}
               </Menu.Item>
             )}
 
             {ability.can("manage", "approvals") && (
-              <Menu.Item
-                key="menu-approvals"
-                data-url="/control-center/approvals"
-              >
+              <Menu.Item key="menu-approvals" data-url="/control-center/approvals">
                 {text.menuApprovals}
               </Menu.Item>
             )}
@@ -248,16 +228,10 @@ const Sidebar = () => {
               >
                 {text.menuAdministrativeList}
               </Menu.Item>
-              <Menu.Item
-                key="menu-levels"
-                data-url="/control-center/master-data/levels"
-              >
+              <Menu.Item key="menu-levels" data-url="/control-center/master-data/levels">
                 {text.menuLevels}
               </Menu.Item>
-              <Menu.Item
-                key="menu-attributes"
-                data-url="/control-center/master-data/attributes"
-              >
+              <Menu.Item key="menu-attributes" data-url="/control-center/master-data/attributes">
                 {text.menuAttributes}
               </Menu.Item>
               {/* <Menu.Item
@@ -294,8 +268,7 @@ const Sidebar = () => {
           )}
 
           {/* Dashboards */}
-          {(ability.can("manage", "dashboard") ||
-            ability.can("read", "dashboard")) && (
+          {(ability.can("manage", "dashboard") || ability.can("read", "dashboard")) && (
             <Menu.Item
               key="menu-dashboards"
               data-tour="sidebar-dashboards"
@@ -320,11 +293,7 @@ const Sidebar = () => {
 
           {/* Settings */}
           {ability.can("manage", "settings") && (
-            <Menu.Item
-              key="menu-settings"
-              icon={<SettingOutlined />}
-              data-url="/settings"
-            >
+            <Menu.Item key="menu-settings" icon={<SettingOutlined />} data-url="/settings">
               {text.menuSettings || "Settings"}
             </Menu.Item>
           )}
@@ -417,11 +386,7 @@ const Sidebar = () => {
           </div>
           <p>{text.downloadAppsLinkText}</p>
           <div>
-            <a
-              href={`${window.location.origin}/app`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={`${window.location.origin}/app`} target="_blank" rel="noopener noreferrer">
               {`${window.location.origin}/app`}
             </a>
           </div>

@@ -46,12 +46,13 @@ class GeoshapeRoundTripTestCase(TestCase):
         self.form = Forms.objects.create(
             name="Plot Form", version=1, status=FormStatus.published
         )
-        group = QuestionGroup.objects.create(
-            form=self.form, name="Group", order=1
-        )
+        group = QuestionGroup.objects.create(form=self.form, name="Group", order=1)
         self.plot_q = Questions.objects.create(
-            form=self.form, question_group=group, name="plot",
-            label="Plot boundary", order=1,
+            form=self.form,
+            question_group=group,
+            name="plot",
+            label="Plot boundary",
+            order=1,
             type=QuestionTypes.geoshape,
             extra={"geoConfig": {"detectOverlaps": True}},
         )
@@ -72,9 +73,7 @@ class GeoshapeRoundTripTestCase(TestCase):
                     "administration": self.child.id,
                     "geo": [9.03, 38.74],
                 },
-                "answer": [
-                    {"question": self.plot_q.id, "value": coordinates}
-                ],
+                "answer": [{"question": self.plot_q.id, "value": coordinates}],
             },
             content_type="application/json",
             **{"HTTP_AUTHORIZATION": f"Bearer {self.token}"},
@@ -105,10 +104,15 @@ class GeoshapeRoundTripTestCase(TestCase):
         # GEO-006: list carries bbox + accuracy, not a duplicate of options.
         self.assertNotIn("coordinates", geometry)
         self.assertEqual(geometry["question_id"], self.plot_q.id)
-        self.assertEqual(geometry["bbox"], {
-            "min_lat": 9.03, "max_lat": 9.04,
-            "min_lon": 38.74, "max_lon": 38.75,
-        })
+        self.assertEqual(
+            geometry["bbox"],
+            {
+                "min_lat": 9.03,
+                "max_lat": 9.04,
+                "min_lon": 38.74,
+                "max_lon": 38.75,
+            },
+        )
         self.assertEqual(body["geometry_total"], 1)
 
     def test_the_ring_is_not_closed_and_nothing_is_rounded(self):
@@ -139,8 +143,7 @@ class GeoshapeRoundTripTestCase(TestCase):
         self.assertEqual(stored.options, MOVED_PLOT)
         self.assertIsNone(stored.value)
 
-        geometry = self.device_list().json()[
-            "data"][0]["geometry"][0]
+        geometry = self.device_list().json()["data"][0]["geometry"][0]
         self.assertNotIn("coordinates", geometry)
         self.assertEqual(geometry["bbox"]["max_lat"], 9.06)
 

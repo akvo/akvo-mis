@@ -20,6 +20,7 @@ return rather than raise so the rules can be tested without a
 serializer, and so the caller decides the status code and the field
 the message attaches to.
 """
+
 import gettext
 import re
 import unicodedata
@@ -42,8 +43,7 @@ COMMUNITY_SUBDOMAIN = "community"
 
 
 RESERVED_MESSAGE = (
-    "This name is reserved for system use. "
-    "Please choose a different one."
+    "This name is reserved for system use. Please choose a different one."
 )
 
 # Compared against the normalised name, so hyphens need no second
@@ -57,11 +57,37 @@ RESERVED_MESSAGE = (
 RESERVED_TERMS = frozenset(
     {
         # Hosts and routing.
-        "www", "api", "app", "admin", "platform", "console", "portal",
-        "auth", "login", "signup", "register", "static", "assets",
-        "cdn", "media", "files", "storage", "upload", "uploads",
-        "download", "downloads", "graphql", "rest", "v1", "v2", "ws",
-        "metrics", "healthz", "ping", "robots", "sitemap",
+        "www",
+        "api",
+        "app",
+        "admin",
+        "platform",
+        "console",
+        "portal",
+        "auth",
+        "login",
+        "signup",
+        "register",
+        "static",
+        "assets",
+        "cdn",
+        "media",
+        "files",
+        "storage",
+        "upload",
+        "uploads",
+        "download",
+        "downloads",
+        "graphql",
+        "rest",
+        "v1",
+        "v2",
+        "ws",
+        "metrics",
+        "healthz",
+        "ping",
+        "robots",
+        "sitemap",
         "favicon",
         # `health` is deliberately *not* here. It is the first name a
         # customer of a public-health information system reaches for,
@@ -71,27 +97,89 @@ RESERVED_TERMS = frozenset(
         # certificate authority mails to validate domain control --
         # the group with a security rationale rather than a tidiness
         # one.
-        "mail", "smtp", "imap", "pop", "pop3", "mx", "email",
-        "webmail", "mailer", "noreply", "postmaster", "hostmaster",
-        "webmaster", "abuse", "security", "autodiscover",
-        "autoconfig", "dkim", "dmarc", "spf",
+        "mail",
+        "smtp",
+        "imap",
+        "pop",
+        "pop3",
+        "mx",
+        "email",
+        "webmail",
+        "mailer",
+        "noreply",
+        "postmaster",
+        "hostmaster",
+        "webmaster",
+        "abuse",
+        "security",
+        "autodiscover",
+        "autoconfig",
+        "dkim",
+        "dmarc",
+        "spf",
         # Environments.
-        "dev", "development", "test", "testing", "staging", "stage",
-        "prod", "production", "demo", "sandbox", "preview", "local",
-        "localhost", "beta", "alpha",
+        "dev",
+        "development",
+        "test",
+        "testing",
+        "staging",
+        "stage",
+        "prod",
+        "production",
+        "demo",
+        "sandbox",
+        "preview",
+        "local",
+        "localhost",
+        "beta",
+        "alpha",
         # Product and brand.
-        "akvo", "mis", "akvomis", "flow", "akvoflow", "rsr",
-        "support", "help", "helpdesk", "docs", "doc",
-        "documentation", "status", "blog", "news", "about", "contact",
-        "legal", "privacy", "terms", "pricing", "billing", "account",
-        "accounts", "settings", "dashboard", "dashboards",
+        "akvo",
+        "mis",
+        "akvomis",
+        "flow",
+        "akvoflow",
+        "rsr",
+        "support",
+        "help",
+        "helpdesk",
+        "docs",
+        "doc",
+        "documentation",
+        "status",
+        "blog",
+        "news",
+        "about",
+        "contact",
+        "legal",
+        "privacy",
+        "terms",
+        "pricing",
+        "billing",
+        "account",
+        "accounts",
+        "settings",
+        "dashboard",
+        "dashboards",
         # Generic and system. `default` earns its place twice over: it
         # is the seeded single-host tenant's subdomain, and a
         # workspace called `default` would be indistinguishable from
         # it in every log line.
-        "public", "internal", "system", "root", "superuser",
-        "default", "none", "null", "undefined", "new", "create",
-        "edit", "delete", "me", "my",
+        "public",
+        "internal",
+        "system",
+        "root",
+        "superuser",
+        "default",
+        "none",
+        "null",
+        "undefined",
+        "new",
+        "create",
+        "edit",
+        "delete",
+        "me",
+        "my",
     }
 )
 
@@ -105,9 +193,7 @@ def _strip_accents(value):
     could never match any subdomain at all.
     """
     decomposed = unicodedata.normalize("NFKD", value)
-    return "".join(
-        char for char in decomposed if not unicodedata.combining(char)
-    )
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
 def _normalize(value):
@@ -153,8 +239,17 @@ COUNTRY_MESSAGE = (
 EXTRA_COUNTRY_NAMES = frozenset(
     {
         # Abbreviations and colloquial English names.
-        "usa", "uk", "uae", "drc", "drcongo", "rdc", "ivorycoast",
-        "burma", "swaziland", "turkey", "saudi",
+        "usa",
+        "uk",
+        "uae",
+        "drc",
+        "drcongo",
+        "rdc",
+        "ivorycoast",
+        "burma",
+        "swaziland",
+        "turkey",
+        "saudi",
         # Names the standard spells differently enough that
         # normalisation cannot bridge the gap: ISO has `Russian
         # Federation`, `Cabo Verde`, `Brunei Darussalam`, `Bosnia and
@@ -162,20 +257,36 @@ EXTRA_COUNTRY_NAMES = frozenset(
         # (Vatican City State)`. `russia` and `palestine` are the two
         # that carry the clearest claim to represent a country, which
         # is the reason this rule exists at all.
-        "russia", "capeverde", "brunei", "bosnia", "macedonia",
-        "easttimor", "vatican", "vaticancity",
+        "russia",
+        "capeverde",
+        "brunei",
+        "bosnia",
+        "macedonia",
+        "easttimor",
+        "vatican",
+        "vaticancity",
         # `coteivoire` with one `r`, which is how the name is as often
         # typed as the `d'` spelling ISO carries.
         "coteivoire",
         # The United Kingdom's constituent countries and the island,
         # none of which ISO 3166-1 carries, plus the French forms the
         # catalogue cannot supply because the English entries are ours.
-        "england", "scotland", "wales", "northernireland",
-        "britain", "greatbritain",
-        "angleterre", "ecosse", "paysdegalles", "irlandedunord",
+        "england",
+        "scotland",
+        "wales",
+        "northernireland",
+        "britain",
+        "greatbritain",
+        "angleterre",
+        "ecosse",
+        "paysdegalles",
+        "irlandedunord",
         "grandebretagne",
         # French twins of the entries above.
-        "hollande", "holland", "bosnie", "macedoine",
+        "hollande",
+        "holland",
+        "bosnie",
+        "macedoine",
     }
 )
 
@@ -227,9 +338,7 @@ def _build_country_names():
             for spelling in (value, translate(value)):
                 names.add(_normalize(spelling))
                 names.add(_normalize(spelling.split(",")[0]))
-                names.add(
-                    _normalize(re.sub(r"\(.*?\)", " ", spelling))
-                )
+                names.add(_normalize(re.sub(r"\(.*?\)", " ", spelling)))
     # `_normalize("")` is the empty string, and an empty candidate
     # must not match anything -- `self_service_reason("")` is part of
     # the public surface and has a test.
@@ -237,41 +346,39 @@ def _build_country_names():
     return frozenset(names)
 
 
-PROFANITY_MESSAGE = (
-    "This name isn't available. Please choose a different one."
-)
+PROFANITY_MESSAGE = "This name isn't available. Please choose a different one."
 
 # Words the vendored list carries that a real workspace could
 # plausibly be named after. Every entry needs its reason, because an
 # entry without one is an entry nobody can audit later.
 DOMAIN_SAFE_WORDS = frozenset(
     {
-        "fecal",       # faecal sludge management; the `unicef-fsm`
-                       # tenant is named after it
-        "sex",         # sexual and reproductive health
-        "sexual",      # ditto
-        "sexuality",   # ditto
-        "sexually",    # ditto
-        "rape",        # oilseed rape, a crop -- and GBV programming
-        "smut",        # a cereal plant disease
-        "shrimping",   # aquaculture and fisheries
-        "mong",        # the Mong (Hmong) people
-        "negro",       # Rio Negro; Negros Occidental
-        "bite",        # dog-bite and snakebite surveillance
-        "con",         # three letters, too ambiguous to be a signal
-        "peter",       # a common name, and only here because our own
-                       # accent-stripping turns `péter` into it
-        "pedale",      # `pédale` is French for *pedal*; "pompe à
-                       # pédale" is the treadle pump, standard
-                       # francophone irrigation and WASH equipment.
-                       # Same class as `peter`: manufactured by our
-                       # own accent-stripping and invisible from
-                       # reading either wordlist
-        "tanche",      # French for the tench, a farmed freshwater
-                       # fish; fisheries is a named target domain
-        "gerbe",       # a sheaf of grain
-        "butt",        # a water butt is a rain barrel, and Butt is a
-                       # common surname
+        "fecal",  # faecal sludge management; the `unicef-fsm`
+        # tenant is named after it
+        "sex",  # sexual and reproductive health
+        "sexual",  # ditto
+        "sexuality",  # ditto
+        "sexually",  # ditto
+        "rape",  # oilseed rape, a crop -- and GBV programming
+        "smut",  # a cereal plant disease
+        "shrimping",  # aquaculture and fisheries
+        "mong",  # the Mong (Hmong) people
+        "negro",  # Rio Negro; Negros Occidental
+        "bite",  # dog-bite and snakebite surveillance
+        "con",  # three letters, too ambiguous to be a signal
+        "peter",  # a common name, and only here because our own
+        # accent-stripping turns `péter` into it
+        "pedale",  # `pédale` is French for *pedal*; "pompe à
+        # pédale" is the treadle pump, standard
+        # francophone irrigation and WASH equipment.
+        # Same class as `peter`: manufactured by our
+        # own accent-stripping and invisible from
+        # reading either wordlist
+        "tanche",  # French for the tench, a farmed freshwater
+        # fish; fisheries is a named target domain
+        "gerbe",  # a sheaf of grain
+        "butt",  # a water butt is a rain barrel, and Butt is a
+        # common surname
         # `hooker` is deliberately absent. The slur reading dominates
         # the surname and place readings, and an operator can grant
         # the name with a console rename if a real Hooker Foundation
@@ -382,9 +489,7 @@ _PROFANITY = Profanity(words=_PROFANITY_WORDS)
 # in text that still has its spaces, and a subdomain never does, so
 # without this set every phrase in the vendored list (`dog style`,
 # `jerk off`, 134 of them) could never match anything.
-_PHRASES = frozenset(
-    _normalize(word) for word in _PROFANITY_WORDS if " " in word
-)
+_PHRASES = frozenset(_normalize(word) for word in _PROFANITY_WORDS if " " in word)
 
 
 def _singular_forms(word):
@@ -397,9 +502,7 @@ def _singular_forms(word):
     """
     if word.endswith("ies"):
         return (word, word[:-3] + "y")
-    if word.endswith("es") and word[:-2].endswith(
-        ("s", "x", "z", "ch", "sh")
-    ):
+    if word.endswith("es") and word[:-2].endswith(("s", "x", "z", "ch", "sh")):
         return (word, word[:-2])
     if word.endswith("s") and not word.endswith("ss"):
         return (word, word[:-1])
@@ -472,9 +575,7 @@ def _profanity_reason(value):
     """
     stripped = _strip_accents(value.lower())
     letter_tokens = _tokens(value)
-    split_tokens = [
-        token for token in re.split(r"[^a-z0-9]+", stripped) if token
-    ]
+    split_tokens = [token for token in re.split(r"[^a-z0-9]+", stripped) if token]
     for token in letter_tokens + split_tokens:
         for term in HARD_BLOCKED:
             if term in token or term in token.translate(_LEET_FOLD):

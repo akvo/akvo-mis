@@ -37,9 +37,7 @@ class AdminOperatorsTestCase(TestCase, TenantTestHelperMixin):
             )
 
     def test_lists_only_operators(self):
-        response = self.client.get(
-            OPERATORS, HTTP_HOST=ADMIN_HOST, **self.auth
-        )
+        response = self.client.get(OPERATORS, HTTP_HOST=ADMIN_HOST, **self.auth)
         self.assertEqual(response.status_code, 200)
         emails = [row["email"] for row in response.json()]
         self.assertEqual(emails, ["ops@akvo.org"])
@@ -67,15 +65,14 @@ class AdminOperatorsTestCase(TestCase, TenantTestHelperMixin):
         self.assertEqual(response.status_code, 200)
         invited.refresh_from_db()
         self.assertFalse(invited.is_platform_admin)
-        self.assertTrue(
-            SystemUser.objects.filter(pk=invited.pk).exists()
-        )
+        self.assertTrue(SystemUser.objects.filter(pk=invited.pk).exists())
 
     def test_an_operator_cannot_revoke_themselves(self):
         # The last operator revoking themselves locks everyone out and
         # the only way back is a shell.
         response = self.client.delete(
-            f"{OPERATORS}/{self.operator.pk}", HTTP_HOST=ADMIN_HOST,
+            f"{OPERATORS}/{self.operator.pk}",
+            HTTP_HOST=ADMIN_HOST,
             **self.auth,
         )
         self.assertEqual(response.status_code, 400)
@@ -117,20 +114,25 @@ class AdminOperatorsTestCase(TestCase, TenantTestHelperMixin):
         token = self.invited_link().rsplit("/", 1)[-1]
         response = self.client.put(
             "/api/v1/user/set-password",
-            json.dumps({
-                "invite": token,
-                "password": "Str0ng#Pass1",
-                "confirm_password": "Str0ng#Pass1",
-            }),
+            json.dumps(
+                {
+                    "invite": token,
+                    "password": "Str0ng#Pass1",
+                    "confirm_password": "Str0ng#Pass1",
+                }
+            ),
             content_type="application/json",
             HTTP_HOST=ADMIN_HOST,
         )
         self.assertEqual(response.status_code, 200, response.content)
         signin = self.client.post(
             "/api/v1/login",
-            json.dumps({
-                "email": "dedi@akvo.org", "password": "Str0ng#Pass1",
-            }),
+            json.dumps(
+                {
+                    "email": "dedi@akvo.org",
+                    "password": "Str0ng#Pass1",
+                }
+            ),
             content_type="application/json",
             HTTP_HOST=ADMIN_HOST,
         )
@@ -149,11 +151,13 @@ class AdminOperatorsTestCase(TestCase, TenantTestHelperMixin):
         token = self.invited_link().rsplit("/", 1)[-1]
         response = self.client.put(
             "/api/v1/user/set-password",
-            json.dumps({
-                "invite": token,
-                "password": "Str0ng#Pass1",
-                "confirm_password": "Str0ng#Pass1",
-            }),
+            json.dumps(
+                {
+                    "invite": token,
+                    "password": "Str0ng#Pass1",
+                    "confirm_password": "Str0ng#Pass1",
+                }
+            ),
             content_type="application/json",
             HTTP_HOST=ADMIN_HOST,
         )
@@ -178,11 +182,13 @@ class AdminOperatorsTestCase(TestCase, TenantTestHelperMixin):
         blocked.save()
         response = self.client.put(
             "/api/v1/user/set-password",
-            json.dumps({
-                "invite": signing.dumps(blocked.pk),
-                "password": "New#Pass123",
-                "confirm_password": "New#Pass123",
-            }),
+            json.dumps(
+                {
+                    "invite": signing.dumps(blocked.pk),
+                    "password": "New#Pass123",
+                    "confirm_password": "New#Pass123",
+                }
+            ),
             content_type="application/json",
             HTTP_HOST="acme.app.com",
         )

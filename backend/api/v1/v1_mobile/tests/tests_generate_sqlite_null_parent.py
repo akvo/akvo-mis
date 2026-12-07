@@ -11,6 +11,7 @@ A workspace registered through the free-tier flow and never given a
 hierarchy is exactly that shape, which is why this needed a
 multi-workspace database to surface.
 """
+
 import os
 import sqlite3
 import tempfile
@@ -46,11 +47,11 @@ class GenerateSqliteNullParentTest(TestCase):
             parent=None, level=level, name=subdomain.title(), tenant=tenant
         )
         if with_child:
-            child_level = Levels.objects.create(
-                name="Province", level=1, tenant=tenant
-            )
+            child_level = Levels.objects.create(name="Province", level=1, tenant=tenant)
             Administration.objects.create(
-                parent=root, level=child_level, name="Province 1",
+                parent=root,
+                level=child_level,
+                name="Province 1",
                 tenant=tenant,
             )
         return tenant

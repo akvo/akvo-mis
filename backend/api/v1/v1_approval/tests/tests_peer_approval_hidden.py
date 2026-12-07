@@ -47,16 +47,18 @@ class PeerApprovalHiddenTestCase(TestCase, ProfileTestHelperMixin):
         parent_adms = self.data.administration.ancestors.all()
         approver_list = []
         for p in parent_adms:
-            approver = SystemUser.objects.filter(
-                user_user_role__administration=p,
-                user_user_role__role__role_role_access__data_access=(
-                    DataAccessTypes.approve
-                ),
-            ).order_by("?").first()
+            approver = (
+                SystemUser.objects.filter(
+                    user_user_role__administration=p,
+                    user_user_role__role__role_role_access__data_access=(
+                        DataAccessTypes.approve
+                    ),
+                )
+                .order_by("?")
+                .first()
+            )
             if approver:
-                approver_list.append({
-                    "level": p.level.level, "user": approver
-                })
+                approver_list.append({"level": p.level.level, "user": approver})
 
         # Pick the lowest-level approver (level=3 in test data)
         a3_entry = max(approver_list, key=lambda x: x["level"])
@@ -161,10 +163,7 @@ class PeerApprovalHiddenTestCase(TestCase, ProfileTestHelperMixin):
         )
         self.assertEqual(pending_res.status_code, 200)
         batch = next(
-            (
-                b for b in pending_res.json()["batch"]
-                if b["id"] == self.batch.id
-            ),
+            (b for b in pending_res.json()["batch"] if b["id"] == self.batch.id),
             None,
         )
         self.assertIsNotNone(batch, "a3 should see the batch before approving")
@@ -194,8 +193,7 @@ class PeerApprovalHiddenTestCase(TestCase, ProfileTestHelperMixin):
         self.assertNotIn(
             self.batch.id,
             batch_ids,
-            "a3_peer must not see batch after"
-            "a3 approved at the same Administration",
+            "a3_peer must not see batch aftera3 approved at the same Administration",
         )
 
     def test_peer_hidden_after_colleague_approves_direct(self):
@@ -233,9 +231,7 @@ class PeerApprovalHiddenTestCase(TestCase, ProfileTestHelperMixin):
         a3_approval.status = DataApprovalStatus.approved
         a3_approval.save()
 
-        peer_approval = self.batch.batch_approval.filter(
-            user=self.a3_peer
-        ).first()
+        peer_approval = self.batch.batch_approval.filter(user=self.a3_peer).first()
         self.assertEqual(
             peer_approval.status,
             DataApprovalStatus.pending,

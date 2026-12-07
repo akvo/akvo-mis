@@ -21,14 +21,7 @@ import {
   EditOutlined,
 } from "@ant-design/icons";
 import { Link, useParams } from "react-router-dom";
-import {
-  api,
-  config,
-  store,
-  uiText,
-  validateLogoFile,
-  LOGO_ACCEPT_TYPES,
-} from "../../lib";
+import { api, config, store, uiText, validateLogoFile, LOGO_ACCEPT_TYPES } from "../../lib";
 import { useNotification } from "../../util/hooks";
 import { baseDomain } from "../../util/tenant";
 import RenameModal from "./RenameModal";
@@ -66,17 +59,12 @@ const TenantDetail = () => {
     // good if it fails.
     setTenant(null);
     setUsers([]);
-    Promise.all([
-      api.get(`admin/tenants/${id}`),
-      api.get(`admin/tenants/${id}/users`),
-    ])
+    Promise.all([api.get(`admin/tenants/${id}`), api.get(`admin/tenants/${id}/users`)])
       .then(([detail, people]) => {
         setTenant(detail.data);
         setUsers(people.data);
       })
-      .catch(() =>
-        notify({ type: "error", message: "Could not load the workspace" })
-      );
+      .catch(() => notify({ type: "error", message: "Could not load the workspace" }));
   }, [id, notify]);
 
   useEffect(load, [load]);
@@ -86,9 +74,7 @@ const TenantDetail = () => {
     api
       .put(`admin/tenants/${id}/features`, { [key]: enabled })
       .then((res) => setTenant(res.data))
-      .catch(() =>
-        notify({ type: "error", message: "Could not save entitlements" })
-      )
+      .catch(() => notify({ type: "error", message: "Could not save entitlements" }))
       .finally(() => setSaving(false));
   };
 
@@ -99,18 +85,14 @@ const TenantDetail = () => {
     api
       .post(`admin/users/${userId}/${active ? "activate" : "deactivate"}`)
       .then(load)
-      .catch(() =>
-        notify({ type: "error", message: "Could not update the user" })
-      );
+      .catch(() => notify({ type: "error", message: "Could not update the user" }));
   };
 
   const setTenantActive = (active) => {
     api
       .post(`admin/tenants/${id}/${active ? "activate" : "deactivate"}`)
       .then((res) => setTenant(res.data))
-      .catch(() =>
-        notify({ type: "error", message: "Could not update the workspace" })
-      );
+      .catch(() => notify({ type: "error", message: "Could not update the workspace" }));
   };
 
   const handleSaveName = () => {
@@ -129,8 +111,7 @@ const TenantDetail = () => {
       .catch((err) => {
         notify({
           type: "error",
-          message:
-            err.response?.data?.message || "Failed to update workspace name",
+          message: err.response?.data?.message || "Failed to update workspace name",
         });
       })
       .finally(() => {
@@ -179,17 +160,15 @@ const TenantDetail = () => {
         const filePath = uploadRes.data.file.startsWith("http")
           ? new URL(uploadRes.data.file).pathname
           : uploadRes.data.file;
-        return api
-          .put(`admin/tenants/${id}`, { logo: filePath })
-          .then((res) => {
-            setUploadingLogo(false);
-            setTenant(res.data);
-            notify({
-              type: "success",
-              message: text.consoleLogoUpdated || "Workspace logo updated",
-            });
-            onSuccess(res.data);
+        return api.put(`admin/tenants/${id}`, { logo: filePath }).then((res) => {
+          setUploadingLogo(false);
+          setTenant(res.data);
+          notify({
+            type: "success",
+            message: text.consoleLogoUpdated || "Workspace logo updated",
           });
+          onSuccess(res.data);
+        });
       })
       .catch((err) => {
         setUploadingLogo(false);
@@ -257,13 +236,8 @@ const TenantDetail = () => {
       key: "action",
       align: "right",
       render: (_, row) => (
-        <Button
-          size="small"
-          onClick={() => setUserActive(row.id, row.state !== "active")}
-        >
-          {row.state === "active"
-            ? text.consoleDeactivate
-            : text.consoleReactivate}
+        <Button size="small" onClick={() => setUserActive(row.id, row.state !== "active")}>
+          {row.state === "active" ? text.consoleDeactivate : text.consoleReactivate}
         </Button>
       ),
     },
@@ -318,9 +292,7 @@ const TenantDetail = () => {
               flexWrap: "wrap",
             }}
           >
-            <h1 style={{ margin: 0, lineHeight: 1.2 }}>
-              {tenant.name || tenant.subdomain}
-            </h1>
+            <h1 style={{ margin: 0, lineHeight: 1.2 }}>{tenant.name || tenant.subdomain}</h1>
             <Tag
               color={
                 tenant.state === "active"
@@ -374,9 +346,7 @@ const TenantDetail = () => {
               >
                 <Button
                   size="small"
-                  icon={
-                    uploadingLogo ? <LoadingOutlined /> : <UploadOutlined />
-                  }
+                  icon={uploadingLogo ? <LoadingOutlined /> : <UploadOutlined />}
                   loading={uploadingLogo}
                 >
                   {text.consoleUploadLogo || "Upload logo"}
@@ -423,13 +393,9 @@ const TenantDetail = () => {
             </Button>
           )}
           <Button onClick={() => setTenantActive(tenant.state !== "active")}>
-            {tenant.state === "active"
-              ? text.consoleSuspend
-              : text.consoleRestore}
+            {tenant.state === "active" ? text.consoleSuspend : text.consoleRestore}
           </Button>
-          <Button onClick={() => setRenaming(true)}>
-            {text.consoleRename}
-          </Button>
+          <Button onClick={() => setRenaming(true)}>{text.consoleRename}</Button>
           <Button danger onClick={confirmDelete}>
             {text.consoleDelete}
           </Button>
@@ -448,9 +414,7 @@ const TenantDetail = () => {
           <Col span={4} key={key}>
             <Card size="small">
               <div className="admin-subtle">{label}</div>
-              <div className="admin-tile-value">
-                {(tenant[key] ?? 0).toLocaleString("en-US")}
-              </div>
+              <div className="admin-tile-value">{(tenant[key] ?? 0).toLocaleString("en-US")}</div>
             </Card>
           </Col>
         ))}
@@ -474,10 +438,7 @@ const TenantDetail = () => {
               know with a 400, so a switch added here out of step fails
               loudly rather than storing a flag nothing reads. */}
           <Card title={text.consoleFeatures} size="small">
-            <Space
-              align="start"
-              style={{ width: "100%", justifyContent: "space-between" }}
-            >
+            <Space align="start" style={{ width: "100%", justifyContent: "space-between" }}>
               <div>
                 <div>Embedded dashboard</div>
                 <div className="admin-subtle">
@@ -488,9 +449,7 @@ const TenantDetail = () => {
                 aria-label="Embedded dashboard"
                 disabled={saving}
                 checked={Boolean(tenant.features?.embedded_dashboard)}
-                onChange={(checked) =>
-                  toggleFeature("embedded_dashboard", checked)
-                }
+                onChange={(checked) => toggleFeature("embedded_dashboard", checked)}
               />
             </Space>
           </Card>

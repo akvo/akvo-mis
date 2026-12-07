@@ -133,10 +133,7 @@ const LoginForm = () => {
           },
         ]}
       >
-        <Input.Password
-          disabled={loading}
-          placeholder={text.loginPasswordPlaceholder}
-        />
+        <Input.Password disabled={loading} placeholder={text.loginPasswordPlaceholder} />
       </Form.Item>
       {unverifiedEmail && (
         <Alert
@@ -170,12 +167,7 @@ const LoginForm = () => {
         </Form.Item>
       )}
       <Form.Item>
-        <Button
-          type="primary"
-          htmlType="submit"
-          shape="round"
-          loading={loading}
-        >
+        <Button type="primary" htmlType="submit" shape="round" loading={loading}>
           {text.login}
         </Button>
       </Form.Item>

@@ -4,14 +4,7 @@ import { Row, Col, Space, Button } from "antd";
 import AdministrationDropdown from "./AdministrationDropdown";
 import RemoveFiltersButton from "./RemoveFiltersButton";
 
-const ApproverFilters = ({
-  loading,
-  disabled,
-  visible,
-  reset,
-  save,
-  maxLevel,
-}) => {
+const ApproverFilters = ({ loading, disabled, visible, reset, save, maxLevel }) => {
   return (
     <Row>
       <Col flex={1}>
@@ -28,12 +21,7 @@ const ApproverFilters = ({
                 <Button className="light" disabled={disabled} onClick={reset}>
                   Reset
                 </Button>
-                <Button
-                  type="primary"
-                  disabled={disabled}
-                  onClick={save}
-                  loading={loading}
-                >
+                <Button type="primary" disabled={disabled} onClick={save} loading={loading}>
                   Save
                 </Button>
               </Space>

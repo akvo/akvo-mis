@@ -46,10 +46,7 @@ const AddOrganisation = () => {
       name: values.name,
       attributes: values.attributes,
     };
-    api[id ? "put" : "post"](
-      id ? `organisation/${id}` : "organisation",
-      payload
-    )
+    api[id ? "put" : "post"](id ? `organisation/${id}` : "organisation", payload)
       .then(() => {
         notify({
           type: "success",
@@ -147,12 +144,7 @@ const AddOrganisation = () => {
             </div>
             <Row justify="end" align="middle">
               <Col>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  shape="round"
-                  loading={submitting}
-                >
+                <Button type="primary" htmlType="submit" shape="round" loading={submitting}>
                   {id ? text.updateOrganisation : text.addOrganisation}
                 </Button>
               </Col>

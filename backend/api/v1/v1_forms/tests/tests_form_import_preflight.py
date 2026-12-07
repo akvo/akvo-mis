@@ -81,7 +81,7 @@ def _reset_pk_sequences():
             cur.execute(
                 f"SELECT setval("
                 f"pg_get_serial_sequence('{tbl}', 'id'),"
-                f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                 f"false)"
             )
 
@@ -178,9 +178,7 @@ class RoundTripTestCase(TestCase):
         call_command("default_roles_seeder", "--test")
         call_command("form_seeder", "--test")
         _reset_pk_sequences()
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def test_export_import_round_trip_preserves_structure(self):
         source_form = Forms.objects.first()

@@ -38,9 +38,7 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
             parent=self.registration,
         )
 
-        self.base_url = (
-            f"/api/v1/visualization/formdata-stats/{self.monitoring.id}"
-        )
+        self.base_url = f"/api/v1/visualization/formdata-stats/{self.monitoring.id}"
 
         self.question_group = QuestionGroup.objects.create(
             form=self.monitoring, name="qg_1"
@@ -105,9 +103,7 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
         )
 
         # Create a new data registration 1 and the monitoring data
-        adm = Administration.objects.filter(
-            level__level=4
-        ).order_by('?').first()
+        adm = Administration.objects.filter(level__level=4).order_by("?").first()
         self.reg_data_1 = FormData.objects.create(
             id=9100,
             geo=[-18.1190718, 178.4504677],
@@ -121,23 +117,19 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
             parent_data=self.reg_data_1,
             created_date=datetime(2025, 8, 1),
             answers={
-                'number_question': 1,
-                'option_question': 'option_1',
-                'multiple_option_question': [
-                    'multiple_option_1', 'multiple_option_2'
-                ]
-            }
+                "number_question": 1,
+                "option_question": "option_1",
+                "multiple_option_question": ["multiple_option_1", "multiple_option_2"],
+            },
         )
         self.create_monitoring_data(
             parent_data=self.reg_data_1,
             created_date=datetime(2025, 8, 5),
             answers={
-                'number_question': 2,
-                'option_question': 'option_2',
-                'multiple_option_question': [
-                    'multiple_option_2', 'multiple_option_3'
-                ]
-            }
+                "number_question": 2,
+                "option_question": "option_2",
+                "multiple_option_question": ["multiple_option_2", "multiple_option_3"],
+            },
         )
 
         # Create a new data registration 2 and the monitoring data
@@ -154,23 +146,19 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
             parent_data=self.reg_data_2,
             created_date=datetime(2025, 8, 10),
             answers={
-                'number_question': 3,
-                'option_question': 'option_1',
-                'multiple_option_question': [
-                    'multiple_option_2', 'multiple_option_3'
-                ]
-            }
+                "number_question": 3,
+                "option_question": "option_1",
+                "multiple_option_question": ["multiple_option_2", "multiple_option_3"],
+            },
         )
         self.create_monitoring_data(
             parent_data=self.reg_data_2,
             created_date=datetime(2025, 8, 15),
             answers={
-                'number_question': 4,
-                'option_question': 'option_2',
-                'multiple_option_question': [
-                    'multiple_option_1', 'multiple_option_3'
-                ]
-            }
+                "number_question": 4,
+                "option_question": "option_2",
+                "multiple_option_question": ["multiple_option_1", "multiple_option_3"],
+            },
         )
         # Refresh the materialized view
         refresh_materialized_data()
@@ -199,27 +187,17 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
                     "id": 810202,
                     "label": "Option 2",
                     "color": None,
-                }
-            ]
+                },
+            ],
         )
         # filter data based on registration data id
-        reg_data_1 = list(filter(
-            lambda x: x["id"] == 9100, data["data"]
-        ))
-        reg_data_2 = list(filter(
-            lambda x: x["id"] == 9101, data["data"]
-        ))
+        reg_data_1 = list(filter(lambda x: x["id"] == 9100, data["data"]))
+        reg_data_2 = list(filter(lambda x: x["id"] == 9101, data["data"]))
         self.assertEqual(len(reg_data_1), 1)
         self.assertEqual(len(reg_data_2), 1)
 
-        self.assertEqual(
-            reg_data_1[0]["value"],
-            810202
-        )
-        self.assertEqual(
-            reg_data_2[0]["value"],
-            810202
-        )
+        self.assertEqual(reg_data_1[0]["value"], 810202)
+        self.assertEqual(reg_data_2[0]["value"], 810202)
 
     def test_form_data_stats_with_multiple_option_type_question(self):
         response = self.client.get(
@@ -250,27 +228,17 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
                     "id": 810303,
                     "label": "Multiple Option 3",
                     "color": "green",
-                }
-            ]
+                },
+            ],
         )
         # filter data based on registration data id
-        reg_data_1 = list(filter(
-            lambda x: x["id"] == 9100, data["data"]
-        ))
-        reg_data_2 = list(filter(
-            lambda x: x["id"] == 9101, data["data"]
-        ))
+        reg_data_1 = list(filter(lambda x: x["id"] == 9100, data["data"]))
+        reg_data_2 = list(filter(lambda x: x["id"] == 9101, data["data"]))
         self.assertEqual(len(reg_data_1), 2)
         self.assertEqual(len(reg_data_2), 2)
 
-        self.assertCountEqual(
-            [d["value"] for d in reg_data_1],
-            [810302, 810303]
-        )
-        self.assertCountEqual(
-            [d["value"] for d in reg_data_2],
-            [810301, 810303]
-        )
+        self.assertCountEqual([d["value"] for d in reg_data_1], [810302, 810303])
+        self.assertCountEqual([d["value"] for d in reg_data_2], [810301, 810303])
 
     def test_form_data_stats_with_number_type_question(self):
         response = self.client.get(
@@ -284,39 +252,22 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
         self.assertEqual(data["options"], [])
 
         # filter data based on registration data id
-        reg_data_1 = list(filter(
-            lambda x: x["id"] == 9100, data["data"]
-        ))
-        reg_data_2 = list(filter(
-            lambda x: x["id"] == 9101, data["data"]
-        ))
+        reg_data_1 = list(filter(lambda x: x["id"] == 9100, data["data"]))
+        reg_data_2 = list(filter(lambda x: x["id"] == 9101, data["data"]))
         self.assertEqual(len(reg_data_1), 1)
         self.assertEqual(len(reg_data_2), 1)
 
-        self.assertEqual(
-            reg_data_1[0]["value"],
-            2
-        )
-        self.assertEqual(
-            reg_data_2[0]["value"],
-            4
-        )
+        self.assertEqual(reg_data_1[0]["value"], 2)
+        self.assertEqual(reg_data_2[0]["value"], 4)
 
     def test_form_data_stats_with_invalid_question_id(self):
-        response = self.client.get(
-            f"{self.base_url}/?question_id=9999"
-        )
+        response = self.client.get(f"{self.base_url}/?question_id=9999")
         self.assertEqual(response.status_code, 400)
         data = response.json()
-        self.assertEqual(
-            data["message"],
-            'Invalid pk "9999" - object does not exist.'
-        )
+        self.assertEqual(data["message"], 'Invalid pk "9999" - object does not exist.')
 
     def test_form_data_stats_with_invalid_form_id(self):
-        response = self.client.get(
-            "/api/v1/visualization/formdata-stats/9999"
-        )
+        response = self.client.get("/api/v1/visualization/formdata-stats/9999")
         self.assertEqual(response.status_code, 404)
         data = response.json()
         self.assertEqual(data["detail"], "Not found.")
@@ -329,9 +280,7 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
         self.assertEqual(data["message"], "question_id is required.")
 
     def test_form_data_stats_without_form_id(self):
-        response = self.client.get(
-            "/api/v1/visualization/formdata-stats/"
-        )
+        response = self.client.get("/api/v1/visualization/formdata-stats/")
         self.assertEqual(response.status_code, 404)
 
     def test_form_data_stats_with_non_supported_question_type(self):
@@ -348,10 +297,7 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
         )
         self.assertEqual(response.status_code, 400)
         data = response.json()
-        self.assertEqual(
-            data["message"],
-            'Invalid pk "8104" - object does not exist.'
-        )
+        self.assertEqual(data["message"], 'Invalid pk "8104" - object does not exist.')
 
     def test_form_data_stats_with_multiple_monitoring_forms(self):
         # Create another monitoring form
@@ -394,8 +340,8 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
             parent_data=self.reg_data_1,
             created_date=datetime(2025, 8, 20),
             answers={
-                'another_question': 5,
-                'another_option_question': 'another_option_1',
+                "another_question": 5,
+                "another_option_question": "another_option_1",
             },
             form=another_monitoring,
         )
@@ -403,8 +349,8 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
             parent_data=self.reg_data_1,
             created_date=datetime(2025, 8, 25),
             answers={
-                'another_question': 21,
-                'another_option_question': 'another_option_1',
+                "another_question": 21,
+                "another_option_question": "another_option_1",
             },
             form=another_monitoring,
         )
@@ -412,8 +358,8 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
             parent_data=self.reg_data_2,
             created_date=datetime(2025, 8, 20),
             answers={
-                'another_question': 6,
-                'another_option_question': 'another_option_2',
+                "another_question": 6,
+                "another_option_question": "another_option_2",
             },
             form=another_monitoring,
         )
@@ -421,8 +367,8 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
             parent_data=self.reg_data_2,
             created_date=datetime(2025, 8, 25),
             answers={
-                'another_question': 77,
-                'another_option_question': 'another_option_1',
+                "another_question": 77,
+                "another_option_question": "another_option_1",
             },
             form=another_monitoring,
         )
@@ -439,23 +385,13 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
         self.assertIn("data", data)
 
         # filter data based on registration data id
-        reg_data_1 = list(filter(
-            lambda x: x["id"] == 9100, data["data"]
-        ))
-        reg_data_2 = list(filter(
-            lambda x: x["id"] == 9101, data["data"]
-        ))
+        reg_data_1 = list(filter(lambda x: x["id"] == 9100, data["data"]))
+        reg_data_2 = list(filter(lambda x: x["id"] == 9101, data["data"]))
         self.assertEqual(len(reg_data_1), 1)
         self.assertEqual(len(reg_data_2), 1)
 
-        self.assertEqual(
-            reg_data_1[0]["value"],
-            21
-        )
-        self.assertEqual(
-            reg_data_2[0]["value"],
-            77
-        )
+        self.assertEqual(reg_data_1[0]["value"], 21)
+        self.assertEqual(reg_data_2[0]["value"], 77)
 
         response = self.client.get(
             f"/api/v1/visualization/formdata-stats/{another_monitoring.id}/"
@@ -470,23 +406,13 @@ class FormDataStatsAPITestCases(APITestCase, ProfileTestHelperMixin):
         self.assertEqual(len(data["data"]), 2)
 
         # filter data based on registration data id
-        reg_data_1 = list(filter(
-            lambda x: x["id"] == 9100, data["data"]
-        ))
-        reg_data_2 = list(filter(
-            lambda x: x["id"] == 9101, data["data"]
-        ))
+        reg_data_1 = list(filter(lambda x: x["id"] == 9100, data["data"]))
+        reg_data_2 = list(filter(lambda x: x["id"] == 9101, data["data"]))
         self.assertEqual(len(reg_data_1), 1)
         self.assertEqual(len(reg_data_2), 1)
 
-        self.assertEqual(
-            reg_data_1[0]["value"],
-            810601
-        )
-        self.assertEqual(
-            reg_data_2[0]["value"],
-            810601
-        )
+        self.assertEqual(reg_data_1[0]["value"], 810601)
+        self.assertEqual(reg_data_2[0]["value"], 810601)
 
     def create_monitoring_data(
         self,

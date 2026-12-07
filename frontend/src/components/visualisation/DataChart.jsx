@@ -13,9 +13,7 @@ const getOptionColor = (name, index) => {
   return (
     Color.option.find((c) => {
       const lookUp = name?.toLowerCase();
-      return lookUp
-        ? c.keys?.some((keyStr) => keyStr.toLowerCase() === lookUp)
-        : false;
+      return lookUp ? c.keys?.some((keyStr) => keyStr.toLowerCase() === lookUp) : false;
     })?.color || Color.color[index]
   );
 };
@@ -24,17 +22,13 @@ const transformDefaultData = (source, type, stack, options) => {
   const colors = [];
   const data = source.map((d, dI) => {
     if (type === "BARSTACK" && stack) {
-      const optRes = stack?.options?.find(
-        (op) => op.name.toLowerCase() === d.group.toLowerCase()
-      );
+      const optRes = stack?.options?.find((op) => op.name.toLowerCase() === d.group.toLowerCase());
       colors.push(optRes?.color || getOptionColor(d.group, dI));
       return {
         name: d.group,
         title: optRes?.title || d.group,
         stack: d.child.map((dc, dcI) => {
-          const stackRes = options?.find(
-            (sO) => sO.name.toLowerCase() === dc.name.toLowerCase()
-          );
+          const stackRes = options?.find((sO) => sO.name.toLowerCase() === dc.name.toLowerCase());
           return {
             name: dc.name,
             title: stackRes?.title || dc.name,
@@ -45,9 +39,7 @@ const transformDefaultData = (source, type, stack, options) => {
       };
     }
     if (options?.length) {
-      const optRes =
-        options?.find((op) => op.name.toLowerCase() === d.name.toLowerCase()) ||
-        null;
+      const optRes = options?.find((op) => op.name.toLowerCase() === d.name.toLowerCase()) || null;
       colors.push(optRes?.color || getOptionColor(d.name, dI));
       return {
         name: optRes?.title || optRes?.name || d.name,
@@ -63,11 +55,7 @@ const transformDefaultData = (source, type, stack, options) => {
 const DataChart = ({ current, index }) => {
   const [dataset, setDataset] = useState(null);
   const { notify } = useNotification();
-  const {
-    selectedForm: formId,
-    language,
-    advancedFilters,
-  } = store.useState((s) => s);
+  const { selectedForm: formId, language, advancedFilters } = store.useState((s) => s);
 
   const { next, wait } = queue.useState((q) => q);
   const runCall = index === next && !wait;
@@ -135,9 +123,7 @@ const DataChart = ({ current, index }) => {
       {chartTitle}
       <div className="chart-inner">
         {loading ? (
-          <Spin
-            indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />}
-          />
+          <Spin indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />} />
         ) : (
           <Chart
             height={type === "PIE" ? 290 : 50 * dataset.length + 188}

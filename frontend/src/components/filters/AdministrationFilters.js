@@ -4,11 +4,7 @@ import RemoveFiltersButton from "./RemoveFiltersButton";
 import AdministrationDropdown from "./AdministrationDropdown";
 import { store, uiText } from "../../lib";
 import { Link } from "react-router-dom";
-import {
-  DownloadOutlined,
-  PlusOutlined,
-  UploadOutlined,
-} from "@ant-design/icons";
+import { DownloadOutlined, PlusOutlined, UploadOutlined } from "@ant-design/icons";
 import { Fragment } from "react";
 
 const { Search } = Input;

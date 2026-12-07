@@ -75,9 +75,7 @@ class ListQuestionSerializer(serializers.ModelSerializer):
             QuestionTypes.option,
             QuestionTypes.multiple_option,
         ]:
-            return ListOptionSerializer(
-                instance=instance.options.all(), many=True
-            ).data
+            return ListOptionSerializer(instance=instance.options.all(), many=True).data
         if instance.type == QuestionTypes.tree:
             return instance.tree_option
         return None
@@ -118,9 +116,7 @@ class ListQuestionSerializer(serializers.ModelSerializer):
 
             if user and hasattr(user, "user_user_role"):
                 user_role = (
-                    user.user_user_role.filter(
-                        administration__parent__isnull=False
-                    )
+                    user.user_user_role.filter(administration__parent__isnull=False)
                     .order_by("administration__level__level")
                     .first()
                 )
@@ -229,9 +225,7 @@ class ListQuestionSerializer(serializers.ModelSerializer):
         return instance.pre
 
     def to_representation(self, instance):
-        result = super(ListQuestionSerializer, self).to_representation(
-            instance
-        )
+        result = super(ListQuestionSerializer, self).to_representation(instance)
         return OrderedDict(
             [(key, result[key]) for key in result if result[key] is not None]
         )
@@ -241,9 +235,7 @@ class ListQuestionSerializer(serializers.ModelSerializer):
             "QuestionSourceFormat",
             fields={
                 "file": serializers.CharField(),
-                "parent": serializers.ListField(
-                    child=serializers.IntegerField()
-                ),
+                "parent": serializers.ListField(child=serializers.IntegerField()),
                 "max_level": serializers.IntegerField(),
             },
         )
@@ -268,10 +260,7 @@ class ListQuestionSerializer(serializers.ModelSerializer):
                 "parent_id": (
                     [a.id for a in assignment.administrations.all()]
                     if assignment
-                    else [
-                        ur.administration.id
-                        for ur in user.user_user_role.all()
-                    ]
+                    else [ur.administration.id for ur in user.user_user_role.all()]
                 ),
             }
         return None
@@ -463,17 +452,12 @@ class FormDataListQuestionSerializer(serializers.ModelSerializer):
             QuestionTypes.option,
             QuestionTypes.multiple_option,
         ]:
-            return ListOptionSerializer(
-                instance=instance.options.all(), many=True
-            ).data
+            return ListOptionSerializer(instance=instance.options.all(), many=True).data
         return None
 
     @extend_schema_field(
         CustomChoiceField(
-            choices=[
-                QuestionTypes.FieldStr[d].lower()
-                for d in QuestionTypes.FieldStr
-            ]
+            choices=[QuestionTypes.FieldStr[d].lower() for d in QuestionTypes.FieldStr]
         )
     )
     def get_type(self, instance: Questions):
@@ -481,9 +465,7 @@ class FormDataListQuestionSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(
         CustomMultipleChoiceField(
-            choices=[
-                AttributeTypes.FieldStr[a] for a in AttributeTypes.FieldStr
-            ]
+            choices=[AttributeTypes.FieldStr[a] for a in AttributeTypes.FieldStr]
         )
     )
     def get_attributes(self, instance: Questions):
@@ -498,9 +480,7 @@ class FormDataListQuestionSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(GeoFormatSerializer)
     def to_representation(self, instance):
-        result = super(FormDataListQuestionSerializer, self).to_representation(
-            instance
-        )
+        result = super(FormDataListQuestionSerializer, self).to_representation(instance)
         return OrderedDict(
             [(key, result[key]) for key in result if result[key] is not None]
         )
@@ -587,9 +567,7 @@ class FormApproverRequestSerializer(serializers.Serializer):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.fields.get("form_id").queryset = Forms.objects.all()
-        self.fields.get("administration_id").queryset = (
-            Administration.objects.all()
-        )
+        self.fields.get("administration_id").queryset = Administration.objects.all()
 
 
 class FormApproverUserSerializer(serializers.ModelSerializer):
@@ -793,9 +771,7 @@ class FormUpdateRequestSerializer(serializers.Serializer):
         required=False,
         help_text="1 = registration, 2 = monitoring",
     )
-    approval_instructions = serializers.CharField(
-        required=False, allow_null=True
-    )
+    approval_instructions = serializers.CharField(required=False, allow_null=True)
     parent = serializers.IntegerField(required=False, allow_null=True)
     question_group = serializers.ListField(
         required=False,

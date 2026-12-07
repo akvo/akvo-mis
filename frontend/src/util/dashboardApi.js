@@ -37,8 +37,7 @@ const dashboardApi = {
 
   get: (id) => api.get(`${MANAGE}/${id}`),
 
-  update: (id, payload) =>
-    invalidatesTheList(api.put(`${MANAGE}/${id}`, payload)),
+  update: (id, payload) => invalidatesTheList(api.put(`${MANAGE}/${id}`, payload)),
 
   destroy: (id) => invalidatesTheList(api.delete(`${MANAGE}/${id}`)),
 
@@ -63,9 +62,7 @@ const dashboardApi = {
   listPublished: () => api.get(PUBLIC),
 
   setVisibility: (id, isPublic) =>
-    invalidatesTheList(
-      api.post(`${MANAGE}/${id}/visibility`, { is_public: isPublic })
-    ),
+    invalidatesTheList(api.post(`${MANAGE}/${id}/visibility`, { is_public: isPublic })),
 };
 
 export default dashboardApi;

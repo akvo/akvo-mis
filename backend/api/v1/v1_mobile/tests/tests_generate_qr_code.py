@@ -32,15 +32,14 @@ class GenerateQrCodeCommandTest(TestCase):
         with open(self.output_file, "rb") as f:
             header = f.read(8)
         # PNG magic bytes
-        self.assertEqual(
-            header, b"\x89PNG\r\n\x1a\n"
-        )
+        self.assertEqual(header, b"\x89PNG\r\n\x1a\n")
 
     def test_generate_qr_code_custom_url(self):
         out = StringIO()
         call_command(
             "generate_qr_code",
-            "--url", "https://example.com/app",
+            "--url",
+            "https://example.com/app",
             stdout=out,
         )
 
@@ -63,7 +62,8 @@ class GenerateQrCodeCommandTest(TestCase):
 
         call_command(
             "generate_qr_code",
-            "--url", "https://different-url.com/app",
+            "--url",
+            "https://different-url.com/app",
         )
         second_size = self.output_file.stat().st_size
         self.assertNotEqual(first_size, second_size)

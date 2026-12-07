@@ -85,7 +85,7 @@ class Command(BaseCommand):
             get_form_by_flow_id(flow_form_id)
 
             self._log_info(
-                f"\n{'='*60}\n"
+                f"\n{'=' * 60}\n"
                 f"Pre-downloading Photos\n"
                 f"Flow Form ID: {flow_form_id}\n"
                 f"Workers: {workers}\n"
@@ -99,26 +99,20 @@ class Command(BaseCommand):
                 return
 
             # 2. Get photo questions from the DataFrame columns
-            photo_questions = self._get_photo_questions(
-                parent_df, child_data_dict
-            )
+            photo_questions = self._get_photo_questions(parent_df, child_data_dict)
 
             if not photo_questions:
                 self._log_info("No photo questions found in the form.")
                 return
 
-            self._log_info(
-                f"Found {len(photo_questions)} photo question(s)"
-            )
+            self._log_info(f"Found {len(photo_questions)} photo question(s)")
 
             # 3. Extract URLs with context from all data
             all_entries = []
 
             # Extract from parent data
             extractor = PhotoPreDownloader.extract_photo_urls_with_context
-            parent_entries = extractor(
-                df=parent_df, photo_questions=photo_questions
-            )
+            parent_entries = extractor(df=parent_df, photo_questions=photo_questions)
             all_entries.extend(parent_entries)
 
             # Extract from child data if exists (now a dict of DataFrames)
@@ -145,16 +139,11 @@ class Command(BaseCommand):
             # 5. Load existing success log (skip already downloaded)
             existing = downloader.load_success_log()
             if existing:
-                self._log_info(
-                    f"Found {len(existing)} already downloaded photo(s)"
-                )
+                self._log_info(f"Found {len(existing)} already downloaded photo(s)")
 
             # 6. Download concurrently with progress
             def print_progress(done, total):
-                self.stdout.write(
-                    f"\rDownloading: {done}/{total}",
-                    ending=''
-                )
+                self.stdout.write(f"\rDownloading: {done}/{total}", ending="")
                 self.stdout.flush()
 
             success, failed = downloader.download_photos(
@@ -175,9 +164,7 @@ class Command(BaseCommand):
             if skipped > 0:
                 self._log_info(f"Skipped (already downloaded): {skipped}")
 
-            self._log_info(
-                f"Success log: {downloader.get_success_log_path()}"
-            )
+            self._log_info(f"Success log: {downloader.get_success_log_path()}")
 
         except ValidationError as e:
             self._log_error(str(e))

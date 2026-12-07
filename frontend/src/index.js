@@ -12,9 +12,7 @@ import { Modal } from "antd";
 const history = createBrowserHistory();
 
 const isMobileDevice = () => {
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-    navigator.userAgent
-  );
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 };
 
 const Application = () => {
@@ -47,9 +45,8 @@ const Application = () => {
         onCancel={handleClose}
       >
         <p style={{ margin: "0px" }}>
-          This website is optimized for desktop and laptop devices. If you are
-          using a mobile device, you may experience performance issues and
-          limitations.
+          This website is optimized for desktop and laptop devices. If you are using a mobile
+          device, you may experience performance issues and limitations.
         </p>
       </Modal>
 

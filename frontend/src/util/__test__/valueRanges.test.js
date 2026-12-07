@@ -25,20 +25,12 @@ describe("quantileRanges", () => {
   });
 
   test("no data is still a usable starting point", () => {
-    expect(quantileRanges([], PALETTE, 3)).toEqual([
-      { to: null, color: "#d73027" },
-    ]);
+    expect(quantileRanges([], PALETTE, 3)).toEqual([{ to: null, color: "#d73027" }]);
   });
 
   test("non-numeric answers are ignored, not counted as zero", () => {
-    const withJunk = quantileRanges(
-      [10, 20, 30, 40, 50, 60, null, "", "n/a"],
-      PALETTE,
-      3
-    );
-    expect(withJunk).toEqual(
-      quantileRanges([10, 20, 30, 40, 50, 60], PALETTE, 3)
-    );
+    const withJunk = quantileRanges([10, 20, 30, 40, 50, 60, null, "", "n/a"], PALETTE, 3);
+    expect(withJunk).toEqual(quantileRanges([10, 20, 30, 40, 50, 60], PALETTE, 3));
   });
 
   test("the palette repeats rather than running out of colours", () => {
@@ -104,8 +96,6 @@ describe("rangeLabel", () => {
   });
 
   test("large numbers are grouped for reading", () => {
-    expect(rangeLabel([{ to: 12000, color: "#a" }, { to: null }], 0)).toBe(
-      "under 12,000"
-    );
+    expect(rangeLabel([{ to: 12000, color: "#a" }, { to: null }], 0)).toBe("under 12,000");
   });
 });

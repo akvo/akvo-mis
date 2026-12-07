@@ -15,22 +15,15 @@ from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class AdministrationBulkUploadTemplateExportTestCase(
-    TestCase, ProfileTestHelperMixin
-):
-
-    XLSX_MIME = (
-        "application/vnd.openxmlformats-officedocument" ".spreadsheetml.sheet"
-    )
+class AdministrationBulkUploadTemplateExportTestCase(TestCase, ProfileTestHelperMixin):
+    XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
     def setUp(self):
         super().setUp()
         call_command("administration_seeder", "--test")
         self.user = self.create_user("test@akvo.org", self.IS_ADMIN)
         self.token = self.get_auth_token(self.user.email)
-        self.attribute1 = AdministrationAttribute.objects.create(
-            name="attribute #1"
-        )
+        self.attribute1 = AdministrationAttribute.objects.create(name="attribute #1")
         self.attribute2 = AdministrationAttribute.objects.create(
             name="attribute #2",
             type=AdministrationAttribute.Type.AGGREGATE,
@@ -52,8 +45,8 @@ class AdministrationBulkUploadTemplateExportTestCase(
         df = pd.read_excel(io.BytesIO(response.content), sheet_name="data")
         expected = [
             col
-            for lvl in Levels.objects.order_by('level').all()
-            for col in [f'{lvl.id}|{lvl.name}', f'{lvl.id}|{lvl.name} Code']
+            for lvl in Levels.objects.order_by("level").all()
+            for col in [f"{lvl.id}|{lvl.name}", f"{lvl.id}|{lvl.name} Code"]
         ]
         actual = [val for val in list(df)]
         self.assertEqual(expected, actual)
@@ -89,12 +82,12 @@ class AdministrationBulkUploadTemplateExportTestCase(
             ),
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response['Content-Type'], self.XLSX_MIME)
-        df = pd.read_excel(io.BytesIO(response.content), sheet_name='data')
+        self.assertEqual(response["Content-Type"], self.XLSX_MIME)
+        df = pd.read_excel(io.BytesIO(response.content), sheet_name="data")
         levels = [
             col
-            for lvl in Levels.objects.order_by('level')
-            for col in [f'{lvl.id}|{lvl.name}', f'{lvl.id}|{lvl.name} Code']
+            for lvl in Levels.objects.order_by("level")
+            for col in [f"{lvl.id}|{lvl.name}", f"{lvl.id}|{lvl.name} Code"]
         ]
         attributes = [
             f"{self.attribute1.id}|{self.attribute1.name}",

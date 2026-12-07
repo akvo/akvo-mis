@@ -28,18 +28,16 @@ class MobileDownloadDataPointListWithSpecificAdminTestCase(
         )
 
         # Create a mobile assignment for the user
-        self.administration = Administration.objects.filter(
-            level__level=1
-        ).order_by("?").last()
+        self.administration = (
+            Administration.objects.filter(level__level=1).order_by("?").last()
+        )
         self.form = Forms.objects.get(pk=1)
         self.passcode = "passcode1234"
         MobileAssignment.objects.create_assignment(
             user=self.user, name="test assignment", passcode=self.passcode
         )
         self.mobile_assignment = MobileAssignment.objects.get(user=self.user)
-        self.mobile_assignment.administrations.add(
-            self.administration
-        )
+        self.mobile_assignment.administrations.add(self.administration)
         self.mobile_assignment.forms.add(self.form)
         self.token = self.get_assignment_token(self.passcode)
 
@@ -56,11 +54,12 @@ class MobileDownloadDataPointListWithSpecificAdminTestCase(
         self.data_1.save_to_file
 
         # Seed form data with different administration
-        self.other_administration = Administration.objects.filter(
-            level__level=1
-        ).exclude(
-            id=self.administration.id
-        ).order_by("?").first()
+        self.other_administration = (
+            Administration.objects.filter(level__level=1)
+            .exclude(id=self.administration.id)
+            .order_by("?")
+            .first()
+        )
         self.data_2 = FormData.objects.create(
             uuid="test-uuid-2",
             form=self.form,
@@ -74,13 +73,9 @@ class MobileDownloadDataPointListWithSpecificAdminTestCase(
 
     def tearDown(self):
         # Clean up the created files
-        if os.path.exists(
-            f"{STORAGE_PATH}/datapoints/{self.data_1.uuid}.json"
-        ):
+        if os.path.exists(f"{STORAGE_PATH}/datapoints/{self.data_1.uuid}.json"):
             os.remove(f"{STORAGE_PATH}/datapoints/{self.data_1.uuid}.json")
-        if os.path.exists(
-            f"{STORAGE_PATH}/datapoints/{self.data_2.uuid}.json"
-        ):
+        if os.path.exists(f"{STORAGE_PATH}/datapoints/{self.data_2.uuid}.json"):
             os.remove(f"{STORAGE_PATH}/datapoints/{self.data_2.uuid}.json")
 
     def test_mobile_sync_specific_administration(self):
@@ -100,7 +95,4 @@ class MobileDownloadDataPointListWithSpecificAdminTestCase(
         self.assertEqual(data["data"][0]["id"], self.data_1.id)
 
         # Ensure that form data from other administration is not included
-        self.assertNotIn(
-            self.data_2.id,
-            [item["id"] for item in data["data"]]
-        )
+        self.assertNotIn(self.data_2.id, [item["id"] for item in data["data"]])

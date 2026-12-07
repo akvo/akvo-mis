@@ -19,7 +19,7 @@ class TenantAwareBackend(ModelBackend):
         password=None,
         tenant=None,
         tenant_less_only=False,
-        **kwargs
+        **kwargs,
     ):
         if not email or not password:
             return None

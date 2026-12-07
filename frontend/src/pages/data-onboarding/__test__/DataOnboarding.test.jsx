@@ -2,11 +2,7 @@ import React from "react";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import {
-  DataOnboardingCreate,
-  DataOnboardingDetail,
-  DataOnboardingList,
-} from "..";
+import { DataOnboardingCreate, DataOnboardingDetail, DataOnboardingList } from "..";
 import { api, uiText } from "../../../lib";
 
 jest.mock("../../../lib/api", () => ({
@@ -75,18 +71,9 @@ const renderAt = (path) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route
-          path="/control-center/data-onboarding"
-          element={<DataOnboardingList />}
-        />
-        <Route
-          path="/control-center/data-onboarding/create"
-          element={<DataOnboardingCreate />}
-        />
-        <Route
-          path="/control-center/data-onboarding/:id"
-          element={<DataOnboardingDetail />}
-        />
+        <Route path="/control-center/data-onboarding" element={<DataOnboardingList />} />
+        <Route path="/control-center/data-onboarding/create" element={<DataOnboardingCreate />} />
+        <Route path="/control-center/data-onboarding/:id" element={<DataOnboardingDetail />} />
       </Routes>
     </MemoryRouter>
   );
@@ -105,23 +92,19 @@ describe("Data Onboarding", () => {
     fireEvent.change(input, {
       target: { files: [new File(["{}"], "data.json")] },
     });
-    expect(
-      await screen.findByText("Upload a CSV or xlsx file.")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Upload a CSV or xlsx file.")).toBeInTheDocument();
   });
 
   it("shows progress, then the Proposal read-only", async () => {
-    api.get
-      .mockResolvedValueOnce({ data: { id: 7, status: "drafting" } })
-      .mockResolvedValue({
-        data: {
-          id: 7,
-          status: "proposed",
-          file_name: "s.csv",
-          proposal,
-          units: { new: [["North"], ["North", "Hilltop"]], outside: [] },
-        },
-      });
+    api.get.mockResolvedValueOnce({ data: { id: 7, status: "drafting" } }).mockResolvedValue({
+      data: {
+        id: 7,
+        status: "proposed",
+        file_name: "s.csv",
+        proposal,
+        units: { new: [["North"], ["North", "Hilltop"]], outside: [] },
+      },
+    });
     jest.useFakeTimers();
     renderAt("/control-center/data-onboarding/7");
     expect(await screen.findByText(text.dataOnboardingDrafting)).toBeVisible();
@@ -135,9 +118,7 @@ describe("Data Onboarding", () => {
     expect(screen.getByText("source_col")).toBeInTheDocument();
     expect(screen.getByText("BH")).toBeInTheDocument();
     expect(screen.getByText("Personal data")).toBeInTheDocument();
-    expect(
-      screen.getByText("site_id identifies each site.")
-    ).toBeInTheDocument();
+    expect(screen.getByText("site_id identifies each site.")).toBeInTheDocument();
   });
 
   it("shows a form definition's forms without a units section", async () => {
@@ -201,23 +182,17 @@ describe("Data Onboarding", () => {
     jest.useFakeTimers();
     fireEvent.click(apply);
     expect(api.post).toHaveBeenCalledWith("/data-onboarding/7/apply");
-    expect(
-      await screen.findByText(text.dataOnboardingApplying)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(text.dataOnboardingApplying)).toBeInTheDocument();
 
     act(() => {
       jest.advanceTimersByTime(3000);
     });
-    expect(
-      await screen.findByText(text.dataOnboardingReport)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(text.dataOnboardingReport)).toBeInTheDocument();
     jest.useRealTimers();
     expect(screen.getByText("41")).toBeInTheDocument();
     expect(screen.getByText("Not one of the options.")).toBeInTheDocument();
     expect(screen.getByText("5")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: text.dataOnboardingApply })
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: text.dataOnboardingApply })).toBeNull();
   });
 
   const blocked = [
@@ -254,30 +229,23 @@ describe("Data Onboarding", () => {
     renderAt("/control-center/data-onboarding/7");
     await screen.findByText("Water sites");
 
-    fireEvent.click(
-      screen.getByRole("button", { name: text.dataOnboardingDropColumn })
-    );
+    fireEvent.click(screen.getByRole("button", { name: text.dataOnboardingDropColumn }));
     expect(api.post).toHaveBeenCalledWith("/data-onboarding/7/edits", {
       op: "drop_column",
       form: "sites",
       column: "source_col",
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: text.dataOnboardingKeepColumn })
-    );
+    fireEvent.click(screen.getByRole("button", { name: text.dataOnboardingKeepColumn }));
     expect(api.post).toHaveBeenCalledWith("/data-onboarding/7/edits", {
       op: "keep_column",
       form: "sites",
       column: "phone",
     });
 
-    fireEvent.change(
-      screen.getByPlaceholderText(text.dataOnboardingReviseHint),
-      { target: { value: "Make it a yes/no question" } }
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: text.dataOnboardingRevise })
-    );
+    fireEvent.change(screen.getByPlaceholderText(text.dataOnboardingReviseHint), {
+      target: { value: "Make it a yes/no question" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: text.dataOnboardingRevise }));
     expect(api.post).toHaveBeenCalledWith("/data-onboarding/7/revise", {
       instruction: "Make it a yes/no question",
     });
@@ -288,9 +256,7 @@ describe("Data Onboarding", () => {
       data: { id: 7, status: "proposed", proposal, error: "No Proposal." },
     });
     renderAt("/control-center/data-onboarding/7");
-    expect(
-      await screen.findByText(text.dataOnboardingRevisionFailed)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(text.dataOnboardingRevisionFailed)).toBeInTheDocument();
     expect(screen.getByText("No Proposal.")).toBeInTheDocument();
     expect(screen.getByText("Water sites")).toBeInTheDocument();
   });
@@ -314,9 +280,7 @@ describe("Data Onboarding", () => {
       match: "Kwale",
       use: "existing",
     });
-    expect(
-      await screen.findByRole("button", { name: text.dataOnboardingApply })
-    ).toBeEnabled();
+    expect(await screen.findByRole("button", { name: text.dataOnboardingApply })).toBeEnabled();
     expect(screen.queryByText(text.dataOnboardingBlocked)).toBeNull();
   });
 
@@ -335,9 +299,7 @@ describe("Data Onboarding", () => {
       data: { id: 7, status: "proposed", proposal, blocked: noLocation },
     });
     renderAt("/control-center/data-onboarding/7");
-    fireEvent.click(
-      await screen.findByRole("button", { name: text.dataOnboardingDropForm })
-    );
+    fireEvent.click(await screen.findByRole("button", { name: text.dataOnboardingDropForm }));
     expect(api.post).toHaveBeenCalledWith("/data-onboarding/7/edits", {
       op: "drop_form",
       form: "sites",
@@ -356,13 +318,9 @@ describe("Data Onboarding", () => {
     api.get.mockResolvedValue({ data });
     api.post.mockResolvedValue({ data });
     renderAt("/control-center/data-onboarding/7");
-    expect(
-      await screen.findByText(text.dataOnboardingFirstLevel)
-    ).toBeVisible();
+    expect(await screen.findByText(text.dataOnboardingFirstLevel)).toBeVisible();
 
-    fireEvent.mouseDown(
-      screen.getByRole("combobox", { name: text.dataOnboardingFirstLevel })
-    );
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: text.dataOnboardingFirstLevel }));
     // The setupTests store levels, not the Proposal's "Country, District".
     fireEvent.click(await screen.findByText("Ward"));
     fireEvent.click(screen.getByRole("button", { name: text.saveButton }));
@@ -387,9 +345,7 @@ describe("Data Onboarding", () => {
     expect(screen.getByText(/Kwalle → Kwale/)).toBeInTheDocument();
     expect(screen.getByText("Hill")).toBeInTheDocument();
     expect(screen.getByText(text.dataOnboardingBlockedNote)).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: text.dataOnboardingApply })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: text.dataOnboardingApply })).toBeDisabled();
   });
 
   it("lists the forms the re-check at Apply blocked", async () => {
@@ -402,13 +358,9 @@ describe("Data Onboarding", () => {
       },
     });
     renderAt("/control-center/data-onboarding/7");
-    expect(
-      await screen.findByText(text.dataOnboardingNotApplied)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(text.dataOnboardingNotApplied)).toBeInTheDocument();
     expect(screen.getByText("Water sites")).toBeInTheDocument();
-    expect(
-      screen.getByText("Some names exist under several parents.")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Some names exist under several parents.")).toBeInTheDocument();
   });
 
   it("shows the units Apply adds from the file, and those left out", async () => {
@@ -451,9 +403,7 @@ describe("Data Onboarding", () => {
     });
     renderAt("/control-center/data-onboarding/7");
     expect(await screen.findByText("Site visits")).toBeInTheDocument();
-    expect(
-      screen.getByText(`${text.dataOnboardingParentForm}: Water sites`)
-    ).toBeInTheDocument();
+    expect(screen.getByText(`${text.dataOnboardingParentForm}: Water sites`)).toBeInTheDocument();
   });
 
   it("shows a failed draft", async () => {
@@ -461,9 +411,7 @@ describe("Data Onboarding", () => {
       data: { id: 8, status: "failed", error: "OpenAI did not return JSON." },
     });
     renderAt("/control-center/data-onboarding/8");
-    expect(
-      await screen.findByText("OpenAI did not return JSON.")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("OpenAI did not return JSON.")).toBeInTheDocument();
   });
 
   it("shows an Apply failure apart from a draft failure", async () => {
@@ -476,9 +424,7 @@ describe("Data Onboarding", () => {
       },
     });
     renderAt("/control-center/data-onboarding/9");
-    expect(
-      await screen.findByText(text.dataOnboardingApplyFailed)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(text.dataOnboardingApplyFailed)).toBeInTheDocument();
     expect(screen.queryByText(text.dataOnboardingFailed)).toBeNull();
   });
 
@@ -510,8 +456,7 @@ describe("Data Onboarding", () => {
         ? Promise.resolve({
             data: "xlsx",
             headers: {
-              "content-disposition":
-                'attachment; filename="onboarding-report-7.xlsx"',
+              "content-disposition": 'attachment; filename="onboarding-report-7.xlsx"',
             },
           })
         : Promise.resolve({

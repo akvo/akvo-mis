@@ -25,14 +25,16 @@ class ActivationTestCase(TestCase):
     def setUp(self):
         with mock.patch("api.v1.v1_users.views.send_email"):
             self.client.post(
-                "/api/v1/register", self.payload,
+                "/api/v1/register",
+                self.payload,
                 content_type="application/json",
             )
         self.user = SystemUser.objects.get(email=self.payload["email"])
 
     def activate(self, token):
         return self.client.post(
-            "/api/v1/register/activate", {"token": token},
+            "/api/v1/register/activate",
+            {"token": token},
             content_type="application/json",
         )
 
@@ -51,17 +53,14 @@ class ActivationTestCase(TestCase):
 
     def test_the_returned_token_works(self):
         token = self.activate(signing.dumps(self.user.pk)).json()["token"]
-        res = self.client.get(
-            "/api/v1/profile", HTTP_AUTHORIZATION=f"Bearer {token}"
-        )
+        res = self.client.get("/api/v1/profile", HTTP_AUTHORIZATION=f"Bearer {token}")
         self.assertEqual(res.status_code, 200)
 
     def test_login_works_after_activation(self):
         self.activate(signing.dumps(self.user.pk))
         res = self.client.post(
             "/api/v1/login",
-            {"email": self.payload["email"],
-             "password": self.payload["password"]},
+            {"email": self.payload["email"], "password": self.payload["password"]},
             content_type="application/json",
         )
         self.assertEqual(res.status_code, 200)

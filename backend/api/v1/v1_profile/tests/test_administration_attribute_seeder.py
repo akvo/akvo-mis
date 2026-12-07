@@ -16,6 +16,7 @@ nothing. Three consequences, in ascending order of severity:
    the "Bounding Box" rows administration_csv_seeder imports and
    fake_complete_data_seeder depends on.
 """
+
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -48,14 +49,13 @@ class AttributeSeederMixin:
         return tenant
 
     def seed(self, **kwargs):
-        call_command("administration_attribute_seeder", "--test", True,
-                     **kwargs)
+        call_command("administration_attribute_seeder", "--test", True, **kwargs)
 
     def attributes_of(self, tenant):
         return set(
-            AdministrationAttribute.objects.filter(
-                tenant=tenant
-            ).values_list("name", flat=True)
+            AdministrationAttribute.objects.filter(tenant=tenant).values_list(
+                "name", flat=True
+            )
         )
 
 
@@ -70,8 +70,7 @@ class AttributeSeederTenantScopeTest(AttributeSeederMixin, TestCase):
 
         self.assertEqual(
             self.attributes_of(self.acme),
-            {"Population", "Urban or Rural", "Primary Occupations",
-             "Education"},
+            {"Population", "Urban or Rural", "Primary Occupations", "Education"},
         )
         self.assertEqual(self.attributes_of(self.other), set())
         self.assertEqual(self.attributes_of(None), set())
@@ -115,16 +114,12 @@ class AttributeSeederTenantScopeTest(AttributeSeederMixin, TestCase):
         with self.assertRaises(CommandError) as ctx:
             self.seed(tenant="acmee")
 
-        self.assertIn(
-            "No workspace with subdomain 'acmee'", str(ctx.exception)
-        )
+        self.assertIn("No workspace with subdomain 'acmee'", str(ctx.exception))
         self.assertEqual(AdministrationAttribute.objects.count(), 0)
 
     def test_rerunning_creates_no_duplicate_attributes(self):
         self.seed(tenant="acme")
-        before = AdministrationAttribute.objects.filter(
-            tenant=self.acme
-        ).count()
+        before = AdministrationAttribute.objects.filter(tenant=self.acme).count()
 
         self.seed(tenant="acme")
 
@@ -191,6 +186,4 @@ class AttributeSeederCleanTest(AttributeSeederMixin, TestCase):
 
         self.seed(tenant="acme", clean=1)
 
-        self.assertTrue(
-            AdministrationAttribute.objects.filter(pk=imported.pk).exists()
-        )
+        self.assertTrue(AdministrationAttribute.objects.filter(pk=imported.pk).exists())

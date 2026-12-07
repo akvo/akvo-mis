@@ -10,8 +10,7 @@ import AxisLabelWrap from "./AxisLabelWrap";
 
 const DEFAULT_COLORS = ["#1890ff", "#64A73B", "#F5A623", "#e41a1c", "#9b59b6"];
 const MAX_LEGEND_LEN = 15;
-const truncate = (s) =>
-  s && s.length > MAX_LEGEND_LEN ? `${s.slice(0, MAX_LEGEND_LEN)}…` : s;
+const truncate = (s) => (s && s.length > MAX_LEGEND_LEN ? `${s.slice(0, MAX_LEGEND_LEN)}…` : s);
 
 const CategoryLine = ({ config, data, filters }) => {
   const emptyMessage = useEmptyWidgetMessage(filters);
@@ -28,17 +27,11 @@ const CategoryLine = ({ config, data, filters }) => {
     if (chartData.length === 0 || labels.length === 0) {
       return null;
     }
-    const seriesColors = labels.map(
-      (name, idx) => catColors[name] || colors[idx % colors.length]
-    );
+    const seriesColors = labels.map((name, idx) => catColors[name] || colors[idx % colors.length]);
     const toolboxConfig = config?.toolbox || wc.toolbox || wc;
     const toolbox = buildToolboxConfig(toolboxConfig, "line", config?.title);
-    const isTopToolbox = Boolean(
-      toolbox?.show && typeof toolbox?.top !== "undefined"
-    );
-    const isBottomToolbox = Boolean(
-      toolbox?.show && typeof toolbox?.bottom !== "undefined"
-    );
+    const isTopToolbox = Boolean(toolbox?.show && typeof toolbox?.top !== "undefined");
+    const isBottomToolbox = Boolean(toolbox?.show && typeof toolbox?.bottom !== "undefined");
     return {
       color: seriesColors,
       tooltip: {
@@ -79,11 +72,7 @@ const CategoryLine = ({ config, data, filters }) => {
   const { boxRef } = useEChartsOption(option);
 
   if (chartData.length === 0) {
-    return (
-      <div style={{ padding: 16, color: "#999", textAlign: "center" }}>
-        {emptyMessage}
-      </div>
-    );
+    return <div style={{ padding: 16, color: "#999", textAlign: "center" }}>{emptyMessage}</div>;
   }
 
   return (
@@ -124,19 +113,11 @@ const VizLine = ({ config, data, filters }) => {
 
   const Component = hasStack ? StackLine : Line;
   if (chartData.length === 0) {
-    return (
-      <div style={{ padding: 16, color: "#999", textAlign: "center" }}>
-        {emptyMessage}
-      </div>
-    );
+    return <div style={{ padding: 16, color: "#999", textAlign: "center" }}>{emptyMessage}</div>;
   }
 
-  const isTopToolbox = Boolean(
-    toolbox?.show && typeof toolbox?.top !== "undefined"
-  );
-  const isBottomToolbox = Boolean(
-    toolbox?.show && typeof toolbox?.bottom !== "undefined"
-  );
+  const isTopToolbox = Boolean(toolbox?.show && typeof toolbox?.top !== "undefined");
+  const isBottomToolbox = Boolean(toolbox?.show && typeof toolbox?.bottom !== "undefined");
 
   if (hasStack) {
     const firstItem = chartData[0] || {};

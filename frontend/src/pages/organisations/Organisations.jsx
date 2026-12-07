@@ -1,16 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import "./style.scss";
-import {
-  Row,
-  Col,
-  Button,
-  Divider,
-  Table,
-  Modal,
-  Space,
-  Select,
-  Input,
-} from "antd";
+import { Row, Col, Button, Divider, Table, Modal, Space, Select, Input } from "antd";
 import { Link } from "react-router-dom";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
 import { api, store, uiText, config } from "../../lib";
@@ -71,10 +61,7 @@ const Organisations = () => {
       render: (attributes) =>
         attributes.length
           ? attributes
-              .map(
-                (a) =>
-                  organisationAttributes.find((o) => o.id === a.type_id)?.name
-              )
+              .map((a) => organisationAttributes.find((o) => o.id === a.type_id)?.name)
               .join(", ")
           : "-",
     },
@@ -101,9 +88,7 @@ const Organisations = () => {
             type="danger"
             ghost
             loading={deleting === record.id}
-            onClick={() =>
-              setDeleteOrganisation({ ...record, count: rowValue.users })
-            }
+            onClick={() => setDeleteOrganisation({ ...record, count: rowValue.users })}
           >
             {text.deleteText}
           </Button>
@@ -188,10 +173,7 @@ const Organisations = () => {
         <Row justify="space-between" align="bottom">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={descriptionData}
-              title={text.manageOrganisations}
-            />
+            <DescriptionPanel description={descriptionData} title={text.manageOrganisations} />
           </Col>
         </Row>
       </div>
@@ -245,10 +227,7 @@ const Organisations = () => {
           <Divider />
 
           {/* Table start here */}
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               rowClassName={() => "editable-row"}

@@ -53,9 +53,7 @@ const draw = async (data = DASHBOARDS) => {
       </AbilityContext.Provider>
     </MemoryRouter>
   );
-  await waitFor(() =>
-    expect(screen.getByText("Water Points Overview")).toBeInTheDocument()
-  );
+  await waitFor(() => expect(screen.getByText("Water Points Overview")).toBeInTheDocument());
   return utils;
 };
 
@@ -73,25 +71,19 @@ describe("the thumbnail strip is gone", () => {
 describe("a dashboard can still be reached from the list", () => {
   test("the card offers a Preview action", async () => {
     await draw();
-    expect(
-      screen.getByRole("button", { name: /preview/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /preview/i })).toBeInTheDocument();
   });
 
   test("Preview goes to the viewer, not the builder", async () => {
     await draw();
     fireEvent.click(screen.getByRole("button", { name: /preview/i }));
-    expect(mockNavigate).toHaveBeenCalledWith(
-      "/dashboards/water-points-overview"
-    );
+    expect(mockNavigate).toHaveBeenCalledWith("/dashboards/water-points-overview");
   });
 
   test("Edit still goes to the builder", async () => {
     await draw();
     fireEvent.click(screen.getByRole("button", { name: /edit/i }));
-    expect(mockNavigate).toHaveBeenCalledWith(
-      "/control-center/dashboard/water-points-overview"
-    );
+    expect(mockNavigate).toHaveBeenCalledWith("/control-center/dashboard/water-points-overview");
   });
 });
 
@@ -141,9 +133,7 @@ describe("delete sits in the card's corner, away from the routine actions", () =
     await draw();
     fireEvent.click(screen.getByRole("button", { name: /delete/i }));
     // Ant's Modal.confirm renders into the body, not the card.
-    await waitFor(() =>
-      expect(document.querySelector(".ant-modal-confirm")).not.toBeNull()
-    );
+    await waitFor(() => expect(document.querySelector(".ant-modal-confirm")).not.toBeNull());
     expect(dashboardApi.destroy).not.toHaveBeenCalled();
   });
 });

@@ -134,9 +134,7 @@ class FormDataAddListView(APIView):
                 required=False,
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.QUERY,
-                description=(
-                    "Sort direction (ascend, descend). Default: descend"
-                ),
+                description=("Sort direction (ascend, descend). Default: descend"),
                 enum=["ascend", "descend"],
             ),
             OpenApiParameter(
@@ -167,9 +165,7 @@ class FormDataAddListView(APIView):
         summary="To get list of form data",
     )
     def get(self, request, form_id, version):
-        form = get_object_or_404(
-            Forms.objects.for_user(request.user), pk=form_id
-        )
+        form = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
         serializer = ListFormDataRequestSerializer(
             data=request.GET, context={"form_id": form_id}
         )
@@ -230,9 +226,7 @@ class FormDataAddListView(APIView):
                     start_datetime = timezone.make_aware(start_datetime)
                 queryset = queryset.filter(created__gte=start_datetime)
             if date_to:
-                end_datetime = datetime.combine(
-                    date_to + timedelta(days=1), time.min
-                )
+                end_datetime = datetime.combine(date_to + timedelta(days=1), time.min)
                 if settings.USE_TZ:
                     end_datetime = timezone.make_aware(end_datetime)
                 queryset = queryset.filter(created__lt=end_datetime)
@@ -258,9 +252,7 @@ class FormDataAddListView(APIView):
             # A client-supplied administration only NARROWS the result; it is
             # AND-combined with the user's own access scope below, so passing
             # an ancestor (or any out-of-scope id) cannot widen access.
-            filter_administration = serializer.validated_data.get(
-                "administration"
-            )
+            filter_administration = serializer.validated_data.get("administration")
             if filter_administration.path:
                 filter_path = "{0}{1}.".format(
                     filter_administration.path, filter_administration.id
@@ -268,9 +260,9 @@ class FormDataAddListView(APIView):
             else:
                 filter_path = f"{filter_administration.id}."
             filter_descendants = list(
-                Administration.objects.filter(
-                    path__startswith=filter_path
-                ).values_list("id", flat=True)
+                Administration.objects.filter(path__startswith=filter_path).values_list(
+                    "id", flat=True
+                )
             )
             filter_descendants.append(filter_administration.id)
             filter_data["administration_id__in"] = filter_descendants
@@ -279,9 +271,7 @@ class FormDataAddListView(APIView):
         # Order by Coalesce(updated, created) so NULL updated records are
         # ranked by created instead of being sorted first by PostgreSQL.
         latest_child_form_subquery = (
-            FormData.objects.filter(
-                parent=OuterRef("pk"), is_pending=False
-            )
+            FormData.objects.filter(parent=OuterRef("pk"), is_pending=False)
             .annotate(child_activity=Coalesce("updated", "created"))
             .order_by("-child_activity")
             .values("form__name")[:1]
@@ -309,9 +299,7 @@ class FormDataAddListView(APIView):
                 latest_activity_source=Subquery(latest_child_form_subquery),
             )
             .annotate(
-                latest_activity=Coalesce(
-                    "latest_child_activity", "updated", "created"
-                )
+                latest_activity=Coalesce("latest_child_activity", "updated", "created")
             )
         )
         if search:
@@ -331,18 +319,12 @@ class FormDataAddListView(APIView):
             start_datetime = datetime.combine(date_from, time.min)
             if settings.USE_TZ:
                 start_datetime = timezone.make_aware(start_datetime)
-            queryset = queryset.filter(
-                **{f"{date_filter_field}__gte": start_datetime}
-            )
+            queryset = queryset.filter(**{f"{date_filter_field}__gte": start_datetime})
         if date_to:
-            end_datetime = datetime.combine(
-                date_to + timedelta(days=1), time.min
-            )
+            end_datetime = datetime.combine(date_to + timedelta(days=1), time.min)
             if settings.USE_TZ:
                 end_datetime = timezone.make_aware(end_datetime)
-            queryset = queryset.filter(
-                **{f"{date_filter_field}__lt": end_datetime}
-            )
+            queryset = queryset.filter(**{f"{date_filter_field}__lt": end_datetime})
         queryset = queryset.order_by(order_by)
 
         instance = paginator.paginate_queryset(queryset, request)
@@ -353,9 +335,7 @@ class FormDataAddListView(APIView):
             "total_page": ceil(total / page_size),
             "data": ListFormDataSerializer(
                 instance=instance,
-                context={
-                    "questions": serializer.validated_data.get("questions")
-                },
+                context={"questions": serializer.validated_data.get("questions")},
                 many=True,
             ).data,
         }
@@ -368,9 +348,7 @@ class FormDataAddListView(APIView):
         summary="Submit form data",
     )
     def post(self, request, form_id, version):
-        form = get_object_or_404(
-            Forms.objects.for_user(request.user), pk=form_id
-        )
+        form = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
         serializer = SubmitFormSerializer(
             data=request.data, context={"user": request.user, "form": form}
         )
@@ -419,12 +397,8 @@ class FormDataAddListView(APIView):
     def put(self, request, form_id, version):
         data_id = request.GET["data_id"]
         user = request.user
-        data = get_object_or_404(
-            FormData.objects.for_user(request.user), pk=data_id
-        )
-        serializer = SubmitFormDataAnswerSerializer(
-            data=request.data, many=True
-        )
+        data = get_object_or_404(FormData.objects.for_user(request.user), pk=data_id)
+        serializer = SubmitFormDataAnswerSerializer(data=request.data, many=True)
         if not serializer.is_valid():
             return Response(
                 {
@@ -461,9 +435,7 @@ class FormDataAddListView(APIView):
             # prepare updated answer
             question_id = answer.get("question")
             question = Questions.objects.get(id=question_id)
-            name, value, option = answer_fields(
-                question, answer.get("value")
-            )
+            name, value, option = answer_fields(question, answer.get("value"))
             # Update answer
             form_answer.data = data
             form_answer.question = question
@@ -478,9 +450,7 @@ class FormDataAddListView(APIView):
         data.save()
         # Refresh materialized view via async task
         async_task("api.v1.v1_data.tasks.seed_approved_data", data)
-        return Response(
-            {"message": "direct update success"}, status=status.HTTP_200_OK
-        )
+        return Response({"message": "direct update success"}, status=status.HTTP_200_OK)
 
 
 class DataAnswerDetailDeleteView(APIView):
@@ -492,20 +462,14 @@ class DataAnswerDetailDeleteView(APIView):
         summary="To get answers for form data",
     )
     def get(self, request, data_id, version):
-        data = get_object_or_404(
-            FormData.objects.for_user(request.user), pk=data_id
-        )
+        data = get_object_or_404(FormData.objects.for_user(request.user), pk=data_id)
         return Response(
-            ListDataAnswerSerializer(
-                instance=data.data_answer.all(), many=True
-            ).data,
+            ListDataAnswerSerializer(instance=data.data_answer.all(), many=True).data,
             status=status.HTTP_200_OK,
         )
 
     @extend_schema(
-        responses={
-            204: OpenApiResponse(description="Deletion with no response")
-        },
+        responses={204: OpenApiResponse(description="Deletion with no response")},
         tags=["Data"],
         summary="Delete datapoint include answer & history",
     )
@@ -557,9 +521,7 @@ class PendingDataDetailDeleteView(APIView):
         )
 
     @extend_schema(
-        responses={
-            204: OpenApiResponse(description="Deletion with no response")
-        },
+        responses={204: OpenApiResponse(description="Deletion with no response")},
         tags=["Pending Data"],
         summary="To delete pending data",
     )
@@ -598,9 +560,7 @@ class DataDetailDeleteView(APIView):
         )
 
     @extend_schema(
-        responses={
-            204: OpenApiResponse(description="Deletion with no response")
-        },
+        responses={204: OpenApiResponse(description="Deletion with no response")},
         tags=["Data"],
         summary="To delete data",
     )
@@ -660,9 +620,7 @@ class PendingFormDataView(APIView):
         summary="Submit pending form data",
     )
     def post(self, request, form_id, version):
-        form = get_object_or_404(
-            Forms.objects.for_user(request.user), pk=form_id
-        )
+        form = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
         serializer = SubmitPendingFormSerializer(
             data=request.data, context={"user": request.user, "form": form}
         )
@@ -732,24 +690,20 @@ class PendingFormDataView(APIView):
                 required=False,
                 type=OpenApiTypes.DATE,
                 location=OpenApiParameter.QUERY,
-                description="Filter data created on or after this date "
-                "(YYYY-MM-DD)",
+                description="Filter data created on or after this date (YYYY-MM-DD)",
             ),
             OpenApiParameter(
                 name="date_to",
                 required=False,
                 type=OpenApiTypes.DATE,
                 location=OpenApiParameter.QUERY,
-                description="Filter data created on or before this date "
-                "(YYYY-MM-DD)",
+                description="Filter data created on or before this date (YYYY-MM-DD)",
             ),
         ],
         summary="To get list of pending form data",
     )
     def get(self, request, form_id, version):
-        form = get_object_or_404(
-            Forms.objects.for_user(request.user), pk=form_id
-        )
+        form = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
         serializer = ListPendingFormDataRequestSerializer(data=request.GET)
         if not serializer.is_valid():
             return Response(
@@ -787,19 +741,19 @@ class PendingFormDataView(APIView):
                 start_datetime = timezone.make_aware(start_datetime)
             queryset = queryset.filter(created__gte=start_datetime)
         if date_to:
-            end_datetime = datetime.combine(
-                date_to + timedelta(days=1), time.min
-            )
+            end_datetime = datetime.combine(date_to + timedelta(days=1), time.min)
             if settings.USE_TZ:
                 end_datetime = timezone.make_aware(end_datetime)
             queryset = queryset.filter(created__lt=end_datetime)
         # Load everything ListPendingFormDataSerializer reads in the same
         # query; per-row lookups cost one DB round-trip each (N+1)
-        queryset = queryset.order_by("-created").select_related(
-            "created_by", "administration", "form", "parent"
-        ).annotate(
-            has_answer_history=Exists(
-                AnswerHistory.objects.filter(data=OuterRef("pk"))
+        queryset = (
+            queryset.order_by("-created")
+            .select_related("created_by", "administration", "form", "parent")
+            .annotate(
+                has_answer_history=Exists(
+                    AnswerHistory.objects.filter(data=OuterRef("pk"))
+                )
             )
         )
         # if selection_ids is provided, filter the queryset
@@ -808,9 +762,7 @@ class PendingFormDataView(APIView):
             # Return without pagination if selection_ids are provided
             queryset = queryset.filter(id__in=selection_ids)
             return Response(
-                ListPendingFormDataSerializer(
-                    instance=queryset, many=True
-                ).data,
+                ListPendingFormDataSerializer(instance=queryset, many=True).data,
                 status=status.HTTP_200_OK,
             )
 
@@ -823,9 +775,7 @@ class PendingFormDataView(APIView):
             "current": int(request.GET.get("page", "1")),
             "total": total,
             "total_page": ceil(total / page_size),
-            "data": ListPendingFormDataSerializer(
-                instance=instance, many=True
-            ).data,
+            "data": ListPendingFormDataSerializer(instance=instance, many=True).data,
         }
         return Response(data, status=status.HTTP_200_OK)
 
@@ -852,9 +802,7 @@ class PendingFormDataView(APIView):
             pk=pending_data_id,
             is_pending=True,
         )
-        serializer = SubmitFormDataAnswerSerializer(
-            data=request.data, many=True
-        )
+        serializer = SubmitFormDataAnswerSerializer(data=request.data, many=True)
         if not serializer.is_valid():
             return Response(
                 {
@@ -881,9 +829,7 @@ class PendingFormDataView(APIView):
             # prepare updated answer
             question_id = answer.get("question")
             question = Questions.objects.get(id=question_id)
-            name, value, option = answer_fields(
-                question, answer.get("value")
-            )
+            name, value, option = answer_fields(question, answer.get("value"))
             # Update answer
             form_answer.data = pending_data
             form_answer.question = question
@@ -913,6 +859,4 @@ class PendingFormDataView(APIView):
                 # Update the approval timestamp
                 approval.updated = timezone.now()
                 approval.save()
-        return Response(
-            {"message": "update success"}, status=status.HTTP_200_OK
-        )
+        return Response({"message": "update success"}, status=status.HTTP_200_OK)

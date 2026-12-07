@@ -5,6 +5,7 @@ there is nobody to send the invitation to them. This command is the way
 in on a fresh deployment, and the only way an operator is created
 outside the console.
 """
+
 from django.core.management.base import BaseCommand, CommandError
 
 from api.v1.v1_users.models import SystemUser
@@ -30,9 +31,7 @@ class Command(BaseCommand):
         if SystemUser.objects_with_deleted.filter(
             email=email, tenant__isnull=True
         ).exists():
-            raise CommandError(
-                f"A tenant-less account already exists for {email}."
-            )
+            raise CommandError(f"A tenant-less account already exists for {email}.")
         operator = SystemUser.objects.create(
             email=email,
             first_name=options["first_name"],
@@ -42,6 +41,4 @@ class Command(BaseCommand):
         )
         operator.set_password(options["password"])
         operator.save()
-        self.stdout.write(
-            self.style.SUCCESS(f"Platform operator created: {email}")
-        )
+        self.stdout.write(self.style.SUCCESS(f"Platform operator created: {email}"))

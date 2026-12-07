@@ -18,8 +18,11 @@ class IsActiveTestCase(TestCase):
 
     def _create(self, email, **extra):
         return SystemUser.objects.create_user(
-            email=email, password="Secret#Pass123",
-            first_name="A", last_name="A", **extra
+            email=email,
+            password="Secret#Pass123",
+            first_name="A",
+            last_name="A",
+            **extra,
         )
 
     def test_new_users_active_by_default(self):
@@ -45,7 +48,5 @@ class IsActiveTestCase(TestCase):
         # unverified registrant using the token any endpoint handed them.
         user = self._create("d@example.org", is_active=False)
         token = RefreshToken.for_user(user).access_token
-        res = self.client.get(
-            "/api/v1/profile", HTTP_AUTHORIZATION=f"Bearer {token}"
-        )
+        res = self.client.get("/api/v1/profile", HTTP_AUTHORIZATION=f"Bearer {token}")
         self.assertEqual(res.status_code, 401)

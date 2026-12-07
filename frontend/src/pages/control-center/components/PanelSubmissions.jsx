@@ -1,11 +1,7 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { Table, Tabs, Button } from "antd";
 import { LeftCircleOutlined, DownCircleOutlined } from "@ant-design/icons";
-import {
-  ApproverDetailTable,
-  CreateBatchModal,
-  DataFilters,
-} from "../../../components";
+import { ApproverDetailTable, CreateBatchModal, DataFilters } from "../../../components";
 import { api, columnsBatch, columnsPending, store, uiText } from "../../../lib";
 import { Link } from "react-router-dom";
 import { useNotification } from "../../../util/hooks";
@@ -46,11 +42,7 @@ const PanelSubmissions = () => {
       url = `batch/?form=${selectedForm}&page=${currentPage}&approved=true`;
       setModalButton(false);
     }
-    if (
-      selectedTab !== "pending-batch" &&
-      selectedTab !== "approved-batch" &&
-      !selectedForm
-    ) {
+    if (selectedTab !== "pending-batch" && selectedTab !== "approved-batch" && !selectedForm) {
       return () => {};
     }
     // Ignore a slow response for a previous tab/page so pending rows
@@ -103,9 +95,7 @@ const PanelSubmissions = () => {
     if (val?.parent?.id && val?.parent?.is_pending) {
       ids.push(val.parent.id);
     }
-    let rowIds = selectedRowKeys.includes(id)
-      ? without(selectedRowKeys, id)
-      : uniq(ids);
+    let rowIds = selectedRowKeys.includes(id) ? without(selectedRowKeys, id) : uniq(ids);
     rowIds = rowIds.filter((r) => parseInt(r, 10)); // Remove any falsy values
     setSelectedRowKeys(rowIds);
   };
@@ -167,9 +157,7 @@ const PanelSubmissions = () => {
         loading={loading}
         dataSource={dataset}
         columns={
-          pane === "pending-data"
-            ? [...columnsPending]
-            : [...columnsBatch, Table.EXPAND_COLUMN]
+          pane === "pending-data" ? [...columnsPending] : [...columnsBatch, Table.EXPAND_COLUMN]
         }
         onChange={handlePageChange}
         rowSelection={
@@ -189,8 +177,7 @@ const PanelSubmissions = () => {
           total: totalCount,
           pageSize: 10,
           showSizeChanger: false,
-          showTotal: (total, range) =>
-            `Results: ${range[0]} - ${range[1]} of ${total} data`,
+          showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} data`,
         }}
         rowKey="id"
         expandedRowKeys={expandedKeys}
@@ -198,9 +185,7 @@ const PanelSubmissions = () => {
           pane === "pending-data"
             ? false
             : {
-                expandedRowRender: (record) => (
-                  <ApproverDetailTable data={record?.approvers} />
-                ),
+                expandedRowRender: (record) => <ApproverDetailTable data={record?.approvers} />,
                 expandIcon: (expand) => {
                   return expand.expanded ? (
                     <DownCircleOutlined

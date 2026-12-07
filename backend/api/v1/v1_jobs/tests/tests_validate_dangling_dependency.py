@@ -21,10 +21,14 @@ class ValidateDanglingDependencyTestCase(TestCase):
 
     def setUp(self):
         call_command("form_seeder", "--test")
-        rows = [{
-            "code_0": "ID", "National_0": "Indonesia",
-            "code_1": "ID-JK", "Province_1": "Jakarta",
-        }]
+        rows = [
+            {
+                "code_0": "ID",
+                "National_0": "Indonesia",
+                "code_1": "ID-JK",
+                "Province_1": "Jakarta",
+            }
+        ]
         administration_seeder.seed_administration_test(rows=rows)
         self.administration = Administration.objects.get(name="Jakarta")
         self.form = Forms.objects.get(pk=1)
@@ -42,9 +46,7 @@ class ValidateDanglingDependencyTestCase(TestCase):
     def _write_sheet(self, rows):
         path = os.path.join(tempfile.mkdtemp(), "data.xlsx")
         with pd.ExcelWriter(path, engine="xlsxwriter") as writer:
-            pd.DataFrame(rows).to_excel(
-                writer, sheet_name="data", index=False
-            )
+            pd.DataFrame(rows).to_excel(writer, sheet_name="data", index=False)
         return path
 
     def test_dangling_dependency_does_not_crash_validate(self):

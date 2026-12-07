@@ -63,9 +63,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             created_by=self.user,
         )
 
-        self.suggest_dashboard_url = (
-            "/api/v1/manage/dashboards/ai/suggest-dashboard"
-        )
+        self.suggest_dashboard_url = "/api/v1/manage/dashboards/ai/suggest-dashboard"
         self.ai_status_url = "/api/v1/manage/dashboards/ai/status"
         self.suggest_widgets_url = (
             f"/api/v1/manage/dashboards/{self.dashboard.id}/ai/suggest-widgets"
@@ -107,9 +105,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             type=FormTypes.registration,
             status=FormStatus.published,
         )
-        group = QuestionGroup.objects.create(
-            form=large_form, name="Admin", order=1
-        )
+        group = QuestionGroup.objects.create(form=large_form, name="Admin", order=1)
         q = Questions.objects.create(
             form=large_form,
             name="District Code",
@@ -158,15 +154,11 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
         # Default prompt with no user intent
         default_msgs = build_starter_dashboard_prompt(meta, None)
-        self.assertIn(
-            "standard comprehensive overview", default_msgs[1]["content"]
-        )
+        self.assertIn("standard comprehensive overview", default_msgs[1]["content"])
 
         # Widget suggestion prompt with hint
         w_msgs = build_widget_suggestion_prompt(meta, ["kpi"], "bar only")
-        self.assertIn(
-            "<user_intent>bar only</user_intent>", w_msgs[1]["content"]
-        )
+        self.assertIn("<user_intent>bar only</user_intent>", w_msgs[1]["content"])
 
     # =========================================================
     # 3. Deterministic Heuristics Tests
@@ -174,9 +166,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_starter_heuristics_generation(self):
         """Heuristic dashboard generates widgets with 24-col grid."""
-        metadata, sources_map = extract_family_metadata(
-            self.root.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(self.root.id, self.user)
         result = generate_starter_heuristics(metadata, "General Overview")
         self.assertIn("suggested_name", result)
         self.assertIn("widgets", result)
@@ -217,9 +207,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             question=opt_q, label="Clinic", value="clinic", order=1
         )
 
-        metadata, sources_map = extract_family_metadata(
-            standalone_form.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(standalone_form.id, self.user)
         self.assertFalse(metadata["has_monitoring"])
 
         result = generate_starter_heuristics(metadata)
@@ -236,9 +224,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             type=FormTypes.registration,
             status=FormStatus.published,
         )
-        group = QuestionGroup.objects.create(
-            form=geo_form, name="Location", order=1
-        )
+        group = QuestionGroup.objects.create(form=geo_form, name="Location", order=1)
         Questions.objects.create(
             form=geo_form,
             name="GPS Coordinates",
@@ -270,9 +256,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             type=FormTypes.registration,
             status=FormStatus.published,
         )
-        group = QuestionGroup.objects.create(
-            form=geo_form, name="Location", order=1
-        )
+        group = QuestionGroup.objects.create(form=geo_form, name="Location", order=1)
         geo_q = Questions.objects.create(
             form=geo_form,
             name="Facility GPS",
@@ -341,9 +325,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_widget_heuristics_generation(self):
         """Contextual suggestions prioritize unvisualized questions."""
-        metadata, sources_map = extract_family_metadata(
-            self.root.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(self.root.id, self.user)
         result = generate_widget_heuristics(
             metadata, existing_widget_types=[WidgetTypes.kpi]
         )
@@ -357,9 +339,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_referential_integrity_prunes_hallucinations(self):
         """Invalid question and form IDs are removed."""
-        metadata, sources_map = extract_family_metadata(
-            self.root.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(self.root.id, self.user)
         raw_widgets = [
             # Valid KPI
             {
@@ -413,9 +393,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_validate_repeat_agg_and_col_span_normalization(self):
         """Sanitizer fixes invalid repeat_agg and non-standard col_spans."""
-        metadata, sources_map = extract_family_metadata(
-            self.root.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(self.root.id, self.user)
         raw_widgets = [
             {
                 "type": "kpi",
@@ -436,9 +414,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_table_columns_auto_population_on_empty_config(self):
         """Table widgets with empty columns get default columns."""
-        metadata, sources_map = extract_family_metadata(
-            self.root.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(self.root.id, self.user)
         raw_widgets = [
             {
                 "type": "table",
@@ -467,9 +443,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_monitoring_widget_measure_sanitization(self):
         """Monitoring charts get measure; root charts have measure removed."""
-        metadata, sources_map = extract_family_metadata(
-            self.root.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(self.root.id, self.user)
         m_q_id = next(
             qid
             for qid, q in sources_map[self.monitoring.id].items()
@@ -542,9 +516,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_table_and_map_enforced_24_col_span(self):
         """Table and Map widgets are always enforced to col_span 24."""
-        metadata, sources_map = extract_family_metadata(
-            self.root.id, self.user
-        )
+        metadata, sources_map = extract_family_metadata(self.root.id, self.user)
         raw_widgets = [
             {
                 "type": "table",
@@ -762,9 +734,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
     @override_settings(OPENAI_API_KEY="sk-test-mock-key")
     def test_openai_structured_output_success(self):
         """OpenAI structured JSON response is parsed and sanitized."""
-        root_opt_q = self.root.form_questions.filter(
-            type=QuestionTypes.option
-        ).first()
+        root_opt_q = self.root.form_questions.filter(type=QuestionTypes.option).first()
         monitoring_date_q = self.monitoring.form_questions.filter(
             type=QuestionTypes.date
         ).first()
@@ -812,9 +782,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
                         "config": {
                             "group_by": "month",
                             "date_question_id": (
-                                monitoring_date_q.id
-                                if monitoring_date_q
-                                else None
+                                monitoring_date_q.id if monitoring_date_q else None
                             ),
                             "color_scheme": "categorical",
                         },
@@ -829,9 +797,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         mock_client.chat.completions.create.return_value = mock_response
 
         with patch("openai.OpenAI", return_value=mock_client):
-            res = AISuggestionService.suggest_dashboard(
-                self.root.id, self.user
-            )
+            res = AISuggestionService.suggest_dashboard(self.root.id, self.user)
             self.assertIsNotNone(res)
             self.assertEqual(res["suggested_name"], "AI AI AI Water Overview")
             self.assertTrue(res["ai_available"])
@@ -882,9 +848,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         )
 
         with patch("openai.OpenAI", return_value=mock_client):
-            res = AISuggestionService.suggest_dashboard(
-                self.root.id, self.user
-            )
+            res = AISuggestionService.suggest_dashboard(self.root.id, self.user)
             self.assertIsNotNone(res)
             self.assertIn("suggested_name", res)
             self.assertIn("widgets", res)
@@ -897,9 +861,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         ai_circuit_breaker.last_failure_time = time.time()
 
         with patch("openai.OpenAI") as mock_openai:
-            res = AISuggestionService.suggest_dashboard(
-                self.root.id, self.user
-            )
+            res = AISuggestionService.suggest_dashboard(self.root.id, self.user)
             self.assertIsNotNone(res)
             mock_openai.assert_not_called()
 
@@ -930,9 +892,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             status=FormStatus.published,
             created_by=self.user,
         )
-        group = QuestionGroup.objects.create(
-            name="Group 1", form=special_form, order=1
-        )
+        group = QuestionGroup.objects.create(name="Group 1", form=special_form, order=1)
         Questions.objects.create(
             name="Photo",
             type=QuestionTypes.image,
@@ -1051,9 +1011,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         mock_client.chat.completions.create.return_value = mock_response
 
         with patch("openai.OpenAI", return_value=mock_client):
-            res = AISuggestionService.suggest_dashboard(
-                self.root.id, self.user
-            )
+            res = AISuggestionService.suggest_dashboard(self.root.id, self.user)
             self.assertIsNotNone(res)
             self.assertIn("widgets", res)
 
@@ -1081,10 +1039,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_endpoint_suggest_widgets_invalid_list_items_returns_400(self):
         """POST with prompt_hint exceeding max_length returns 400."""
-        url = (
-            f"/api/v1/manage/dashboards/{self.dashboard.id}"
-            "/ai/suggest-widgets"
-        )
+        url = f"/api/v1/manage/dashboards/{self.dashboard.id}/ai/suggest-widgets"
         response = self.client.post(
             url,
             {"prompt_hint": "a" * 300},
@@ -1110,9 +1065,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             },
             "monitoring_forms": [],
         }
-        msgs = build_starter_dashboard_prompt(
-            meta, user_intent="<tag>Hack</tag>"
-        )
+        msgs = build_starter_dashboard_prompt(meta, user_intent="<tag>Hack</tag>")
         self.assertEqual(len(msgs), 2)
         self.assertIn("Hack", msgs[1]["content"])
 
@@ -1426,9 +1379,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         suggestions_result = generate_widget_heuristics(
             metadata, existing_widget_types=["kpi", "bar"]
         )
-        suggested_types = [
-            s["type"] for s in suggestions_result["suggestions"]
-        ]
+        suggested_types = [s["type"] for s in suggestions_result["suggestions"]]
         self.assertIn("map", suggested_types)
         self.assertIn("scatter", suggested_types)
 
@@ -1443,9 +1394,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
 
     @override_settings(OPENAI_API_KEY="sk-test-mock-key")
     @patch.object(AISuggestionService, "_call_openai")
-    def test_widget_suggestion_query_intent_for_each_chart_type(
-        self, mock_openai
-    ):
+    def test_widget_suggestion_query_intent_for_each_chart_type(self, mock_openai):
         """AI suggestions honor query intents for all chart types."""
         group = QuestionGroup.objects.filter(form=self.root).first()
         geo_q = Questions.objects.create(
@@ -1568,9 +1517,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
                     "question": None,
                     "col_span": 24,
                     "config": {
-                        "columns": [
-                            {"key": "parent_name", "source": "parent_name"}
-                        ]
+                        "columns": [{"key": "parent_name", "source": "parent_name"}]
                     },
                     "rationale": "Tabular monitoring log",
                 },
@@ -1657,9 +1604,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
     @override_settings(OPENAI_API_KEY="sk-test-mock-key")
     def test_suggest_widgets_excludes_already_visualized_questions(self):
         """Questions already visualized are excluded from suggestions."""
-        q_opt = self.root.form_questions.filter(
-            type=QuestionTypes.option
-        ).first()
+        q_opt = self.root.form_questions.filter(type=QuestionTypes.option).first()
         self.assertIsNotNone(q_opt)
         existing = [
             {
@@ -1701,9 +1646,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         )
         self.assertIsNotNone(res)
         for s in res.get("suggestions", []):
-            self.assertNotEqual(
-                s.get("type"), "map", "Duplicate map was suggested"
-            )
+            self.assertNotEqual(s.get("type"), "map", "Duplicate map was suggested")
 
     @override_settings(OPENAI_API_KEY="sk-test-mock-key")
     def test_suggest_widgets_persisted_db_widgets_are_excluded(self):
@@ -1795,9 +1738,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             parent=self.root,
             status=FormStatus.published,
         )
-        group2 = QuestionGroup.objects.create(
-            form=m2, name="Log Data", order=1
-        )
+        group2 = QuestionGroup.objects.create(form=m2, name="Log Data", order=1)
         date_q2 = Questions.objects.create(
             name="Maintenance Date",
             label="Maintenance Date",
@@ -1851,9 +1792,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             parent=self.root,
             status=FormStatus.published,
         )
-        group2 = QuestionGroup.objects.create(
-            form=m2, name="Inspection", order=1
-        )
+        group2 = QuestionGroup.objects.create(form=m2, name="Inspection", order=1)
         Questions.objects.create(
             name="Inspection Date",
             label="Inspection Date",
@@ -1901,9 +1840,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             parent=self.root,
             status=FormStatus.published,
         )
-        group2 = QuestionGroup.objects.create(
-            form=m2, name="Audit", order=1
-        )
+        group2 = QuestionGroup.objects.create(form=m2, name="Audit", order=1)
         q_m2 = Questions.objects.create(
             name="Audit Score",
             label="Audit Score",
@@ -2192,19 +2129,13 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
             "total_submissions": 15,
         }
         res = generate_starter_heuristics(meta)
-        section_titles = [
-            w for w in res["widgets"] if w.get("type") == "section_title"
-        ]
+        section_titles = [w for w in res["widgets"] if w.get("type") == "section_title"]
         self.assertGreaterEqual(len(section_titles), 2)
         # Root overview section
-        self.assertEqual(
-            section_titles[0]["title"], "Water Point Inventory Overview"
-        )
+        self.assertEqual(section_titles[0]["title"], "Water Point Inventory Overview")
         self.assertEqual(section_titles[0]["col_span"], 24)
         # Monitoring section
-        self.assertEqual(
-            section_titles[1]["title"], "Routine Inspection"
-        )
+        self.assertEqual(section_titles[1]["title"], "Routine Inspection")
         self.assertEqual(section_titles[1]["col_span"], 24)
 
     def test_section_title_sanitizer_and_grid_balance(self):
@@ -2239,9 +2170,7 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(sanitized[0]["type"], "section_title")
         self.assertEqual(sanitized[0]["col_span"], 24)
         self.assertEqual(sanitized[0]["title"], "Facility Status Overview")
-        self.assertEqual(
-            sanitized[0]["config"].get("text"), "Facility Status Overview"
-        )
+        self.assertEqual(sanitized[0]["config"].get("text"), "Facility Status Overview")
         self.assertEqual(sanitized[1]["col_span"], 24)
 
     def test_orphan_section_title_pruned_for_zero_submission_monitoring_form(

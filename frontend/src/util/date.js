@@ -60,8 +60,7 @@ export const eraseCookieFromAllPaths = (name) => {
 
   for (var i = 0; i < pathBits.length; i++) {
     pathCurrent += (pathCurrent.substr(-1) !== "/" ? "/" : "") + pathBits[i];
-    document.cookie =
-      name + "=; expires=Thu, 01-Jan-1970 00:00:01 GMT;" + pathCurrent + ";";
+    document.cookie = name + "=; expires=Thu, 01-Jan-1970 00:00:01 GMT;" + pathCurrent + ";";
   }
 };
 

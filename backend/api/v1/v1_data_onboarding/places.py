@@ -4,6 +4,7 @@ Shared by the profile, Apply, the ambiguity checks and the edits: cell
 text, the tree index, the importer's scope, and how location cells map
 onto units with resolutions applied.
 """
+
 import datetime
 
 from api.v1.v1_profile.constants import FeatureAccessTypes, FeatureTypes
@@ -47,12 +48,12 @@ def user_scope(user):
     """Ids of the units whose subtrees the user may onboard; None: all."""
     if user.is_superuser:
         return None
-    return set(user.user_user_role.filter(
-        role__role_role_feature_access__type=FeatureTypes.data_onboarding,
-        role__role_role_feature_access__access=(
-            FeatureAccessTypes.data_onboard
-        ),
-    ).values_list("administration_id", flat=True))
+    return set(
+        user.user_user_role.filter(
+            role__role_role_feature_access__type=FeatureTypes.data_onboarding,
+            role__role_role_feature_access__access=(FeatureAccessTypes.data_onboard),
+        ).values_list("administration_id", flat=True)
+    )
 
 
 def in_scope(unit, scope):
@@ -68,17 +69,25 @@ def drop_invented_aliases(proposal, profile, tenant):
     would add a duplicate. Known: a unit of the tenant or a listed value
     of a location column.
     """
-    units = {fold(n) for n in Administration.objects.filter(
-        tenant=tenant).values_list("name", flat=True)}
+    units = {
+        fold(n)
+        for n in Administration.objects.filter(tenant=tenant).values_list(
+            "name", flat=True
+        )
+    }
     admin = proposal["administration"]
     source = admin["source"]
     listed = {
-        fold(v) for s in profile["sheets"] if s["name"] == source["sheet"]
-        for c in s["columns"] if c["name"] in source["columns"]
+        fold(v)
+        for s in profile["sheets"]
+        if s["name"] == source["sheet"]
+        for c in s["columns"]
+        if c["name"] in source["columns"]
         for v in c.get("values", [])
     }
     admin["aliases"] = [
-        a for a in admin["aliases"]
+        a
+        for a in admin["aliases"]
         if fold(a["from"]) not in units and fold(a["to"]) in units | listed
     ]
 
@@ -90,13 +99,13 @@ def cut_forms(proposal, keys):
     """
     admin = proposal["administration"]
     loaders = {
-        d["form"] for d in proposal["data"]
-        if d["sheet"] == admin["source"]["sheet"]
+        d["form"] for d in proposal["data"] if d["sheet"] == admin["source"]["sheet"]
     }
     if loaders and not loaders & keys:
         admin = {**admin, "source": {"sheet": None, "columns": []}}
     return {
-        **proposal, "administration": admin,
+        **proposal,
+        "administration": admin,
         "forms": [f for f in proposal["forms"] if f["key"] in keys],
         "data": [d for d in proposal["data"] if d["form"] in keys],
     }
@@ -115,21 +124,18 @@ class Places:
         r = resolutions or {}
         self.aliases = {
             fold(a["from"]): a["to"]
-            for a in proposal["administration"]["aliases"]
-            + r.get("aliases", [])
+            for a in proposal["administration"]["aliases"] + r.get("aliases", [])
         }
         self.starts = r.get("levels", {})
-        self.parents = {fold(p["name"]): p["parent"]
-                        for p in r.get("parents", [])}
-        self.new_units = {(fold(u["name"]), fold(u["match"]))
-                          for u in r.get("new_units", [])}
+        self.parents = {fold(p["name"]): p["parent"] for p in r.get("parents", [])}
+        self.new_units = {
+            (fold(u["name"]), fold(u["match"])) for u in r.get("new_units", [])
+        }
         self.index = index
         self.named = {}  # (depth, folded name): [(key, unit)]
         for key, unit in index.items():
             if key:
-                self.named.setdefault((len(key), key[-1]), []).append(
-                    (key, unit)
-                )
+                self.named.setdefault((len(key), key[-1]), []).append((key, unit))
 
     def start(self, spec):
         return self.starts.get(spec["form"], 1)
@@ -160,8 +166,9 @@ class Places:
         source = proposal["administration"]["source"]
         if not source["columns"]:
             return paths
-        spec = next((d for d in proposal["data"]
-                     if d["sheet"] == source["sheet"]), None)
+        spec = next(
+            (d for d in proposal["data"] if d["sheet"] == source["sheet"]), None
+        )
         start = self.start(spec) if spec else 1
         for _, row in sheets[source["sheet"]].iterrows():
             cells = [row[c] for c in source["columns"]]

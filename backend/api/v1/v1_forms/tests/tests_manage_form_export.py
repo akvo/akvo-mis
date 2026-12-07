@@ -34,14 +34,12 @@ class FormDefinitionExportTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
         self.form = Forms.objects.first()
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def test_export_returns_200(self):
         res = self.client.get(
@@ -118,9 +116,7 @@ class FormDefinitionExportTestCase(TestCase):
                 self.assertEqual(q["type"], q["type"].lower())
 
     def test_export_unauthenticated_returns_401(self):
-        res = self.client.get(
-            f"/api/v1/manage/forms/{self.form.id}/export"
-        )
+        res = self.client.get(f"/api/v1/manage/forms/{self.form.id}/export")
         self.assertEqual(res.status_code, 401)
 
     def test_export_nonexistent_form_returns_404(self):
@@ -140,15 +136,11 @@ class FormDefinitionExportTestCase(TestCase):
         for g in groups:
             for q in g.get("question", []):
                 self.assertIn("questionGroupId", q)
-                self.assertEqual(
-                    q["questionGroupId"], g["id"]
-                )
+                self.assertEqual(q["questionGroupId"], g["id"])
 
     def test_export_monitoring_form_has_parent_hint(self):
         """Monitoring forms include parent.{id, name} in the export."""
-        reg_form = Forms.objects.filter(
-            type=FormTypes.registration
-        ).first()
+        reg_form = Forms.objects.filter(type=FormTypes.registration).first()
         if reg_form is None:
             self.skipTest("No registration form available")
 

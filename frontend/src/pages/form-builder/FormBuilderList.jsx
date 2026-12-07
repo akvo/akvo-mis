@@ -1,10 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-  useMemo,
-  useCallback,
-  useContext,
-} from "react";
+import React, { useEffect, useState, useMemo, useCallback, useContext } from "react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useNavigate } from "react-router-dom";
@@ -34,13 +28,7 @@ import {
 } from "@ant-design/icons";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
 import { FormStatusTag, ImportFormModal } from "./components";
-import {
-  api,
-  store,
-  uiText,
-  REGISTRATION_FORM,
-  MONITORING_FORM,
-} from "../../lib";
+import { api, store, uiText, REGISTRATION_FORM, MONITORING_FORM } from "../../lib";
 import { useNotification } from "../../util/hooks";
 import { fetchPublishedForms } from "../../util/form";
 import "./style.scss";
@@ -74,8 +62,7 @@ const FormBuilderList = () => {
 
   const isArchivedTab = activeTab === "archived";
   const isSuperuser = Boolean(user?.is_superuser);
-  const hasFormDelete =
-    isSuperuser || (user?.roles || []).some((r) => r.can_form_delete);
+  const hasFormDelete = isSuperuser || (user?.roles || []).some((r) => r.can_form_delete);
 
   const pagePath = [
     { title: "Control Center", link: "/control-center" },
@@ -127,9 +114,7 @@ const FormBuilderList = () => {
   // Expand every registration row that has monitoring children by default
   // whenever the list (re)loads; the user can still collapse individual rows.
   useEffect(() => {
-    setExpandedKeys(
-      forms.filter((f) => f.children && f.children.length > 0).map((f) => f.id)
-    );
+    setExpandedKeys(forms.filter((f) => f.children && f.children.length > 0).map((f) => f.id));
   }, [forms]);
 
   const onTabChange = (key) => {
@@ -197,8 +182,7 @@ const FormBuilderList = () => {
       .get(`/manage/forms/${id}/export`, { responseType: "blob" })
       .then((res) => {
         const contentDispositionHeader = res.headers["content-disposition"];
-        const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-          ?.filename;
+        const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
         if (!filename) {
           notify({ type: "error", message: text.formBuilderExportError });
           return;
@@ -222,8 +206,7 @@ const FormBuilderList = () => {
       .get(`/manage/forms/${id}/export-xlsform`, { responseType: "blob" })
       .then((res) => {
         const contentDispositionHeader = res.headers["content-disposition"];
-        const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-          ?.filename;
+        const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
         if (!filename) {
           notify({
             type: "error",
@@ -261,8 +244,7 @@ const FormBuilderList = () => {
       .get(`/manage/forms/${id}/administration-csv`, { responseType: "blob" })
       .then((res) => {
         const contentDispositionHeader = res.headers["content-disposition"];
-        const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-          ?.filename;
+        const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
         if (!filename) {
           notify({
             type: "error",
@@ -340,8 +322,7 @@ const FormBuilderList = () => {
   };
 
   const renderActiveActions = (_, record) => {
-    const canCreateMonitoring =
-      record.status === "published" && record.type === REGISTRATION_FORM;
+    const canCreateMonitoring = record.status === "published" && record.type === REGISTRATION_FORM;
     const menuItems = [
       { key: "export", label: text.formBuilderExportButton },
       { key: "exportXlsform", label: text.formBuilderExportXlsformButton },
@@ -397,9 +378,7 @@ const FormBuilderList = () => {
       } else if (key === "archive") {
         Modal.confirm({
           title: text.formBuilderArchiveConfirmTitle,
-          content: text.formBuilderArchiveConfirmDesc(
-            record.submission_count || 0
-          ),
+          content: text.formBuilderArchiveConfirmDesc(record.submission_count || 0),
           okText: text.formBuilderArchiveButton,
           okButtonProps: { danger: true },
           onOk: () => onArchive(record.id),
@@ -419,10 +398,7 @@ const FormBuilderList = () => {
             {text.editButton}
           </Button>
         </Can>
-        <Dropdown
-          trigger={["click"]}
-          menu={{ items: menuItems, onClick: onMenuClick }}
-        >
+        <Dropdown trigger={["click"]} menu={{ items: menuItems, onClick: onMenuClick }}>
           <Button shape="round" icon={<MoreOutlined />} />
         </Dropdown>
       </Space>
@@ -564,10 +540,7 @@ const FormBuilderList = () => {
             <Col>
               <Tabs activeKey={activeTab} onChange={onTabChange}>
                 <Tabs.TabPane tab={text.formBuilderTabActive} key="active" />
-                <Tabs.TabPane
-                  tab={text.formBuilderTabArchived}
-                  key="archived"
-                />
+                <Tabs.TabPane tab={text.formBuilderTabArchived} key="archived" />
               </Tabs>
             </Col>
             {!isArchivedTab && (

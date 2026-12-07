@@ -26,7 +26,8 @@ class InspectionSwitchTestCase(TestCase, TenantTestHelperMixin):
             email="ops@akvo.org", is_platform_admin=True, tenant=None
         )
         inspection = TenantInspection.objects.create(
-            operator=self.operator, tenant=self.acme.tenant,
+            operator=self.operator,
+            tenant=self.acme.tenant,
             code_hash="a" * 64,
         )
         token = TenantInspectionToken.for_inspection(inspection)
@@ -67,9 +68,7 @@ class InspectionSwitchTestCase(TestCase, TenantTestHelperMixin):
         self.assertIn("code", response.json())
         self.assertEqual(response.json()["subdomain"], "beta")
         self.assertEqual(
-            TenantInspection.objects.filter(
-                tenant=self.beta.tenant
-            ).count(),
+            TenantInspection.objects.filter(tenant=self.beta.tenant).count(),
             1,
         )
 

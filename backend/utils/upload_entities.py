@@ -2,12 +2,7 @@ import os
 import pandas as pd
 from django.db.models import Q
 from typing import List
-from api.v1.v1_profile.models import (
-    Administration,
-    Levels,
-    Entity,
-    EntityData
-)
+from api.v1.v1_profile.models import Administration, Levels, Entity, EntityData
 import openpyxl
 from utils.storage import upload
 
@@ -32,9 +27,7 @@ def generate_list_of_entities(
         if adm_id:
             administration = Administration.objects.get(id=adm_id)
             if administration.path:
-                administration_path = (
-                    administration.path + str(administration.id) + "."
-                )
+                administration_path = administration.path + str(administration.id) + "."
             else:
                 administration_path = str(administration.id) + "."
             filter_entity_data = filter_entity_data.filter(
@@ -45,9 +38,7 @@ def generate_list_of_entities(
                 administration=administration
             )
         for entity_data in filter_entity_data:
-            administrations = entity_data.administration.full_path_name.split(
-                "|"
-            )
+            administrations = entity_data.administration.full_path_name.split("|")
             entity_object = {
                 "Name": entity_data.name,
                 "Code": entity_data.code,
@@ -68,7 +59,7 @@ def generate_list_of_entities(
 def normalize_string(s):
     if s is None:
         return ""
-    return s.strip().replace('"', '')
+    return s.strip().replace('"', "")
 
 
 def validate_entity_data(filename: str, tenant=None):
@@ -79,8 +70,7 @@ def validate_entity_data(filename: str, tenant=None):
     for sheet in xl.sheet_names:
         check_sheet = wb[sheet]
         # skip empty sheets
-        if all(cell.value is None for row
-               in check_sheet.iter_rows() for cell in row):
+        if all(cell.value is None for row in check_sheet.iter_rows() for cell in row):
             continue
         entity = Entity.objects.filter(name=sheet, tenant=tenant).first()
         if not entity:
@@ -91,10 +81,12 @@ def validate_entity_data(filename: str, tenant=None):
         # remove exact duplicate rows
         df = df.drop_duplicates()
         if df.shape[0] == 0:
-            errors.append({
-                "sheet": entity.name,
-                "message": "Empty data",
-            })
+            errors.append(
+                {
+                    "sheet": entity.name,
+                    "message": "Empty data",
+                }
+            )
         for index, row in df.iterrows():
             adm_names = []
             failed = False
@@ -102,11 +94,13 @@ def validate_entity_data(filename: str, tenant=None):
             higher_level = None
             for level in Levels.objects.all().order_by("level"):
                 if level.name not in row:
-                    errors.append({
-                        "sheet": entity.name,
-                        "row": 1,
-                        "message": f"Header {level.name} is missing",
-                    })
+                    errors.append(
+                        {
+                            "sheet": entity.name,
+                            "row": 1,
+                            "message": f"Header {level.name} is missing",
+                        }
+                    )
                     continue
                 if row[level.name] != row[level.name]:
                     previous_level = Levels.objects.filter(
@@ -118,20 +112,20 @@ def validate_entity_data(filename: str, tenant=None):
                     row_value = normalize_string(row[level.name])
                     adm_names += [row_value]
                     administration = Administration.objects.filter(
-                        Q(name__iexact=row_value),
-                        parent=administration,
-                        level=level
+                        Q(name__iexact=row_value), parent=administration, level=level
                     ).first()
                     if not administration:
                         failed = True
                         continue
             if failed:
                 adm_names = " - ".join(adm_names)
-                errors.append({
-                    "sheet": entity.name,
-                    "row": index + 2,
-                    "message": f"Invalid Administration for {adm_names}",
-                })
+                errors.append(
+                    {
+                        "sheet": entity.name,
+                        "row": index + 2,
+                        "message": f"Invalid Administration for {adm_names}",
+                    }
+                )
             else:
                 if level == last_level and not bool(pd.isnull(row["Name"])):
                     # skip if the entity data already exists
@@ -163,34 +157,37 @@ def validate_entity_file(filename: str, tenant=None):
     for sheet in sheet_names:
         check_sheet = wb[sheet]
         # skip empty sheets
-        if all(cell.value is None for row
-               in check_sheet.iter_rows() for cell in row):
+        if all(cell.value is None for row in check_sheet.iter_rows() for cell in row):
             continue
         entity = Entity.objects.filter(name=sheet, tenant=tenant).first()
         if not entity:
-            errors.append({
-                "sheet": sheet,
-                "row": 1,
-                "message": f"Entity of {sheet} not found",
-            })
+            errors.append(
+                {
+                    "sheet": sheet,
+                    "row": 1,
+                    "message": f"Entity of {sheet} not found",
+                }
+            )
         else:
             # check if the columns are correct
             df = pd.read_excel(filename, sheet_name=sheet)
-            required_columns = Levels.objects.all().values_list(
-                "name", flat=True
-            )
+            required_columns = Levels.objects.all().values_list("name", flat=True)
             required_columns = list(required_columns) + ["Name", "Code"]
             for column in df.columns:
                 if column not in required_columns:
-                    errors.append({
+                    errors.append(
+                        {
+                            "sheet": sheet,
+                            "row": 1,
+                            "message": f"Level {column} not found",
+                        }
+                    )
+            if "Name" not in df.columns:
+                errors.append(
+                    {
                         "sheet": sheet,
                         "row": 1,
-                        "message": f"Level {column} not found",
-                    })
-            if "Name" not in df.columns:
-                errors.append({
-                    "sheet": sheet,
-                    "row": 1,
-                    "message": "Name column not found",
-                })
+                        "message": "Name column not found",
+                    }
+                )
     return errors

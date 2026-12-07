@@ -7,6 +7,6 @@ urlpatterns = [
     re_path(
         r"^(?P<version>(v1))/upload/attachments",
         UploadAttachmentsView.as_view(),
-        name="upload_attachments"
-    )
+        name="upload_attachments",
+    ),
 ]

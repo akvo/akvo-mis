@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useContext,
-} from "react";
+import React, { useState, useEffect, useMemo, useCallback, useContext } from "react";
 import "./style.scss";
 import {
   Row,
@@ -51,40 +45,27 @@ const MonitoringDetail = () => {
   const { form, parentId } = useParams();
   const navigate = useNavigate();
 
-  const {
-    language,
-    selectedFormData,
-    user: authUser,
-  } = store.useState((s) => s);
+  const { language, selectedFormData, user: authUser } = store.useState((s) => s);
   const childrenForms = useMemo(() => {
     return getForms().filter((f) => `${f.content?.parent}` === form);
   }, [form]);
 
   // Get form_id from URL as default selectedForm
-  const formIdFromUrl = new URLSearchParams(window.location.search).get(
-    "form_id"
-  );
-  const defaultFormId = formIdFromUrl
-    ? parseInt(formIdFromUrl, 10)
-    : childrenForms[0]?.id;
+  const formIdFromUrl = new URLSearchParams(window.location.search).get("form_id");
+  const defaultFormId = formIdFromUrl ? parseInt(formIdFromUrl, 10) : childrenForms[0]?.id;
 
   const { notify } = useNotification();
   const [loading, setLoading] = useState(false);
   const [dataset, setDataset] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [updateRecord, setUpdateRecord] = useState(
-    formIdFromUrl ? true : false
-  );
+  const [updateRecord, setUpdateRecord] = useState(formIdFromUrl ? true : false);
   const [deleteData, setDeleteData] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [editedRecord, setEditedRecord] = useState({});
-  const [dataTab, setDataTab] = useState(
-    formIdFromUrl ? "monitoring-data" : "registration-data"
-  );
+  const [dataTab, setDataTab] = useState(formIdFromUrl ? "monitoring-data" : "registration-data");
   const [selectedForm, setSelectedForm] = useState(defaultFormId);
-  const [selectedOverviewQuestion, setSelectedOverviewQuestion] =
-    useState(null);
+  const [selectedOverviewQuestion, setSelectedOverviewQuestion] = useState(null);
   const [selectedOverviewDate, setSelectedOverviewDate] = useState(null);
   const [search, setSearch] = useState("");
   const ability = useContext(AbilityContext);
@@ -114,9 +95,7 @@ const MonitoringDetail = () => {
 
   const overviewQuestions = useMemo(() => {
     const forms = getForms().filter((f) =>
-      selectedForm
-        ? f?.id === selectedForm
-        : f?.content?.parent === parseInt(form, 10)
+      selectedForm ? f?.id === selectedForm : f?.content?.parent === parseInt(form, 10)
     );
     return forms
       .map((f) => f?.content?.question_group || [])
@@ -179,8 +158,7 @@ const MonitoringDetail = () => {
           });
           const isDatapoint =
             Number(deleteData.id) === Number(parentId) ||
-            (selectedFormData?.id &&
-              Number(deleteData.id) === Number(selectedFormData.id));
+            (selectedFormData?.id && Number(deleteData.id) === Number(selectedFormData.id));
           if (isDatapoint) {
             store.update((s) => {
               s.selectedFormData = null;
@@ -188,9 +166,7 @@ const MonitoringDetail = () => {
             setDeleteData(null);
             navigate("/control-center/data");
           } else {
-            setDataset((prevDataset) =>
-              prevDataset.filter((d) => d.id !== deleteData.id)
-            );
+            setDataset((prevDataset) => prevDataset.filter((d) => d.id !== deleteData.id));
             setDeleteData(null);
             setTotalCount((prev) => Math.max(0, prev - 1));
           }
@@ -231,8 +207,7 @@ const MonitoringDetail = () => {
     if (questionGroups.length === 0 && dataset.length > 0) {
       store.update((s) => {
         s.questionGroups =
-          getForms().find((f) => f.id === dataset[0]?.form)?.content
-            ?.question_group || [];
+          getForms().find((f) => f.id === dataset[0]?.form)?.content?.question_group || [];
       });
     }
   }, [questionGroups, dataset]);
@@ -327,10 +302,7 @@ const MonitoringDetail = () => {
           </Row>
           <Divider />
           <Title>{selectedFormData?.name || text.loadingText}</Title>
-          <div
-            style={{ padding: "16px 0 0", minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: "16px 0 0", minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Tabs
               className="manage-data-tab"
               activeKey={dataTab}
@@ -377,9 +349,7 @@ const MonitoringDetail = () => {
                     </Space>
                   </Col>
                 </Row>
-                <ConfigProvider
-                  renderEmpty={() => <Empty description={text.noFormText} />}
-                >
+                <ConfigProvider renderEmpty={() => <Empty description={text.noFormText} />}>
                   <Table
                     columns={columns}
                     dataSource={dataset}
@@ -444,14 +414,10 @@ const MonitoringDetail = () => {
                       prefix="Select Indicator"
                       value={selectedOverviewQuestion?.id || null}
                       onChange={(value) => {
-                        setSelectedOverviewQuestion(
-                          overviewQuestions.find((q) => q.id === value)
-                        );
+                        setSelectedOverviewQuestion(overviewQuestions.find((q) => q.id === value));
                       }}
                       fieldNames={{ label: "name", value: "id" }}
-                      options={overviewQuestions.filter(
-                        (x) => x.type === "number"
-                      )}
+                      options={overviewQuestions.filter((x) => x.type === "number")}
                       placeholder={text.selectIndicatorPlaceholder}
                     />
                     <Select
@@ -459,14 +425,10 @@ const MonitoringDetail = () => {
                       prefix="Select Date"
                       value={selectedOverviewDate?.id || null}
                       onChange={(value) => {
-                        setSelectedOverviewDate(
-                          overviewQuestions.find((q) => q.id === value)
-                        );
+                        setSelectedOverviewDate(overviewQuestions.find((q) => q.id === value));
                       }}
                       fieldNames={{ label: "name", value: "id" }}
-                      options={overviewQuestions.filter(
-                        (x) => x.type === "date"
-                      )}
+                      options={overviewQuestions.filter((x) => x.type === "date")}
                       placeholder={text.selectIndicatorPlaceholder}
                     />
                   </Col>
@@ -476,15 +438,8 @@ const MonitoringDetail = () => {
                 ></ConfigProvider>
                 <Row>
                   {updateRecord ? (
-                    <Space
-                      style={{ paddingTop: 18, color: "#9e9e9e9e" }}
-                      size="middle"
-                    >
-                      <Spin
-                        indicator={
-                          <LoadingOutlined style={{ color: "#1b91ff" }} spin />
-                        }
-                      />
+                    <Space style={{ paddingTop: 18, color: "#9e9e9e9e" }} size="middle">
+                      <Spin indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />} />
                       <span>{text.loadingText}</span>
                     </Space>
                   ) : (
@@ -517,12 +472,7 @@ const MonitoringDetail = () => {
               >
                 {text.cancelButton}
               </Button>
-              <Button
-                type="primary"
-                danger
-                loading={deleting}
-                onClick={handleDeleteData}
-              >
+              <Button type="primary" danger loading={deleting} onClick={handleDeleteData}>
                 {text.deleteText}
               </Button>
             </Col>
@@ -534,8 +484,8 @@ const MonitoringDetail = () => {
           <DeleteOutlined style={{ fontSize: "50px" }} />
           <p>
             You are about to delete <i>{`${deleteData?.name}`}</i> data.{" "}
-            <b>Delete a datapoint also will delete the history</b>. Are you sure
-            want to delete this datapoint?
+            <b>Delete a datapoint also will delete the history</b>. Are you sure want to delete this
+            datapoint?
           </p>
         </Space>
       </Modal>

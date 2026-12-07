@@ -8,6 +8,7 @@ superadmin, and the approver and submitter branches of
 fake_complete_data_seeder -- so no seeded account in any workspace could
 attach a monitoring form to a device.
 """
+
 from django.core.management import call_command
 from django.test import TestCase
 from django.test.utils import override_settings
@@ -25,10 +26,14 @@ class SeededUsersGetMonitoringFormsTest(TestCase):
         call_command("default_roles_seeder", "--test", 1)
         call_command(
             "fake_complete_data_seeder",
-            "--test", True,
-            "--repeat", 2,
-            "--monitoring", 1,
-            "--approved", "false",
+            "--test",
+            True,
+            "--repeat",
+            2,
+            "--monitoring",
+            1,
+            "--approved",
+            "false",
         )
 
     def seeded_users(self):
@@ -44,23 +49,17 @@ class SeededUsersGetMonitoringFormsTest(TestCase):
         # roots-only filter and a type-only assertion proved nothing.
         # What the assignment tree needs is the forms that HAVE a parent.
         children = set(
-            Forms.objects.filter(parent__isnull=False).values_list(
-                "id", flat=True
-            )
+            Forms.objects.filter(parent__isnull=False).values_list("id", flat=True)
         )
         self.assertTrue(children, "fixture has no child forms")
         without = []
         for user in self.seeded_users():
             assigned = set(
-                UserForms.objects.filter(user=user).values_list(
-                    "form_id", flat=True
-                )
+                UserForms.objects.filter(user=user).values_list("form_id", flat=True)
             )
             if not children <= assigned:
                 without.append(user.email)
-        self.assertEqual(
-            without, [], "seeded accounts missing child form assignments"
-        )
+        self.assertEqual(without, [], "seeded accounts missing child form assignments")
 
     def test_every_seeded_account_still_has_a_registration_form(self):
         for user in self.seeded_users():
@@ -77,21 +76,15 @@ class SeededUsersGetMonitoringFormsTest(TestCase):
         registration form."""
         for user in self.seeded_users():
             assigned = set(
-                UserForms.objects.filter(user=user).values_list(
-                    "form_id", flat=True
-                )
+                UserForms.objects.filter(user=user).values_list("form_id", flat=True)
             )
-            for child in Forms.objects.filter(
-                id__in=assigned, parent__isnull=False
-            ):
+            for child in Forms.objects.filter(id__in=assigned, parent__isnull=False):
                 self.assertIn(child.parent_id, assigned)
 
     def test_no_duplicate_assignments(self):
         for user in self.seeded_users():
             rows = list(
-                UserForms.objects.filter(user=user).values_list(
-                    "form_id", flat=True
-                )
+                UserForms.objects.filter(user=user).values_list("form_id", flat=True)
             )
             self.assertEqual(len(rows), len(set(rows)))
 

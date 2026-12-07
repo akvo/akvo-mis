@@ -80,23 +80,17 @@ class FormData(SoftDeletes):
             "id": self.id,
             "datapoint_name": self.name,
             "administration": (
-                administration.administration_column
-                if administration
-                else None
+                administration.administration_column if administration else None
             ),
             "uuid": self.uuid,
-            "geolocation": (
-                f"{self.geo[0]}, {self.geo[1]}" if self.geo else None
-            ),
+            "geolocation": (f"{self.geo[0]}, {self.geo[1]}" if self.geo else None),
             "created_by": self.created_by.get_full_name(),
             "updated_by": (
                 self.updated_by.get_full_name() if self.updated_by else None
             ),
             "created_at": self.created.strftime("%B %d, %Y %I:%M %p"),
             "updated_at": (
-                self.updated.strftime("%B %d, %Y %I:%M %p")
-                if self.updated
-                else None
+                self.updated.strftime("%B %d, %Y %I:%M %p") if self.updated else None
             ),
         }
         # Avoid an N+1 in data exports: Answers.to_data_frame reads
@@ -109,9 +103,7 @@ class FormData(SoftDeletes):
         else:
             answers = self.data_answer.select_related(
                 "question", "question__question_group"
-            ).order_by(
-                "question__question_group__order", "question__order", "index"
-            )
+            ).order_by("question__question_group__order", "question__order", "index")
         for a in answers:
             data.update(a.to_data_frame)
         return data

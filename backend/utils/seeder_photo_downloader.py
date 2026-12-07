@@ -42,9 +42,7 @@ class PhotoPreDownloader:
         Returns:
             Full path to the success log CSV file
         """
-        return os.path.join(
-            self.log_dir, f"{self.form_id}_photo_downloads.csv"
-        )
+        return os.path.join(self.log_dir, f"{self.form_id}_photo_downloads.csv")
 
     def get_failed_log_path(self) -> str:
         """Get the path to the failed log file.
@@ -71,20 +69,18 @@ class PhotoPreDownloader:
 
         result = {}
         try:
-            with open(log_path, 'r', newline='') as f:
+            with open(log_path, "r", newline="") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    url = row.get('url', '')
-                    local_path = row.get('local_path', '')
+                    url = row.get("url", "")
+                    local_path = row.get("local_path", "")
 
                     if not url or not local_path:
                         continue
 
                     # Verify file exists on disk
                     # local_path is like /images/seeder_xxx.jpg
-                    full_path = os.path.join(
-                        STORAGE_PATH, local_path.lstrip('/')
-                    )
+                    full_path = os.path.join(STORAGE_PATH, local_path.lstrip("/"))
                     if os.path.exists(full_path):
                         result[url] = local_path
 
@@ -107,18 +103,14 @@ class PhotoPreDownloader:
             # Ensure directory exists
             os.makedirs(os.path.dirname(log_path), exist_ok=True)
 
-            with open(log_path, 'a', newline='') as f:
+            with open(log_path, "a", newline="") as f:
                 # Check file position to determine if header is needed
                 # (avoids race condition with file_exists check)
                 is_new_file = f.tell() == 0
                 writer = csv.writer(f)
                 if is_new_file:
-                    writer.writerow(['url', 'local_path', 'downloaded_at'])
-                writer.writerow([
-                    url,
-                    local_path,
-                    datetime.now().isoformat()
-                ])
+                    writer.writerow(["url", "local_path", "downloaded_at"])
+                writer.writerow([url, local_path, datetime.now().isoformat()])
 
     def _append_failed_log(self, entry: Dict, error: str):
         """Thread-safe append to failed log.
@@ -133,24 +125,32 @@ class PhotoPreDownloader:
             # Ensure directory exists
             os.makedirs(os.path.dirname(log_path), exist_ok=True)
 
-            with open(log_path, 'a', newline='') as f:
+            with open(log_path, "a", newline="") as f:
                 # Check file position to determine if header is needed
                 # (avoids race condition with file_exists check)
                 is_new_file = f.tell() == 0
                 writer = csv.writer(f)
                 if is_new_file:
-                    writer.writerow([
-                        'datapoint_id', 'mis_form_id', 'mis_question_id',
-                        'url', 'error', 'failed_at'
-                    ])
-                writer.writerow([
-                    entry.get('datapoint_id', ''),
-                    entry.get('mis_form_id', ''),
-                    entry.get('mis_question_id', ''),
-                    entry.get('url', ''),
-                    error,
-                    datetime.now().isoformat()
-                ])
+                    writer.writerow(
+                        [
+                            "datapoint_id",
+                            "mis_form_id",
+                            "mis_question_id",
+                            "url",
+                            "error",
+                            "failed_at",
+                        ]
+                    )
+                writer.writerow(
+                    [
+                        entry.get("datapoint_id", ""),
+                        entry.get("mis_form_id", ""),
+                        entry.get("mis_question_id", ""),
+                        entry.get("url", ""),
+                        error,
+                        datetime.now().isoformat(),
+                    ]
+                )
 
     def _download_single(self, entry: Dict) -> Tuple[bool, Dict, str]:
         """Download single photo directly to STORAGE_PATH/images/.
@@ -161,7 +161,7 @@ class PhotoPreDownloader:
         Returns:
             Tuple of (success, entry, relative_path_or_error)
         """
-        url = entry['url']
+        url = entry["url"]
         try:
             # Download image
             content = DownloadPhotoProcessor.download_image(url)
@@ -176,8 +176,8 @@ class PhotoPreDownloader:
                 return (False, entry, "Invalid image format")
 
             # Generate filename: seeder_{datapoint_id}_{question_id}.{ext}
-            datapoint_id = entry['datapoint_id']
-            question_id = entry['mis_question_id']
+            datapoint_id = entry["datapoint_id"]
+            question_id = entry["mis_question_id"]
             filename = f"seeder_{datapoint_id}_{question_id}.{ext}"
             full_path = os.path.join(STORAGE_PATH, "images", filename)
 
@@ -185,7 +185,7 @@ class PhotoPreDownloader:
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
             # Write directly to storage (no temp file, no storage.upload)
-            with open(full_path, 'wb') as f:
+            with open(full_path, "wb") as f:
                 f.write(content)
 
             # Return relative path for database (answer.name)
@@ -201,7 +201,7 @@ class PhotoPreDownloader:
         self,
         photo_entries: List[Dict],
         existing_success: Dict[str, str],
-        progress_callback: Optional[Callable[[int, int], None]] = None
+        progress_callback: Optional[Callable[[int, int], None]] = None,
     ) -> Tuple[int, int]:
         """Download photos concurrently using ThreadPoolExecutor.
 
@@ -214,10 +214,7 @@ class PhotoPreDownloader:
             Tuple of (success_count, failed_count)
         """
         # Filter out already downloaded
-        to_download = [
-            e for e in photo_entries
-            if e['url'] not in existing_success
-        ]
+        to_download = [e for e in photo_entries if e["url"] not in existing_success]
 
         if not to_download:
             return (0, 0)
@@ -239,16 +236,13 @@ class PhotoPreDownloader:
                     failed_count += 1
 
                 if progress_callback:
-                    progress_callback(
-                        success_count + failed_count, len(to_download)
-                    )
+                    progress_callback(success_count + failed_count, len(to_download))
 
         return success_count, failed_count
 
     @staticmethod
     def extract_photo_urls_with_context(
-        df: pd.DataFrame,
-        photo_questions: List
+        df: pd.DataFrame, photo_questions: List
     ) -> List[Dict]:
         """Extract photo URLs with context for error tracking.
 
@@ -275,14 +269,16 @@ class PhotoPreDownloader:
                 url = str(value).strip()
 
                 # Skip non-HTTP URLs (local paths)
-                if not url.startswith(('http://', 'https://')):
+                if not url.startswith(("http://", "https://")):
                     continue
 
-                result.append({
-                    'url': url,
-                    'datapoint_id': row.get('datapoint_id'),
-                    'mis_form_id': question.form_id,
-                    'mis_question_id': question.pk,
-                })
+                result.append(
+                    {
+                        "url": url,
+                        "datapoint_id": row.get("datapoint_id"),
+                        "mis_form_id": question.form_id,
+                        "mis_question_id": question.pk,
+                    }
+                )
 
         return result

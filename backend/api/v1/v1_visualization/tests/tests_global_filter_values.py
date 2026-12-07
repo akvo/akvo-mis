@@ -43,35 +43,50 @@ class GlobalFilterFixtureTestCase(GlobalFilterTestMixin, APITestCase):
 
     def test_water_source_chart(self):
         # Ground water: 1-6. Surface water: 7. Rainwater: 8, 9.
-        counts = self.by_option(self.values(
-            form_id=self.REG_ID, question_id=self.Q_SOURCE,
-            group_by="option",
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.REG_ID,
+                question_id=self.Q_SOURCE,
+                group_by="option",
+            )
+        )
         self.assertEqual(
-            (counts[GROUND], counts[SURFACE], counts[RAIN]), (6, 1, 2),
+            (counts[GROUND], counts[SURFACE], counts[RAIN]),
+            (6, 1, 2),
         )
 
     def test_sample_taken_chart_latest_and_all_visits(self):
         # Latest visit per site: site 4's latest (02-20) says No.
         # All visits: nine Yes, plus site 4's second visit, No.
-        latest = self.by_option(self.values(
-            form_id=self.VISIT_ID, question_id=self.Q_SAMPLE,
-            group_by="option",
-        ))
-        every = self.by_option(self.values(
-            form_id=self.VISIT_ID, question_id=self.Q_SAMPLE,
-            group_by="option", monitoring="all",
-        ))
+        latest = self.by_option(
+            self.values(
+                form_id=self.VISIT_ID,
+                question_id=self.Q_SAMPLE,
+                group_by="option",
+            )
+        )
+        every = self.by_option(
+            self.values(
+                form_id=self.VISIT_ID,
+                question_id=self.Q_SAMPLE,
+                group_by="option",
+                monitoring="all",
+            )
+        )
         self.assertEqual((latest[YES], latest[NO]), (8, 1))
         self.assertEqual((every[YES], every[NO]), (9, 1))
 
     def test_infrastructure_chart_all_checks(self):
         # Non-operational: 3 (Jan), 4 (Mar), 5, 6.
         # Operational: 1, 2, 3 (Mar), 4 (Jan), 7, 8, 9.
-        counts = self.by_option(self.values(
-            form_id=self.CHECK_ID, question_id=self.Q_STATUS,
-            group_by="option", monitoring="all",
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.CHECK_ID,
+                question_id=self.Q_STATUS,
+                group_by="option",
+                monitoring="all",
+            )
+        )
         self.assertEqual((counts[BROKEN], counts[OPERATIONAL]), (4, 7))
 
 
@@ -115,7 +130,8 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
     def test_number_of_water_points_kpi(self):
         # 10 registered water points minus 4, 5, 6.
         response = self.values(
-            form_id=self.REG_ID, global_criteria=self.no_broken,
+            form_id=self.REG_ID,
+            global_criteria=self.no_broken,
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["data"][0]["value"], 7)
@@ -123,30 +139,41 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
     def test_water_source_chart(self):
         # Ground water was 1-6; 4, 5, 6 leave. Surface and Rainwater
         # keep every site.
-        counts = self.by_option(self.values(
-            form_id=self.REG_ID, question_id=self.Q_SOURCE,
-            group_by="option", global_criteria=self.no_broken,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.REG_ID,
+                question_id=self.Q_SOURCE,
+                group_by="option",
+                global_criteria=self.no_broken,
+            )
+        )
         self.assertEqual(
-            (counts[GROUND], counts[SURFACE], counts[RAIN]), (3, 1, 2),
+            (counts[GROUND], counts[SURFACE], counts[RAIN]),
+            (3, 1, 2),
         )
 
     def test_no_info_bar_counts_only_the_unanswered_site(self):
         # "No info" = water points with no water source answer: only
         # site 10. The filtered-out 4, 5, 6 must not move into "No info".
-        counts = self.by_option(self.values(
-            form_id=self.REG_ID, question_id=self.Q_SOURCE,
-            group_by="option", include_unanswered="true",
-            global_criteria=self.no_broken,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.REG_ID,
+                question_id=self.Q_SOURCE,
+                group_by="option",
+                include_unanswered="true",
+                global_criteria=self.no_broken,
+            )
+        )
         self.assertEqual((counts[GROUND], counts["_no_info"]), (3, 1))
 
     def test_percentage_of_water_points_visited(self):
         # Visited: 6 of the 7 remaining water points = 85.71 %.
         # Not 6 of all 10 (60 %): the denominator drops 4, 5, 6 as well.
         response = self.values(
-            form_id=self.VISIT_ID, value_type="percentage",
-            sum_by="parent_id", global_criteria=self.no_broken,
+            form_id=self.VISIT_ID,
+            value_type="percentage",
+            sum_by="parent_id",
+            global_criteria=self.no_broken,
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["data"][0]["value"], 85.71)
@@ -154,7 +181,8 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
     def test_percentage_without_group_by(self):
         # Same number through handle_count_mode's other branch.
         response = self.values(
-            form_id=self.VISIT_ID, value_type="percentage",
+            form_id=self.VISIT_ID,
+            value_type="percentage",
             global_criteria=self.no_broken,
         )
         self.assertEqual(response.status_code, 200, response.content)
@@ -162,41 +190,57 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
 
     def test_sample_taken_chart_latest_visit(self):
         # Was Yes 8 / No 1. Site 4 (the No) and 5, 6 (Yes) leave.
-        counts = self.by_option(self.values(
-            form_id=self.VISIT_ID, question_id=self.Q_SAMPLE,
-            group_by="option", global_criteria=self.no_broken,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.VISIT_ID,
+                question_id=self.Q_SAMPLE,
+                group_by="option",
+                global_criteria=self.no_broken,
+            )
+        )
         self.assertEqual((counts[YES], counts[NO]), (6, 0))
 
     def test_sample_taken_chart_all_visits(self):
         # Was Yes 9 / No 1. Both of site 4's visits leave, with 5 and 6.
-        counts = self.by_option(self.values(
-            form_id=self.VISIT_ID, question_id=self.Q_SAMPLE,
-            group_by="option", monitoring="all",
-            global_criteria=self.no_broken,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.VISIT_ID,
+                question_id=self.Q_SAMPLE,
+                group_by="option",
+                monitoring="all",
+                global_criteria=self.no_broken,
+            )
+        )
         self.assertEqual((counts[YES], counts[NO]), (6, 0))
 
     def test_all_checks_mode_drops_every_check_of_a_broken_site(self):
         # Weather is Fine on all 11 checks. Site 4's January check said
         # Operational, yet it leaves too: the whole water point is
         # filtered out, not single checks (D-2). 11 - 2 (site 4) - 5 - 6.
-        counts = self.by_option(self.values(
-            form_id=self.CHECK_ID, question_id=self.Q_WEATHER,
-            group_by="option", monitoring="all",
-            global_criteria=self.no_broken,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.CHECK_ID,
+                question_id=self.Q_WEATHER,
+                group_by="option",
+                monitoring="all",
+                global_criteria=self.no_broken,
+            )
+        )
         self.assertEqual(counts[FINE], 7)
 
     def test_all_checks_chart_still_shows_an_old_non_operational(self):
         # D-2 consequence, and the surprising one: the chart of the very
         # question being filtered still shows 1 Non-operational. It is
         # site 3's January check; site 3 is kept because it was repaired.
-        counts = self.by_option(self.values(
-            form_id=self.CHECK_ID, question_id=self.Q_STATUS,
-            group_by="option", monitoring="all",
-            global_criteria=self.no_broken,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.CHECK_ID,
+                question_id=self.Q_STATUS,
+                group_by="option",
+                monitoring="all",
+                global_criteria=self.no_broken,
+            )
+        )
         self.assertEqual((counts[BROKEN], counts[OPERATIONAL]), (1, 6))
 
     def test_end_date_before_the_repair(self):
@@ -207,7 +251,8 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
         #   site 6: no check in range                        -> in
         self.assertEqual(
             self.sites_on_visit_form(
-                global_criteria=self.no_broken, to_date="2025-02-28",
+                global_criteria=self.no_broken,
+                to_date="2025-02-28",
             ),
             {1, 2, 4, 6, 7, 8, 9},
         )
@@ -218,7 +263,8 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
         # Sites 4 and 6 are broken in March and leave.
         self.assertEqual(
             self.sites_on_visit_form(
-                global_criteria=self.no_broken, from_date="2025-02-01",
+                global_criteria=self.no_broken,
+                from_date="2025-02-01",
             ),
             {1, 2, 3, 5, 7, 8, 9},
         )
@@ -254,7 +300,8 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
 
         self.assertIn(11, self.sites_on_visit_form())
         self.assertNotIn(
-            11, self.sites_on_visit_form(global_criteria=self.no_broken),
+            11,
+            self.sites_on_visit_form(global_criteria=self.no_broken),
         )
 
     def test_two_filters_together(self):
@@ -263,7 +310,8 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
         # (surface water).
         both = self.no_broken + self.filter_out(self.Q_SOURCE, SURFACE)
         self.assertEqual(
-            self.sites_on_visit_form(global_criteria=both), {1, 2, 3, 8, 9},
+            self.sites_on_visit_form(global_criteria=both),
+            {1, 2, 3, 8, 9},
         )
 
     def test_the_filter_survives_a_recreated_question(self):
@@ -274,7 +322,9 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
         # version no longer count, so 4, 5 and 6 come back.
         Questions.objects.filter(pk=self.Q_STATUS).delete()
         recreated = self._question(
-            self.check_form, 700306, "infrastructure_status",
+            self.check_form,
+            700306,
+            "infrastructure_status",
             "Is the infrastructure operational?",
             [(OPERATIONAL, "Operational"), (BROKEN, "Non-operational")],
         )
@@ -291,7 +341,8 @@ class FilterOutNonOperationalTestCase(GlobalFilterTestMixin, APITestCase):
         with CaptureQueriesContext(connection) as ctx:
             self.sites_on_visit_form(global_criteria=self.no_broken)
         matches = [
-            q["sql"] for q in ctx.captured_queries
+            q["sql"]
+            for q in ctx.captured_queries
             if "@>" in q["sql"] and str(self.Q_STATUS) in q["sql"]
         ]
         self.assertTrue(matches, "the filter never reached SQL")
@@ -328,7 +379,8 @@ class FilterOutRainwaterTestCase(GlobalFilterTestMixin, APITestCase):
         # leaves: a registration answer has no visit date to judge.
         self.assertEqual(
             self.sites_on_visit_form(
-                global_criteria=self.no_rain, from_date="2025-01-15",
+                global_criteria=self.no_rain,
+                from_date="2025-01-15",
             ),
             {1, 2, 3, 4, 5, 6, 7},
         )
@@ -337,7 +389,8 @@ class FilterOutRainwaterTestCase(GlobalFilterTestMixin, APITestCase):
         # Site 9's water source is corrected from Rainwater to Ground
         # water. It comes back; site 8 is still Rainwater and stays out.
         Answers.objects.filter(
-            data=self.site[9], question_id=self.Q_SOURCE,
+            data=self.site[9],
+            question_id=self.Q_SOURCE,
         ).update(options=[GROUND])
         sites = self.sites_on_visit_form(global_criteria=self.no_rain)
         self.assertIn(9, sites)
@@ -350,7 +403,8 @@ class FilterOutRainwaterTestCase(GlobalFilterTestMixin, APITestCase):
         # newer than its registration's Ground water, so site 1 leaves.
         # Site 8, never asked again, is judged by its registration.
         visit = FormData.objects.get(
-            form=self.visit_form, parent=self.site[1],
+            form=self.visit_form,
+            parent=self.site[1],
         )
         self._answer(visit, self.Q_SOURCE_SEEN, options=[RAIN])
         sites = self.sites_on_visit_form(global_criteria=self.no_rain)
@@ -360,7 +414,8 @@ class FilterOutRainwaterTestCase(GlobalFilterTestMixin, APITestCase):
     def test_a_newer_visit_answer_can_bring_a_point_back(self):
         # Site 9 registered Rainwater; its visit says Ground water now.
         visit = FormData.objects.get(
-            form=self.visit_form, parent=self.site[9],
+            form=self.visit_form,
+            parent=self.site[9],
         )
         self._answer(visit, self.Q_SOURCE_SEEN, options=[GROUND])
         sites = self.sites_on_visit_form(global_criteria=self.no_rain)
@@ -376,11 +431,13 @@ class FilterOutRainwaterTestCase(GlobalFilterTestMixin, APITestCase):
         # each registration answer decides: site 1 stays, site 9 goes.
         for n, source in ((1, RAIN), (9, GROUND)):
             visit = FormData.objects.get(
-                form=self.visit_form, parent=self.site[n],
+                form=self.visit_form,
+                parent=self.site[n],
             )
             self._answer(visit, self.Q_SOURCE_SEEN, options=[source])
         sites = self.sites_on_registration(
-            global_criteria=self.no_rain, to_date="2025-02-10",
+            global_criteria=self.no_rain,
+            to_date="2025-02-10",
         )
         self.assertIn(1, sites)
         self.assertNotIn(9, sites)
@@ -395,7 +452,9 @@ class FilterOutRainwaterTestCase(GlobalFilterTestMixin, APITestCase):
         self.assertEqual(
             self.sites_on_visit_form(
                 global_criteria=self.filter_out(
-                    self.Q_SOURCE, SURFACE, RAIN,
+                    self.Q_SOURCE,
+                    SURFACE,
+                    RAIN,
                 ),
             ),
             {1, 2, 3, 4, 5, 6},
@@ -403,9 +462,7 @@ class FilterOutRainwaterTestCase(GlobalFilterTestMixin, APITestCase):
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class GlobalFilterValuesValidationTestCase(
-    GlobalFilterTestMixin, APITestCase
-):
+class GlobalFilterValuesValidationTestCase(GlobalFilterTestMixin, APITestCase):
     """A bad `global_criteria` is a 400, never a silently unfiltered chart
     (D-6, D-10)."""
 
@@ -418,14 +475,18 @@ class GlobalFilterValuesValidationTestCase(
         return response.json()["message"]
 
     def test_form_id_is_not_a_number(self):
-        self.message(self.get(
-            f"option_not_in:abc:infrastructure_status:{BROKEN}",
-        ))
+        self.message(
+            self.get(
+                f"option_not_in:abc:infrastructure_status:{BROKEN}",
+            )
+        )
 
     def test_no_options_given(self):
-        self.message(self.get(
-            f"option_not_in:{self.CHECK_ID}:infrastructure_status",
-        ))
+        self.message(
+            self.get(
+                f"option_not_in:{self.CHECK_ID}:infrastructure_status",
+            )
+        )
 
     def test_the_old_question_id_grammar_is_refused(self):
         # D-20 replaced `option_not_in:<qid>:<value>`.
@@ -434,18 +495,26 @@ class GlobalFilterValuesValidationTestCase(
     def test_empty_value_says_so(self):
         self.assertIn(
             "option_not_in requires a value",
-            self.message(self.get(
-                f"option_not_in:{self.CHECK_ID}:infrastructure_status:",
-            )),
+            self.message(
+                self.get(
+                    f"option_not_in:{self.CHECK_ID}:infrastructure_status:",
+                )
+            ),
         )
 
     def test_a_name_missing_from_the_form_is_refused(self):
         # The status question is on the check form, not the visit form.
         self.assertIn(
             "no option question",
-            self.message(self.get(self.filter_out_on(
-                self.VISIT_ID, "infrastructure_status", BROKEN,
-            ))),
+            self.message(
+                self.get(
+                    self.filter_out_on(
+                        self.VISIT_ID,
+                        "infrastructure_status",
+                        BROKEN,
+                    )
+                )
+            ),
         )
 
     def test_more_than_fifty_values_is_refused(self):
@@ -470,9 +539,11 @@ class GlobalFilterValuesValidationTestCase(
     def test_only_show_only_and_filter_out_are_supported(self):
         # D-21: `option_in` and `option_not_in`. A widget criteria type
         # such as `option_equals` is not a global filter.
-        self.message(self.get(
-            f"option_equals:{self.CHECK_ID}:infrastructure_status:{BROKEN}",
-        ))
+        self.message(
+            self.get(
+                f"option_equals:{self.CHECK_ID}:infrastructure_status:{BROKEN}",
+            )
+        )
 
     def test_filter_out_is_refused_in_a_widgets_own_criteria(self):
         # D-10: inside a widget's criteria it would empty the widget.
@@ -496,7 +567,8 @@ class GlobalFilterValuesValidationTestCase(
     def test_any_form_of_the_family_can_filter_any_chart(self):
         # A registration chart filtered by a status-check question.
         response = self.get(
-            self.filter_out(self.Q_STATUS, BROKEN), form_id=self.REG_ID,
+            self.filter_out(self.Q_STATUS, BROKEN),
+            form_id=self.REG_ID,
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["data"][0]["value"], 7)
@@ -524,13 +596,16 @@ class FilterOutRainyAcrossFormsTestCase(GlobalFilterTestMixin, APITestCase):
     def setUp(self):
         super().setUp()
         self._question(
-            self.visit_form, self.Q_WEATHER_VISIT, "weather",
+            self.visit_form,
+            self.Q_WEATHER_VISIT,
+            "weather",
             "What is the weather during the visit?",
             [(FINE, "Fine"), (RAINY, "Rainy")],
         )
         for n in (5, 6):
             visit = FormData.objects.get(
-                form=self.visit_form, parent=self.site[n],
+                form=self.visit_form,
+                parent=self.site[n],
             )
             self._answer(visit, self.Q_WEATHER_VISIT, options=[RAINY])
         # The registration form does not ask the weather; at the family
@@ -565,7 +640,8 @@ class FilterOutRainyAcrossFormsTestCase(GlobalFilterTestMixin, APITestCase):
         # so site 5 stays filtered out.
         self._check(5, datetime(2025, 3, 1), [OPERATIONAL], weather=None)
         self.assertNotIn(
-            5, self.sites_on_visit_form(global_criteria=self.no_rain),
+            5,
+            self.sites_on_visit_form(global_criteria=self.no_rain),
         )
 
     def test_dates_use_the_same_named_date_question_on_each_form(self):
@@ -579,15 +655,19 @@ class FilterOutRainyAcrossFormsTestCase(GlobalFilterTestMixin, APITestCase):
         # Using each check's created date instead, site 4's breakdown
         # (03-10) would fall outside the range and site 4 would stay.
         self._question(
-            self.check_form, self.Q_CHECK_DATE, "visit_date",
-            "Date of visit", type_=QuestionTypes.date,
+            self.check_form,
+            self.Q_CHECK_DATE,
+            "visit_date",
+            "Date of visit",
+            type_=QuestionTypes.date,
         )
         for check in FormData.objects.filter(form=self.check_form):
             recorded = check.created.strftime("%Y-%m-%d")
             if check.parent_id == self.site[4].id and check.created.month == 3:
                 recorded = "2025-02-25"
             self._answer(
-                check, self.Q_CHECK_DATE,
+                check,
+                self.Q_CHECK_DATE,
                 name=f"{recorded}T00:00:00.000Z",
             )
         self.assertEqual(
@@ -603,7 +683,8 @@ class FilterOutRainyAcrossFormsTestCase(GlobalFilterTestMixin, APITestCase):
         # Form edits recreate questions; old answers keep pointing at the
         # deleted version. Like widgets, the filter reads live questions.
         self.assertNotIn(
-            5, self.sites_on_visit_form(global_criteria=self.no_rain),
+            5,
+            self.sites_on_visit_form(global_criteria=self.no_rain),
         )
         Questions.objects.filter(pk=self.Q_WEATHER_VISIT).delete()
         self.assertEqual(

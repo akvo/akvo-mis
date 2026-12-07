@@ -12,6 +12,7 @@ that does not exist, because an unknown workspace is a typo rather than a
 deliberate choice, and silently seeding into the tenant-less space is the
 kind of "success" nobody notices until the data is invisible.
 """
+
 from django.core.management.base import CommandError
 
 from api.v1.v1_users.models import Tenant
@@ -25,9 +26,7 @@ SUGGESTION_LIMIT = 10
 def known_subdomains(limit=SUGGESTION_LIMIT):
     """Subdomains to offer when a lookup fails."""
     return list(
-        Tenant.objects.order_by("subdomain").values_list(
-            "subdomain", flat=True
-        )[:limit]
+        Tenant.objects.order_by("subdomain").values_list("subdomain", flat=True)[:limit]
     )
 
 
@@ -68,6 +67,4 @@ def resolve_tenant(subdomain, *, required=False):
         return tenant
 
     known = ", ".join(known_subdomains()) or "none"
-    raise CommandError(
-        f"No workspace with subdomain '{subdomain}'. Known: {known}"
-    )
+    raise CommandError(f"No workspace with subdomain '{subdomain}'. Known: {known}")

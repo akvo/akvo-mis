@@ -42,9 +42,7 @@ class DependencyRuleTestCase(TestCase, ProfileTestHelperMixin):
     def test_dependency_rule_and_serialization(self):
         """Test that dependency_rule='AND' is properly serialized."""
         # Get a question with dependencies
-        question = self.form.form_questions.filter(
-            dependency__isnull=False
-        ).first()
+        question = self.form.form_questions.filter(dependency__isnull=False).first()
         if not question:
             # Create a question with dependency for testing
             parent_q = Questions.objects.create(
@@ -278,9 +276,7 @@ class DependencyRuleTestCase(TestCase, ProfileTestHelperMixin):
                     mixedcase_found = True
 
         self.assertTrue(lowercase_found, "Lowercase dependency_rule not found")
-        self.assertTrue(
-            mixedcase_found, "Mixed case dependency_rule not found"
-        )
+        self.assertTrue(mixedcase_found, "Mixed case dependency_rule not found")
 
     def test_form_export_includes_dependency_rule(self):
         """Test that form export includes dependency_rule field."""
@@ -333,10 +329,7 @@ class DependencyRuleTestCase(TestCase, ProfileTestHelperMixin):
                 if found:
                     break
 
-            self.assertTrue(
-                found,
-                f"dependency_rule not found in {endpoint}"
-            )
+            self.assertTrue(found, f"dependency_rule not found in {endpoint}")
 
     def test_questions_without_dependencies_no_dependency_rule(self):
         """
@@ -375,6 +368,4 @@ class DependencyRuleTestCase(TestCase, ProfileTestHelperMixin):
             if found:
                 break
 
-        self.assertTrue(
-            found, "Simple question without dependencies not found"
-        )
+        self.assertTrue(found, "Simple question without dependencies not found")

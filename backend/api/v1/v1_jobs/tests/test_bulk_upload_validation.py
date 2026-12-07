@@ -22,14 +22,14 @@ class BulkUploadValidationTestCase(TestCase, TenantTestHelperMixin):
     """
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
         self.beta = self.create_tenant("beta", ["State", "City"], "Uganda")
         # Tenant B already owns a unit whose name A is about to upload.
         self.beta_nairobi = Administration.objects.create(
-            parent=self.beta.root, level=self.beta.levels[1],
-            name="Nairobi", tenant=self.beta.tenant,
+            parent=self.beta.root,
+            level=self.beta.levels[1],
+            name="Nairobi",
+            tenant=self.beta.tenant,
         )
 
     def _acme_file(self, rows):
@@ -39,9 +39,7 @@ class BulkUploadValidationTestCase(TestCase, TenantTestHelperMixin):
         return Administration.objects.filter(tenant=self.acme.tenant)
 
     def _validate(self, iofile):
-        return validate_administrations_bulk_upload(
-            iofile, tenant=self.acme.tenant
-        )
+        return validate_administrations_bulk_upload(iofile, tenant=self.acme.tenant)
 
     def test_a_valid_file_validates_clean(self):
         # Paired with the rejections below: without this, each of them
@@ -71,9 +69,7 @@ class BulkUploadValidationTestCase(TestCase, TenantTestHelperMixin):
         seed_administration_data(iofile, tenant=self.acme.tenant)
         child = self._acme_units().get(name="Nairobi")
         self.assertEqual(child.parent, self.acme.root)
-        self.assertEqual(
-            self._acme_units().filter(parent__isnull=True).count(), 1
-        )
+        self.assertEqual(self._acme_units().filter(parent__isnull=True).count(), 1)
 
     def test_root_mismatch_is_rejected(self):
         errors = self._validate(self._acme_file([("Wrongland", "Nairobi")]))
@@ -109,9 +105,7 @@ class BulkUploadValidationTestCase(TestCase, TenantTestHelperMixin):
         # middle row used to break the record loop, silently dropping
         # every row after it and reporting success.
         seed_administration_data(
-            self._acme_file(
-                [("Kenya", "Nairobi"), (None, None), ("Kenya", "Mombasa")]
-            ),
+            self._acme_file([("Kenya", "Nairobi"), (None, None), ("Kenya", "Mombasa")]),
             tenant=self.acme.tenant,
         )
         self.assertTrue(self._acme_units().filter(name="Mombasa").exists())
@@ -122,7 +116,5 @@ class BulkUploadValidationTestCase(TestCase, TenantTestHelperMixin):
         # header against the wrong level.
         errors = self._validate(self._acme_file([("Kenya", "Nairobi")]))
         self.assertEqual(errors, [])
-        self.assertEqual(
-            Levels.objects.filter(tenant=self.acme.tenant).count(), 2
-        )
+        self.assertEqual(Levels.objects.filter(tenant=self.acme.tenant).count(), 2)
         self.assertEqual(Levels.objects.count(), 4)

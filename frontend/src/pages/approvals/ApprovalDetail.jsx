@@ -1,16 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  Row,
-  Col,
-  Table,
-  Tabs,
-  Input,
-  Checkbox,
-  Button,
-  Space,
-  List,
-  Spin,
-} from "antd";
+import { Row, Col, Table, Tabs, Input, Checkbox, Button, Space, List, Spin } from "antd";
 import {
   LeftCircleOutlined,
   DownCircleOutlined,
@@ -48,9 +37,7 @@ const summaryColumns = [
     key: "value",
     render: (value, row) => {
       if (row.type === "Option" || row.type === "Multiple_Option") {
-        const data = value
-          .filter((x) => x.total)
-          .map((val) => `${val.type} - (${val.total})`);
+        const data = value.filter((x) => x.total).map((val) => `${val.type} - (${val.total})`);
         return (
           <ul className="option-list blue">
             {data.map((d, di) => (
@@ -114,24 +101,17 @@ const ApprovalDetail = ({
     const formData = [];
     data.data.map((rd) => {
       rd.question.map((rq) => {
-        if (
-          (rq.newValue || rq.newValue === 0) &&
-          !isEqual(rq.value, rq.newValue)
-        ) {
+        if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue)) {
           let value = rq.newValue;
           if (rq.type === QUESTION_TYPES.number) {
-            value =
-              parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
+            value = parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
           }
           formData.push({ question: rq.id, value: value });
         }
       });
     });
     api
-      .put(
-        `form-pending-data/${batch.form?.id}?pending_data_id=${data.id}`,
-        formData
-      )
+      .put(`form-pending-data/${batch.form?.id}?pending_data_id=${data.id}`, formData)
       .then(() => {
         fetchData(data.id, questionGroups);
         notify({
@@ -256,10 +236,7 @@ const ApprovalDetail = ({
         ...rd,
         question: rd.question.map((rq) => {
           if (rq.id === key && rI.id === parentId) {
-            if (
-              isEqual(rq.value, value) &&
-              (rq.newValue || rq.newValue === 0)
-            ) {
+            if (isEqual(rq.value, value) && (rq.newValue || rq.newValue === 0)) {
               delete rq.newValue;
             } else {
               rq.newValue = value;
@@ -270,11 +247,7 @@ const ApprovalDetail = ({
             }
             return rq;
           }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
+          if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue) && !hasEdits) {
             hasEdits = true;
           }
           return rq;
@@ -300,11 +273,7 @@ const ApprovalDetail = ({
             delete rq.newValue;
             return rq;
           }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
+          if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue) && !hasEdits) {
             hasEdits = true;
           }
           return rq;
@@ -320,11 +289,8 @@ const ApprovalDetail = ({
   };
 
   const initData = (record) => {
-    setRawValues((rv) =>
-      rv.map((rI) => (rI.id === record?.id ? { ...rI, loading: true } : rI))
-    );
-    const qg = getForms().find((f) => f.id === record?.form).content
-      .question_group;
+    setRawValues((rv) => rv.map((rI) => (rI.id === record?.id ? { ...rI, loading: true } : rI)));
+    const qg = getForms().find((f) => f.id === record?.form).content.question_group;
     setQuestionGroups(qg);
     fetchData(record?.id, qg);
   };
@@ -336,16 +302,12 @@ const ApprovalDetail = ({
       .then((res) => {
         const data = transformRawData(questionGroups, res.data);
         setRawValues((rv) =>
-          rv.map((rI) =>
-            rI.id === recordId ? { ...rI, data, loading: false } : rI
-          )
+          rv.map((rI) => (rI.id === recordId ? { ...rI, data, loading: false } : rI))
         );
       })
       .catch((e) => {
         console.error(e);
-        setRawValues((rv) =>
-          rv.map((rI) => (rI.id === recordId ? { ...rI, loading: false } : rI))
-        );
+        setRawValues((rv) => rv.map((rI) => (rI.id === recordId ? { ...rI, loading: false } : rI)));
       })
       .finally(() => {
         setDataLoading(null);
@@ -354,9 +316,7 @@ const ApprovalDetail = ({
 
   const isEdited = (id) => {
     return (
-      !!flatten(
-        rawValues.find((d) => d.id === id)?.data?.map((g) => g.question)
-      )?.filter(
+      !!flatten(rawValues.find((d) => d.id === id)?.data?.map((g) => g.question))?.filter(
         (d) => (d.newValue || d.newValue === 0) && !isEqual(d.value, d.newValue)
       )?.length || false
     );
@@ -404,18 +364,8 @@ const ApprovalDetail = ({
                   return (
                     <div>
                       {record.loading ? (
-                        <Space
-                          style={{ paddingTop: 18, color: "#9e9e9e" }}
-                          size="middle"
-                        >
-                          <Spin
-                            indicator={
-                              <LoadingOutlined
-                                style={{ color: "#1b91ff" }}
-                                spin
-                              />
-                            }
-                          />
+                        <Space style={{ paddingTop: 18, color: "#9e9e9e" }} size="middle">
+                          <Spin indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />} />
                           <span>{text.loadingText}</span>
                         </Space>
                       ) : (
@@ -491,10 +441,7 @@ const ApprovalDetail = ({
               if (!record.data?.length) {
                 initData(record);
               }
-              setExpandedRowKeys((prevExpandedKeys) => [
-                ...prevExpandedKeys,
-                record.id,
-              ]);
+              setExpandedRowKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
             }
           },
         })}
@@ -531,10 +478,7 @@ const ApprovalDetail = ({
                     title={
                       <div style={{ fontSize: "12px" }}>
                         <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                          {getTimeDifferenceText(
-                            item.created,
-                            "YYYY-MM-DD hh:mm a"
-                          )}
+                          {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                         </span>
                       </div>
                     }
@@ -566,11 +510,7 @@ const ApprovalDetail = ({
                           download={item.file_path}
                           key={`${item.id}-view`}
                         >
-                          <Button
-                            type="link"
-                            icon={<PaperClipOutlined />}
-                            style={{ padding: 0 }}
-                          >
+                          <Button type="link" icon={<PaperClipOutlined />} style={{ padding: 0 }}>
                             {text.viewAttachment}
                           </Button>
                         </a>,
@@ -583,10 +523,7 @@ const ApprovalDetail = ({
                     <div style={{ fontSize: "12px" }}>
                       {item.user.name}
                       <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                        {getTimeDifferenceText(
-                          item.created,
-                          "YYYY-MM-DD hh:mm a"
-                        )}
+                        {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                       </span>
                     </div>
                   }
@@ -598,11 +535,7 @@ const ApprovalDetail = ({
         </div>
       )}
 
-      <TextArea
-        rows={4}
-        onChange={(e) => setComment(e.target.value)}
-        disabled={!allowApprove}
-      />
+      <TextArea rows={4} onChange={(e) => setComment(e.target.value)} disabled={!allowApprove} />
       <Row justify="space-between">
         {approvalTab !== "approved" && (
           <Col style={{ marginTop: "20px" }} span={24}>

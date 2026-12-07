@@ -1,24 +1,8 @@
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Table, Button, Space, Spin, Alert, Row, Col, Switch } from "antd";
-import {
-  LoadingOutlined,
-  HistoryOutlined,
-  LinkOutlined,
-} from "@ant-design/icons";
+import { LoadingOutlined, HistoryOutlined, LinkOutlined } from "@ant-design/icons";
 import { EditableCell } from "../../components";
-import {
-  api,
-  QUESTION_TYPES,
-  store,
-  uiText,
-  transformDetailData,
-} from "../../lib";
+import { api, QUESTION_TYPES, store, uiText, transformDetailData } from "../../lib";
 import { useNotification } from "../../util/hooks";
 import { flatten, isEqual } from "lodash";
 import { HistoryTable } from "../../components";
@@ -49,10 +33,7 @@ const DataDetail = ({
     forms: rawForms,
     user: authUser,
   } = store.useState((s) => s);
-  const allForms = useMemo(
-    () => rawAllForms || rawForms || [],
-    [rawAllForms, rawForms]
-  );
+  const allForms = useMemo(() => rawAllForms || rawForms || [], [rawAllForms, rawForms]);
   const { active: activeLang } = language;
   const text = useMemo(() => {
     return uiText[activeLang];
@@ -65,12 +46,9 @@ const DataDetail = ({
     const formList = allForms || [];
     const targetFormId = record?.form?.id || record?.form;
     const numericFormId =
-      typeof targetFormId === "number"
-        ? targetFormId
-        : parseInt(targetFormId, 10);
-    return formList?.find(
-      (f) => f.id === targetFormId || f.id === numericFormId
-    )?.content?.question_group;
+      typeof targetFormId === "number" ? targetFormId : parseInt(targetFormId, 10);
+    return formList?.find((f) => f.id === targetFormId || f.id === numericFormId)?.content
+      ?.question_group;
   }, [record?.form, allForms]);
 
   const updateCell = (key, parentId, value) => {
@@ -161,9 +139,7 @@ const DataDetail = ({
      * Check whether it still has newValue or not
      * in all groups of questions
      */
-    const hasNewValue = prev
-      ?.flatMap((p) => p?.question)
-      ?.find((q) => q?.newValue);
+    const hasNewValue = prev?.flatMap((p) => p?.question)?.find((q) => q?.newValue);
     setEditedRecord({ ...editedRecord, [record.id]: hasNewValue });
     setDataset(prev);
   };
@@ -182,8 +158,7 @@ const DataDetail = ({
         if (rq.newValue || rq.newValue === 0) {
           let value = rq.newValue;
           if (rq.type === QUESTION_TYPES.number) {
-            value =
-              parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
+            value = parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
           }
 
           // Handle repeatable question IDs with suffix (e.g., "1749631662652-1")
@@ -226,13 +201,7 @@ const DataDetail = ({
           type: "success",
           message: "Data updated successfully",
         });
-        updater(
-          updateRecord === record.id
-            ? false
-            : updateRecord === null
-            ? false
-            : record.id
-        );
+        updater(updateRecord === record.id ? false : updateRecord === null ? false : record.id);
         fetchData(record.id);
         const resetObj = {};
         data.map((d) => {
@@ -285,9 +254,7 @@ const DataDetail = ({
 
   const edited = useMemo(() => {
     return dataset.length
-      ? flatten(dataset.map((qg) => qg.question)).findIndex(
-          (fi) => fi.newValue
-        ) > -1
+      ? flatten(dataset.map((qg) => qg.question)).findIndex((fi) => fi.newValue) > -1
       : false;
   }, [dataset]);
 
@@ -319,9 +286,7 @@ const DataDetail = ({
         // For repeatable groups, find existing instances from dataset
         // Pattern: group label ends with " #N" where N is instance number
         const repeatInstances = dataset.filter(
-          (d) =>
-            d.id === qg.id ||
-            (d.label && d.label.startsWith(qg.label || qg.name))
+          (d) => d.id === qg.id || (d.label && d.label.startsWith(qg.label || qg.name))
         );
 
         if (repeatInstances.length === 0) {
@@ -438,8 +403,7 @@ const DataDetail = ({
                     title: text?.questionCol,
                     dataIndex: null,
                     width: "50%",
-                    render: (_, row) =>
-                      row.short_label ? row.short_label : row.label,
+                    render: (_, row) => (row.short_label ? row.short_label : row.label),
                     className: "table-col-question",
                   },
                   {
@@ -472,9 +436,7 @@ const DataDetail = ({
                       />
                     );
                   },
-                  expandedRowRender: (record) => (
-                    <HistoryTable record={record} />
-                  ),
+                  expandedRowRender: (record) => <HistoryTable record={record} />,
                   rowExpandable: (record) => record?.history,
                 }}
               />
@@ -486,18 +448,11 @@ const DataDetail = ({
           <Col>
             <Space>
               {goToParentContext && (
-                <Button
-                  type="link"
-                  icon={<LinkOutlined />}
-                  onClick={goToParentContext}
-                >
+                <Button type="link" icon={<LinkOutlined />} onClick={goToParentContext}>
                   {text.viewFullContext}
                 </Button>
               )}
-              <Switch
-                checked={isAllQuestions}
-                onChange={(checked) => setIsAllQuestions(checked)}
-              />
+              <Switch checked={isAllQuestions} onChange={(checked) => setIsAllQuestions(checked)} />
               <span>{text.showAllQuestionsSwitch}</span>
             </Space>
           </Col>
@@ -514,11 +469,7 @@ const DataDetail = ({
                   {text.saveEditButton}
                 </Button>
                 {ability.can("delete", "data") && (
-                  <Button
-                    type="danger"
-                    onClick={() => setDeleteData(record)}
-                    shape="round"
-                  >
+                  <Button type="danger" onClick={() => setDeleteData(record)} shape="round">
                     {text.deleteText}
                   </Button>
                 )}

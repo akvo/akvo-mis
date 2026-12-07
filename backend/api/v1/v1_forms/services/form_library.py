@@ -10,6 +10,7 @@ cross-tenant promote. ``duplicate_form`` is reused unchanged.
 # ponytail: template-ness lives in the meta JSON (no new column). Promote to
 # a real indexed column only if the catalog ever needs heavy filtering.
 """
+
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -38,9 +39,7 @@ def get_library_form(form_id):
 
 
 def _published_children(registration):
-    return registration.children.filter(
-        status=FormStatus.published
-    ).order_by("id")
+    return registration.children.filter(status=FormStatus.published).order_by("id")
 
 
 def _import_copy_suffix(existing_count):
@@ -74,9 +73,7 @@ def clone_family(registration, user):
     ).count()
 
     new_registration = duplicate_form(registration, user=user)
-    new_registration.name = (
-        f"{registration.name}{_import_copy_suffix(already)}"
-    )
+    new_registration.name = f"{registration.name}{_import_copy_suffix(already)}"
     new_registration.meta = {
         "copied_from": {
             "form_id": registration.id,
@@ -96,9 +93,7 @@ def clone_family(registration, user):
         new_child.save(update_fields=["name", "parent"])
         new_children.append(new_child)
 
-    Forms.objects.filter(pk=registration.id).update(
-        import_count=F("import_count") + 1
-    )
+    Forms.objects.filter(pk=registration.id).update(import_count=F("import_count") + 1)
     return new_registration, new_children
 
 
@@ -159,9 +154,7 @@ def promote_family(source_registration, user, category_ids=None):
         _to_template(new_child, child.name, None)
         new_child.parent_id = new_registration.id
         new_child.save(
-            update_fields=[
-                "name", "tenant", "status", "published_at", "meta", "parent"
-            ]
+            update_fields=["name", "tenant", "status", "published_at", "meta", "parent"]
         )
 
     return new_registration

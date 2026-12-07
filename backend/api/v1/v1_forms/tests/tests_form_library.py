@@ -56,9 +56,7 @@ class FormLibraryTestCase(TestCase):
 
     # ── helpers ───────────────────────────────────
 
-    def _make_family(
-        self, tenant, name, status=FormStatus.published, template=False
-    ):
+    def _make_family(self, tenant, name, status=FormStatus.published, template=False):
         # A template is just a tenant-less form tagged meta.template; a
         # workspace form carries no such tag and belongs to a tenant.
         reg = Forms.objects.create(
@@ -68,9 +66,7 @@ class FormLibraryTestCase(TestCase):
             tenant=None if template else tenant,
             meta={"template": True} if template else None,
         )
-        g = QuestionGroup.objects.create(
-            form=reg, name="g_" + name, label="G", order=1
-        )
+        g = QuestionGroup.objects.create(form=reg, name="g_" + name, label="G", order=1)
         Questions.objects.create(
             form=reg,
             question_group=g,
@@ -104,19 +100,27 @@ class FormLibraryTestCase(TestCase):
         # a copied form's Skip Logic pointed at the SOURCE question ids and
         # silently disappeared. The copy must reference its own question ids.
         src = Forms.objects.create(
-            name="Dep Source", type=FormTypes.registration,
-            status=FormStatus.published, tenant=None,
+            name="Dep Source",
+            type=FormTypes.registration,
+            status=FormStatus.published,
+            tenant=None,
         )
-        g = QuestionGroup.objects.create(
-            form=src, name="g", label="G", order=1
-        )
+        g = QuestionGroup.objects.create(form=src, name="g", label="G", order=1)
         q_a = Questions.objects.create(
-            form=src, question_group=g, name="a", label="A",
-            type=QuestionTypes.option, order=1,
+            form=src,
+            question_group=g,
+            name="a",
+            label="A",
+            type=QuestionTypes.option,
+            order=1,
         )
         q_b = Questions.objects.create(
-            form=src, question_group=g, name="b", label="B",
-            type=QuestionTypes.input, order=2,
+            form=src,
+            question_group=g,
+            name="b",
+            label="B",
+            type=QuestionTypes.input,
+            order=2,
             dependency=[{"id": q_a.id, "options": ["Bottled water"]}],
         )
 
@@ -135,9 +139,7 @@ class FormLibraryTestCase(TestCase):
             user.tenant = tenant
             user.save()
         level = Levels.objects.first()
-        role = Role.objects.create(
-            name="role_" + email, administration_level=level
-        )
+        role = Role.objects.create(name="role_" + email, administration_level=level)
         for acc in accesses:
             role.role_role_feature_access.create(
                 type=FeatureTypes.form_builder, access=acc
@@ -243,9 +245,7 @@ class FormLibraryTestCase(TestCase):
             names.append(reg.name)
             ids.append(reg.id)
             self.assertEqual(reg.meta["copied_from"]["form_id"], tpl_reg.id)
-        self.assertEqual(
-            names, ["ReImport", "ReImport (Copy)", "ReImport (Copy 2)"]
-        )
+        self.assertEqual(names, ["ReImport", "ReImport (Copy)", "ReImport (Copy 2)"])
         self.assertEqual(len(set(ids)), 3)  # three distinct forms
 
     def test_library_list_marks_already_imported(self):
@@ -258,9 +258,7 @@ class FormLibraryTestCase(TestCase):
         tpl_a, _ = self._make_family(None, "Imported One", template=True)
         tpl_b, _ = self._make_family(None, "Untouched", template=True)
 
-        self.client.post(
-            f"/api/v1/manage/forms/library/{tpl_a.id}/use", **header
-        )
+        self.client.post(f"/api/v1/manage/forms/library/{tpl_a.id}/use", **header)
         res = self.client.get("/api/v1/manage/forms/library", **header)
         rows = {r["id"]: r for r in res.json()["data"]}
         self.assertTrue(rows[tpl_a.id]["imported"])
@@ -512,9 +510,7 @@ class FormLibraryTestCase(TestCase):
             **self.curator_header,
         )
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(
-            list(reg.categories.values_list("id", flat=True)), [cat.id]
-        )
+        self.assertEqual(list(reg.categories.values_list("id", flat=True)), [cat.id])
         # and can clear them
         res = self.client.post(
             url,

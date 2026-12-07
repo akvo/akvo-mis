@@ -10,7 +10,6 @@ from utils.custom_helper import CustomPasscode
 
 
 class CreateBatchMonitoringDataTest(TestCase, ProfileTestHelperMixin):
-
     def setUp(self):
         call_command("administration_seeder", "--test")
         call_command("form_seeder", "--test")
@@ -24,9 +23,13 @@ class CreateBatchMonitoringDataTest(TestCase, ProfileTestHelperMixin):
             user_user_role__role__role_role_access__data_access=ds,
         ).first()
 
-        self.administration = user.user_user_role.filter(
-            role__role_role_access__data_access=ds,
-        ).first().administration
+        self.administration = (
+            user.user_user_role.filter(
+                role__role_role_access__data_access=ds,
+            )
+            .first()
+            .administration
+        )
 
         # Create approver based on the user's administration
         self.create_user(
@@ -47,9 +50,7 @@ class CreateBatchMonitoringDataTest(TestCase, ProfileTestHelperMixin):
         mobile_user.forms.add(self.form)
 
         self.mobile_user = mobile_user
-        self.code = CustomPasscode().decode(
-            encoded_passcode=self.mobile_user.passcode
-        )
+        self.code = CustomPasscode().decode(encoded_passcode=self.mobile_user.passcode)
         res = self.client.post(
             "/api/v1/device/auth",
             {"code": self.code},
@@ -109,7 +110,7 @@ class CreateBatchMonitoringDataTest(TestCase, ProfileTestHelperMixin):
                 10103: "6129912111",
                 10106: ["parent", "wife__husband__partner"],
                 10109: 99.1,
-            }
+            },
         }
 
         response = self.client.post(
@@ -149,10 +150,7 @@ class CreateBatchMonitoringDataTest(TestCase, ProfileTestHelperMixin):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(
-            response.json(),
-            {"message": "Batch created successfully"}
-        )
+        self.assertEqual(response.json(), {"message": "Batch created successfully"})
 
     def test_create_batch_only_monitoring_data(self):
         # Attempt to create a batch without including the registration data
@@ -175,10 +173,7 @@ class CreateBatchMonitoringDataTest(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", batch)
         self.assertEqual(
             batch["detail"]["data"],
-            [(
-                "Registration data must be included "
-                "in the batch if it is pending."
-            )]
+            [("Registration data must be included in the batch if it is pending.")],
         )
 
     def test_create_batch_registration_first_then_monitoring_data(self):
@@ -213,8 +208,5 @@ class CreateBatchMonitoringDataTest(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", batch)
         self.assertEqual(
             batch["detail"]["data"],
-            [(
-                "Registration data must be included "
-                "in the batch if it is pending."
-            )]
+            [("Registration data must be included in the batch if it is pending.")],
         )

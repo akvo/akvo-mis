@@ -19,9 +19,7 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
         call_command("fake_organisation_seeder")
         call_command("form_seeder", "--test")
 
-        self.adm = Administration.objects.filter(
-            level__level=3
-        ).order_by("id").first()
+        self.adm = Administration.objects.filter(level__level=3).order_by("id").first()
         self.form = Forms.objects.get(pk=1)
         self.org = Organisation.objects.first()
 
@@ -69,9 +67,7 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
 
         total_adm_children = self.adm.parent_administration.count()
 
-        self.assertEqual(
-            user_data["total"], total_adm_children + 2
-        )
+        self.assertEqual(user_data["total"], total_adm_children + 2)
 
     def test_user_list_by_non_superuser_not_includes_superuser(self):
         # Create a superuser
@@ -88,10 +84,7 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 200)
         user_data = response.json()
         # Check that the superuser is not in the list
-        self.assertNotIn(
-            superuser.email,
-            [user['email'] for user in user_data['data']]
-        )
+        self.assertNotIn(superuser.email, [user["email"] for user in user_data["data"]])
 
     def test_user_list_by_non_superuser_filter_by_lower_adm_level(self):
         child_adm = self.adm.parent_administration.first()
@@ -105,8 +98,8 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
         # Check that only users from the child administration are returned
         users = child_adm.user_role_administration.all()
         self.assertEqual(user_data["total"], users.count())
-        for user in user_data['data']:
-            self.assertIn(user['email'], [u.user.email for u in users])
+        for user in user_data["data"]:
+            self.assertIn(user["email"], [u.user.email for u in users])
 
     def test_user_list_by_non_superuser_filter_by_same_adm_level(self):
         same_adm = self.adm
@@ -120,18 +113,17 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
         # Check that only users from the same administration are returned
         users = same_adm.user_role_administration.all()
         total_adm_children = same_adm.parent_administration.count()
-        self.assertEqual(
-            user_data["total"],
-            users.count() + total_adm_children
-        )
+        self.assertEqual(user_data["total"], users.count() + total_adm_children)
 
     def test_user_list_by_non_superuser_filter_by_higher_and_diff_path(self):
         parent_adm = self.adm.ancestors.last()
-        higher_adm = Administration.objects.filter(
-            level=parent_adm.level,
-        ).exclude(
-            pk=parent_adm.id
-        ).first()
+        higher_adm = (
+            Administration.objects.filter(
+                level=parent_adm.level,
+            )
+            .exclude(pk=parent_adm.id)
+            .first()
+        )
         response = self.client.get(
             f"/api/v1/users?administration={higher_adm.id}",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
@@ -145,11 +137,13 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
     def test_user_list_by_non_superuser_filtered_adm_by_default(self):
         # Create a user with different administration
         parent_adm = self.adm.ancestors.last()
-        higher_adm = Administration.objects.filter(
-            level=parent_adm.level,
-        ).exclude(
-            pk=parent_adm.id
-        ).first()
+        higher_adm = (
+            Administration.objects.filter(
+                level=parent_adm.level,
+            )
+            .exclude(pk=parent_adm.id)
+            .first()
+        )
 
         other_users = []
         child_u = self.create_user(
@@ -181,24 +175,18 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
         # Check that the total matches
         # the number of users in the default administration
         adms = Administration.objects.filter(
-            Q(id=self.adm.id) |
-            Q(path__startswith=f"{self.adm.path}{self.adm.id}.")
+            Q(id=self.adm.id) | Q(path__startswith=f"{self.adm.path}{self.adm.id}.")
         )
-        total_users = adms.aggregate(
-            total=Count('user_role_administration')
-        )['total']
+        total_users = adms.aggregate(total=Count("user_role_administration"))["total"]
         self.assertEqual(user_data["total"], total_users)
         # Make sure the other users are not included
-        for user in user_data['data']:
-            self.assertNotIn(
-                user['email'],
-                [u.email for u in other_users]
-            )
+        for user in user_data["data"]:
+            self.assertNotIn(user["email"], [u.email for u in other_users])
 
     def test_user_list_by_multiple_user_roles(self):
-        [adm_1, adm_2] = Administration.objects.filter(
-            level__level=1
-        ).order_by("?").all()[:2]
+        [adm_1, adm_2] = (
+            Administration.objects.filter(level__level=1).order_by("?").all()[:2]
+        )
         # Create a new administration level 1
         adm_3 = Administration.objects.create(
             name="Jawa Tengah",
@@ -225,15 +213,9 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
 
         # Assign the user to multiple roles
         role = multi_role_user.user_user_role.first().role
-        UserRole.objects.create(
-            user=multi_role_user,
-            role=role,
-            administration=adm_2
-        )
+        UserRole.objects.create(user=multi_role_user, role=role, administration=adm_2)
 
-        token = self.get_auth_token(
-            multi_role_user.email, "password"
-        )
+        token = self.get_auth_token(multi_role_user.email, "password")
 
         # Create a user outside of user roles's administration
         user_adm_child_3 = self.create_user(
@@ -252,23 +234,26 @@ class UserListByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
         user_data = response.json()
         # Check that the user with multiple roles is included
         self.assertIn(
-            multi_role_user.email,
-            [user['email'] for user in user_data['data']]
+            multi_role_user.email, [user["email"] for user in user_data["data"]]
         )
         # Check that the total matches the number of
         # users in the administrations
-        total_users = UserRole.objects.filter(
-            Q(administration=adm_1) |
-            Q(administration=adm_2) |
-            Q(administration__path__startswith=f"{adm_1.path}{adm_1.id}.") |
-            Q(administration__path__startswith=f"{adm_2.path}{adm_2.id}.")
-        ).values('user').distinct().count()
+        total_users = (
+            UserRole.objects.filter(
+                Q(administration=adm_1)
+                | Q(administration=adm_2)
+                | Q(administration__path__startswith=f"{adm_1.path}{adm_1.id}.")
+                | Q(administration__path__startswith=f"{adm_2.path}{adm_2.id}.")
+            )
+            .values("user")
+            .distinct()
+            .count()
+        )
 
         self.assertEqual(user_data["total"], total_users)
 
         # Check that the user outside of user roles's
         # administration is not included
         self.assertNotIn(
-            user_adm_child_3.email,
-            [user['email'] for user in user_data['data']]
+            user_adm_child_3.email, [user["email"] for user in user_data["data"]]
         )

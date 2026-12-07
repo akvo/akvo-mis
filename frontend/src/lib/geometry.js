@@ -52,8 +52,7 @@ export const polygonArea = (points = []) => {
   return Math.abs(twiceSignedArea) / 2;
 };
 
-export const polygonAreaHectares = (points = []) =>
-  polygonArea(points) / SQM_PER_HECTARE;
+export const polygonAreaHectares = (points = []) => polygonArea(points) / SQM_PER_HECTARE;
 
 /**
  * ARF's `[[lat, lng], ...]` (unclosed) -> a closed GeoJSON linear ring in `[lng, lat]`.

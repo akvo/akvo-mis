@@ -16,9 +16,7 @@ urlpatterns = [
     re_path(r"^(?P<version>(v1))/forms/published$", list_published_forms),
     re_path(r"^(?P<version>(v1))/forms$", list_form),
     re_path(r"^(?P<version>(v1))/form/(?P<form_id>[0-9]+)", form_data),
-    re_path(
-        r"^(?P<version>(v1))/form/web/(?P<form_id>[0-9]+)", web_form_details
-    ),
+    re_path(r"^(?P<version>(v1))/form/web/(?P<form_id>[0-9]+)", web_form_details),
     re_path(r"^(?P<version>(v1))/form/approver", form_approver),
     re_path(
         r"^(?P<version>(v1))/form/check-approver/(?P<form_id>[0-9]+)",
@@ -57,9 +55,7 @@ urlpatterns = [
     ),
     re_path(
         r"^(?P<version>(v1))/manage/form-categories$",
-        FormBuilderViewSet.as_view(
-            {"get": "category_list", "post": "category_create"}
-        ),
+        FormBuilderViewSet.as_view({"get": "category_list", "post": "category_create"}),
     ),
     # Form Builder CRUD (sub-resource routes before generic)
     re_path(

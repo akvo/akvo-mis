@@ -70,14 +70,10 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
         self.url = "{0}/{1}".format(BASE_URL, self.dashboard.id)
 
     def publish(self):
-        return self.client.post(
-            "{0}/publish".format(self.url), **self.header
-        )
+        return self.client.post("{0}/publish".format(self.url), **self.header)
 
     def unpublish(self):
-        return self.client.post(
-            "{0}/unpublish".format(self.url), **self.header
-        )
+        return self.client.post("{0}/unpublish".format(self.url), **self.header)
 
     def put(self, widgets, **overrides):
         payload = {
@@ -91,7 +87,7 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
             self.url,
             json.dumps(payload),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     def widget_payload(self, **overrides):
@@ -115,14 +111,10 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
         res = self.publish()
         self.assertEqual(res.status_code, 200)
         self.dashboard.refresh_from_db()
-        self.assertEqual(
-            self.dashboard.status, DashboardStatus.published
-        )
+        self.assertEqual(self.dashboard.status, DashboardStatus.published)
         self.assertIsNotNone(self.dashboard.published_at)
         config = self.dashboard.published_config
-        self.assertEqual(
-            config["default_filters"], {"date": {"enabled": True}}
-        )
+        self.assertEqual(config["default_filters"], {"date": {"enabled": True}})
         self.assertEqual(len(config["widgets"]), 1)
         self.assertEqual(config["widgets"][0]["title"], "Original")
         self.assertEqual(res.json()["status"], "published")
@@ -134,9 +126,7 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
         old response — lives in tests_dashboard_read.py.
         """
         self.publish()
-        res = self.put(
-            [self.widget_payload(id=self.widget.id, title="Edited")]
-        )
+        res = self.put([self.widget_payload(id=self.widget.id, title="Edited")])
         self.assertEqual(res.status_code, 200)
         self.widget.refresh_from_db()
         self.assertEqual(self.widget.title, "Edited")
@@ -148,9 +138,7 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_republishing_re_snapshots(self):
         self.publish()
-        self.put(
-            [self.widget_payload(id=self.widget.id, title="Edited")]
-        )
+        self.put([self.widget_payload(id=self.widget.id, title="Edited")])
         self.publish()
         self.dashboard.refresh_from_db()
         self.assertEqual(
@@ -206,9 +194,7 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
             self.dashboard.published_config["widgets"][0]["title"],
             "Original",
         )
-        self.assertEqual(
-            self.dashboard.status, DashboardStatus.published
-        )
+        self.assertEqual(self.dashboard.status, DashboardStatus.published)
 
     # ── unpublish ──
 
@@ -229,16 +215,12 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
     def test_unpublishing_a_draft_is_400(self):
         res = self.unpublish()
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(
-            res.json()["message"], "Dashboard is not published"
-        )
+        self.assertEqual(res.json()["message"], "Dashboard is not published")
 
     def test_an_unpublished_dashboard_is_still_editable(self):
         self.publish()
         self.unpublish()
-        res = self.put(
-            [self.widget_payload(id=self.widget.id, title="Still edits")]
-        )
+        res = self.put([self.widget_payload(id=self.widget.id, title="Still edits")])
         self.assertEqual(res.status_code, 200)
 
     def test_publish_after_unpublish_works(self):
@@ -246,14 +228,10 @@ class DashboardPublishTestCase(TestCase, ProfileTestHelperMixin):
         self.unpublish()
         self.assertEqual(self.publish().status_code, 200)
         self.dashboard.refresh_from_db()
-        self.assertEqual(
-            self.dashboard.status, DashboardStatus.published
-        )
+        self.assertEqual(self.dashboard.status, DashboardStatus.published)
 
     def test_publishing_an_unknown_id_is_404(self):
-        res = self.client.post(
-            "{0}/99999/publish".format(BASE_URL), **self.header
-        )
+        res = self.client.post("{0}/99999/publish".format(BASE_URL), **self.header)
         self.assertEqual(res.status_code, 404)
 
 
@@ -268,9 +246,7 @@ class DashboardPublishPermissionTestCase(TestCase):
 
     def setUp(self):
         self.tenant = Tenant.objects.create(subdomain="acme")
-        self.level = Levels.objects.create(
-            name="National", level=0, tenant=self.tenant
-        )
+        self.level = Levels.objects.create(name="National", level=0, tenant=self.tenant)
         self.administration = Administration.objects.create(
             parent=None,
             level=self.level,
@@ -317,24 +293,16 @@ class DashboardPublishPermissionTestCase(TestCase):
     def test_publish_needs_dashboard_publish_not_edit(self):
         url = "{0}/publish".format(self.url)
         self.grant(FeatureAccessTypes.dashboard_edit)
-        self.assertEqual(
-            self.client.post(url, **auth(self.user)).status_code, 403
-        )
+        self.assertEqual(self.client.post(url, **auth(self.user)).status_code, 403)
         self.grant(FeatureAccessTypes.dashboard_publish)
-        self.assertEqual(
-            self.client.post(url, **auth(self.user)).status_code, 200
-        )
+        self.assertEqual(self.client.post(url, **auth(self.user)).status_code, 200)
 
     def test_unpublish_needs_dashboard_publish(self):
         url = "{0}/unpublish".format(self.url)
-        self.assertEqual(
-            self.client.post(url, **auth(self.user)).status_code, 403
-        )
+        self.assertEqual(self.client.post(url, **auth(self.user)).status_code, 403)
         self.grant(FeatureAccessTypes.dashboard_publish)
         # 400, not 403: permission passed, the dashboard is a draft.
-        self.assertEqual(
-            self.client.post(url, **auth(self.user)).status_code, 400
-        )
+        self.assertEqual(self.client.post(url, **auth(self.user)).status_code, 400)
 
 
 @override_settings(USE_TZ=False)
@@ -356,14 +324,10 @@ class DashboardPublishTenantIsolationTestCase(TenantIsolationTestCase):
         header = self.auth(self.a["user"])
         base = "{0}/{1}".format(BASE_URL, self.b_dashboard.id)
         for action in ("publish", "unpublish"):
-            res = self.client.post(
-                "{0}/{1}".format(base, action), **header
-            )
+            res = self.client.post("{0}/{1}".format(base, action), **header)
             self.assertEqual(res.status_code, 404)
         self.b_dashboard.refresh_from_db()
-        self.assertEqual(
-            self.b_dashboard.status, DashboardStatus.published
-        )
+        self.assertEqual(self.b_dashboard.status, DashboardStatus.published)
 
 
 @override_settings(USE_TZ=False)
@@ -410,10 +374,8 @@ class DashboardDuplicateTestCase(TestCase, ProfileTestHelperMixin):
 
     def duplicate(self, dashboard_id=None):
         return self.client.post(
-            "{0}/{1}/duplicate".format(
-                BASE_URL, dashboard_id or self.dashboard.id
-            ),
-            **self.header
+            "{0}/{1}/duplicate".format(BASE_URL, dashboard_id or self.dashboard.id),
+            **self.header,
         )
 
     def test_duplicate_returns_a_draft_with_a_fresh_name_and_slug(self):
@@ -457,9 +419,7 @@ class DashboardDuplicateTestCase(TestCase, ProfileTestHelperMixin):
         # Same family: a duplicate that could change root_form would
         # contradict D-3, since every widget is bound to that family.
         self.assertEqual(clone.root_form_id, self.root.id)
-        self.assertEqual(
-            clone.default_filters, {"date": {"enabled": True}}
-        )
+        self.assertEqual(clone.default_filters, {"date": {"enabled": True}})
         self.assertEqual(clone.description, "Operational status")
 
     def test_duplicate_drops_the_publication_state(self):
@@ -469,12 +429,8 @@ class DashboardDuplicateTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIsNone(clone.published_at)
 
     def test_duplicating_twice_uniquifies_the_slug(self):
-        self.assertEqual(
-            self.duplicate().json()["slug"], "water-points-copy"
-        )
-        self.assertEqual(
-            self.duplicate().json()["slug"], "water-points-copy-2"
-        )
+        self.assertEqual(self.duplicate().json()["slug"], "water-points-copy")
+        self.assertEqual(self.duplicate().json()["slug"], "water-points-copy-2")
 
     def test_duplicating_a_duplicate_stacks_the_suffix(self):
         first = self.duplicate().json()
@@ -520,9 +476,7 @@ class DashboardDuplicateTestCase(TestCase, ProfileTestHelperMixin):
     def test_a_soft_deleted_copy_frees_its_slug(self):
         first = self.duplicate().json()
         Dashboard.objects.get(pk=first["id"]).delete()
-        self.assertEqual(
-            self.duplicate().json()["slug"], "water-points-copy"
-        )
+        self.assertEqual(self.duplicate().json()["slug"], "water-points-copy")
 
     def test_duplicating_an_unknown_id_is_404(self):
         self.assertEqual(self.duplicate(99999).status_code, 404)
@@ -534,9 +488,7 @@ class DashboardDuplicatePermissionTestCase(TestCase):
 
     def setUp(self):
         self.tenant = Tenant.objects.create(subdomain="acme")
-        self.level = Levels.objects.create(
-            name="National", level=0, tenant=self.tenant
-        )
+        self.level = Levels.objects.create(name="National", level=0, tenant=self.tenant)
         self.administration = Administration.objects.create(
             parent=None,
             level=self.level,
@@ -562,9 +514,7 @@ class DashboardDuplicatePermissionTestCase(TestCase):
             root_form=self.form,
             tenant=self.tenant,
         )
-        self.url = "{0}/{1}/duplicate".format(
-            BASE_URL, self.dashboard.id
-        )
+        self.url = "{0}/{1}/duplicate".format(BASE_URL, self.dashboard.id)
 
     def grant(self, access):
         role = Role.objects.create(
@@ -596,9 +546,7 @@ class DashboardDuplicatePermissionTestCase(TestCase):
 
 
 @override_settings(USE_TZ=False)
-class DashboardDuplicateTenantIsolationTestCase(
-    TenantIsolationTestCase
-):
+class DashboardDuplicateTenantIsolationTestCase(TenantIsolationTestCase):
     """A duplicate must not be able to walk a dashboard across tenants."""
 
     def setUp(self):
@@ -613,7 +561,7 @@ class DashboardDuplicateTenantIsolationTestCase(
     def test_duplicating_another_tenants_dashboard_is_404(self):
         res = self.client.post(
             "{0}/{1}/duplicate".format(BASE_URL, self.b_dashboard.id),
-            **self.auth(self.a["user"])
+            **self.auth(self.a["user"]),
         )
         self.assertEqual(res.status_code, 404)
         self.assertEqual(Dashboard.objects.count(), 1)
@@ -626,8 +574,7 @@ class DashboardDuplicateTenantIsolationTestCase(
             tenant=self.a["tenant"],
         )
         res = self.client.post(
-            "{0}/{1}/duplicate".format(BASE_URL, own.id),
-            **self.auth(self.a["user"])
+            "{0}/{1}/duplicate".format(BASE_URL, own.id), **self.auth(self.a["user"])
         )
         self.assertEqual(res.status_code, 201)
         clone = Dashboard.objects.get(pk=res.json()["id"])
@@ -665,10 +612,7 @@ class DashboardActionMapTestCase(TestCase):
         permissions = view.get_permissions()
         self.assertTrue(permissions)
         self.assertFalse(
-            any(
-                permission.has_permission(request, view)
-                for permission in permissions
-            )
+            any(permission.has_permission(request, view) for permission in permissions)
         )
 
     def test_every_routed_action_is_mapped(self):
@@ -690,6 +634,4 @@ class DashboardActionMapTestCase(TestCase):
         # set, so an empty `routed` must fail loudly rather than let
         # the assertion below report success for nothing checked.
         self.assertTrue(routed)
-        self.assertLessEqual(
-            routed, set(DashboardBuilderViewSet.ACCESS_PER_ACTION)
-        )
+        self.assertLessEqual(routed, set(DashboardBuilderViewSet.ACCESS_PER_ACTION))

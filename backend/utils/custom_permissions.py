@@ -63,11 +63,8 @@ class IsSuperAdminOrFormUser(BasePermission):
     def has_permission(self, request, view):
         if not request.user.is_superuser:
             has_form_access = request.user.user_form.filter(
-                Q(
-                    form_id=view.kwargs.get("form_id")
-                ) | Q(
-                    form__children__id=view.kwargs.get("form_id")
-                )
+                Q(form_id=view.kwargs.get("form_id"))
+                | Q(form__children__id=view.kwargs.get("form_id"))
             ).exists()
             return has_form_access
         # Check if user is super admin
@@ -99,6 +96,7 @@ def FeatureAccess(feature_type, required_access):
                 role__role_role_feature_access__type=feature_type,
                 role__role_role_feature_access__access__in=wanted,
             ).exists()
+
     return _Permission
 
 
@@ -116,10 +114,7 @@ def FormBuilderAccess(required_access):
     class _Permission(base):
         def has_permission(self, request, view):
             user = request.user
-            if (
-                getattr(user, "is_platform_admin", False)
-                and user.tenant_id is None
-            ):
+            if getattr(user, "is_platform_admin", False) and user.tenant_id is None:
                 return True
             return super().has_permission(request, view)
 
@@ -161,9 +156,7 @@ class IsPlatformAdmin(BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return bool(
-            user.is_authenticated
-            and user.is_platform_admin
-            and user.tenant_id is None
+            user.is_authenticated and user.is_platform_admin and user.tenant_id is None
         )
 
 

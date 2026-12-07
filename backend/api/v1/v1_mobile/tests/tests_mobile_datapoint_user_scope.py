@@ -25,9 +25,7 @@ class MobileDatapointUserScopeTest(TestCase, ProfileTestHelperMixin):
         call_command("default_roles_seeder", "--test", 1)
 
         self.root = Administration.objects.get(level__level=0)
-        level1 = list(
-            Administration.objects.filter(level__level=1).order_by("id")
-        )
+        level1 = list(Administration.objects.filter(level__level=1).order_by("id"))
         self.prov_in = level1[0]
         self.prov_out = level1[1]
         self.form = Forms.objects.filter(parent__isnull=True).first()

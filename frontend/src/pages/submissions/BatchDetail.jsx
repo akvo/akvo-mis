@@ -1,12 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import SubmissionEditing from "./SubmissionEditing";
-import {
-  api,
-  QUESTION_TYPES,
-  store,
-  uiText,
-  transformDetailData,
-} from "../../lib";
+import { api, QUESTION_TYPES, store, uiText, transformDetailData } from "../../lib";
 import { isEqual, flatten } from "lodash";
 import { useNotification } from "../../util/hooks";
 import { getForms } from "../../util/form";
@@ -35,9 +29,7 @@ const BatchDetail = ({
   const questionGroups = getForms()
     .find((f) => f.id === expanded.form)
     ?.content?.question_group?.filter(
-      (qg) =>
-        qg.question?.length ===
-        qg.question.filter((q) => !q?.display_only).length
+      (qg) => qg.question?.length === qg.question.filter((q) => !q?.display_only).length
     );
 
   useEffect(() => {
@@ -68,14 +60,10 @@ const BatchDetail = ({
     const formData = [];
     data.data.map((rd) => {
       rd.question.map((rq) => {
-        if (
-          (rq.newValue || rq.newValue === 0) &&
-          !isEqual(rq.value, rq.newValue)
-        ) {
+        if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue)) {
           let value = rq.newValue;
           if (rq.type === QUESTION_TYPES.number) {
-            value =
-              parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
+            value = parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
           }
           formData.push({
             question: rq.id,
@@ -86,10 +74,7 @@ const BatchDetail = ({
       });
     });
     api
-      .put(
-        `form-pending-data/${expanded.form}?pending_data_id=${data.id}`,
-        formData
-      )
+      .put(`form-pending-data/${expanded.form}?pending_data_id=${data.id}`, formData)
       .then(() => {
         setReload(data.id);
         const resetObj = {};
@@ -131,11 +116,7 @@ const BatchDetail = ({
           }
           return rq;
         }
-        if (
-          (rq.newValue || rq.newValue === 0) &&
-          !isEqual(rq.value, rq.newValue) &&
-          !hasEdits
-        ) {
+        if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue) && !hasEdits) {
           hasEdits = true;
         }
         return rq;
@@ -164,11 +145,7 @@ const BatchDetail = ({
           delete rq.newValue;
           return rq;
         }
-        if (
-          (rq.newValue || rq.newValue === 0) &&
-          !isEqual(rq.value, rq.newValue) &&
-          !hasEdits
-        ) {
+        if ((rq.newValue || rq.newValue === 0) && !isEqual(rq.value, rq.newValue) && !hasEdits) {
           hasEdits = true;
         }
         return rq;
@@ -178,9 +155,7 @@ const BatchDetail = ({
      * Check whether it still has newValue or not
      * in all groups of questions
      */
-    const hasNewValue = data
-      ?.flatMap((d) => d?.question)
-      ?.find((q) => q?.newValue);
+    const hasNewValue = data?.flatMap((d) => d?.question)?.find((q) => q?.newValue);
     setEditedRecord({ ...editedRecord, [expanded.id]: hasNewValue });
     setRawValue({
       ...prev,

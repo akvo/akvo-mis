@@ -66,9 +66,7 @@ class DashboardAccessPermissionTestCase(TestCase):
 
     def setUp(self):
         self.tenant = Tenant.objects.create(subdomain="acme")
-        self.level = Levels.objects.create(
-            name="National", level=0, tenant=self.tenant
-        )
+        self.level = Levels.objects.create(name="National", level=0, tenant=self.tenant)
         self.administration = Administration.objects.create(
             parent=None, level=self.level, name="Acme", tenant=self.tenant
         )
@@ -85,9 +83,7 @@ class DashboardAccessPermissionTestCase(TestCase):
             name=f"Role {feature_type}-{access}",
             administration_level=self.level,
         )
-        RoleFeatureAccess.objects.create(
-            role=role, type=feature_type, access=access
-        )
+        RoleFeatureAccess.objects.create(role=role, type=feature_type, access=access)
         UserRole.objects.create(
             user=self.user, role=role, administration=self.administration
         )
@@ -95,32 +91,24 @@ class DashboardAccessPermissionTestCase(TestCase):
     def check(self, user, required_access):
         # DashboardAccess reads request.user and nothing else.
         request = SimpleNamespace(user=user)
-        return DashboardAccess(required_access)().has_permission(
-            request, view=None
-        )
+        return DashboardAccess(required_access)().has_permission(request, view=None)
 
     def test_denied_without_any_role(self):
-        self.assertFalse(
-            self.check(self.user, FeatureAccessTypes.dashboard_view)
-        )
+        self.assertFalse(self.check(self.user, FeatureAccessTypes.dashboard_view))
 
     def test_granted_with_matching_access(self):
         self.grant(
             FeatureTypes.dashboard_builder,
             FeatureAccessTypes.dashboard_view,
         )
-        self.assertTrue(
-            self.check(self.user, FeatureAccessTypes.dashboard_view)
-        )
+        self.assertTrue(self.check(self.user, FeatureAccessTypes.dashboard_view))
 
     def test_denied_for_a_different_access_in_the_same_group(self):
         self.grant(
             FeatureTypes.dashboard_builder,
             FeatureAccessTypes.dashboard_view,
         )
-        self.assertFalse(
-            self.check(self.user, FeatureAccessTypes.dashboard_delete)
-        )
+        self.assertFalse(self.check(self.user, FeatureAccessTypes.dashboard_delete))
 
     def test_denied_when_the_access_belongs_to_another_feature(self):
         # The guard must match on type as well; without it a form_builder
@@ -129,9 +117,7 @@ class DashboardAccessPermissionTestCase(TestCase):
             FeatureTypes.form_builder,
             FeatureAccessTypes.dashboard_view,
         )
-        self.assertFalse(
-            self.check(self.user, FeatureAccessTypes.dashboard_view)
-        )
+        self.assertFalse(self.check(self.user, FeatureAccessTypes.dashboard_view))
 
     def test_denied_when_the_two_halves_come_from_different_rows(self):
         # DashboardAccess matches type and access inside a single
@@ -166,9 +152,7 @@ class DashboardAccessPermissionTestCase(TestCase):
         UserRole.objects.create(
             user=self.user, role=role, administration=self.administration
         )
-        self.assertFalse(
-            self.check(self.user, FeatureAccessTypes.dashboard_view)
-        )
+        self.assertFalse(self.check(self.user, FeatureAccessTypes.dashboard_view))
 
     def test_each_can_dashboard_method_maps_to_its_own_access(self):
         # UserRole carries five near-identical can_dashboard_* methods,
@@ -213,9 +197,7 @@ class DashboardAccessPermissionTestCase(TestCase):
             last_name="User",
             tenant=self.tenant,
         )
-        self.assertTrue(
-            self.check(superuser, FeatureAccessTypes.dashboard_delete)
-        )
+        self.assertTrue(self.check(superuser, FeatureAccessTypes.dashboard_delete))
 
 
 @override_settings(USE_TZ=False)
@@ -230,18 +212,14 @@ class DashboardBuilderNamespaceAccessTestCase(TestCase):
 
     def setUp(self):
         self.tenant = Tenant.objects.create(subdomain="acme-builder")
-        self.level = Levels.objects.create(
-            name="National", level=0, tenant=self.tenant
-        )
+        self.level = Levels.objects.create(name="National", level=0, tenant=self.tenant)
         self.administration = Administration.objects.create(
             parent=None, level=self.level, name="Acme", tenant=self.tenant
         )
 
     def user_with_dashboard_access(self, accesses):
         user = SystemUser.objects.create_user(
-            email="builder-{0}@akvo.org".format(
-                "-".join(str(a) for a in accesses)
-            ),
+            email="builder-{0}@akvo.org".format("-".join(str(a) for a in accesses)),
             password="Secret#Pass123",
             first_name="Build",
             last_name="Er",
@@ -263,19 +241,11 @@ class DashboardBuilderNamespaceAccessTestCase(TestCase):
         return user
 
     def test_view_only_cannot_open_the_builder_namespace(self):
-        user = self.user_with_dashboard_access(
-            [FeatureAccessTypes.dashboard_view]
-        )
-        res = self.client.get(
-            "/api/v1/manage/dashboards", **auth(user)
-        )
+        user = self.user_with_dashboard_access([FeatureAccessTypes.dashboard_view])
+        res = self.client.get("/api/v1/manage/dashboards", **auth(user))
         self.assertEqual(res.status_code, 403)
 
     def test_edit_only_can_open_the_builder_namespace(self):
-        user = self.user_with_dashboard_access(
-            [FeatureAccessTypes.dashboard_edit]
-        )
-        res = self.client.get(
-            "/api/v1/manage/dashboards", **auth(user)
-        )
+        user = self.user_with_dashboard_access([FeatureAccessTypes.dashboard_edit])
+        res = self.client.get("/api/v1/manage/dashboards", **auth(user))
         self.assertEqual(res.status_code, 200)

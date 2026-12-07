@@ -142,9 +142,7 @@ def import_xlsform_job(job_id):
         job.save(update_fields=["status", "result"])
         return
 
-    payload = build_form_payload(
-        parsed, form_type=form_type, parent_id=parent_id
-    )
+    payload = build_form_payload(parsed, form_type=form_type, parent_id=parent_id)
     norm = normalize_form_definition(payload)
     issues = validate_form_definition(norm)
     errors = [i for i in issues if i.get("level") == "error"]

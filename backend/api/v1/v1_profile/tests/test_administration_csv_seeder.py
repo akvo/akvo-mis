@@ -48,9 +48,7 @@ class CsvSeederMixin:
 
     def configure(self, tenant, level_0_name, root_name):
         """What configure_project() leaves behind: level 0 plus a root."""
-        level = Levels.objects.create(
-            name=level_0_name, level=0, tenant=tenant
-        )
+        level = Levels.objects.create(name=level_0_name, level=0, tenant=tenant)
         root = Administration.objects.create(
             parent=None, level=level, name=root_name, tenant=tenant
         )
@@ -59,8 +57,10 @@ class CsvSeederMixin:
     def seed(self, content, tenant, **kwargs):
         call_command(
             "administration_csv_seeder",
-            "--source", self.write_csv(content),
-            "--tenant", tenant.subdomain,
+            "--source",
+            self.write_csv(content),
+            "--tenant",
+            tenant.subdomain,
             **kwargs,
         )
 
@@ -69,9 +69,7 @@ class ParseHeadersTest(TestCase):
     """The header grammar is the whole contract with the file author."""
 
     def test_parses_level_prefixed_headers(self):
-        parsed = parse_headers(
-            ["0_National", "0_Code", "1_Province", "1_Code"]
-        )
+        parsed = parse_headers(["0_National", "0_Code", "1_Province", "1_Code"])
         self.assertEqual(parsed[0], ("0_National", "National", "0_Code"))
         self.assertEqual(parsed[1], ("1_Province", "Province", "1_Code"))
 
@@ -86,9 +84,7 @@ class ParseHeadersTest(TestCase):
         self.assertEqual(parsed[0], ("0_Sub_Region_2", "Sub_Region_2", None))
 
     def test_ignores_non_level_columns(self):
-        parsed = parse_headers(
-            ["0_National", "Population", "notes", "1_Province"]
-        )
+        parsed = parse_headers(["0_National", "Population", "notes", "1_Province"])
         self.assertEqual(sorted(parsed), [0, 1])
 
     def test_rejects_non_contiguous_levels(self):
@@ -119,9 +115,7 @@ class ResolveSourceTest(TestCase):
 
     def test_prefers_storage_over_an_identically_named_local_file(self):
         os.makedirs(os.path.join(self.storage, "administrations"))
-        in_storage = os.path.join(
-            self.storage, "administrations", "x.csv"
-        )
+        in_storage = os.path.join(self.storage, "administrations", "x.csv")
         with open(in_storage, "w") as handle:
             handle.write("0_National\nFiji\n")
         with override_settings(STORAGE_PATH=self.storage):
@@ -152,7 +146,8 @@ class TenantArgumentTest(CsvSeederMixin, TestCase):
         with self.assertRaises(CommandError):
             call_command(
                 "administration_csv_seeder",
-                "--source", self.write_csv(THREE_TIER),
+                "--source",
+                self.write_csv(THREE_TIER),
             )
 
     def test_unknown_subdomain_is_rejected(self):
@@ -160,8 +155,10 @@ class TenantArgumentTest(CsvSeederMixin, TestCase):
         with self.assertRaisesMessage(CommandError, "No workspace with"):
             call_command(
                 "administration_csv_seeder",
-                "--source", self.write_csv(THREE_TIER),
-                "--tenant", "ghost",
+                "--source",
+                self.write_csv(THREE_TIER),
+                "--tenant",
+                "ghost",
             )
 
     def test_unknown_subdomain_lists_known_ones(self):
@@ -169,8 +166,10 @@ class TenantArgumentTest(CsvSeederMixin, TestCase):
         with self.assertRaises(CommandError) as caught:
             call_command(
                 "administration_csv_seeder",
-                "--source", self.write_csv(THREE_TIER),
-                "--tenant", "ghost",
+                "--source",
+                self.write_csv(THREE_TIER),
+                "--tenant",
+                "ghost",
             )
         self.assertIn("acme", str(caught.exception))
 
@@ -190,9 +189,7 @@ class ImportTest(CsvSeederMixin, TestCase):
             [(0, "National"), (1, "Province"), (2, "District")],
         )
         # 1 root + 2 provinces + 3 districts
-        self.assertEqual(
-            Administration.objects.filter(tenant=self.tenant).count(), 6
-        )
+        self.assertEqual(Administration.objects.filter(tenant=self.tenant).count(), 6)
 
     def test_repeated_parent_tiers_are_reused_not_duplicated(self):
         self.seed(THREE_TIER, self.tenant)
@@ -216,16 +213,10 @@ class ImportTest(CsvSeederMixin, TestCase):
         semarang = Administration.objects.get(
             tenant=self.tenant, name__iexact="Semarang"
         )
-        root = Administration.objects.get(
-            tenant=self.tenant, parent__isnull=True
-        )
+        root = Administration.objects.get(tenant=self.tenant, parent__isnull=True)
         province = semarang.parent
-        self.assertEqual(
-            semarang.path, f"{root.id}.{province.id}."
-        )
-        self.assertEqual(
-            semarang.full_name, "Indonesia - Central Java - Semarang"
-        )
+        self.assertEqual(semarang.path, f"{root.id}.{province.id}.")
+        self.assertEqual(semarang.full_name, "Indonesia - Central Java - Semarang")
 
     def test_import_is_idempotent(self):
         self.seed(THREE_TIER, self.tenant)
@@ -260,14 +251,9 @@ class ImportTest(CsvSeederMixin, TestCase):
         )
 
     def test_attribute_columns_are_ignored_without_error(self):
-        content = (
-            "0_National,1_Province,Population\n"
-            "Indonesia,Central Java,36000000\n"
-        )
+        content = "0_National,1_Province,Population\nIndonesia,Central Java,36000000\n"
         self.seed(content, self.tenant)
-        self.assertEqual(
-            Administration.objects.filter(tenant=self.tenant).count(), 2
-        )
+        self.assertEqual(Administration.objects.filter(tenant=self.tenant).count(), 2)
 
 
 class SameNameDifferentParentTest(CsvSeederMixin, TestCase):
@@ -276,16 +262,14 @@ class SameNameDifferentParentTest(CsvSeederMixin, TestCase):
     def test_same_name_under_different_parents_stays_distinct(self):
         tenant = self.make_tenant("acme")
         content = (
-            "0_National,1_Province,2_District\n"
-            "Fiji,Central,Nasau\n"
-            "Fiji,Western,Nasau\n"
+            "0_National,1_Province,2_District\nFiji,Central,Nasau\nFiji,Western,Nasau\n"
         )
         self.seed(content, tenant)
 
         nasau = list(
-            Administration.objects.filter(
-                tenant=tenant, name__iexact="Nasau"
-            ).order_by("id")
+            Administration.objects.filter(tenant=tenant, name__iexact="Nasau").order_by(
+                "id"
+            )
         )
         self.assertEqual(len(nasau), 2)
         self.assertNotEqual(nasau[0].parent_id, nasau[1].parent_id)
@@ -326,9 +310,7 @@ class RootReconciliationTest(CsvSeederMixin, TestCase):
         self.configure(self.tenant, "National", "Acme Water")
         with self.assertRaisesMessage(CommandError, "--rename-root"):
             self.seed(THREE_TIER, self.tenant)
-        self.assertEqual(
-            Administration.objects.filter(tenant=self.tenant).count(), 1
-        )
+        self.assertEqual(Administration.objects.filter(tenant=self.tenant).count(), 1)
 
     def test_rename_root_renames_instead(self):
         _level, root = self.configure(self.tenant, "National", "Acme Water")
@@ -343,11 +325,7 @@ class RootReconciliationTest(CsvSeederMixin, TestCase):
         )
 
     def test_more_than_one_root_value_is_rejected(self):
-        content = (
-            "0_National,1_Province\n"
-            "Indonesia,Central Java\n"
-            "Malaysia,Johor\n"
-        )
+        content = "0_National,1_Province\nIndonesia,Central Java\nMalaysia,Johor\n"
         with self.assertRaisesMessage(CommandError, "more than one value"):
             self.seed(content, self.tenant)
 
@@ -382,10 +360,7 @@ class SkippedTierTest(CsvSeederMixin, TestCase):
 
     def test_blank_middle_tier_is_rejected(self):
         tenant = self.make_tenant("acme")
-        content = (
-            "0_National,1_Province,2_District\n"
-            "Indonesia,,Semarang\n"
-        )
+        content = "0_National,1_Province,2_District\nIndonesia,,Semarang\n"
         with self.assertRaisesMessage(CommandError, "cannot skip"):
             self.seed(content, tenant)
 
@@ -407,9 +382,7 @@ class DryRunTest(CsvSeederMixin, TestCase):
     def test_dry_run_writes_nothing(self):
         tenant = self.make_tenant("acme")
         self.seed(THREE_TIER, tenant, dry_run=True)
-        self.assertEqual(
-            Administration.objects.filter(tenant=tenant).count(), 0
-        )
+        self.assertEqual(Administration.objects.filter(tenant=tenant).count(), 0)
         self.assertEqual(Levels.objects.filter(tenant=tenant).count(), 0)
 
 
@@ -423,21 +396,13 @@ class TenantIsolationTest(CsvSeederMixin, TestCase):
         self.seed(THREE_TIER, beta)
 
         for tenant in (acme, beta):
-            self.assertEqual(
-                Administration.objects.filter(tenant=tenant).count(), 6
-            )
-            self.assertEqual(
-                Levels.objects.filter(tenant=tenant).count(), 3
-            )
+            self.assertEqual(Administration.objects.filter(tenant=tenant).count(), 6)
+            self.assertEqual(Levels.objects.filter(tenant=tenant).count(), 3)
         acme_names = set(
-            Administration.objects.filter(tenant=acme).values_list(
-                "id", flat=True
-            )
+            Administration.objects.filter(tenant=acme).values_list("id", flat=True)
         )
         beta_names = set(
-            Administration.objects.filter(tenant=beta).values_list(
-                "id", flat=True
-            )
+            Administration.objects.filter(tenant=beta).values_list("id", flat=True)
         )
         self.assertEqual(acme_names & beta_names, set())
 
@@ -451,9 +416,7 @@ class BuildRowDataTest(CsvSeederMixin, TestCase):
             2: ("2_District", "District", None),
         }
         levels = {
-            depth: Levels.objects.create(
-                name=str(depth), level=depth, tenant=tenant
-            )
+            depth: Levels.objects.create(name=str(depth), level=depth, tenant=tenant)
             for depth in range(3)
         }
         row = {
@@ -502,8 +465,7 @@ class ParseAttributeHeadersTest(TestCase):
             parse_attribute_headers(["attr_Population", "attr_Population "])
 
     def test_level_columns_are_not_attributes(self):
-        self.assertEqual(parse_attribute_headers(["0_National", "0_Code"]),
-                         {})
+        self.assertEqual(parse_attribute_headers(["0_National", "0_Code"]), {})
 
 
 @override_settings(TEST_ENV=True)
@@ -527,9 +489,7 @@ class AttributeImportTest(CsvSeederMixin, TestCase):
     def test_stores_a_value_on_the_deepest_unit_only(self):
         self.seed(THREE_TIER_WITH_BBOX, self.tenant)
         attribute = get_bbox_attribute(self.tenant)
-        with_value = AdministrationAttributeValue.objects.filter(
-            attribute=attribute
-        )
+        with_value = AdministrationAttributeValue.objects.filter(attribute=attribute)
         # Three leaves, and nothing on the provinces or the root.
         self.assertEqual(with_value.count(), 3)
         self.assertEqual(
@@ -548,33 +508,23 @@ class AttributeImportTest(CsvSeederMixin, TestCase):
     def test_reimport_upserts_rather_than_duplicating(self):
         self.seed(THREE_TIER_WITH_BBOX, self.tenant)
         self.seed(THREE_TIER_WITH_BBOX, self.tenant)
+        self.assertEqual(AdministrationAttributeValue.objects.count(), 3)
         self.assertEqual(
-            AdministrationAttributeValue.objects.count(), 3
-        )
-        self.assertEqual(
-            AdministrationAttribute.objects.filter(
-                name=BBOX_ATTRIBUTE_NAME
-            ).count(),
+            AdministrationAttribute.objects.filter(name=BBOX_ATTRIBUTE_NAME).count(),
             1,
         )
 
     def test_a_file_without_attributes_still_imports(self):
         # Every CSV written before SEED-003.
         self.seed(THREE_TIER, self.tenant)
-        self.assertEqual(
-            Administration.objects.filter(tenant=self.tenant).count(), 6
-        )
+        self.assertEqual(Administration.objects.filter(tenant=self.tenant).count(), 6)
         self.assertEqual(AdministrationAttributeValue.objects.count(), 0)
 
     def test_a_malformed_box_names_the_row_and_rolls_back(self):
-        broken = THREE_TIER_WITH_BBOX.replace(
-            '"110.7,-7.7,110.9,-7.5"', '"110.7,-7.7"'
-        )
+        broken = THREE_TIER_WITH_BBOX.replace('"110.7,-7.7,110.9,-7.5"', '"110.7,-7.7"')
         with self.assertRaisesMessage(CommandError, "Row 3"):
             self.seed(broken, self.tenant)
-        self.assertEqual(
-            Administration.objects.filter(tenant=self.tenant).count(), 1
-        )
+        self.assertEqual(Administration.objects.filter(tenant=self.tenant).count(), 1)
 
     def test_an_inverted_box_is_rejected(self):
         broken = THREE_TIER_WITH_BBOX.replace(
@@ -584,9 +534,7 @@ class AttributeImportTest(CsvSeederMixin, TestCase):
             self.seed(broken, self.tenant)
 
     def test_a_blank_cell_writes_nothing(self):
-        partial = THREE_TIER_WITH_BBOX.replace(
-            '"110.7,-7.7,110.9,-7.5"', ""
-        )
+        partial = THREE_TIER_WITH_BBOX.replace('"110.7,-7.7,110.9,-7.5"', "")
         self.seed(partial, self.tenant)
         self.assertEqual(AdministrationAttributeValue.objects.count(), 2)
 
@@ -603,9 +551,7 @@ class AttributeImportTest(CsvSeederMixin, TestCase):
         self.seed(THREE_TIER_WITH_BBOX, self.tenant)
         self.seed(THREE_TIER_WITH_BBOX, beta)
         self.assertEqual(
-            AdministrationAttribute.objects.filter(
-                name=BBOX_ATTRIBUTE_NAME
-            ).count(),
+            AdministrationAttribute.objects.filter(name=BBOX_ATTRIBUTE_NAME).count(),
             2,
         )
         self.assertNotEqual(
@@ -613,21 +559,21 @@ class AttributeImportTest(CsvSeederMixin, TestCase):
         )
 
     def test_a_non_bbox_attribute_is_stored_too(self):
-        content = THREE_TIER_WITH_BBOX.replace(
-            "attr_Bounding Box", "attr_Bounding Box,attr_Population"
-        ).replace('-6.9"\n', '-6.9",120\n').replace(
-            '-7.5"\n', '-7.5",340\n'
-        ).replace('-7.6"\n', '-7.6",560\n')
+        content = (
+            THREE_TIER_WITH_BBOX.replace(
+                "attr_Bounding Box", "attr_Bounding Box,attr_Population"
+            )
+            .replace('-6.9"\n', '-6.9",120\n')
+            .replace('-7.5"\n', '-7.5",340\n')
+            .replace('-7.6"\n', '-7.6",560\n')
+        )
         self.seed(content, self.tenant)
         population = AdministrationAttribute.objects.get(
             name="Population", tenant=self.tenant
         )
-        self.assertEqual(population.type,
-                         AdministrationAttribute.Type.VALUE)
+        self.assertEqual(population.type, AdministrationAttribute.Type.VALUE)
         self.assertEqual(
-            AdministrationAttributeValue.objects.filter(
-                attribute=population
-            ).count(),
+            AdministrationAttributeValue.objects.filter(attribute=population).count(),
             3,
         )
 
@@ -655,9 +601,7 @@ class BundledExampleCsvTestCase(TestCase, CsvSeederMixin):
             [level.name for level in levels],
             ["National", "Province", "District", "Village"],
         )
-        self.assertEqual(
-            Administration.objects.filter(tenant=tenant).count(), 9
-        )
+        self.assertEqual(Administration.objects.filter(tenant=tenant).count(), 9)
 
     def test_every_leaf_carries_a_resolvable_bounding_box(self):
         # fake_complete_data_seeder targets the deepest tier only, and
@@ -671,9 +615,7 @@ class BundledExampleCsvTestCase(TestCase, CsvSeederMixin):
         attribute = get_bbox_attribute(tenant)
         self.assertIsNotNone(attribute)
         deepest = Levels.objects.filter(tenant=tenant).order_by("-level")[0]
-        leaves = Administration.objects.filter(
-            tenant=tenant, level=deepest
-        )
+        leaves = Administration.objects.filter(tenant=tenant, level=deepest)
         self.assertEqual(leaves.count(), 4)
         for leaf in leaves:
             self.assertIsNotNone(

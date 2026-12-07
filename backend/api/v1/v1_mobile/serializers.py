@@ -162,9 +162,7 @@ class FormsAndEntityValidation(serializers.PrimaryKeyRelatedField):
             for f in forms:
                 questions = f.form_questions.filter(extra__icontains="entity")
                 for q in questions:
-                    entity = Entity.objects.filter(
-                        name=q.extra.get("name")
-                    ).first()
+                    entity = Entity.objects.filter(name=q.extra.get("name")).first()
                     if not entity:
                         no_data.append(
                             {
@@ -177,9 +175,7 @@ class FormsAndEntityValidation(serializers.PrimaryKeyRelatedField):
                         # Build query for all selected administrations
                         query = Q()
                         for adm_id in selected_adm:
-                            adm = Administration.objects.filter(
-                                id=adm_id
-                            ).first()
+                            adm = Administration.objects.filter(id=adm_id).first()
                             if adm:
                                 adm_path = adm.path if adm.parent else adm.id
                                 # Add OR condition for this administration

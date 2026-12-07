@@ -63,21 +63,24 @@ def build_escalation_criteria_filter(criteria, latest_ids):
 
         elif ctype == "overdue":
             from datetime import date
+
             completion_qid = int(parts[0])
             deadline_qid = int(parts[1])
-            incomplete = set(Answers.objects.filter(
-                data_id__in=latest_ids,
-                question_id=completion_qid,
-                options__contains=["no"],
-            ).values_list("data_id", flat=True))
-            overdue = set(Answers.objects.filter(
-                data_id__in=latest_ids,
-                question_id=deadline_qid,
-                name__lt=date.today().isoformat(),
-            ).values_list("data_id", flat=True))
-            or_condition |= Q(
-                latest_id__in=incomplete & overdue
+            incomplete = set(
+                Answers.objects.filter(
+                    data_id__in=latest_ids,
+                    question_id=completion_qid,
+                    options__contains=["no"],
+                ).values_list("data_id", flat=True)
             )
+            overdue = set(
+                Answers.objects.filter(
+                    data_id__in=latest_ids,
+                    question_id=deadline_qid,
+                    name__lt=date.today().isoformat(),
+                ).values_list("data_id", flat=True)
+            )
+            or_condition |= Q(latest_id__in=incomplete & overdue)
 
     return or_condition
 
@@ -126,8 +129,11 @@ def build_column_caches(paginated, columns):
             data_id__in=latest_ids,
             question_id__in=answer_qids | latest_date_qids,
         ).values(
-            "data_id", "question_id",
-            "name", "value", "options",
+            "data_id",
+            "question_id",
+            "name",
+            "value",
+            "options",
         )
         for r in rows:
             answer_map[(r["data_id"], r["question_id"])] = r
@@ -138,8 +144,11 @@ def build_column_caches(paginated, columns):
             data_id__in=parent_ids,
             question_id__in=parent_answer_qids,
         ).values(
-            "data_id", "question_id",
-            "name", "value", "options",
+            "data_id",
+            "question_id",
+            "name",
+            "value",
+            "options",
         )
         for r in rows:
             parent_answer_map[(r["data_id"], r["question_id"])] = r
@@ -169,7 +178,8 @@ def extract_column_value(parent, latest_id, col, caches):
         adm = parent.administration
         if adm and adm.path:
             ancestors = adm.ancestors.values_list(
-                "name", flat=True,
+                "name",
+                flat=True,
             )
             parts = list(ancestors) + [adm.name]
             return " > ".join(parts)
@@ -179,17 +189,13 @@ def extract_column_value(parent, latest_id, col, caches):
         qid = col.get("question_id")
         if not qid:
             return None
-        return _answer_cell_value(
-            caches["answer"].get((latest_id, qid))
-        )
+        return _answer_cell_value(caches["answer"].get((latest_id, qid)))
 
     if source == "parent_answer":
         qid = col.get("question_id")
         if not qid:
             return None
-        return _answer_cell_value(
-            caches["parent_answer"].get((parent.id, qid))
-        )
+        return _answer_cell_value(caches["parent_answer"].get((parent.id, qid)))
 
     if source == "latest_date":
         qid = col.get("question_id")
@@ -206,8 +212,11 @@ def extract_column_value(parent, latest_id, col, caches):
 
 
 def handle_escalation(
-    parent_form, monitoring_form_id,
-    criteria, columns, params,
+    parent_form,
+    monitoring_form_id,
+    criteria,
+    columns,
+    params,
 ):
     """Handle escalation query.
 
@@ -228,20 +237,22 @@ def handle_escalation(
 
     date_filters = build_date_filters(params)
 
-    parents = FormData.objects.filter(
-        form=parent_form,
-        parent__isnull=True,
-        is_pending=False,
-    ).annotate(
-        latest_id=latest_monitoring_subquery(
-            monitoring_form_id, date_filters or None
-        ),
-    ).filter(latest_id__isnull=False)
+    parents = (
+        FormData.objects.filter(
+            form=parent_form,
+            parent__isnull=True,
+            is_pending=False,
+        )
+        .annotate(
+            latest_id=latest_monitoring_subquery(
+                monitoring_form_id, date_filters or None
+            ),
+        )
+        .filter(latest_id__isnull=False)
+    )
 
     if administration_id:
-        parents = apply_administration_filter(
-            parents, administration_id
-        )
+        parents = apply_administration_filter(parents, administration_id)
 
     # Optional AND-narrowing criteria (shared grammar with /values)
     # applied on top of the OR-escalation criteria. Split by form so
@@ -251,33 +262,33 @@ def handle_escalation(
     filter_criteria = params.get("filter_criteria")
     if filter_criteria:
         mon_criteria, parent_criteria = split_criteria_by_form(
-            filter_criteria, monitoring_form_id, parent_form.id,
+            filter_criteria,
+            monitoring_form_id,
+            parent_form.id,
         )
         parents = apply_criteria_to_monitoring_qs(
-            parents, True, mon_criteria,
+            parents,
+            True,
+            mon_criteria,
         )
         parents = apply_parent_criteria_to_qs(
-            parents, True, parent_criteria,
+            parents,
+            True,
+            parent_criteria,
         )
 
     # VIZ-027: rows are registrations (D-3).
     parents = apply_global_filters(parents, "id", parent_form.id, params)
 
-    latest_ids = list(
-        parents.values_list("latest_id", flat=True)
-    )
+    latest_ids = list(parents.values_list("latest_id", flat=True))
 
-    or_condition = build_escalation_criteria_filter(
-        criteria, latest_ids
-    )
+    or_condition = build_escalation_criteria_filter(criteria, latest_ids)
     matching = parents.filter(or_condition).order_by("id")
 
     total = matching.count()
     start = (page - 1) * page_size
     end = start + page_size
-    paginated = list(
-        matching[start:end].select_related("administration")
-    )
+    paginated = list(matching[start:end].select_related("administration"))
 
     caches = build_column_caches(paginated, columns)
 
@@ -288,29 +299,26 @@ def handle_escalation(
             col_key = col.get("key")
             if not col_key:
                 raise KeyError(
-                    "Each column in escalation must have a non-empty "
-                    f"'key': {col}"
+                    f"Each column in escalation must have a non-empty 'key': {col}"
                 )
             row[col_key] = extract_column_value(
-                parent, parent.latest_id, col, caches,
+                parent,
+                parent.latest_id,
+                col,
+                caches,
             )
         results.append(row)
 
     query_string = params.get("query_string")
     if query_string:
-        base_params = [
-            (k, v) for k, v in query_string
-            if k != "page"
-        ]
+        base_params = [(k, v) for k, v in query_string if k != "page"]
     else:
         base_params = [
             ("monitoring_form_id", monitoring_form_id),
             ("page_size", page_size),
         ]
         if administration_id:
-            base_params.append(
-                ("administration_id", administration_id)
-            )
+            base_params.append(("administration_id", administration_id))
         for key in ("from_date", "to_date", "date_question_id"):
             if params.get(key):
                 base_params.append((key, params[key]))

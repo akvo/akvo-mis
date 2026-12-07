@@ -84,9 +84,7 @@ class TurnstileVerificationTestCase(TestCase):
             "utils.turnstile.requests.post",
             side_effect=OSError("unreachable"),
         ):
-            with mock.patch(
-                "utils.turnstile.capture_exception"
-            ) as capture:
+            with mock.patch("utils.turnstile.capture_exception") as capture:
                 response = self.register(captcha_token="a-token")
         self.assertEqual(response.status_code, 200)
         capture.assert_called_once()
@@ -96,9 +94,7 @@ class TurnstileVerificationTestCase(TestCase):
         with mock.patch("utils.turnstile.requests.post") as post:
             post.return_value.json.return_value = {"success": True}
             self.register(captcha_token="a-token")
-        self.assertEqual(
-            post.call_args.kwargs["data"]["remoteip"], "127.0.0.1"
-        )
+        self.assertEqual(post.call_args.kwargs["data"]["remoteip"], "127.0.0.1")
 
     @override_settings(TURNSTILE_SECRET="a-secret")
     def test_an_oversize_token_is_refused_before_the_outbound_call(self):

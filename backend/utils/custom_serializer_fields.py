@@ -27,12 +27,8 @@ key_map = {}
 class CustomIntegerField(IntegerField):
     default_error_messages = {
         "invalid": _("A valid field_title is required."),
-        "max_value": _(
-            "Ensure field_title is less than or equal to {max_value}."
-        ),
-        "min_value": _(
-            "Ensure field_title is greater than or equal to {min_value}."
-        ),
+        "max_value": _("Ensure field_title is less than or equal to {max_value}."),
+        "min_value": _("Ensure field_title is greater than or equal to {min_value}."),
         "max_string_length": _("field_title value too large."),
         "required": _("field_title is required."),
         "null": _("field_title may not be null."),
@@ -43,12 +39,8 @@ class CustomCharField(CharField):
     default_error_messages = {
         "invalid": _("A valid field_title is required."),
         "blank": _("field_title may not be blank."),
-        "max_length": _(
-            "Ensure field_title has no more than {max_length} characters."
-        ),
-        "min_length": _(
-            "Ensure field_title has at least {min_length} characters."
-        ),
+        "max_length": _("Ensure field_title has no more than {max_length} characters."),
+        "min_length": _("Ensure field_title has at least {min_length} characters."),
         "required": _("field_title is required."),
         "null": _("field_title may not be null."),
     }
@@ -66,8 +58,7 @@ class CustomMultipleChoiceField(MultipleChoiceField):
     default_error_messages = {
         "invalid_choice": _('"{input}" is not a valid choice in field_title.'),
         "not_a_list": _(
-            'Expected a list of items but got type "{input_type}"'
-            " in field_title."
+            'Expected a list of items but got type "{input_type}" in field_title.'
         ),
         "empty": _("This selection may not be empty in field_title."),
     }
@@ -96,16 +87,11 @@ class CustomEmailField(CustomCharField):
 class CustomListField(ListField):
     default_error_messages = {
         "not_a_list": _(
-            "Expected a list of items in field_title but got type"
-            ' "{input_type}".'
+            'Expected a list of items in field_title but got type "{input_type}".'
         ),
         "empty": _("field_title may not be empty."),
-        "min_length": _(
-            "Ensure field_title has at least {min_length} elements."
-        ),
-        "max_length": _(
-            "Ensure field_title has no more than {max_length} elements."
-        ),
+        "min_length": _("Ensure field_title has at least {min_length} elements."),
+        "max_length": _("Ensure field_title has no more than {max_length} elements."),
         "required": _("field_title is required."),
         "null": _("field_title may not be null."),
     }
@@ -122,12 +108,8 @@ class CustomBooleanField(BooleanField):
 class CustomFloatField(FloatField):
     default_error_messages = {
         "invalid": _("A valid field_title is required."),
-        "max_value": _(
-            "Ensure field_title is less than or equal to {max_value}."
-        ),
-        "min_value": _(
-            "Ensure field_title is greater than or equal to {min_value}."
-        ),
+        "max_value": _("Ensure field_title is less than or equal to {max_value}."),
+        "min_value": _("Ensure field_title is greater than or equal to {min_value}."),
         "max_string_length": _("field_title too large."),
         "required": _("field_title is required."),
         "null": _("field_title may not be null."),
@@ -137,15 +119,10 @@ class CustomFloatField(FloatField):
 class CustomDecimalField(DecimalField):
     default_error_messages = {
         "invalid": _("A field_title number is required."),
-        "max_value": _(
-            "Ensure field_title is less than or equal to {max_value}."
-        ),
-        "min_value": _(
-            "Ensure field_title is greater than or equal to {min_value}."
-        ),
+        "max_value": _("Ensure field_title is less than or equal to {max_value}."),
+        "min_value": _("Ensure field_title is greater than or equal to {min_value}."),
         "max_digits": _(
-            "Ensure that in field_title are no more than {max_digits} "
-            "digits in total."
+            "Ensure that in field_title are no more than {max_digits} digits in total."
         ),
         "max_decimal_places": _(
             "Ensure that in field_title are no more than {max_decimal_places} "
@@ -173,12 +150,8 @@ class CustomURLField(URLField):
 class CustomPrimaryKeyRelatedField(PrimaryKeyRelatedField):
     default_error_messages = {
         "required": _("field_title is required."),
-        "does_not_exist": _(
-            'Invalid pk "{pk_value}" - object does not exist.'
-        ),
-        "incorrect_type": _(
-            "Incorrect type. Expected pk value, received {data_type}."
-        ),
+        "does_not_exist": _('Invalid pk "{pk_value}" - object does not exist.'),
+        "incorrect_type": _("Incorrect type. Expected pk value, received {data_type}."),
         "null": _("field_title may not be null."),
     }
 
@@ -187,8 +160,7 @@ class CustomDateField(DateField):
     default_error_messages = {
         "required": _("field_title is required."),
         "invalid": _(
-            "Date has wrong format. Use one of these formats instead:"
-            " {format}."
+            "Date has wrong format. Use one of these formats instead: {format}."
         ),
         "datetime": _("Expected a date but got a datetime."),
         "null": _("field_title may not be null."),
@@ -266,9 +238,7 @@ def validate_serializers_message(errors):
             replacement = key_map.get(key, key) if key else key
             if replacement:
                 # Ensure replacement is a string to avoid TypeError
-                replacement_str = (
-                    str(replacement) if replacement is not None else ""
-                )
+                replacement_str = str(replacement) if replacement is not None else ""
                 msgs.append(error_obj.replace("field_title", replacement_str))
             else:
                 msgs.append(error_obj)

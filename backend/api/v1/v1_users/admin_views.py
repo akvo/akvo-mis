@@ -10,6 +10,7 @@ Nothing here returns a workspace's data. There is no delete endpoint
 for datapoints or dashboards anywhere under /admin/ -- the absence is
 the enforcement, not a flag.
 """
+
 import logging
 import os
 
@@ -54,6 +55,7 @@ from api.v1.v1_users.models import (
     Tenant,
     TenantInspection,
 )
+
 # Imported by name rather than called through `views`, so that a test
 # patching `admin_views.send_invitation_email` patches what this module
 # actually calls.
@@ -79,9 +81,7 @@ def console_tenants():
     listing is one query per workspace.
     """
     return (
-        Tenant.objects.all()
-        .prefetch_related("administrations")
-        .order_by("subdomain")
+        Tenant.objects.all().prefetch_related("administrations").order_by("subdomain")
     )
 
 
@@ -151,27 +151,19 @@ def with_counts(queryset):
     tenant = OuterRef("pk")
     return queryset.annotate(
         users_count=tally(
-            SystemUser.objects_with_deleted.filter(
-                tenant=tenant, deleted_at=None
-            ),
+            SystemUser.objects_with_deleted.filter(tenant=tenant, deleted_at=None),
             "tenant",
         ),
         forms_count=tally(
-            Forms.objects_with_deleted.filter(
-                tenant=tenant, deleted_at=None
-            ),
+            Forms.objects_with_deleted.filter(tenant=tenant, deleted_at=None),
             "tenant",
         ),
         dashboards_count=tally(
-            Dashboard.objects_with_deleted.filter(
-                tenant=tenant, deleted_at=None
-            ),
+            Dashboard.objects_with_deleted.filter(tenant=tenant, deleted_at=None),
             "tenant",
         ),
         datapoints_count=tally(
-            FormData.objects_with_deleted.filter(
-                form__tenant=tenant, deleted_at=None
-            ),
+            FormData.objects_with_deleted.filter(form__tenant=tenant, deleted_at=None),
             "form__tenant",
         ),
         devices_count=tally(
@@ -181,8 +173,11 @@ def with_counts(queryset):
     )
 
 
-@extend_schema(responses={200: TenantSummarySerializer}, tags=CONSOLE_TAG,
-               summary="One workspace, update it, or soft-delete it")
+@extend_schema(
+    responses={200: TenantSummarySerializer},
+    tags=CONSOLE_TAG,
+    summary="One workspace, update it, or soft-delete it",
+)
 @api_view(["GET", "PUT", "DELETE"])
 @permission_classes([IsPlatformAdmin])
 def tenant_detail(request, version, tenant_id):
@@ -207,8 +202,7 @@ def tenant_detail(request, version, tenant_id):
                         "message": "Name must be 255 characters or fewer",
                         "details": {
                             "name": [
-                                "Ensure this field has no more than 255 "
-                                "characters."
+                                "Ensure this field has no more than 255 characters."
                             ]
                         },
                     },
@@ -221,21 +215,25 @@ def tenant_detail(request, version, tenant_id):
             update_fields.append("logo")
         if update_fields:
             tenant.save(update_fields=update_fields)
-    return Response(
-        TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK
-    )
+    return Response(TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK)
 
 
-@extend_schema(responses={200: TenantSummarySerializer}, tags=CONSOLE_TAG,
-               summary="Suspend a workspace")
+@extend_schema(
+    responses={200: TenantSummarySerializer},
+    tags=CONSOLE_TAG,
+    summary="Suspend a workspace",
+)
 @api_view(["POST"])
 @permission_classes([IsPlatformAdmin])
 def deactivate_tenant(request, version, tenant_id):
     return _set_active(tenant_id, False)
 
 
-@extend_schema(responses={200: TenantSummarySerializer}, tags=CONSOLE_TAG,
-               summary="Restore a suspended workspace")
+@extend_schema(
+    responses={200: TenantSummarySerializer},
+    tags=CONSOLE_TAG,
+    summary="Restore a suspended workspace",
+)
 @api_view(["POST"])
 @permission_classes([IsPlatformAdmin])
 def activate_tenant(request, version, tenant_id):
@@ -246,14 +244,15 @@ def _set_active(tenant_id, active):
     tenant = get_object_or_404(with_counts(console_tenants()), pk=tenant_id)
     tenant.is_active = active
     tenant.save(update_fields=["is_active"])
-    return Response(
-        TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK
-    )
+    return Response(TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK)
 
 
-@extend_schema(request=TenantFeaturesSerializer,
-               responses={200: TenantSummarySerializer}, tags=CONSOLE_TAG,
-               summary="Set a workspace's entitlements")
+@extend_schema(
+    request=TenantFeaturesSerializer,
+    responses={200: TenantSummarySerializer},
+    tags=CONSOLE_TAG,
+    summary="Set a workspace's entitlements",
+)
 @api_view(["PUT"])
 @permission_classes([IsPlatformAdmin])
 def set_tenant_features(request, version, tenant_id):
@@ -277,9 +276,7 @@ def set_tenant_features(request, version, tenant_id):
             {"message": "Could not save entitlements"},
             status=status.HTTP_400_BAD_REQUEST,
         )
-    return Response(
-        TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK
-    )
+    return Response(TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK)
 
 
 class TenantSummaryPagination(Pagination):
@@ -372,10 +369,7 @@ def tenant_totals(queryset):
     # a pass, not to cache. A total that lags the filter in front of you
     # contradicts the one thing this feature promises.
     return queryset.order_by().aggregate(
-        **{
-            name: Coalesce(Sum(alias), 0)
-            for name, alias in TENANT_TOTALS.items()
-        }
+        **{name: Coalesce(Sum(alias), 0) for name, alias in TENANT_TOTALS.items()}
     )
 
 
@@ -389,10 +383,7 @@ def tenant_totals(queryset):
                 "total_page": serializers.IntegerField(),
                 "summary": inline_serializer(
                     "TenantSummaryTotals",
-                    fields={
-                        name: serializers.IntegerField()
-                        for name in TENANT_TOTALS
-                    },
+                    fields={name: serializers.IntegerField() for name in TENANT_TOTALS},
                 ),
                 "data": TenantSummarySerializer(many=True),
             },
@@ -402,26 +393,36 @@ def tenant_totals(queryset):
     summary="Counts for every workspace, a page at a time",
     parameters=[
         OpenApiParameter(
-            name="page", required=False, type=OpenApiTypes.NUMBER,
+            name="page",
+            required=False,
+            type=OpenApiTypes.NUMBER,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="page_size", required=False, type=OpenApiTypes.NUMBER,
+            name="page_size",
+            required=False,
+            type=OpenApiTypes.NUMBER,
             location=OpenApiParameter.QUERY,
             description="Defaults to 25, capped at 100.",
         ),
         OpenApiParameter(
-            name="search", required=False, type=OpenApiTypes.STR,
+            name="search",
+            required=False,
+            type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             description="Matches the subdomain or the workspace name.",
         ),
         OpenApiParameter(
-            name="state", required=False, type=OpenApiTypes.STR,
+            name="state",
+            required=False,
+            type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=sorted(TENANT_STATES),
         ),
         OpenApiParameter(
-            name="ordering", required=False, type=OpenApiTypes.STR,
+            name="ordering",
+            required=False,
+            type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             description="A '-' prefix descends. Defaults to subdomain.",
             enum=sorted(
@@ -550,9 +551,9 @@ def rename_impact(tenant):
     # dashboard id, never an address. A rename leaves it byte for byte
     # the same, so warning about it told an operator that a rename
     # breaks something it does not touch. See `tests_admin_rename`.
-    published = Dashboard.objects.filter(
-        tenant=tenant, deleted_at=None
-    ).exclude(published_config__isnull=True)
+    published = Dashboard.objects.filter(tenant=tenant, deleted_at=None).exclude(
+        published_config__isnull=True
+    )
     return {
         # The two dashboard counts partition the published set, and
         # that is deliberate. They used to overlap -- every published
@@ -570,8 +571,7 @@ def rename_impact(tenant):
     }
 
 
-@extend_schema(tags=CONSOLE_TAG,
-               summary="What a rename would break for this workspace")
+@extend_schema(tags=CONSOLE_TAG, summary="What a rename would break for this workspace")
 @api_view(["GET"])
 @permission_classes([IsPlatformAdmin])
 def tenant_rename_impact(request, version, tenant_id):
@@ -579,9 +579,12 @@ def tenant_rename_impact(request, version, tenant_id):
     return Response(rename_impact(tenant), status=status.HTTP_200_OK)
 
 
-@extend_schema(request=TenantRenameSerializer,
-               responses={200: TenantSummarySerializer}, tags=CONSOLE_TAG,
-               summary="Change a workspace's address")
+@extend_schema(
+    request=TenantRenameSerializer,
+    responses={200: TenantSummarySerializer},
+    tags=CONSOLE_TAG,
+    summary="Change a workspace's address",
+)
 @api_view(["POST"])
 @permission_classes([IsPlatformAdmin])
 def rename_tenant(request, version, tenant_id):
@@ -604,9 +607,7 @@ def rename_tenant(request, version, tenant_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
     _move_master_data(previous, tenant)
-    return Response(
-        TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK
-    )
+    return Response(TenantSummarySerializer(tenant).data, status=status.HTTP_200_OK)
 
 
 def _move_master_data(previous, tenant):
@@ -627,35 +628,48 @@ def _move_master_data(previous, tenant):
     except OSError:
         logger.warning(
             "Could not move master data from %s to %s; the files will "
-            "regenerate on the next device sync.", old_dir, new_dir,
+            "regenerate on the next device sync.",
+            old_dir,
+            new_dir,
         )
 
 
-@extend_schema(responses={200: TenantUserSerializer(many=True)},
-               tags=CONSOLE_TAG, summary="People in one workspace")
+@extend_schema(
+    responses={200: TenantUserSerializer(many=True)},
+    tags=CONSOLE_TAG,
+    summary="People in one workspace",
+)
 @api_view(["GET"])
 @permission_classes([IsPlatformAdmin])
 def tenant_users(request, version, tenant_id):
     tenant = get_object_or_404(console_tenants(), pk=tenant_id)
-    users = SystemUser.objects_with_deleted.filter(
-        tenant=tenant
-    ).prefetch_related("mobile_assignments").order_by("email")
+    users = (
+        SystemUser.objects_with_deleted.filter(tenant=tenant)
+        .prefetch_related("mobile_assignments")
+        .order_by("email")
+    )
     return Response(
         TenantUserSerializer(users, many=True).data,
         status=status.HTTP_200_OK,
     )
 
 
-@extend_schema(responses={200: TenantUserSerializer}, tags=CONSOLE_TAG,
-               summary="Deactivate a workspace user")
+@extend_schema(
+    responses={200: TenantUserSerializer},
+    tags=CONSOLE_TAG,
+    summary="Deactivate a workspace user",
+)
 @api_view(["POST"])
 @permission_classes([IsPlatformAdmin])
 def deactivate_user(request, version, user_id):
     return _set_user_active(user_id, False)
 
 
-@extend_schema(responses={200: TenantUserSerializer}, tags=CONSOLE_TAG,
-               summary="Reactivate a workspace user")
+@extend_schema(
+    responses={200: TenantUserSerializer},
+    tags=CONSOLE_TAG,
+    summary="Reactivate a workspace user",
+)
 @api_view(["POST"])
 @permission_classes([IsPlatformAdmin])
 def activate_user(request, version, user_id):
@@ -674,13 +688,14 @@ def _set_user_active(user_id, active):
     )
     user.is_active = active
     user.save(update_fields=["is_active"])
-    return Response(
-        TenantUserSerializer(user).data, status=status.HTTP_200_OK
-    )
+    return Response(TenantUserSerializer(user).data, status=status.HTTP_200_OK)
 
 
-@extend_schema(responses={200: OperatorSerializer(many=True)},
-               tags=CONSOLE_TAG, summary="List platform operators")
+@extend_schema(
+    responses={200: OperatorSerializer(many=True)},
+    tags=CONSOLE_TAG,
+    summary="List platform operators",
+)
 @api_view(["GET", "POST"])
 @permission_classes([IsPlatformAdmin])
 def operators(request, version):
@@ -718,13 +733,14 @@ def _invite_operator(request):
     invited.set_unusable_password()
     invited.save()
     send_invitation_email(invited, invited_by=request.user)
-    return Response(
-        OperatorSerializer(invited).data, status=status.HTTP_200_OK
-    )
+    return Response(OperatorSerializer(invited).data, status=status.HTTP_200_OK)
 
 
-@extend_schema(responses={200: OperatorSerializer}, tags=CONSOLE_TAG,
-               summary="Revoke a platform operator")
+@extend_schema(
+    responses={200: OperatorSerializer},
+    tags=CONSOLE_TAG,
+    summary="Revoke a platform operator",
+)
 @api_view(["DELETE"])
 @permission_classes([IsPlatformAdmin])
 def revoke_operator(request, version, operator_id):
@@ -742,20 +758,15 @@ def revoke_operator(request, version, operator_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
     operator = get_object_or_404(
-        SystemUser.objects.filter(
-            is_platform_admin=True, tenant__isnull=True
-        ),
+        SystemUser.objects.filter(is_platform_admin=True, tenant__isnull=True),
         pk=operator_id,
     )
     operator.is_platform_admin = False
     operator.save(update_fields=["is_platform_admin"])
-    return Response(
-        OperatorSerializer(operator).data, status=status.HTTP_200_OK
-    )
+    return Response(OperatorSerializer(operator).data, status=status.HTTP_200_OK)
 
 
-@extend_schema(tags=CONSOLE_TAG,
-               summary="Begin a read-only inspection of a workspace")
+@extend_schema(tags=CONSOLE_TAG, summary="Begin a read-only inspection of a workspace")
 @api_view(["POST"])
 @permission_classes([IsPlatformAdmin])
 def inspect_tenant(request, version, tenant_id):

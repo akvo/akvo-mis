@@ -37,10 +37,7 @@ const RenameModal = ({ tenant, open, onClose, onRenamed }) => {
   // impact guards against renaming behind an unknown consequence, which
   // is the failure this dialog exists to prevent — so an unreachable
   // preflight disables the action rather than waving it through.
-  const armed =
-    Boolean(subdomain.trim()) &&
-    Boolean(impact) &&
-    confirmation === tenant.subdomain;
+  const armed = Boolean(subdomain.trim()) && Boolean(impact) && confirmation === tenant.subdomain;
 
   const submit = () => {
     setSaving(true);
@@ -53,8 +50,7 @@ const RenameModal = ({ tenant, open, onClose, onRenamed }) => {
       .catch((err) =>
         notify({
           type: "error",
-          message:
-            err?.response?.data?.message || "Could not rename the workspace",
+          message: err?.response?.data?.message || "Could not rename the workspace",
         })
       )
       .finally(() => setSaving(false));
@@ -105,9 +101,7 @@ const RenameModal = ({ tenant, open, onClose, onRenamed }) => {
                   {"bookmarked."}
                 </li>
                 <li>
-                  <strong>
-                    {impact.public_dashboards} publicly shared dashboards
-                  </strong>
+                  <strong>{impact.public_dashboards} publicly shared dashboards</strong>
                   {" will stop loading for readers outside the workspace, "}
                   {"including any site that has framed one."}
                 </li>

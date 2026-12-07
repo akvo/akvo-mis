@@ -11,13 +11,14 @@ class FormExportTestCase(TestCase):
         call_command("administration_seeder", "--test")
         call_command("form_seeder", "--test")
         user_payload = {"email": "admin@akvo.org", "password": "Test105*"}
-        user_response = self.client.post('/api/v1/login',
-                                         user_payload,
-                                         content_type='application/json')
-        token = user_response.json().get('token')
-        header = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
-        response = self.client.get('/api/v1/export/form/{0}'.format(
-            Forms.objects.first().id),
-                                   content_type='application/json',
-                                   **header)
+        user_response = self.client.post(
+            "/api/v1/login", user_payload, content_type="application/json"
+        )
+        token = user_response.json().get("token")
+        header = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+        response = self.client.get(
+            "/api/v1/export/form/{0}".format(Forms.objects.first().id),
+            content_type="application/json",
+            **header,
+        )
         self.assertEqual(response.status_code, 200)

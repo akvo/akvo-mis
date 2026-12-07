@@ -68,9 +68,7 @@ def _build_date_filter(date_from=None, date_to=None):
         date_filter["created__gte"] = start_datetime
     if date_to:
         end_date = parser.parse(date_to)
-        end_datetime = datetime.combine(
-            end_date + timedelta(days=1), time.min
-        )
+        end_datetime = datetime.combine(end_date + timedelta(days=1), time.min)
         if settings.USE_TZ:
             end_datetime = timezone.make_aware(end_datetime)
         date_filter["created__lt"] = end_datetime
@@ -105,25 +103,31 @@ def download_data(
     # computing the union for date-range filtering. Falls back to
     # child_form_ids when not provided (preserves existing behaviour).
     effective_filter_children = (
-        filter_child_form_ids
-        if filter_child_form_ids is not None
-        else child_form_ids
+        filter_child_form_ids if filter_child_form_ids is not None else child_form_ids
     )
 
     if selection_ids:
-        data = scoped_form_data.filter(
-            form=form,
-            id__in=selection_ids,
-            is_pending=False,
-        ).order_by("id").all()
+        data = (
+            scoped_form_data.filter(
+                form=form,
+                id__in=selection_ids,
+                is_pending=False,
+            )
+            .order_by("id")
+            .all()
+        )
         data_items = []
         for d in data:
             item = d.to_data_frame
             for child_form in child_form_ids:
-                dl = d.children.filter(
-                    form_id=child_form,
-                    is_pending=False,
-                ).order_by("-created").first()
+                dl = (
+                    d.children.filter(
+                        form_id=child_form,
+                        is_pending=False,
+                    )
+                    .order_by("-created")
+                    .first()
+                )
                 if dl:
                     item = {**item, **dl.to_data_frame}
                     item["datapoint_name"] = d.name
@@ -160,36 +164,39 @@ def download_data(
         # Parents in date range themselves
         parent_date_filter = {**filter_data, **date_filter}
         parent_ids_in_range = set(
-            scoped_form_data.filter(form=form, **parent_date_filter)
-            .values_list("id", flat=True)
+            scoped_form_data.filter(form=form, **parent_date_filter).values_list(
+                "id", flat=True
+            )
         )
         # Union: parents with in-range children OR in-range themselves
         all_parent_ids = parent_ids_from_children | parent_ids_in_range
-        data = scoped_form_data.filter(
-            form=form, id__in=all_parent_ids, **filter_data
-        ).order_by("id").all()
+        data = (
+            scoped_form_data.filter(form=form, id__in=all_parent_ids, **filter_data)
+            .order_by("id")
+            .all()
+        )
     elif has_date_filter:
         # No child forms — filter parents directly by date
         filter_data.update(date_filter)
-        data = scoped_form_data.filter(
-            form=form, **filter_data
-        ).order_by("id").all()
+        data = scoped_form_data.filter(form=form, **filter_data).order_by("id").all()
     else:
         # No date filter — existing behavior
-        data = scoped_form_data.filter(
-            form=form, **filter_data
-        ).order_by("id").all()
+        data = scoped_form_data.filter(form=form, **filter_data).order_by("id").all()
 
     data_items = []
     for d in data:
         if download_type == DataDownloadTypes.recent:
             item = d.to_data_frame
             for child_form in child_form_ids:
-                dl = d.children.filter(
-                    form_id=child_form,
-                    is_pending=False,
-                    **date_filter,
-                ).order_by("-created").first()
+                dl = (
+                    d.children.filter(
+                        form_id=child_form,
+                        is_pending=False,
+                        **date_filter,
+                    )
+                    .order_by("-created")
+                    .first()
+                )
                 if dl:
                     # merge parent and child data
                     item = {**item, **dl.to_data_frame}
@@ -203,21 +210,27 @@ def download_data(
         if download_type == DataDownloadTypes.all:
             has_children = False
             for child_form in child_form_ids:
-                for dl in d.children.filter(
-                    form_id=child_form,
-                    is_pending=False,
-                    **date_filter,
-                ).order_by("created").all():
+                for dl in (
+                    d.children.filter(
+                        form_id=child_form,
+                        is_pending=False,
+                        **date_filter,
+                    )
+                    .order_by("created")
+                    .all()
+                ):
                     has_children = True
-                    data_items.append({
-                        **d.to_data_frame,
-                        **dl.to_data_frame,
-                        "datapoint_name": d.name,
-                        "created_at": d.to_data_frame.get("created_at"),
-                        "created_by": d.created_by.get_full_name(),
-                        "updated_at": dl.to_data_frame.get("created_at"),
-                        "updated_by": dl.created_by.get_full_name(),
-                    })
+                    data_items.append(
+                        {
+                            **d.to_data_frame,
+                            **dl.to_data_frame,
+                            "datapoint_name": d.name,
+                            "created_at": d.to_data_frame.get("created_at"),
+                            "created_by": d.created_by.get_full_name(),
+                            "updated_at": dl.to_data_frame.get("created_at"),
+                            "updated_by": dl.created_by.get_full_name(),
+                        }
+                    )
             if not has_children:
                 data_items.append(d.to_data_frame)
     return data_items
@@ -226,8 +239,8 @@ def download_data(
 def _resolve_base_question_name(col_name: str, question_map: dict):
     if col_name in question_map:
         return col_name
-    if '_' in col_name:
-        candidate, suffix = col_name.rsplit('_', 1)
+    if "_" in col_name:
+        candidate, suffix = col_name.rsplit("_", 1)
         if suffix.isdigit() and candidate in question_map:
             return candidate
     return None
@@ -294,27 +307,23 @@ def generate_data_sheet(
         for question in questions:
             question_id, question_name, question_type = question
             question_map[question_name] = {
-                'id': question_id,
-                'type': question_type,
-                'name': question_name,
+                "id": question_id,
+                "type": question_type,
+                "name": question_name,
             }
-        actual_columns = [
-            col for col in df.columns if col not in meta_columns
-        ]
+        actual_columns = [col for col in df.columns if col not in meta_columns]
         # Process labels for option-type questions in-place
         if use_label:
             for col_name in actual_columns:
-                base_question_name = _resolve_base_question_name(
-                    col_name, question_map
-                )
+                base_question_name = _resolve_base_question_name(col_name, question_map)
                 if base_question_name:
                     question_info = question_map[base_question_name]
-                    if question_info['type'] in [
+                    if question_info["type"] in [
                         QuestionTypes.option,
                         QuestionTypes.multiple_option,
                     ]:
                         df[col_name] = df[col_name].apply(
-                            lambda x: get_answer_label(x, question_info['id'])
+                            lambda x: get_answer_label(x, question_info["id"])
                         )
 
         # Build ordered question columns according to form definition schema
@@ -322,16 +331,16 @@ def generate_data_sheet(
         for question in questions:
             question_id, question_name, question_type = question
             indexed_cols = [
-                c for c in df.columns
-                if c == question_name or re.match(
-                    rf"^{re.escape(question_name)}_\d+$", c
-                )
+                c
+                for c in df.columns
+                if c == question_name
+                or re.match(rf"^{re.escape(question_name)}_\d+$", c)
             ]
             if indexed_cols:
                 indexed_cols.sort(
                     key=lambda c: (
-                        int(c.rsplit('_', 1)[1])
-                        if '_' in c and c.rsplit('_', 1)[1].isdigit()
+                        int(c.rsplit("_", 1)[1])
+                        if "_" in c and c.rsplit("_", 1)[1].isdigit()
                         else 0
                     )
                 )
@@ -390,24 +399,29 @@ def download_monitoring_data(
     # were resolved to upstream, and confines it to the user's own
     # administration subtree (monitoring rows are scoped by their parent's
     # administration) so a client administration filter only narrows it.
-    queryset = FormData.objects.for_user(user).filter(
-        accessible_administration_q(user, field="parent__administration")
-    ).filter(
-        **filter_data
-    ).select_related(
-        "parent", "parent__administration", "created_by",
-        "administration", "updated_by",
-    ).prefetch_related(
-        # to_data_frame reads each answer's question and question group;
-        # prefetch them joined and pre-ordered so the whole sheet is a
-        # couple of queries instead of one per answer.
-        Prefetch(
-            "data_answer",
-            queryset=Answers.objects.select_related(
-                "question", "question__question_group"
-            ).order_by(
-                "question__question_group__order", "question__order", "index"
-            ),
+    queryset = (
+        FormData.objects.for_user(user)
+        .filter(accessible_administration_q(user, field="parent__administration"))
+        .filter(**filter_data)
+        .select_related(
+            "parent",
+            "parent__administration",
+            "created_by",
+            "administration",
+            "updated_by",
+        )
+        .prefetch_related(
+            # to_data_frame reads each answer's question and question group;
+            # prefetch them joined and pre-ordered so the whole sheet is a
+            # couple of queries instead of one per answer.
+            Prefetch(
+                "data_answer",
+                queryset=Answers.objects.select_related(
+                    "question", "question__question_group"
+                ).order_by(
+                    "question__question_group__order", "question__order", "index"
+                ),
+            )
         )
     )
 
@@ -420,9 +434,7 @@ def download_monitoring_data(
             queryset.order_by("parent_id", "-created").distinct("parent_id")
         )
     else:
-        monitoring_records = list(
-            queryset.order_by("parent_id", "created")
-        )
+        monitoring_records = list(queryset.order_by("parent_id", "created"))
 
     data_items = []
     for fd in monitoring_records:
@@ -470,30 +482,25 @@ def generate_monitoring_data_sheet(
         for question in questions:
             question_id, question_name, question_type = question
             question_map[question_name] = {
-                'id': question_id,
-                'type': question_type,
-                'name': question_name,
+                "id": question_id,
+                "type": question_type,
+                "name": question_name,
             }
         actual_columns = [
-            col for col in df.columns
-            if col not in monitoring_meta_columns
+            col for col in df.columns if col not in monitoring_meta_columns
         ]
 
         if use_label:
             for col_name in actual_columns:
-                base_question_name = _resolve_base_question_name(
-                    col_name, question_map
-                )
+                base_question_name = _resolve_base_question_name(col_name, question_map)
                 if base_question_name:
                     question_info = question_map[base_question_name]
-                    if question_info['type'] in [
+                    if question_info["type"] in [
                         QuestionTypes.option,
                         QuestionTypes.multiple_option,
                     ]:
                         df[col_name] = df[col_name].apply(
-                            lambda x: get_answer_label(
-                                x, question_info['id']
-                            )
+                            lambda x: get_answer_label(x, question_info["id"])
                         )
 
         # Build ordered question columns according to form definition schema
@@ -501,16 +508,16 @@ def generate_monitoring_data_sheet(
         for question in questions:
             question_id, question_name, question_type = question
             indexed_cols = [
-                c for c in df.columns
-                if c == question_name or re.match(
-                    rf"^{re.escape(question_name)}_\d+$", c
-                )
+                c
+                for c in df.columns
+                if c == question_name
+                or re.match(rf"^{re.escape(question_name)}_\d+$", c)
             ]
             if indexed_cols:
                 indexed_cols.sort(
                     key=lambda c: (
-                        int(c.rsplit('_', 1)[1])
-                        if '_' in c and c.rsplit('_', 1)[1].isdigit()
+                        int(c.rsplit("_", 1)[1])
+                        if "_" in c and c.rsplit("_", 1)[1].isdigit()
                         else 0
                     )
                 )
@@ -533,24 +540,29 @@ def generate_monitoring_data_sheet(
 
 
 def _sanitize_form_name(name: str, form_id: int = None) -> str:
-    safe = re.sub(r'[^a-z0-9_-]', '_', name.lower())
-    safe = re.sub(r'_+', '_', safe).strip('_')
+    safe = re.sub(r"[^a-z0-9_-]", "_", name.lower())
+    safe = re.sub(r"_+", "_", safe).strip("_")
     if form_id is not None:
         safe = f"{safe}_{form_id}"
     return safe
 
 
 def _write_context_sheet(
-    writer, form, monitoring_forms, job,
-    administration_name, date_from, date_to,
+    writer,
+    form,
+    monitoring_forms,
+    job,
+    administration_name,
+    date_from,
+    date_to,
 ):
     context = [
         {"context": "Form Name", "value": form.name},
         {
             "context": "Monitoring Form(s)",
-            "value": ", ".join(
-                [f.name for f in monitoring_forms]
-            ) if len(monitoring_forms) else "-"
+            "value": ", ".join([f.name for f in monitoring_forms])
+            if len(monitoring_forms)
+            else "-",
         },
         {
             "context": "Download Date",
@@ -566,17 +578,9 @@ def _write_context_sheet(
         },
     ]
     if date_from or date_to:
-        date_range_str = (
-            f"{date_from or 'beginning'} to {date_to or 'present'}"
-        )
-        context.append(
-            {"context": "Date Range Filter", "value": date_range_str}
-        )
-    context = (
-        pd.DataFrame(context)
-        .groupby(["context", "value"], sort=False)
-        .first()
-    )
+        date_range_str = f"{date_from or 'beginning'} to {date_to or 'present'}"
+        context.append({"context": "Date Range Filter", "value": date_range_str})
+    context = pd.DataFrame(context).groupby(["context", "value"], sort=False).first()
     context.to_excel(writer, sheet_name="context", startrow=0, header=False)
     workbook = writer.book
     worksheet = writer.sheets["context"]
@@ -606,25 +610,21 @@ def _resolve_administration(kwargs):
     administration_ids = False
     administration_name = "All Administration Level"
     if kwargs.get("administration"):
-        administration = Administration.objects.get(
-            pk=kwargs.get("administration")
-        )
+        administration = Administration.objects.get(pk=kwargs.get("administration"))
         if administration.path:
-            filter_path = "{0}{1}.".format(
-                administration.path, administration.id
-            )
+            filter_path = "{0}{1}.".format(administration.path, administration.id)
         else:
             filter_path = f"{administration.id}."
         administration_ids = list(
-            Administration.objects.filter(
-                path__startswith=filter_path
-            ).values_list("id", flat=True)
+            Administration.objects.filter(path__startswith=filter_path).values_list(
+                "id", flat=True
+            )
         )
         administration_ids.append(administration.id)
         administration_name = list(
-            Administration.objects.filter(
-                path__startswith=filter_path
-            ).values_list("name", flat=True)
+            Administration.objects.filter(path__startswith=filter_path).values_list(
+                "name", flat=True
+            )
         )
     return administration_ids, administration_name
 
@@ -657,8 +657,13 @@ def _generate_excel_download(job, **kwargs):
         )
         monitoring_forms = form.children.filter(pk__in=child_form_ids).all()
         _write_context_sheet(
-            writer, form, monitoring_forms, job,
-            administration_name, date_from, date_to,
+            writer,
+            form,
+            monitoring_forms,
+            job,
+            administration_name,
+            date_from,
+            date_to,
         )
     url = upload(file=file_path, folder="download")
     return url
@@ -685,7 +690,7 @@ def _generate_zip_download(job, **kwargs):
     scratch = uuid.uuid4().hex
     tmp_files = []
     try:
-        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             # Registration Excel
             reg_name = _sanitize_form_name(form.name)
             reg_path = f"./tmp/reg_{scratch}.xlsx"
@@ -708,23 +713,22 @@ def _generate_zip_download(job, **kwargs):
                     user=job.user,
                 )
                 _write_context_sheet(
-                    rw, form, child_forms, job,
-                    administration_name, date_from, date_to,
+                    rw,
+                    form,
+                    child_forms,
+                    job,
+                    administration_name,
+                    date_from,
+                    date_to,
                 )
             zf.write(reg_path, f"{reg_name}.xlsx")
 
             # One Excel per monitoring form
             for child_form in child_forms:
-                child_name = _sanitize_form_name(
-                    child_form.name, form_id=child_form.id
-                )
-                child_path = (
-                    f"./tmp/child_{child_form.id}_{scratch}.xlsx"
-                )
+                child_name = _sanitize_form_name(child_form.name, form_id=child_form.id)
+                child_path = f"./tmp/child_{child_form.id}_{scratch}.xlsx"
                 tmp_files.append(child_path)
-                with pd.ExcelWriter(
-                    child_path, engine="xlsxwriter"
-                ) as cw:
+                with pd.ExcelWriter(child_path, engine="xlsxwriter") as cw:
                     generate_monitoring_data_sheet(
                         writer=cw,
                         parent_form=form,
@@ -813,17 +817,13 @@ def transform_form_data_for_report(
 
         question_groups = []
         for f in forms:
-            form_question_groups = f.form_question_group.order_by(
-                "order"
-            ).all()
+            form_question_groups = f.form_question_group.order_by("order").all()
             question_groups.extend(form_question_groups)
 
         result = []
 
         for question_group in question_groups:
-            questions = question_group.question_group_question.order_by(
-                "order"
-            ).all()
+            questions = question_group.question_group_question.order_by("order").all()
             is_repeatable = getattr(question_group, "repeatable", False)
 
             if is_repeatable:
@@ -836,18 +836,14 @@ def transform_form_data_for_report(
                     # Get all answers for this group and parent
                     answers = []
                     for q in questions:
-                        answers.extend(
-                            q.question_answer.filter(data=main_fd).all()
-                        )
+                        answers.extend(q.question_answer.filter(data=main_fd).all())
                         # Also check child FormData for this group
                         for child_form in child_forms:
                             for child_fd in main_fd.children.filter(
                                 form=child_form, is_pending=False
                             ).all():
                                 answers.extend(
-                                    q.question_answer.filter(
-                                        data=child_fd
-                                    ).all()
+                                    q.question_answer.filter(data=child_fd).all()
                                 )
                     # Find max index for this parent
                     indices = [
@@ -883,11 +879,9 @@ def transform_form_data_for_report(
                                     for child_fd in main_fd.children.filter(
                                         form=child_form, is_pending=False
                                     ).all():
-                                        answer = (
-                                            question.question_answer.filter(
-                                                data=child_fd, index=repeat_idx
-                                            ).first()
-                                        )
+                                        answer = question.question_answer.filter(
+                                            data=child_fd, index=repeat_idx
+                                        ).first()
                                         if answer:
                                             break
                                     if answer:
@@ -904,25 +898,16 @@ def transform_form_data_for_report(
                                         value__in=answer.options
                                     ).all()
                                     value = (
-                                        "|".join(
-                                            [opt.label for opt in options]
-                                        )
+                                        "|".join([opt.label for opt in options])
                                         if options
                                         else ""
                                     )
                                 elif question.type == QuestionTypes.date:
                                     value = ""
-                                    if (
-                                        isinstance(answer.name, str)
-                                        and answer.name
-                                    ):
+                                    if isinstance(answer.name, str) and answer.name:
                                         try:
-                                            date_obj = parser.parse(
-                                                answer.name
-                                            )
-                                            value = date_obj.strftime(
-                                                "%B %d, %Y"
-                                            )
+                                            date_obj = parser.parse(answer.name)
+                                            value = date_obj.strftime("%B %d, %Y")
                                         except (
                                             ImportError,
                                             ValueError,
@@ -941,14 +926,10 @@ def transform_form_data_for_report(
                                     value = answer.name or ""
                                 else:
                                     value = (
-                                        answer.value
-                                        if answer.value is not None
-                                        else ""
+                                        answer.value if answer.value is not None else ""
                                     )
                                 answer_values[fd_idx] = str(value)
-                        if any(
-                            value.strip() for value in answer_values if value
-                        ):
+                        if any(value.strip() for value in answer_values if value):
                             question_data = {
                                 "question": question.label,
                                 "answers": answer_values,
@@ -980,17 +961,14 @@ def transform_form_data_for_report(
                     # Include both the FormData IDs and their parent IDs
                     # to support both direct child selection and parent lookup
                     fd_id_to_index = {
-                        fd.id: idx
-                        for idx, fd in enumerate(form_data_instances)
+                        fd.id: idx for idx, fd in enumerate(form_data_instances)
                     }
                     for answer in answers:
                         # First try direct lookup by answer's FormData ID
                         form_data_index = fd_id_to_index.get(answer.data.id)
                         # If not found and answer has parent, try parent lookup
                         if form_data_index is None and answer.data.parent:
-                            form_data_index = fd_id_to_index.get(
-                                answer.data.parent.id
-                            )
+                            form_data_index = fd_id_to_index.get(answer.data.parent.id)
                         if form_data_index is None:
                             continue
                         if question.type == QuestionTypes.geo:
@@ -1014,7 +992,9 @@ def transform_form_data_for_report(
                                     date_obj = parser.parse(answer.name)
                                     value = date_obj.strftime("%B %d, %Y")
                                 except (
-                                    ImportError, ValueError, TypeError
+                                    ImportError,
+                                    ValueError,
+                                    TypeError,
                                 ):  # pragma: no cover
                                     value = str(answer.name)
                         elif question.type in [
@@ -1032,17 +1012,11 @@ def transform_form_data_for_report(
                                 admin = Administration.objects.filter(
                                     pk=answer.value
                                 ).first()
-                                value = (
-                                    admin.name if admin else str(answer.value)
-                                )
+                                value = admin.name if admin else str(answer.value)
                             else:
                                 value = ""
                         else:
-                            value = (
-                                answer.value
-                                if answer.value is not None
-                                else ""
-                            )
+                            value = answer.value if answer.value is not None else ""
                         answer_values[form_data_index] = str(value)
                     if any(value.strip() for value in answer_values if value):
                         question_data = {
@@ -1054,9 +1028,7 @@ def transform_form_data_for_report(
                     result.append(group_data)
         return result
     except Exception as e:
-        logger.error(
-            f"Error transforming form data: {str(e)}"
-        )  # pragma: no cover
+        logger.error(f"Error transforming form data: {str(e)}")  # pragma: no cover
         return []
 
 
@@ -1072,23 +1044,21 @@ def job_generate_data_report(job_id: int, **kwargs):
         # report's names/dates/submitters cannot leak out-of-scope rows and
         # stay aligned with transform_form_data_for_report below.
         form = Forms.objects.get(pk=form_id)
-        form_data = form.form_form_data.filter(
-            is_pending=False,
-            pk__in=selection_ids,
-        ).filter(
-            accessible_administration_q(job.user)
-        ).order_by("id").all()
+        form_data = (
+            form.form_form_data.filter(
+                is_pending=False,
+                pk__in=selection_ids,
+            )
+            .filter(accessible_administration_q(job.user))
+            .order_by("id")
+            .all()
+        )
 
-        display_names = [
-            fd.name for fd in form_data
-        ]
+        display_names = [fd.name for fd in form_data]
         device_identifiers = [
-            "Mobile Device" if fd.submitter else "Webform"
-            for fd in form_data
+            "Mobile Device" if fd.submitter else "Webform" for fd in form_data
         ]
-        submission_dates = [
-            update_date_time_format(fd.created) for fd in form_data
-        ]
+        submission_dates = [update_date_time_format(fd.created) for fd in form_data]
         submitters = [
             fd.submitter if fd.submitter else fd.created_by.get_full_name()
             for fd in form_data
@@ -1117,10 +1087,7 @@ def job_generate_data_report(job_id: int, **kwargs):
         datapoint_info = {
             "questions": [
                 {"question": "Display Name", "answers": display_names},
-                {
-                    "question": "Device identifier",
-                    "answers": device_identifiers
-                },
+                {"question": "Device identifier", "answers": device_identifiers},
                 {
                     "question": "Submission Date",
                     "answers": submission_dates,
@@ -1219,9 +1186,9 @@ def claim_job_result(task_id, success):
     fields = {"status": terminal, "attempt": F("attempt") + 1}
     if success:
         fields["available"] = timezone.now()
-    claimed = Jobs.objects.filter(
-        task_id=task_id, status=JobStatus.on_progress
-    ).update(**fields)
+    claimed = Jobs.objects.filter(task_id=task_id, status=JobStatus.on_progress).update(
+        **fields
+    )
     if not claimed:
         return None
     return Jobs.objects.filter(task_id=task_id).first()
@@ -1282,9 +1249,7 @@ def validate_excel(job_id):
         file = job.info.get("file")
         df = pd.read_excel(f"./tmp/{file}", sheet_name="data")
         error_list = pd.DataFrame(data)
-        error_list = error_list[
-            list(filter(lambda x: x != "error", list(error_list)))
-        ]
+        error_list = error_list[list(filter(lambda x: x != "error", list(error_list)))]
         error_file = f"./tmp/error-{job_id}.csv"
         error_list.to_csv(error_file, index=False)
         data = {
@@ -1356,16 +1321,12 @@ def set_bulk_upload_job(job_id, job_status, result=None):
     Jobs.objects.filter(pk=job_id).update(**fields)
 
 
-def handle_administrations_bulk_upload(
-    filename, user_id, upload_time, job_id
-):
+def handle_administrations_bulk_upload(filename, user_id, upload_time, job_id):
     user = SystemUser.objects.get(id=user_id)
     set_bulk_upload_job(job_id, JobStatus.on_progress)
     storage.download(f"upload/{filename}")
     file_path = f"./tmp/{filename}"
-    errors = validate_administrations_bulk_upload(
-        file_path, tenant=user.tenant
-    )
+    errors = validate_administrations_bulk_upload(file_path, tenant=user.tenant)
     xlsx = pd.ExcelFile(file_path)
     if "data" not in xlsx.sheet_names:
         logger.error(f"Sheet 'data' not found in {filename}")
@@ -1457,8 +1418,7 @@ def handle_entities_error_upload(
 ):
     logger.error(errors)
     error_file = (
-        "./tmp/entity-error-"
-        f"{upload_time.strftime('%Y%m%d%H%M%S')}-{user.id}.csv"
+        f"./tmp/entity-error-{upload_time.strftime('%Y%m%d%H%M%S')}-{user.id}.csv"
     )
     error_list = pd.DataFrame(errors)
     error_list.to_csv(error_file, index=False)

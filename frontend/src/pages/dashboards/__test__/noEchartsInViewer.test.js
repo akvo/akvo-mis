@@ -98,9 +98,7 @@ describe("the viewer path imports no charting library directly", () => {
     // the assertion above pass forever while checking nothing.
     const reached = [...reachableFrom(ENTRY)].map((f) => path.relative(SRC, f));
     expect(reached).toContain("components/dashboard/DashboardGrid.jsx");
-    expect(reached).toContain(
-      "components/dashboard/widgets/WidgetRenderer.jsx"
-    );
+    expect(reached).toContain("components/dashboard/widgets/WidgetRenderer.jsx");
     expect(reached).toContain("components/dashboard/widgets/VizPie.jsx");
     expect(reached).toContain("util/hooks/useWidgetData.js");
   });

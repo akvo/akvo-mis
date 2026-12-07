@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from django.db.models import Q
+
 # from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_approval.models import (
     DataBatch,
@@ -32,9 +33,7 @@ from api.v1.v1_approval.serializers import (
     BatchListRequestSerializer,
     BatchAttachmentsSerializer,
 )
-from api.v1.v1_forms.constants import (
-    QuestionTypes
-)
+from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Questions
 from api.v1.v1_users.models import SystemUser
 from api.v1.v1_data.models import Answers, FormData
@@ -58,9 +57,7 @@ def batch_for(request, batch_id):
     sequential, so the ownership question has to be asked in one place rather
     than remembered at five call sites.
     """
-    return get_object_or_404(
-        DataBatch.objects.for_user(request.user), pk=batch_id
-    )
+    return get_object_or_404(DataBatch.objects.for_user(request.user), pk=batch_id)
 
 
 @extend_schema(
@@ -128,7 +125,7 @@ def list_pending_batch(request, version):
 
     # Get my administration levels
     my_levels = role_approver.values_list(
-        'administration__level__level', flat=True
+        "administration__level__level", flat=True
     ).distinct()
 
     if role_approver.exists() and not approved and not subordinate:
@@ -137,9 +134,13 @@ def list_pending_batch(request, version):
         valid_batch_ids = []
         for batch in queryset:
             # For each batch, check if all lower levels have approved
-            batch_levels = batch.batch_approval.values_list(
-                'administration__level__level', flat=True
-            ).distinct().order_by('administration__level__level')
+            batch_levels = (
+                batch.batch_approval.values_list(
+                    "administration__level__level", flat=True
+                )
+                .distinct()
+                .order_by("administration__level__level")
+            )
             # Check if this batch should be visible
             is_valid = True
             for my_level in my_levels:
@@ -149,7 +150,7 @@ def list_pending_batch(request, version):
                         # Check if that lower level has approved this batch
                         has_lower_approval = batch.batch_approval.filter(
                             administration__level__level=batch_level,
-                            status=DataApprovalStatus.approved
+                            status=DataApprovalStatus.approved,
                         ).exists()
                         if not has_lower_approval:
                             is_valid = False
@@ -160,13 +161,16 @@ def list_pending_batch(request, version):
                 # Exclude if a peer at the user's same Administration for THIS
                 # batch has already approved (OR semantics per level).
                 # DataApproval records are not mutated — filtering only.
-                user_approval = batch.batch_approval.filter(
-                    user=user
-                ).first()
-                if user_approval and batch.batch_approval.filter(
-                    administration=user_approval.administration,
-                    status=DataApprovalStatus.approved,
-                ).exclude(user=user).exists():
+                user_approval = batch.batch_approval.filter(user=user).first()
+                if (
+                    user_approval
+                    and batch.batch_approval.filter(
+                        administration=user_approval.administration,
+                        status=DataApprovalStatus.approved,
+                    )
+                    .exclude(user=user)
+                    .exists()
+                ):
                     is_valid = False
             if is_valid:
                 valid_batch_ids.append(batch.id)
@@ -217,20 +221,13 @@ def list_pending_batch(request, version):
     summary="To get list of pending data by batch",
 )
 @api_view(["GET"])
-@permission_classes(
-    [IsAuthenticated, IsSuperAdmin | IsSubmitter | IsApprover]
-)
+@permission_classes([IsAuthenticated, IsSuperAdmin | IsSubmitter | IsApprover])
 def list_data_batch(request, version, batch_id):
     batch = batch_for(request, batch_id)
     batch_list = batch.batch_data_list.order_by("-created")
-    data = [
-        d.data for d in batch_list
-    ]
+    data = [d.data for d in batch_list]
     return Response(
-        ListPendingFormDataSerializer(
-            instance=data,
-            many=True
-        ).data,
+        ListPendingFormDataSerializer(instance=data, many=True).data,
         status=status.HTTP_200_OK,
     )
 
@@ -339,7 +336,7 @@ class BatchView(APIView):
             {
                 "message": "Batch created successfully",
             },
-            status=status.HTTP_201_CREATED
+            status=status.HTTP_201_CREATED,
         )
 
 
@@ -354,9 +351,11 @@ class BatchSummaryView(APIView):
     def get(self, request, batch_id, version):
         batch = batch_for(request, batch_id)
         # Get form IDs from data in this batch
-        batch_form_ids = FormData.objects.filter(
-            data_batch_list__batch=batch
-        ).values_list("form_id", flat=True).distinct()
+        batch_form_ids = (
+            FormData.objects.filter(data_batch_list__batch=batch)
+            .values_list("form_id", flat=True)
+            .distinct()
+        )
         # Get questions scoped to batch forms
         questions = Questions.objects.filter(
             form_id__in=batch_form_ids,
@@ -432,7 +431,7 @@ class BatchAttachmentsView(APIView):
             {
                 "message": "Batch attachment created successfully",
             },
-            status=status.HTTP_201_CREATED
+            status=status.HTTP_201_CREATED,
         )
 
 
@@ -448,9 +447,7 @@ def delete_batch_attachment(request, version, attachment_id):
     if attachment.batch.user != request.user:
         return Response(
             {
-                "message": (
-                    "You do not have permission to delete this attachment"
-                ),
+                "message": ("You do not have permission to delete this attachment"),
             },
             status=status.HTTP_403_FORBIDDEN,
         )
@@ -458,7 +455,7 @@ def delete_batch_attachment(request, version, attachment_id):
     batch.batch_batch_comment.create(
         user=request.user,
         comment=f"Attachment deleted: {attachment.name}",
-        file_path=attachment.file_path
+        file_path=attachment.file_path,
     )
     attachment.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
@@ -477,9 +474,7 @@ def update_batch_attachments(request, version, attachment_id):
     if attachment.batch.user != request.user:
         return Response(
             {
-                "message": (
-                    "You do not have permission to update this attachment"
-                ),
+                "message": ("You do not have permission to update this attachment"),
             },
             status=status.HTTP_403_FORBIDDEN,
         )
@@ -487,7 +482,7 @@ def update_batch_attachments(request, version, attachment_id):
     serializer = BatchAttachmentsSerializer(
         instance=attachment,
         data=request.data,
-        context={"user": request.user, "batch": batch}
+        context={"user": request.user, "batch": batch},
     )
     if not serializer.is_valid():
         return Response(
@@ -495,7 +490,4 @@ def update_batch_attachments(request, version, attachment_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
     serializer.save(user=request.user, batch=batch)
-    return Response(
-        data=serializer.data,
-        status=status.HTTP_200_OK
-    )
+    return Response(data=serializer.data, status=status.HTTP_200_OK)

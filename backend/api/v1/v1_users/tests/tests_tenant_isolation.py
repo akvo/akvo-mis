@@ -23,9 +23,7 @@ class UsersTenantIsolationTestCase(TenantIsolationTestCase):
         # The role picker on the add-user screen. A role belongs to its
         # level's tenant, so offering every role lets one workspace's admin
         # see — and assign — another's.
-        res = self.client.get(
-            "/api/v1/user/roles", **self.auth(self.a["user"])
-        )
+        res = self.client.get("/api/v1/user/roles", **self.auth(self.a["user"]))
         self.assertEqual(res.status_code, 200)
         labels = [r["label"] for r in res.json()]
         self.assertIn(self.a["role"].name, labels)
@@ -44,9 +42,7 @@ class UsersTenantIsolationTestCase(TenantIsolationTestCase):
     def test_one_tenant_cannot_repeat_a_role_name(self):
         # Unique per tenant, not per level: the same name at a different
         # tier of the same workspace is still the same role to a human.
-        Role.objects.create(
-            name="Data Entry", administration_level=self.a["level"]
-        )
+        Role.objects.create(name="Data Entry", administration_level=self.a["level"])
         with self.assertRaises(IntegrityError):
             Role.objects.create(
                 name="Data Entry", administration_level=self.a["child_level"]
@@ -80,9 +76,7 @@ class UsersTenantIsolationTestCase(TenantIsolationTestCase):
         self.assertEqual(res.status_code, 404)
 
     def test_organisation_list_excludes_other_tenant(self):
-        res = self.client.get(
-            "/api/v1/organisations", **self.auth(self.a["user"])
-        )
+        res = self.client.get("/api/v1/organisations", **self.auth(self.a["user"]))
         self.assertEqual(res.status_code, 200)
         body = res.json()
         rows = body.get("data", body) if isinstance(body, dict) else body

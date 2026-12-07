@@ -43,14 +43,20 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         approver_list = []
         for p in parent_adms:
             da = DataAccessTypes.approve
-            approver = SystemUser.objects.filter(
-                user_user_role__administration=p,
-                user_user_role__role__role_role_access__data_access=da,
-            ).order_by("?").first()
-            approver_list.append({
-                "level": p.level.level,
-                "user": approver,
-            })
+            approver = (
+                SystemUser.objects.filter(
+                    user_user_role__administration=p,
+                    user_user_role__role__role_role_access__data_access=da,
+                )
+                .order_by("?")
+                .first()
+            )
+            approver_list.append(
+                {
+                    "level": p.level.level,
+                    "user": approver,
+                }
+            )
 
         # Create a batch with the new data
         submitter = self.data.created_by
@@ -62,7 +68,7 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         # Find a role for the submitter
         role = Role.objects.filter(
             role_role_access__data_access=DataAccessTypes.submit,
-            administration_level=self.data.administration.level
+            administration_level=self.data.administration.level,
         ).first()
         # Assign the role to the submitter
         submitter.user_user_role.create(
@@ -88,55 +94,31 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.batch = self.data.data_batch_list.batch
 
         # Get batch list by first level approver
-        a1 = list(
-            filter(
-                lambda x: x["level"] == 1,
-                approver_list
-            )
-        )[0]
+        a1 = list(filter(lambda x: x["level"] == 1, approver_list))[0]
         a1 = a1["user"]
         a1.set_password("test")
         a1.save()
         self.a1 = a1
 
-        self.a1_token = self.get_auth_token(
-            a1.email,
-            "test"
-        )
+        self.a1_token = self.get_auth_token(a1.email, "test")
 
         # Get batch list by second level approver
-        a2 = list(
-            filter(
-                lambda x: x["level"] == 2,
-                approver_list
-            )
-        )[0]
+        a2 = list(filter(lambda x: x["level"] == 2, approver_list))[0]
         a2 = a2["user"]
         a2.set_password("test")
         a2.save()
 
         self.a2 = a2
-        self.a2_token = self.get_auth_token(
-            a2.email,
-            "test"
-        )
+        self.a2_token = self.get_auth_token(a2.email, "test")
 
         # Get batch list by third level approver
-        a3 = list(
-            filter(
-                lambda x: x["level"] == 3,
-                approver_list
-            )
-        )[0]
+        a3 = list(filter(lambda x: x["level"] == 3, approver_list))[0]
         a3 = a3["user"]
         a3.set_password("test")
         a3.save()
 
         self.a3 = a3
-        self.a3_token = self.get_auth_token(
-            a3.email,
-            "test"
-        )
+        self.a3_token = self.get_auth_token(a3.email, "test")
 
     def test_rejected_by_third_level_approver(self):
         # Update the DataApproval for third approval
@@ -172,10 +154,7 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(batch_data["total"], 0)
 
         # Verify the status is updated by login as a submitter
-        submitter_token = self.get_auth_token(
-            self.data.created_by.email,
-            "test"
-        )
+        submitter_token = self.get_auth_token(self.data.created_by.email, "test")
         response = self.client.get(
             f"/api/v1/batch/?form={self.batch.form.id}",
             HTTP_AUTHORIZATION=f"Bearer {submitter_token}",
@@ -185,15 +164,9 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(batch_data["total"], 1)
         all_approvers = batch_data["data"][0]["approvers"]
         a3_approver = list(
-            filter(
-                lambda x: x["name"] == self.a3.get_full_name(),
-                all_approvers
-            )
+            filter(lambda x: x["name"] == self.a3.get_full_name(), all_approvers)
         )[0]
-        self.assertEqual(
-            a3_approver["status"],
-            DataApprovalStatus.rejected
-        )
+        self.assertEqual(a3_approver["status"], DataApprovalStatus.rejected)
 
     def test_rejected_by_second_level_approver(self):
         # Update the DataApproval for third approval
@@ -258,10 +231,7 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(batch_data["total"], 1)
 
         # Verify the status is updated by login as a submitter
-        submitter_token = self.get_auth_token(
-            self.data.created_by.email,
-            "test"
-        )
+        submitter_token = self.get_auth_token(self.data.created_by.email, "test")
         response = self.client.get(
             f"/api/v1/batch/?form={self.batch.form.id}",
             HTTP_AUTHORIZATION=f"Bearer {submitter_token}",
@@ -271,15 +241,9 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(batch_data["total"], 1)
         all_approvers = batch_data["data"][0]["approvers"]
         a2_approver = list(
-            filter(
-                lambda x: x["name"] == self.a2.get_full_name(),
-                all_approvers
-            )
+            filter(lambda x: x["name"] == self.a2.get_full_name(), all_approvers)
         )[0]
-        self.assertEqual(
-            a2_approver["status"],
-            DataApprovalStatus.rejected
-        )
+        self.assertEqual(a2_approver["status"], DataApprovalStatus.rejected)
 
     def test_rejected_by_first_level_approver(self):
         # Update the DataApproval for third approval
@@ -363,10 +327,7 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(batch_data["total"], 1)
 
         # Verify the status is updated by login as a submitter
-        submitter_token = self.get_auth_token(
-            self.data.created_by.email,
-            "test"
-        )
+        submitter_token = self.get_auth_token(self.data.created_by.email, "test")
         response = self.client.get(
             f"/api/v1/batch/?form={self.batch.form.id}",
             HTTP_AUTHORIZATION=f"Bearer {submitter_token}",
@@ -376,15 +337,9 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(batch_data["total"], 1)
         all_approvers = batch_data["data"][0]["approvers"]
         a1_approver = list(
-            filter(
-                lambda x: x["name"] == self.a1.get_full_name(),
-                all_approvers
-            )
+            filter(lambda x: x["name"] == self.a1.get_full_name(), all_approvers)
         )[0]
-        self.assertEqual(
-            a1_approver["status"],
-            DataApprovalStatus.rejected
-        )
+        self.assertEqual(a1_approver["status"], DataApprovalStatus.rejected)
 
     def test_resubmit_after_rejection_by_third_approver(self):
         # Update the DataApproval for third approval
@@ -502,10 +457,7 @@ class DataBatchRejectedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(batch_data["total"], 0)
 
         # Resubmit the batch after rejection by first level approver
-        submitter_token = self.get_auth_token(
-            self.data.created_by.email,
-            "test"
-        )
+        submitter_token = self.get_auth_token(self.data.created_by.email, "test")
         payload = [
             {
                 "value": "/images/question_107.jpg",

@@ -20,9 +20,9 @@ const buildChart = (values, width, height, pad) => {
     .join(" ");
   const first = points[0];
   const last = points[points.length - 1];
-  const area = `${line} L${last[0].toFixed(1)} ${
+  const area = `${line} L${last[0].toFixed(1)} ${height - pad} L${first[0].toFixed(1)} ${
     height - pad
-  } L${first[0].toFixed(1)} ${height - pad} Z`;
+  } Z`;
   return { line, area, last };
 };
 
@@ -33,25 +33,15 @@ const CHART_PAD = 12;
 const HeroDemo = ({ demo }) => {
   const [active, setActive] = useState(0);
   const sector = demo.sectors[active];
-  const { line, area, last } = buildChart(
-    sector.trend,
-    CHART_W,
-    CHART_H,
-    CHART_PAD
-  );
+  const { line, area, last } = buildChart(sector.trend, CHART_W, CHART_H, CHART_PAD);
 
   return (
     <div className="w-full rounded-2xl border border-white/10 bg-brand-ink p-5 shadow-2xl shadow-black/30">
       {/* Status row */}
       <div className="flex items-center gap-2">
-        <span
-          className="h-2.5 w-2.5 rounded-full bg-brand-bright"
-          aria-hidden="true"
-        />
+        <span className="h-2.5 w-2.5 rounded-full bg-brand-bright" aria-hidden="true" />
         <span className="font-mono text-sm text-white">{demo.brandLabel}</span>
-        <span className="font-mono text-sm text-white/40">
-          · {demo.liveLabel}
-        </span>
+        <span className="font-mono text-sm text-white/40">· {demo.liveLabel}</span>
         <span className="flex-1" />
         <span className="rounded-full border border-brand-bright/50 px-3 py-1 text-xs font-semibold text-brand-bright">
           {demo.syncedLabel}
@@ -84,41 +74,27 @@ const HeroDemo = ({ demo }) => {
             <p className="font-mono text-[11px] uppercase tracking-wide text-white/40">
               {sector.metricLabel}
             </p>
-            <p className="mt-1 font-title text-2xl font-bold text-white">
-              {sector.metricValue}
-            </p>
-            <p className="mt-1 text-xs font-semibold text-brand-bright">
-              ↗ {sector.metricNote}
-            </p>
+            <p className="mt-1 font-title text-2xl font-bold text-white">{sector.metricValue}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-bright">↗ {sector.metricNote}</p>
           </div>
           <div className="rounded-xl bg-white/5 p-3">
             <p className="font-mono text-[11px] uppercase tracking-wide text-white/40">
               {sector.rateLabel}
             </p>
-            <p className="mt-1 font-title text-2xl font-bold text-white">
-              {sector.rateValue}
-            </p>
-            <p className="mt-1 text-xs font-semibold text-brand-bright">
-              {sector.rateNote}
-            </p>
+            <p className="mt-1 font-title text-2xl font-bold text-white">{sector.rateValue}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-bright">{sector.rateNote}</p>
           </div>
         </div>
         <div className="col-span-2 flex items-end rounded-xl border border-white/10 bg-gradient-to-br from-brand-bright/15 to-transparent p-3">
-          <span className="font-mono text-xs text-white/50">
-            {sector.mapNote}
-          </span>
+          <span className="font-mono text-xs text-white/50">{sector.mapNote}</span>
         </div>
       </div>
 
       {/* Chart */}
       <div className="mt-3 rounded-xl bg-white/5 p-3">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-xs text-white/60">
-            {demo.chartTitle}
-          </span>
-          <span className="font-mono text-xs text-brand-bright">
-            {demo.chartNote}
-          </span>
+          <span className="font-mono text-xs text-white/60">{demo.chartTitle}</span>
+          <span className="font-mono text-xs text-brand-bright">{demo.chartNote}</span>
         </div>
         <svg
           viewBox={`0 0 ${CHART_W} ${CHART_H}`}
@@ -129,16 +105,8 @@ const HeroDemo = ({ demo }) => {
         >
           <defs>
             <linearGradient id="heroDemoFill" x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor={colors.brandChart}
-                stopOpacity="0.45"
-              />
-              <stop
-                offset="100%"
-                stopColor={colors.brandChart}
-                stopOpacity="0"
-              />
+              <stop offset="0%" stopColor={colors.brandChart} stopOpacity="0.45" />
+              <stop offset="100%" stopColor={colors.brandChart} stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={area} fill="url(#heroDemoFill)" />

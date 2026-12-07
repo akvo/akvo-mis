@@ -1,5 +1,13 @@
 from django.db.models import (
-    Avg, Sum, Max, Min, Aggregate, FloatField, Case, When, Value
+    Avg,
+    Sum,
+    Max,
+    Min,
+    Aggregate,
+    FloatField,
+    Case,
+    When,
+    Value,
 )
 from django.db.models.functions import Cast, Trim
 from api.v1.v1_forms.constants import QuestionTypes
@@ -15,19 +23,25 @@ class Last(Aggregate):
 
     name = "Last"
     function = ""
-    template = (
-        '(ARRAY_AGG(%(expressions)s ORDER BY "index" DESC))[1]'
-    )
+    template = '(ARRAY_AGG(%(expressions)s ORDER BY "index" DESC))[1]'
     output_field = FloatField()
 
 
 # Canonical runtime computation artifacts (missing / uncomputed data)
 NON_VALUE_TOKENS = [
-    "", "null", "NULL", "undefined", "UNDEFINED",
-    "NaN", "nan", "NAN", "None", "NONE"
+    "",
+    "null",
+    "NULL",
+    "undefined",
+    "UNDEFINED",
+    "NaN",
+    "nan",
+    "NAN",
+    "None",
+    "NONE",
 ]
 
-NUMERIC_STRING_REGEX = r'^\s*-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?\s*$'
+NUMERIC_STRING_REGEX = r"^\s*-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?\s*$"
 
 NUMERIC_AUTOFIELD_EXPR = Case(
     When(

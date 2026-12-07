@@ -17,8 +17,7 @@ const IFrame = ({ children }) => {
   css += "size: 210mm 297mm; margin: 15mm;";
   css += "}";
   //css += "@media print {  .charts-wrap {width: 100%} }";
-  css +=
-    "* { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }";
+  css += "* { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }";
   const style = document.createElement("style");
   style.type = "text/css";
   style.media = "print";
@@ -52,8 +51,7 @@ const IFrame = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    navigator.brave &&
-      navigator.brave.isBrave().then((x) => setIsBraveBrowser(x));
+    navigator.brave && navigator.brave.isBrave().then((x) => setIsBraveBrowser(x));
   }, []);
 
   useEffect(() => {

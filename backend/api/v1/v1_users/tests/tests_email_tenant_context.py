@@ -8,9 +8,7 @@ from utils.email_helper import EmailTypes, email_context, send_email
 from unittest import mock
 from api.v1.v1_users.views import send_email_to_user
 
-LOCMEM = {
-    "default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}
-}
+LOCMEM = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
 
 
 @override_settings(MAILERS=LOCMEM)
@@ -123,25 +121,19 @@ class EmailTenantNamingTestCase(TestCase):
             context={"tenant": self.tenant},
             type=EmailTypes.user_register,
         )
-        self.assertIn(
-            "Ministry of Health & Human Services", ctx_reg["body"]
-        )
+        self.assertIn("Ministry of Health & Human Services", ctx_reg["body"])
 
         ctx_act = email_context(
             context={"tenant": self.tenant},
             type=EmailTypes.user_activation,
         )
-        self.assertIn(
-            "Ministry of Health & Human Services", ctx_act["body"]
-        )
+        self.assertIn("Ministry of Health & Human Services", ctx_act["body"])
 
         ctx_upd = email_context(
             context={"tenant": self.tenant, "admin": "Admin User"},
             type=EmailTypes.user_update,
         )
-        self.assertIn(
-            "Ministry of Health & Human Services", ctx_upd["body"]
-        )
+        self.assertIn("Ministry of Health & Human Services", ctx_upd["body"])
 
         ctx_err = email_context(
             context={"tenant": self.tenant},
@@ -162,14 +154,11 @@ class EmailTenantNamingTestCase(TestCase):
             type=EmailTypes.user_invite,
         )
         self.assertEqual(ctx["button_text"], "Set Up Your Password")
-        self.assertEqual(
-            ctx["button_url"], "https://mohhs.app.com/login/abc123token"
-        )
+        self.assertEqual(ctx["button_url"], "https://mohhs.app.com/login/abc123token")
         self.assertEqual(ctx["post_button_heading"], "What happens next?")
         self.assertEqual(len(ctx["post_button_steps"]), 3)
         self.assertIn(
-            "Dr. Alice has invited you to join Ministry of Health & Human "
-            "Services.",
+            "Dr. Alice has invited you to join Ministry of Health & Human Services.",
             ctx["body_paragraphs"],
         )
         self.assertIn(
@@ -183,8 +172,7 @@ class EmailTenantNamingTestCase(TestCase):
         )
         self.assertTrue(bool(ctx["warning_note"]))
         self.assertIn(
-            "We look forward to welcoming you to Ministry of Health & Human "
-            "Services.",
+            "We look forward to welcoming you to Ministry of Health & Human Services.",
             ctx["sign_off"],
         )
 
@@ -215,9 +203,7 @@ class EmailTenantNamingTestCase(TestCase):
         self.assertIn("We look forward to welcoming you", decoded)
 
     @mock.patch("api.v1.v1_users.views.send_email")
-    def test_send_email_to_user_uses_request_actor_as_admin(
-        self, mock_send_email
-    ):
+    def test_send_email_to_user_uses_request_actor_as_admin(self, mock_send_email):
         mock_request = mock.Mock()
         mock_actor = mock.Mock()
         mock_actor.name = "Super Admin Bob"

@@ -1,9 +1,4 @@
-import {
-  polygonArea,
-  polygonAreaHectares,
-  selfIntersects,
-  toPolygonPoints,
-} from "./geometry";
+import { polygonArea, polygonAreaHectares, selfIntersects, toPolygonPoints } from "./geometry";
 
 /**
  * The web half of polygon validation: it EVALUATES rules but never resolves severity.
@@ -44,9 +39,7 @@ const isPair = (point) =>
 
 /** An absence, not a broken answer - nothing to report either way. */
 export const isNoAnswer = (value) =>
-  value === null ||
-  typeof value === "undefined" ||
-  (Array.isArray(value) && !value.length);
+  value === null || typeof value === "undefined" || (Array.isArray(value) && !value.length);
 
 /**
  * `gating: true` means a failure makes every LATER rule meaningless, so they are skipped rather
@@ -65,8 +58,7 @@ export const POLYGON_RULES = [
   {
     key: "minVertices",
     gating: true,
-    message: ({ actual, threshold }) =>
-      `Only ${actual} of ${threshold} points needed for a shape`,
+    message: ({ actual, threshold }) => `Only ${actual} of ${threshold} points needed for a shape`,
     evaluate: (points) => ({
       pass: points.length >= MIN_VERTICES,
       params: { actual: points.length, threshold: MIN_VERTICES },
@@ -81,8 +73,7 @@ export const POLYGON_RULES = [
   {
     key: "minArea",
     gating: false,
-    message: ({ actual, threshold }) =>
-      `Area ${actual} m², below the ${threshold} m² minimum`,
+    message: ({ actual, threshold }) => `Area ${actual} m², below the ${threshold} m² minimum`,
     evaluate: (points) => {
       const actual = polygonArea(points);
       return {
@@ -94,8 +85,7 @@ export const POLYGON_RULES = [
   {
     key: "maxArea",
     gating: false,
-    message: ({ actual, threshold }) =>
-      `Area ${actual} ha, above the ${threshold} ha maximum`,
+    message: ({ actual, threshold }) => `Area ${actual} ha, above the ${threshold} ha maximum`,
     evaluate: (points, ctx) => {
       const threshold = maxAreaHa(ctx?.geoConfig);
       if (threshold === null) {
@@ -172,8 +162,7 @@ export const runPolygonRules = (value, geoConfig = null) => {
 export const areaIsAmbiguous = (results = []) =>
   results.some((r) => r.key === "selfIntersection" && r.pass !== true);
 
-export const failedRules = (results = []) =>
-  results.filter((r) => !r.skipped && !r.pass);
+export const failedRules = (results = []) => results.filter((r) => !r.skipped && !r.pass);
 
 /** Convenience for a render path that only wants the sentences. */
 export const polygonWarnings = (value, geoConfig = null) =>

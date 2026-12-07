@@ -10,8 +10,7 @@ import ScrollRevealText from "./ScrollRevealText";
 import "./landing.css";
 
 const ICON_PATHS = {
-  offline:
-    "M7 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 14h4",
+  offline: "M7 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 14h4",
   hierarchy: "M12 3v4m0 0-5 3m5-3 5 3M4 14h4m8 0h4M6 19v-5m12 5v-5M10 19v-5",
   ai: "M4 20V5m0 15h16M7 16l3.5-4 3 2.5L20 7.5",
   free: "M12 3.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 9l5.2-.8L12 3.5Z",
@@ -23,13 +22,7 @@ const SECTION_HEADING_CLASS =
   "font-title text-[28px] font-normal leading-[34px] tracking-[-0.4px] text-brand-text dark:text-brand-bright md:text-[40px] md:leading-[48px]";
 
 const renderIcon = (key) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="22"
-    height="22"
-    fill="none"
-    aria-hidden="true"
-  >
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
     <path
       d={ICON_PATHS[key] || ICON_PATHS.free}
       stroke="currentColor"
@@ -128,9 +121,7 @@ const Landing = () => {
                   {renderCta(content.hero.secondaryCta, "onDark")}
                 </div>
               </div>
-              {content.hero.demo ? (
-                <HeroShowcase demo={content.hero.demo} />
-              ) : null}
+              {content.hero.demo ? <HeroShowcase demo={content.hero.demo} /> : null}
             </div>
           </section>
 

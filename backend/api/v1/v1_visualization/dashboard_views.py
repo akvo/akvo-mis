@@ -2,7 +2,9 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import (
-    extend_schema, OpenApiParameter, OpenApiResponse,
+    extend_schema,
+    OpenApiParameter,
+    OpenApiResponse,
 )
 from drf_spectacular.types import OpenApiTypes
 from rest_framework.generics import get_object_or_404
@@ -69,38 +71,47 @@ from utils.custom_serializer_fields import (
     examples=VALUES_EXAMPLES,
     parameters=[
         OpenApiParameter(
-            name="form_id", required=True,
+            name="form_id",
+            required=True,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="question_id", required=False,
+            name="question_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="monitoring", required=False,
+            name="monitoring",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=["latest", "all"],
         ),
         OpenApiParameter(
-            name="group_by", required=False,
+            name="group_by",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=[
-                "date", "month", "id",
-                "parent_id", "option",
+                "date",
+                "month",
+                "id",
+                "parent_id",
+                "option",
             ],
         ),
         OpenApiParameter(
-            name="stack_by", required=False,
+            name="stack_by",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=["option", "parent_id"],
         ),
         OpenApiParameter(
-            name="value_question_id", required=False,
+            name="value_question_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
             description=(
@@ -109,7 +120,8 @@ from utils.custom_serializer_fields import (
             ),
         ),
         OpenApiParameter(
-            name="stack_question_id", required=False,
+            name="stack_question_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
             description=(
@@ -119,37 +131,47 @@ from utils.custom_serializer_fields import (
             ),
         ),
         OpenApiParameter(
-            name="sum_by", required=False,
+            name="sum_by",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=["id", "parent_id"],
         ),
         OpenApiParameter(
-            name="value_type", required=False,
+            name="value_type",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=["number", "percentage"],
         ),
         OpenApiParameter(
-            name="repeat_agg", required=False,
+            name="repeat_agg",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=[
-                "average", "sum", "max", "min", "last",
+                "average",
+                "sum",
+                "max",
+                "min",
+                "last",
             ],
         ),
         OpenApiParameter(
-            name="from_date", required=False,
+            name="from_date",
+            required=False,
             type=OpenApiTypes.DATE,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="to_date", required=False,
+            name="to_date",
+            required=False,
             type=OpenApiTypes.DATE,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="date_question_id", required=False,
+            name="date_question_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
             description=(
@@ -158,7 +180,8 @@ from utils.custom_serializer_fields import (
             ),
         ),
         OpenApiParameter(
-            name="period_question_id", required=False,
+            name="period_question_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
             description=(
@@ -169,17 +192,20 @@ from utils.custom_serializer_fields import (
         GLOBAL_CRITERIA_PARAMETER,
         GLOBAL_MATCH_PARAMETER,
         OpenApiParameter(
-            name="administration_id", required=False,
+            name="administration_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="option_value", required=False,
+            name="option_value",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="admin_level", required=False,
+            name="admin_level",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
             description=(
@@ -188,7 +214,8 @@ from utils.custom_serializer_fields import (
             ),
         ),
         OpenApiParameter(
-            name="criteria", required=False,
+            name="criteria",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             description=(
@@ -214,14 +241,10 @@ def visualization_values(request, version):
     # dashboard", and probe another workspace's schema by id.
     tenant, allowed = resolve_view_scope(request)
 
-    serializer = ValuesFilterSerializer(
-        data=request.query_params
-    )
+    serializer = ValuesFilterSerializer(data=request.query_params)
     if not serializer.is_valid():
         return Response(
-            {"message": validate_serializers_message(
-                serializer.errors
-            )},
+            {"message": validate_serializers_message(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -256,59 +279,45 @@ def visualization_values(request, version):
             validated.get("value_question_id"),
             validated.get("date_question_id"),
             validated.get("period_question_id"),
-            *question_ids_in_criteria(
-                request.query_params.get("criteria")
-            ),
+            *question_ids_in_criteria(request.query_params.get("criteria")),
         ],
         filter_keys=filter_keys_in_global_criteria(
             request.query_params.getlist("global_criteria")
         ),
     )
-    form = get_object_or_404(
-        tenant_scoped_forms(tenant), pk=validated["form_id"]
-    )
+    form = get_object_or_404(tenant_scoped_forms(tenant), pk=validated["form_id"])
     # VIZ-027: parsed here, after the checks above and against the
     # tenant-scoped form, from the same list check_ids read.
     global_criteria, error = parse_request_global_criteria(request, form)
     if error:
         return Response(
-            {"message": error}, status=status.HTTP_400_BAD_REQUEST,
+            {"message": error},
+            status=status.HTTP_400_BAD_REQUEST,
         )
     question = validated.get("question")
 
     params = {
-        "monitoring": validated.get(
-            "monitoring", "latest"
-        ),
+        "monitoring": validated.get("monitoring", "latest"),
         "group_by": validated.get("group_by"),
         "stack_by": validated.get("stack_by"),
         "stack_question": validated.get("stack_question"),
         "value_question": validated.get("value_question"),
         "sum_by": validated.get("sum_by"),
-        "value_type": validated.get(
-            "value_type", "number"
-        ),
-        "repeat_agg": validated.get(
-            "repeat_agg", "average"
-        ),
+        "value_type": validated.get("value_type", "number"),
+        "repeat_agg": validated.get("repeat_agg", "average"),
         "from_date": validated.get("from_date"),
         "to_date": validated.get("to_date"),
-        "date_question_id": validated.get(
-            "date_question_id"
-        ),
+        "date_question_id": validated.get("date_question_id"),
         "period_question_id": validated.get("period_question_id"),
         "administration_id": resolve_default_administration_id(
-            validated.get("administration_id"), tenant,
+            validated.get("administration_id"),
+            tenant,
         ),
         "option_value": validated.get("option_value"),
         "criteria": validated.get("criteria"),
         "parent_criteria": validated.get("parent_criteria"),
-        "include_unanswered": validated.get(
-            "include_unanswered", False
-        ),
-        "include_empty": validated.get(
-            "include_empty", False
-        ),
+        "include_unanswered": validated.get("include_unanswered", False),
+        "include_empty": validated.get("include_empty", False),
         "admin_level": validated.get("admin_level"),
         "global_criteria": global_criteria,
     }
@@ -318,8 +327,10 @@ def visualization_values(request, version):
     # Scatter mode
     if validated.get("mode") == "scatter":
         data = handle_scatter(
-            form, question,
-            validated.get("question_y_obj"), params,
+            form,
+            question,
+            validated.get("question_y_obj"),
+            params,
         )
         return Response(data, status=status.HTTP_200_OK)
 
@@ -327,20 +338,14 @@ def visualization_values(request, version):
     if not question:
         result = handle_count_mode(form, params)
     elif question.type == QuestionTypes.number:
-        result = handle_number_question(
-            form, question, params
-        )
+        result = handle_number_question(form, question, params)
     elif question.type in [
         QuestionTypes.option,
         QuestionTypes.multiple_option,
     ]:
-        result = handle_option_question(
-            form, question, params
-        )
+        result = handle_option_question(form, question, params)
     elif question.type == QuestionTypes.autofield:
-        result = handle_autofield_question(
-            form, question, params
-        )
+        result = handle_autofield_question(form, question, params)
     else:
         result = handle_count_mode(form, params)
 
@@ -375,54 +380,64 @@ def visualization_values(request, version):
     examples=ESCALATION_EXAMPLES,
     parameters=[
         OpenApiParameter(
-            name="monitoring_form_id", required=True,
+            name="monitoring_form_id",
+            required=True,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="criteria", required=True,
+            name="criteria",
+            required=True,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="columns", required=True,
+            name="columns",
+            required=True,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="page", required=False,
+            name="page",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="page_size", required=False,
+            name="page_size",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="administration_id", required=False,
+            name="administration_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="from_date", required=False,
+            name="from_date",
+            required=False,
             type=OpenApiTypes.DATE,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="to_date", required=False,
+            name="to_date",
+            required=False,
             type=OpenApiTypes.DATE,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="date_question_id", required=False,
+            name="date_question_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
         ),
         GLOBAL_CRITERIA_PARAMETER,
         GLOBAL_MATCH_PARAMETER,
         OpenApiParameter(
-            name="filter_criteria", required=False,
+            name="filter_criteria",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             description=(
@@ -438,14 +453,10 @@ def visualization_escalation(request, form_id, version):
     """Escalation table with query-param-driven criteria."""
     tenant, allowed = resolve_view_scope(request)
 
-    serializer = EscalationFilterSerializer(
-        data=request.query_params
-    )
+    serializer = EscalationFilterSerializer(data=request.query_params)
     if not serializer.is_valid():
         return Response(
-            {"message": validate_serializers_message(
-                serializer.errors
-            )},
+            {"message": validate_serializers_message(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -461,29 +472,23 @@ def visualization_escalation(request, form_id, version):
         form_ids=[form_id, validated["monitoring_form_id"]],
         question_ids=[
             validated.get("date_question_id"),
-            *question_ids_in_criteria(
-                request.query_params.get("criteria")
-            ),
-            *question_ids_in_columns(
-                request.query_params.get("columns")
-            ),
-            *question_ids_in_criteria(
-                request.query_params.get("filter_criteria")
-            ),
+            *question_ids_in_criteria(request.query_params.get("criteria")),
+            *question_ids_in_columns(request.query_params.get("columns")),
+            *question_ids_in_criteria(request.query_params.get("filter_criteria")),
         ],
         filter_keys=filter_keys_in_global_criteria(
             request.query_params.getlist("global_criteria")
         ),
     )
-    parent_form = get_object_or_404(
-        tenant_scoped_forms(tenant), pk=form_id
-    )
+    parent_form = get_object_or_404(tenant_scoped_forms(tenant), pk=form_id)
     global_criteria, error = parse_request_global_criteria(
-        request, parent_form,
+        request,
+        parent_form,
     )
     if error:
         return Response(
-            {"message": error}, status=status.HTTP_400_BAD_REQUEST,
+            {"message": error},
+            status=status.HTTP_400_BAD_REQUEST,
         )
     result = handle_escalation(
         parent_form=parent_form,
@@ -492,24 +497,24 @@ def visualization_escalation(request, form_id, version):
         columns=validated["columns"],
         # VIZ-027 D-18: dated on the monitoring form. Paging links keep
         # the requested id: they are built from `query_string`.
-        params=resolve_request_date_question({
-            "page": validated.get("page", 1),
-            "page_size": validated.get("page_size", 20),
-            "administration_id": resolve_default_administration_id(
-                validated.get("administration_id"), tenant,
-            ),
-            "from_date": validated.get("from_date"),
-            "to_date": validated.get("to_date"),
-            "date_question_id": validated.get(
-                "date_question_id"
-            ),
-            "filter_criteria": validated.get("filter_criteria"),
-            "global_criteria": global_criteria,
-            "query_string": [
-                (k, v)
-                for k, values in request.query_params.lists()
-                for v in values
-            ],
-        }, validated["monitoring_form_id"]),
+        params=resolve_request_date_question(
+            {
+                "page": validated.get("page", 1),
+                "page_size": validated.get("page_size", 20),
+                "administration_id": resolve_default_administration_id(
+                    validated.get("administration_id"),
+                    tenant,
+                ),
+                "from_date": validated.get("from_date"),
+                "to_date": validated.get("to_date"),
+                "date_question_id": validated.get("date_question_id"),
+                "filter_criteria": validated.get("filter_criteria"),
+                "global_criteria": global_criteria,
+                "query_string": [
+                    (k, v) for k, values in request.query_params.lists() for v in values
+                ],
+            },
+            validated["monitoring_form_id"],
+        ),
     )
     return Response(result, status=status.HTTP_200_OK)

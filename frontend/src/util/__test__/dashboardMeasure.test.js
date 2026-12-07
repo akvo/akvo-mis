@@ -15,16 +15,14 @@ const widget = (overrides = {}) => ({
 
 describe("expandMeasure", () => {
   test("current_state counts sites by their latest monitoring submission", () => {
-    expect(
-      expandMeasure(widget({ config: { measure: "current_state" } }), ROOT)
-    ).toEqual({ monitoring: "latest", sum_by: "parent_id" });
+    expect(expandMeasure(widget({ config: { measure: "current_state" } }), ROOT)).toEqual({
+      monitoring: "latest",
+      sum_by: "parent_id",
+    });
   });
 
   test("all_submissions counts submissions, and never sums by parent", () => {
-    const out = expandMeasure(
-      widget({ config: { measure: "all_submissions" } }),
-      ROOT
-    );
+    const out = expandMeasure(widget({ config: { measure: "all_submissions" } }), ROOT);
     expect(out.monitoring).toBe("all");
     // Asserted as an absence rather than a value: sum_by=parent_id on
     // monitoring=all silently turns "42 visits" back into "42 sites".
@@ -32,10 +30,7 @@ describe("expandMeasure", () => {
   });
 
   test("a widget on the registration form emits neither parameter", () => {
-    const out = expandMeasure(
-      widget({ form: ROOT, config: { measure: "current_state" } }),
-      ROOT
-    );
+    const out = expandMeasure(widget({ form: ROOT, config: { measure: "current_state" } }), ROOT);
     expect(out).not.toHaveProperty("monitoring");
     expect(out).not.toHaveProperty("sum_by");
   });
@@ -70,10 +65,7 @@ describe("expandMeasure", () => {
       }),
       ROOT
     );
-    const absent = expandMeasure(
-      widget({ config: { measure: "current_state" } }),
-      ROOT
-    );
+    const absent = expandMeasure(widget({ config: { measure: "current_state" } }), ROOT);
     expect(off).not.toHaveProperty("include_unanswered");
     expect(absent).not.toHaveProperty("include_unanswered");
   });

@@ -20,9 +20,7 @@ jest.mock("react-leaflet", () => ({
   Polyline: ({ positions }) => (
     <div data-testid="polyline" data-positions={JSON.stringify(positions)} />
   ),
-  CircleMarker: ({ center }) => (
-    <div data-testid="vertex" data-center={JSON.stringify(center)} />
-  ),
+  CircleMarker: ({ center }) => <div data-testid="vertex" data-center={JSON.stringify(center)} />,
 }));
 
 const triangle = [
@@ -44,29 +42,19 @@ describe("GeometryView", () => {
   });
 
   test("draws the polygon and one marker per vertex", () => {
-    const { getByTestId, getAllByTestId } = render(
-      <GeometryView value={triangle} />
-    );
-    expect(JSON.parse(getByTestId("polygon").dataset.positions)).toEqual(
-      triangle
-    );
+    const { getByTestId, getAllByTestId } = render(<GeometryView value={triangle} />);
+    expect(JSON.parse(getByTestId("polygon").dataset.positions)).toEqual(triangle);
     expect(getAllByTestId("vertex")).toHaveLength(3);
   });
 
   test("accepts a JSON string answer", () => {
-    const { getByTestId } = render(
-      <GeometryView value={JSON.stringify(triangle)} />
-    );
-    expect(JSON.parse(getByTestId("polygon").dataset.positions)).toEqual(
-      triangle
-    );
+    const { getByTestId } = render(<GeometryView value={JSON.stringify(triangle)} />);
+    expect(JSON.parse(getByTestId("polygon").dataset.positions)).toEqual(triangle);
   });
 
   test("fits the map to the shape", () => {
     const { getByTestId } = render(<GeometryView value={triangle} />);
-    expect(JSON.parse(getByTestId("map").dataset.props).bounds).toEqual(
-      triangle
-    );
+    expect(JSON.parse(getByTestId("map").dataset.props).bounds).toEqual(triangle);
   });
 
   /**
@@ -116,9 +104,7 @@ describe("GeometryView", () => {
       "Boundary crosses itself"
     );
     // Severity was settled on the device at capture; the web must not imply it knows.
-    expect(container.textContent).not.toMatch(
-      /blocked|rejected|invalid submission/i
-    );
+    expect(container.textContent).not.toMatch(/blocked|rejected|invalid submission/i);
   });
 
   test("shows no badge for geometry that passes", () => {
@@ -136,18 +122,14 @@ describe("GeometryView", () => {
     const { container, getByTestId, queryByTestId } = render(
       <GeometryView value={triangle} type="geotrace" />
     );
-    expect(JSON.parse(getByTestId("polyline").dataset.positions)).toEqual(
-      triangle
-    );
+    expect(JSON.parse(getByTestId("polyline").dataset.positions)).toEqual(triangle);
     expect(queryByTestId("polygon")).toBeNull();
     expect(container.textContent).toContain("Points: 3");
     expect(container.textContent).not.toContain("ha");
   });
 
   test("defaults to a closed shape when no type is given", () => {
-    const { getByTestId, queryByTestId } = render(
-      <GeometryView value={triangle} />
-    );
+    const { getByTestId, queryByTestId } = render(<GeometryView value={triangle} />);
     expect(getByTestId("polygon")).toBeDefined();
     expect(queryByTestId("polyline")).toBeNull();
   });

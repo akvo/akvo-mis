@@ -61,9 +61,7 @@ def read_snapshot(dashboard):
         if isinstance(w, dict) and w.get("type") == "table":
             w_config = w.get("config")
             if isinstance(w_config, dict) and "columns" in w_config:
-                w_config["columns"] = normalize_table_columns(
-                    w_config["columns"]
-                )
+                w_config["columns"] = normalize_table_columns(w_config["columns"])
     return {
         "default_filters": config.get("default_filters") or {},
         "widgets": widgets,
@@ -91,15 +89,10 @@ def serialize_identity(dashboard):
         "description": dashboard.description,
         "kind": DashboardKind.FieldStr.get(dashboard.kind),
         # None for an embed, which has no form family.
-        "root_form": (
-            None if form is None
-            else {"id": form.id, "name": form.name}
-        ),
+        "root_form": (None if form is None else {"id": form.id, "name": form.name}),
         # None passes straight through: DateTimeField.to_representation
         # short-circuits on a falsy value.
-        "published_at": DATETIME.to_representation(
-            dashboard.published_at
-        ),
+        "published_at": DATETIME.to_representation(dashboard.published_at),
     }
 
 
@@ -224,13 +217,9 @@ class DashboardReadViewSet(viewsets.GenericViewSet):
         # Annotated as it is served, never baked in at publish time: a
         # question can be deleted at any point afterwards, and a stale
         # is_broken: false would be worse than no annotation at all.
-        row["widgets"] = annotate_broken(
-            snapshot["widgets"], dashboard.tenant
-        )
+        row["widgets"] = annotate_broken(snapshot["widgets"], dashboard.tenant)
         root_adm = (
-            Administration.objects.filter(
-                tenant=dashboard.tenant, parent__isnull=True
-            )
+            Administration.objects.filter(tenant=dashboard.tenant, parent__isnull=True)
             .order_by("id")
             .values_list("id", flat=True)
             .first()

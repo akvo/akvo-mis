@@ -68,19 +68,11 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByText("AI Suggestions Unavailable")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/AI widget suggestions require an AI service/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByPlaceholderText(/Ask AI for specific widgets/i)
-    ).not.toBeInTheDocument();
+    expect(await screen.findByText("AI Suggestions Unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/AI widget suggestions require an AI service/i)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Ask AI for specific widgets/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /refresh/i })).toBeEnabled();
-    expect(
-      screen.queryByText("Functionality Breakdown")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Functionality Breakdown")).not.toBeInTheDocument();
     expect(dashboardAi.suggestWidgets).toHaveBeenCalled();
   });
 
@@ -129,16 +121,10 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByText("Functionality Breakdown")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Compares working vs non-working water points")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Functionality Breakdown")).toBeInTheDocument();
+    expect(screen.getByText("Compares working vs non-working water points")).toBeInTheDocument();
     expect(screen.getByText("Total Population Served")).toBeInTheDocument();
-    expect(
-      screen.getByText("Key summary metric for coverage")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Key summary metric for coverage")).toBeInTheDocument();
 
     expect(dashboardAi.suggestWidgets).toHaveBeenCalledWith(
       1,
@@ -185,9 +171,7 @@ describe("AISuggestionDrawer", () => {
     await screen.findByText("Functionality Breakdown");
     expect(dashboardAi.suggestWidgets).toHaveBeenCalledTimes(1);
 
-    const searchInput = screen.getByPlaceholderText(
-      /Ask AI for specific widgets/i
-    );
+    const searchInput = screen.getByPlaceholderText(/Ask AI for specific widgets/i);
     await userEvent.type(searchInput, "Focus on population");
 
     // Typing should NOT trigger any new API calls
@@ -210,9 +194,7 @@ describe("AISuggestionDrawer", () => {
       );
     });
 
-    expect(
-      await screen.findByText("Functionality Breakdown")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Functionality Breakdown")).toBeInTheDocument();
   });
 
   it("displays empty recommendation state with search bar active when ai_available is true but suggestions array is empty", async () => {
@@ -231,15 +213,9 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByText(/No recommendations available/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText(/Ask AI for specific widgets/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("AI Suggestions Unavailable")
-    ).not.toBeInTheDocument();
+    expect(await screen.findByText(/No recommendations available/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Ask AI for specific widgets/i)).toBeInTheDocument();
+    expect(screen.queryByText("AI Suggestions Unavailable")).not.toBeInTheDocument();
   });
 
   it("does not reload suggestions when drawer is closed and reopened with existing content", async () => {
@@ -254,9 +230,7 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByText("Functionality Breakdown")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Functionality Breakdown")).toBeInTheDocument();
     expect(dashboardAi.suggestWidgets).toHaveBeenCalledTimes(1);
 
     // Close the drawer
@@ -305,9 +279,7 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByText("Functionality Breakdown")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Functionality Breakdown")).toBeInTheDocument();
     expect(dashboardAi.suggestWidgets).toHaveBeenCalledTimes(1);
 
     const addButtons = await screen.findAllByRole("button", {
@@ -348,9 +320,7 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByText(/Failed to load AI suggestions/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Failed to load AI suggestions/i)).toBeInTheDocument();
   });
 
   it("handles unknown questions and empty sources gracefully without crashing", async () => {
@@ -381,9 +351,7 @@ describe("AISuggestionDrawer", () => {
     );
 
     expect(await screen.findByText("Unknown Metric")).toBeInTheDocument();
-    expect(
-      screen.getByText("Handles unmapped question IDs safely.")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Handles unmapped question IDs safely.")).toBeInTheDocument();
   });
 
   it("updates button state to 'Added' when widget is present in existingWidgets and re-enables on removal", async () => {
@@ -422,9 +390,7 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByRole("button", { name: /added/i })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /added/i })).toBeInTheDocument();
 
     // Now simulate deleting the widget from dashboard canvas
     widgetsList = [];
@@ -461,9 +427,7 @@ describe("AISuggestionDrawer", () => {
     await screen.findByText("Functionality Breakdown");
     expect(dashboardAi.suggestWidgets).toHaveBeenCalledTimes(1);
 
-    const searchInput = screen.getByPlaceholderText(
-      /Ask AI for specific widgets/i
-    );
+    const searchInput = screen.getByPlaceholderText(/Ask AI for specific widgets/i);
     await userEvent.type(searchInput, "Custom filter");
     await userEvent.click(screen.getByRole("button", { name: /^suggest$/i }));
 
@@ -598,9 +562,7 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    expect(
-      await screen.findByRole("button", { name: /all added/i })
-    ).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /all added/i })).toBeDisabled();
   });
 
   it("enforces max length 250 and displays character count on search input", async () => {
@@ -615,9 +577,7 @@ describe("AISuggestionDrawer", () => {
       />
     );
 
-    const searchInput = await screen.findByPlaceholderText(
-      /Ask AI for specific widgets/i
-    );
+    const searchInput = await screen.findByPlaceholderText(/Ask AI for specific widgets/i);
     expect(searchInput).toHaveAttribute("maxlength", "250");
 
     await userEvent.type(searchInput, "Focus on wells");

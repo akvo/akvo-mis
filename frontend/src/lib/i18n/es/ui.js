@@ -47,8 +47,7 @@ const es = {
   formLibraryPreviewTitle: "Vista previa de la plantilla",
   formLibraryRegistrationTab: "Registro",
   formLibraryMonitoringTab: "Seguimiento",
-  formLibraryUseSuccess:
-    "Plantilla copiada a su espacio de trabajo como un nuevo borrador.",
+  formLibraryUseSuccess: "Plantilla copiada a su espacio de trabajo como un nuevo borrador.",
   formLibraryUseError: "No se pudo usar esta plantilla",
   menuDashboards: "Paneles",
   menuSettings: "Ajustes",
@@ -72,33 +71,28 @@ const es = {
   dashboardFormRequired: "Seleccione un formulario de registro",
   dashboardFormPlaceholder: "Seleccione un formulario de registro",
   dashboardNoForms: "No hay formularios de registro publicados disponibles.",
-  dashboardGoFormBuilder:
-    "Vaya al Creador de formularios para crear y publicar un formulario.",
+  dashboardGoFormBuilder: "Vaya al Creador de formularios para crear y publicar un formulario.",
   dashboardForbidden: "Ya no tiene permiso para realizar esta acción.",
   dashboardCreated: "Panel creado",
-  dashboardAiApplyWarning:
-    "Panel creado, pero algunos widgets de IA no se pudieron aplicar.",
+  dashboardAiApplyWarning: "Panel creado, pero algunos widgets de IA no se pudieron aplicar.",
   dashboardDeleted: "Panel eliminado",
   dashboardDuplicated: "Panel duplicado",
   dashboardDeleteConfirm: "¿Eliminar este panel?",
-  dashboardSlugConflict:
-    "Ya existe un panel con un nombre similar. Elija un nombre diferente.",
+  dashboardSlugConflict: "Ya existe un panel con un nombre similar. Elija un nombre diferente.",
   dashboardSaved: "Panel guardado",
   dashboardPublished: "Panel publicado",
 
   // Viewer and preview
   dashboardViewEmpty: "Este panel aún no tiene widgets.",
   dashboardNotFound: "El panel está vacío",
-  dashboardNotFoundHint:
-    "Este panel aún no se ha publicado o puede que se haya eliminado.",
+  dashboardNotFoundHint: "Este panel aún no se ha publicado o puede que se haya eliminado.",
   dashboardEdit: "Editar panel",
   dashboardPreview: "Vista previa",
   dashboardBackToEditing: "Volver a la edición",
   dashboardWidgetError: "No se pudo cargar este widget",
   dashboardWidgetRetry: "Reintentar",
   dashboardWidgetNoData: "No hay datos disponibles",
-  dashboardWidgetNoDataFiltered:
-    "No se encontraron datos para los filtros actuales",
+  dashboardWidgetNoDataFiltered: "No se encontraron datos para los filtros actuales",
   dashboardWidgetQuestionGone: "La pregunta de este widget ya no existe.",
   dashboardWidgetFormGone: "El formulario de este widget ya no existe.",
 
@@ -206,8 +200,7 @@ const es = {
   // Log in / Auth
   loginTitle: "Bienvenido de nuevo",
   loginAccountDetails: "Introduzca los datos de su cuenta",
-  loginTroublePrefix:
-    "¿Tiene problemas para acceder a la plataforma? Por favor",
+  loginTroublePrefix: "¿Tiene problemas para acceder a la plataforma? Por favor",
   loginContactLink: "contáctenos",
   userEmail: "Correo electrónico",
   loginEmailPlaceholder: "Correo electrónico",
@@ -249,13 +242,11 @@ const es = {
   invalidInviteTitle: "Código de invitación no válido",
   // Activación / verificación de correo
   activateVerifiedTitle: "Correo verificado",
-  activateVerifiedDesc:
-    "Su cuenta está activa. Queda un paso rápido: cuéntenos sobre su proyecto.",
+  activateVerifiedDesc: "Su cuenta está activa. Queda un paso rápido: cuéntenos sobre su proyecto.",
   activateContinueSetup: "Continuar con la configuración →",
   activateVerifying: "Verificando su correo electrónico…",
   activateCheckInboxTitle: "Revise su bandeja de entrada",
-  activateCheckInboxDesc:
-    "Si esa cuenta aún necesita activarse, un nuevo enlace está en camino.",
+  activateCheckInboxDesc: "Si esa cuenta aún necesita activarse, un nuevo enlace está en camino.",
   activateErrorTitle: "No pudimos comprobar su enlace",
   activateErrorDesc:
     "Algo salió mal al conectar con el servidor. Su enlace probablemente está bien; inténtelo de nuevo en un momento.",
@@ -302,8 +293,7 @@ const es = {
   configureDoneTitle: "Todo listo",
   configureWelcome: "Bienvenido",
   configureReadyWith: "Su espacio de trabajo está listo con",
-  configureAtTop:
-    "en la parte superior. A continuación, añada los niveles por debajo.",
+  configureAtTop: "en la parte superior. A continuación, añada los niveles por debajo.",
   configureContinue: "Continuar a la gestión de niveles →",
 
   // Reports
@@ -379,8 +369,7 @@ const es = {
   // Form Builder
   formBuilderCreateTitle: "Crear formulario",
   formBuilderEditTitle: "Editar formulario",
-  formBuilderDraftRestored:
-    "Hemos recuperado su trabajo anterior: revíselo antes de guardar.",
+  formBuilderDraftRestored: "Hemos recuperado su trabajo anterior: revíselo antes de guardar.",
   formBuilderBackToSaved: "Volver al estado guardado",
   formBuilderSaveSuccess: "Formulario guardado",
   formBuilderSaveError: "No se pudo guardar el formulario",
@@ -410,8 +399,7 @@ const es = {
   formBuilderSetActiveButton: "Establecer como activo",
   formBuilderPublishButton: "Publicar",
   formBuilderUnpublishTitle: "¿Despublicar este formulario?",
-  formBuilderUnpublishDesc:
-    "El formulario ya no estará disponible para la recopilación de datos.",
+  formBuilderUnpublishDesc: "El formulario ya no estará disponible para la recopilación de datos.",
   formBuilderUnpublishButton: "Despublicar",
   formBuilderStatusPublished: "Publicado",
   formBuilderStatusDraft: "Borrador",
@@ -431,8 +419,7 @@ const es = {
   formBuilderRestoreButton: "Restaurar",
   formBuilderDeleteButton: "Eliminar permanentemente",
   formBuilderPublishConfirmTitle: "¿Publicar este formulario?",
-  formBuilderPublishConfirmDesc:
-    "Estará disponible para la recopilación de datos.",
+  formBuilderPublishConfirmDesc: "Estará disponible para la recopilación de datos.",
   formBuilderArchiveConfirmTitle: "¿Archivar este formulario?",
   formBuilderRestoreConfirmTitle: "¿Restaurar este formulario?",
   formBuilderRestoreConfirmDesc:
@@ -467,8 +454,7 @@ const es = {
     "Cada hoja de registro necesita columnas de ubicación, una por nivel administrativo, del nivel superior hacia abajo. Las hojas de monitoreo no las necesitan: las visitas toman la ubicación de su registro.",
     "Las fotos y los archivos no se pueden cargar desde una hoja de cálculo.",
   ],
-  dataOnboardingDrafting:
-    "Redactando la propuesta. Un archivo grande puede tardar unos minutos.",
+  dataOnboardingDrafting: "Redactando la propuesta. Un archivo grande puede tardar unos minutos.",
   dataOnboardingFailed: "No se pudo redactar la propuesta.",
   dataOnboardingUnits: "Unidades administrativas para añadir",
   dataOnboardingNoUnits: "No hay unidades para añadir",
@@ -522,8 +508,7 @@ const es = {
   dataOnboardingUseExisting: "Usar la unidad existente",
   dataOnboardingAddNew: "Añadir como nueva unidad",
   dataOnboardingChooseParent: "Elegir el padre",
-  dataOnboardingLocationColumns:
-    "Columnas de ubicación, nivel superior primero",
+  dataOnboardingLocationColumns: "Columnas de ubicación, nivel superior primero",
   dataOnboardingFirstLevel: "Nivel de la primera columna",
   dataOnboardingLocationColumn: "Columna de ubicación",
   dataOnboardingDropForm: "Quitar este formulario",
@@ -531,8 +516,7 @@ const es = {
   formBuilderImportFormatLabel: "Formato",
   formBuilderImportFormatJson: "JSON (nativo)",
   formBuilderImportFormatXlsform: "XLSForm (.xlsx)",
-  formBuilderImportDraggerText:
-    "Haga clic o arrastre aquí un archivo de formulario",
+  formBuilderImportDraggerText: "Haga clic o arrastre aquí un archivo de formulario",
   formBuilderImportInvalidFile: "Solo se admiten archivos .json",
   formBuilderImportInvalidFileXlsform: "Solo se admiten archivos .xlsx o .xls",
   formBuilderImportPreflightError: "No se pudo validar el archivo",
@@ -592,8 +576,7 @@ const es = {
   consoleFLBack: "Volver a la biblioteca",
   consoleFLCancel: "Cancelar",
   consoleFLPreviewHeading: "Vista previa del formulario",
-  consoleFLPreviewEmpty:
-    "Seleccione un formulario de origen para la vista previa",
+  consoleFLPreviewEmpty: "Seleccione un formulario de origen para la vista previa",
   consoleFLCategoryPlaceholder: "Nombre de la nueva categoría",
   consoleFLCategoryAdd: "Añadir",
   consoleFLCategoryEmpty: "Aún no hay categorías",
@@ -648,8 +631,7 @@ const es = {
 
   // Onboarding Tour
   tourWelcomeTitle: "Bienvenido a AIMS",
-  tourWelcomeSubtitle:
-    "¿Qué le gustaría hacer primero? Le guiamos en menos de un minuto.",
+  tourWelcomeSubtitle: "¿Qué le gustaría hacer primero? Le guiamos en menos de un minuto.",
   tourGoalRecommended: "Recomendado",
   tourGoalSetupTitle: "Configurar una recopilación de datos",
   tourGoalSetupDesc: "Cree un formulario y entréguelo a su equipo de campo",
@@ -706,53 +688,42 @@ const es = {
   // --- Auto-added translations (previously fell back to English) ---
   actionColumn: "Acción",
   addAdmDesc: (
-    <Fragment>
-      Esta página le permite añadir administración a la plataforma {appName}.
-    </Fragment>
+    <Fragment>Esta página le permite añadir administración a la plataforma {appName}.</Fragment>
   ),
   addAdministration: "Añadir administración",
   addAttachment: "Añadir adjunto",
   addAttachmentDesc: "Añadir un nuevo adjunto al lote",
   addAttributeDesc: (
-    <Fragment>
-      Esta página le permite añadir atributo a la plataforma {appName}.
-    </Fragment>
+    <Fragment>Esta página le permite añadir atributo a la plataforma {appName}.</Fragment>
   ),
   addAttributes: "Añadir atributo",
   addEntity: "Añadir nuevo",
   addEntityData: "Añadir nuevo",
   addEntityDesc: (
-    <Fragment>
-      Esta página le permite añadir entidad a la plataforma {appName}.
-    </Fragment>
+    <Fragment>Esta página le permite añadir entidad a la plataforma {appName}.</Fragment>
   ),
   addEntityTypeDesc: (
-    <Fragment>
-      Esta página le permite añadir tipo de entidad a la plataforma {appName}.
-    </Fragment>
+    <Fragment>Esta página le permite añadir tipo de entidad a la plataforma {appName}.</Fragment>
   ),
   addLevel: "Añadir nivel",
   addNewButton: "Añadir nuevo",
   addOptionButton: "Añadir opción",
   addOrgDesc: (
-    <Fragment>
-      Esta página le permite añadir organizaciones a la plataforma {appName}.
-    </Fragment>
+    <Fragment>Esta página le permite añadir organizaciones a la plataforma {appName}.</Fragment>
   ),
   addRole: "Añadir rol",
   addRoleDescription: (id) => (
     <Fragment>
-      Esta página le permite {id ? "editar" : "añadir"} roles a la plataforma{" "}
-      {appName} .
+      Esta página le permite {id ? "editar" : "añadir"} roles a la plataforma {appName} .
     </Fragment>
   ),
   addUserDescription: (
     <Fragment>
-      Esta página le permite añadir usuarios a la plataforma {appName}. Solo
-      podrá añadir usuarios para las regiones bajo su jurisdicción.
+      Esta página le permite añadir usuarios a la plataforma {appName}. Solo podrá añadir usuarios
+      para las regiones bajo su jurisdicción.
       <br />
-      Una vez que haya añadido el usuario, este será notificado por correo
-      electrónico para establecer su contraseña y acceder a la plataforma
+      Una vez que haya añadido el usuario, este será notificado por correo electrónico para
+      establecer su contraseña y acceder a la plataforma
     </Fragment>
   ),
   // Home Page
@@ -769,8 +740,7 @@ const es = {
   administrationUploadFailedHint:
     "No se cambió nada. Le hemos enviado por correo electrónico un archivo con las filas que necesitan corrección.",
   administrationUploadFailedTitle: "No se pudo importar su archivo",
-  administrationUploadSuccessTitle:
-    "Los datos de administración se han cargado correctamente",
+  administrationUploadSuccessTitle: "Los datos de administración se han cargado correctamente",
   admLevel: "Nivel de administración",
   admName: "Nombre de administración",
   admNameRequired: "El nombre de administración es obligatorio",
@@ -795,12 +765,11 @@ const es = {
   approvalsTab1: "Mis pendientes",
   approvalsTab2: "Aprobaciones de subordinados",
   approvalsTab3: "Aprobado",
-  approveNoteRequired:
-    "Proporcione notas o comentarios para rechazar o aprobar el envío",
+  approveNoteRequired: "Proporcione notas o comentarios para rechazar o aprobar el envío",
   approversDescription: (
     <Fragment>
-      Aquí es donde puede ver los aprobadores de cada formulario enviado en
-      diferentes áreas administrativas:
+      Aquí es donde puede ver los aprobadores de cada formulario enviado en diferentes áreas
+      administrativas:
     </Fragment>
   ),
   // Misc
@@ -820,15 +789,13 @@ const es = {
   batchAttachments: "Adjuntos",
   batchFilesHint:
     "Cargue un archivo con una de las siguientes extensiones: .xlsx, .xls, .csv, .ods, .pdf, .docx, .doc",
-  batchFileTypeError:
-    "Tipo de archivo adjunto no válido. Cargue un archivo válido.",
+  batchFileTypeError: "Tipo de archivo adjunto no válido. Cargue un archivo válido.",
   batchHintDesc:
     "La operación de fusionar conjuntos de datos no se puede deshacer, y creará un nuevo lote que requerirá la aprobación de su administrador",
   // Upload Detail
   batchHintText: "Está a punto de crear un archivo CSV de lote",
   batchName: "Nombre del lote",
-  batchNoApproverMessage:
-    "No se pueden crear datos de lote, porque todavía no hay aprobador.",
+  batchNoApproverMessage: "No se pueden crear datos de lote, porque todavía no hay aprobador.",
   batchSelectedDatasets: "Conjuntos de datos seleccionados del lote",
   browseComputer: "Explorar su equipo",
   bulkUpload: "Carga masiva",
@@ -836,8 +803,7 @@ const es = {
   bulkUploadAttrPlaceholder: "Seleccionar atributos...",
   bulkUploadButton: "Carga masiva",
   bulkUploadCheckboxPrefilled: "Lista administrativa rellenada previamente",
-  bulkUploadNoApproverMessage:
-    "No se pueden subir datos, porque todavía no hay aprobador.",
+  bulkUploadNoApproverMessage: "No se pueden subir datos, porque todavía no hay aprobador.",
   cancelButton: "Cancelar",
   channelCol: "Canal",
   checkboxSelectAll: "Seleccionar todo {{name}}",
@@ -904,9 +870,8 @@ const es = {
   deleteDraftTitle: "Eliminar borrador",
   deleteOrganisationDesc: ({ count = 0 }) => (
     <span>
-      Hay <b>{count} Usuarios</b> asociados con esta organización. Reasigne o
-      elimine a estos usuarios antes de eliminar la organización para prevenir
-      resultados inesperados
+      Hay <b>{count} Usuarios</b> asociados con esta organización. Reasigne o elimine a estos
+      usuarios antes de eliminar la organización para prevenir resultados inesperados
     </span>
   ),
   deleteOrganisationTitle: "Está a punto de eliminar la organización",
@@ -914,12 +879,10 @@ const es = {
   deleteText: "Eliminar",
   deleteUserDesc: (
     <Fragment>
-      El usuario ya no podrá acceder a la plataforma {appName} como
-      Encuestador/Administrador, etc.
+      El usuario ya no podrá acceder a la plataforma {appName} como Encuestador/Administrador, etc.
     </Fragment>
   ),
-  deleteUserHint:
-    "Eliminar este usuario no eliminará la(s) asociación(es) de datos",
+  deleteUserHint: "Eliminar este usuario no eliminará la(s) asociación(es) de datos",
   deleteUserTitle: "Está a punto de eliminar al usuario",
   download: "Descargar",
   downloadAppsLinkText: "o descargue usando los enlaces de abajo:",
@@ -938,9 +901,8 @@ const es = {
   draftCreatedByCol: "Creado por",
   draftFormDescription: (
     <p>
-      Por favor, complete el formulario web de abajo con las respuestas
-      pertinentes. Puede guardar sus respuestas y continuar más tarde, o si ha
-      completado el formulario, puede enviarlo.
+      Por favor, complete el formulario web de abajo con las respuestas pertinentes. Puede guardar
+      sus respuestas y continuar más tarde, o si ha completado el formulario, puede enviarlo.
     </p>
   ),
   draftFormPublishConfirmContent:
@@ -953,39 +915,30 @@ const es = {
   draftUpdatedByPrefix: "por",
   dropFile: "Suelte su archivo aquí",
   editAdmDesc: (
-    <Fragment>
-      Esta página le permite editar la administración de la plataforma {appName}
-      .
-    </Fragment>
+    <Fragment>Esta página le permite editar la administración de la plataforma {appName}.</Fragment>
   ),
   editAdministration: "Editar administración",
   editAndPublishDraft: "Editar y publicar borrador",
   editAttachment: "Editar adjunto",
   editAttachmentDesc: "Reemplazar el adjunto existente por uno nuevo",
   editAttributeDesc: (
-    <Fragment>
-      Esta página le permite editar el atributo de la plataforma {appName}.
-    </Fragment>
+    <Fragment>Esta página le permite editar el atributo de la plataforma {appName}.</Fragment>
   ),
   editAttributes: "Editar atributo",
   editButton: "Editar",
   editEntity: "Editar entidad",
   editEntityData: "Editar datos",
   editEntityDesc: (
-    <Fragment>
-      Esta página le permite editar la entidad de la plataforma {appName}.
-    </Fragment>
+    <Fragment>Esta página le permite editar la entidad de la plataforma {appName}.</Fragment>
   ),
   editEntityTypeDesc: (
     <Fragment>
-      Esta página le permite editar el tipo de entidad de la plataforma{" "}
-      {appName}.
+      Esta página le permite editar el tipo de entidad de la plataforma {appName}.
     </Fragment>
   ),
   editOrgDesc: (
     <Fragment>
-      Esta página le permite editar las organizaciones de la plataforma{" "}
-      {appName}.
+      Esta página le permite editar las organizaciones de la plataforma {appName}.
     </Fragment>
   ),
   editProfile: "Editar perfil",
@@ -994,32 +947,28 @@ const es = {
   endOfListLabel: "Fin de la lista",
   EntitiesDataDownload: "Descarga de datos de entidades",
   EntitiesDataUpload: "Carga de datos de entidades",
-  EntitiesDownloadPageHint:
-    "Desmarque Precargado si solo desea una plantilla de carga",
-  entitiesUploadSuccessTitle:
-    "Los datos de entidades se han cargado correctamente",
+  EntitiesDownloadPageHint: "Desmarque Precargado si solo desea una plantilla de carga",
+  entitiesUploadSuccessTitle: "Los datos de entidades se han cargado correctamente",
   entityIsRequired: "La entidad es obligatoria",
   entityTabTitle: "Entidades",
   entityText: "Entidad",
   entityType: "Tipo de entidad",
   entityTypes: "Tipos de entidad",
   errAddOrg: "No se pudo añadir la organización",
-  errDeleteCascadeText1:
-    "Está asociado a otros recursos o tiene restricciones en cascada.",
+  errDeleteCascadeText1: "Está asociado a otros recursos o tiene restricciones en cascada.",
   errDeleteCascadeText2:
     "Por favor, revise y resuelva las dependencias antes de intentar eliminar.",
   errDeleteEntityDataTitle: "No se pudieron eliminar los datos",
   errDeleteEntityTitle: "No se pudo eliminar la entidad",
-  errorEntityData: (entity) =>
-    `La administración seleccionada no tiene entidades ${entity}`,
+  errorEntityData: (entity) => `La administración seleccionada no tiene entidades ${entity}`,
   errorEntityNotExists: (entity) =>
     `Lamentablemente, las entidades ${entity} aún no están disponibles. Por favor, póngase en contacto con el administrador para añadirlas`,
   errorMonitoringRequiresRegistration: (monitoring, registration) =>
     `"${monitoring}" requiere que se seleccione su formulario de registro principal "${registration}"`,
   errorURL: (
     <Fragment>
-      Por favor, verifique la URL de nuevo o permítanos llevarle de vuelta a la
-      página de inicio de {appName}{" "}
+      Por favor, verifique la URL de nuevo o permítanos llevarle de vuelta a la página de inicio de{" "}
+      {appName}{" "}
     </Fragment>
   ),
   errSaveEntityDataTitle: "No se pudieron guardar los datos",
@@ -1035,8 +984,8 @@ const es = {
       <p>
         Esta página muestra su lista de solicitudes de exportación de datos.
         <br />
-        Para las exportaciones que ya están generadas, haga clic en el botón
-        Descargar para descargar los datos.
+        Para las exportaciones que ya están generadas, haga clic en el botón Descargar para
+        descargar los datos.
       </p>
     </Fragment>
   ),
@@ -1050,9 +999,7 @@ const es = {
   formAccess: "Acceso al formulario",
   formBuilderActivateVersionDesc:
     "Esto reemplazará el esquema activo actual. El editor se recargará.",
-  formBuilderActivateVersionTitle: (v) => (
-    <Fragment>{`¿Activar la versión ${v}?`}</Fragment>
-  ),
+  formBuilderActivateVersionTitle: (v) => <Fragment>{`¿Activar la versión ${v}?`}</Fragment>,
   formBuilderArchiveConfirmDesc: (count) =>
     count > 0
       ? `Se eliminará de la recolección de datos (web y móvil) y ` +
@@ -1076,11 +1023,9 @@ const es = {
   formBuilderImportConfirmButton: "Importar",
   formBuilderImportDraggerHint: (mb) =>
     `Solo archivos de exportación de formulario .json, hasta ${mb} MB`,
-  formBuilderImportDraggerHintXlsform: (mb) =>
-    `Solo archivos .xlsx o .xls, hasta ${mb} MB`,
+  formBuilderImportDraggerHintXlsform: (mb) => `Solo archivos .xlsx o .xls, hasta ${mb} MB`,
   formBuilderImportFailed: "Error de importación",
-  formBuilderImportFileTooLarge: (mb) =>
-    `El archivo supera el límite de ${mb} MB`,
+  formBuilderImportFileTooLarge: (mb) => `El archivo supera el límite de ${mb} MB`,
   formBuilderImportInProgress: "Importando formulario…",
   formBuilderImportModeCopy: "Importar como nueva copia",
   formBuilderImportModeUpdate: "Actualizar formulario existente",
@@ -1093,23 +1038,20 @@ const es = {
   formBuilderImportParentRequired:
     "Un formulario de seguimiento requiere un formulario de registro principal.",
   formBuilderImportRetryButton: "Probar otro archivo",
-  formBuilderImportSkippedCount: (count) =>
-    `Se omitirá(n) ${count} fila(s) no admitida(s)`,
+  formBuilderImportSkippedCount: (count) => `Se omitirá(n) ${count} fila(s) no admitida(s)`,
   formBuilderImportSuccess: "Formulario importado",
   formBuilderImportUpdateDesc: (count) =>
     `Ya existe un formulario con el mismo ID en este entorno` +
     (count > 0 ? ` y tiene ${count} envío(s)` : "") +
     `. Actualizarlo cambia su estructura en el lugar; los envíos se conservan.`,
-  formBuilderImportUpdateTitle: (name) =>
-    `¿Actualizar el formulario existente "${name}"?`,
+  formBuilderImportUpdateTitle: (name) => `¿Actualizar el formulario existente "${name}"?`,
   formBuilderImportXlsformNoticeDesc: (
     <div style={{ textAlign: "left", fontSize: 13, lineHeight: 1.5 }}>
       <p style={{ margin: "4px 0 8px 0", textAlign: "left" }}>
-        Su XLSForm se importó correctamente, pero Kobo y AIMS no funcionan de
-        forma idéntica y es posible que alguna lógica del formulario necesite
-        ajustes manuales para coincidir completamente con el original. Por
-        favor, revise las advertencias a continuación y pruebe el formulario
-        antes de publicarlo.
+        Su XLSForm se importó correctamente, pero Kobo y AIMS no funcionan de forma idéntica y es
+        posible que alguna lógica del formulario necesite ajustes manuales para coincidir
+        completamente con el original. Por favor, revise las advertencias a continuación y pruebe el
+        formulario antes de publicarlo.
       </p>
       <p
         style={{
@@ -1129,32 +1071,29 @@ const es = {
         }}
       >
         <li style={{ marginBottom: 4 }}>
-          Campos calculados: es posible que las fórmulas deban volver a
-          verificarse
+          Campos calculados: es posible que las fórmulas deban volver a verificarse
         </li>
         <li style={{ marginBottom: 4 }}>
-          Conteos de repetición dinámicos: los grupos repetibles controlados por
-          una variable pueden necesitar configuración manual
+          Conteos de repetición dinámicos: los grupos repetibles controlados por una variable pueden
+          necesitar configuración manual
         </li>
         <li style={{ marginBottom: 4 }}>
-          Relevancia de grupo / lógica de omisión: la visibilidad condicional de
-          grupos debe comprobarse dos veces
+          Relevancia de grupo / lógica de omisión: la visibilidad condicional de grupos debe
+          comprobarse dos veces
         </li>
         <li style={{ marginBottom: 4 }}>
-          Preguntas de seguimiento de &quot;Otro&quot;: estas no se convierten
-          automáticamente; añádalas manualmente si es necesario
+          Preguntas de seguimiento de &quot;Otro&quot;: estas no se convierten automáticamente;
+          añádalas manualmente si es necesario
         </li>
       </ul>
       <p style={{ margin: "8px 0 0 0", textAlign: "left" }}>
-        Recomendamos previsualizar el formulario completo y probar un envío
-        antes de que entre en funcionamiento.
+        Recomendamos previsualizar el formulario completo y probar un envío antes de que entre en
+        funcionamiento.
       </p>
     </div>
   ),
-  formBuilderImportXlsformNoticeTitle:
-    "Esta importación necesita una revisión rápida",
-  formBuilderMonitoringFor: (name) =>
-    `Creando formulario de seguimiento para: ${name}`,
+  formBuilderImportXlsformNoticeTitle: "Esta importación necesita una revisión rápida",
+  formBuilderMonitoringFor: (name) => `Creando formulario de seguimiento para: ${name}`,
   formBuilderParentFormError:
     "Formulario principal no encontrado o no publicado. No se puede crear el formulario de seguimiento.",
   formBuilderPreviewingBanner: (v) => (
@@ -1173,12 +1112,11 @@ const es = {
   formColumn: "Formulario",
   formDescription: (
     <p>
-      Por favor, complete el formulario web a continuación con las respuestas
-      pertinentes. Deberá responder todas las preguntas obligatorias antes de
-      poder enviar.
+      Por favor, complete el formulario web a continuación con las respuestas pertinentes. Deberá
+      responder todas las preguntas obligatorias antes de poder enviar.
       <br />
-      Una vez que haya enviado un formulario web, no olvide añadirlo como parte
-      de un lote y enviarlo para su aprobación.
+      Una vez que haya enviado un formulario web, no olvide añadirlo como parte de un lote y
+      enviarlo para su aprobación.
     </p>
   ),
   // Draft Webform
@@ -1270,8 +1208,8 @@ const es = {
   manageRolesTitle: "Gestionar roles",
   manageUserText: (
     <Fragment>
-      Aquí es donde gestiona los usuarios según sus roles, regiones y acceso a
-      cuestionarios . Puede :
+      Aquí es donde gestiona los usuarios según sus roles, regiones y acceso a cuestionarios . Puede
+      :
       <ul>
         <li>Añadir un nuevo usuario</li>
         <li>Modificar un usuario existente</li>
@@ -1295,14 +1233,12 @@ const es = {
   mobileNameRequired: "El nombre es obligatorio",
   mobilePanelAddDesc: (
     <Fragment>
-      Esta página le permite añadir recopiladores de datos móviles a la
-      plataforma {appName} .
+      Esta página le permite añadir recopiladores de datos móviles a la plataforma {appName} .
     </Fragment>
   ),
   mobilePanelEditDesc: (
     <Fragment>
-      Esta página le permite editar recopiladores de datos móviles en la
-      plataforma {appName} .
+      Esta página le permite editar recopiladores de datos móviles en la plataforma {appName} .
     </Fragment>
   ),
   mobilePanelText: (
@@ -1324,8 +1260,8 @@ const es = {
       Aquí es donde usted :
       <ul>
         <li>
-          Obtiene la lista de formularios que se recopilaron para este punto de
-          datos (nuevo y actualización)
+          Obtiene la lista de formularios que se recopilaron para este punto de datos (nuevo y
+          actualización)
         </li>
         <li>Edita los datos de seguimiento</li>
       </ul>
@@ -1364,9 +1300,7 @@ const es = {
     <Fragment>
       Aquí es donde usted :
       <ul>
-        <li>
-          Ve las aprobaciones de datos pendientes que esperan su aprobación{" "}
-        </li>
+        <li>Ve las aprobaciones de datos pendientes que esperan su aprobación </li>
         <li>Ve las aprobaciones pendientes de sus aprobadores subordinados</li>
         <li>Asigna aprobadores subordinados</li>
       </ul>
@@ -1462,8 +1396,7 @@ const es = {
   tourApprovers: "Magni provident aliquam harum cupiditate iste",
   tourControlCenter: "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
   tourDataUploads: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
-  tourDataUploadsPanel:
-    "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
+  tourDataUploadsPanel: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
   //downloads
   tourExports: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
   tourManageData: "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
@@ -1489,12 +1422,10 @@ const es = {
   uploadText: "Subir",
   uploadThankyouText: (
     <Fragment>
-      Gracias por subir el archivo de datos. Tenga en cuenta que los datos serán
-      validados por el sistema . Se le notificará por correo electrónico si los
-      datos no superan las pruebas de validación . También se adjuntarán los
-      errores de validación que deben corregirse. Si no hay errores de
-      validación , los datos se enviarán para su verificación, aprobación y
-      certificación
+      Gracias por subir el archivo de datos. Tenga en cuenta que los datos serán validados por el
+      sistema . Se le notificará por correo electrónico si los datos no superan las pruebas de
+      validación . También se adjuntarán los errores de validación que deben corregirse. Si no hay
+      errores de validación , los datos se enviarán para su verificación, aprobación y certificación
     </Fragment>
   ),
   userAssociations: "Este usuario tiene las siguientes asociaciones de datos",

@@ -30,11 +30,7 @@ const Header = ({ className = "header", ...props }) => {
       {
         key: "controlCenter",
         label: (
-          <Link
-            key="controlCenter"
-            className="usermenu-menu-item"
-            to="/control-center"
-          >
+          <Link key="controlCenter" className="usermenu-menu-item" to="/control-center">
             {text?.controlCenter}
           </Link>
         ),
@@ -42,11 +38,7 @@ const Header = ({ className = "header", ...props }) => {
       {
         key: "profile",
         label: (
-          <Link
-            key="profile"
-            className="usermenu-menu-item"
-            to="/control-center/profile"
-          >
+          <Link key="profile" className="usermenu-menu-item" to="/control-center/profile">
             {text?.myProfile}
           </Link>
         ),
@@ -71,12 +63,7 @@ const Header = ({ className = "header", ...props }) => {
   }, [text, signOut]);
 
   return (
-    <Row
-      className={className}
-      align="middle"
-      justify="space-between"
-      {...props}
-    >
+    <Row className={className} align="middle" justify="space-between" {...props}>
       <Col>
         <div className="logo">
           <Link to="/">

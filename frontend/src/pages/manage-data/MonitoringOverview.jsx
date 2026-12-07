@@ -69,10 +69,7 @@ const MonitoringOverview = ({ question, date }) => {
   }, [parentId, question, date]);
 
   return (
-    <div
-      style={{ width: "100%", height: "100%" }}
-      className="monitoring-overview"
-    >
+    <div style={{ width: "100%", height: "100%" }} className="monitoring-overview">
       <Line config={chartConfig} data={data} />
     </div>
   );

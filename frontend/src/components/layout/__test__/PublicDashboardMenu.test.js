@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PublicDashboardMenu from "../PublicDashboardMenu";
 import dashboardApi from "../../../util/dashboardApi";
@@ -129,9 +123,7 @@ describe("PublicDashboardMenu", () => {
     // `.icon` is the header's circular avatar badge. A direction glyph
     // must not be wearing it.
     expect(trigger.querySelector(".icon")).toBeNull();
-    expect(
-      trigger.querySelector(".public-dashboard-menu-chevron")
-    ).not.toBeNull();
+    expect(trigger.querySelector(".public-dashboard-menu-chevron")).not.toBeNull();
   });
 
   it("turns the chevron over while the menu is open", async () => {

@@ -8,9 +8,7 @@ from api.v1.v1_visualization.tests.mixins import (
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class GeolocationIncludeMonitoringTestCases(
-    VisualizationValuesTestMixin, APITestCase
-):
+class GeolocationIncludeMonitoringTestCases(VisualizationValuesTestMixin, APITestCase):
     """Test include_monitoring filter on /maps/geolocation/{form_id}.
 
     Mixin pre-creates two registrations and four monitoring children:
@@ -81,7 +79,7 @@ class GeolocationIncludeMonitoringTestCases(
         )
         # include_monitoring not set → registration date applies.
         response = self.client.get(
-            f"{self.BASE_URL}/{self.registration.id}" "?from_date=2025-05-01"
+            f"{self.BASE_URL}/{self.registration.id}?from_date=2025-05-01"
         )
         self.assertEqual(response.status_code, 200)
         names = sorted(row["name"] for row in response.json())

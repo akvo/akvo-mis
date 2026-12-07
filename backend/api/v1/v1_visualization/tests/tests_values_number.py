@@ -184,12 +184,8 @@ class ValuesNumberTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(len(data["data"]), 2)
 
         values_by_label = {d["label"]: d["value"] for d in data["data"]}
-        self.assertAlmostEqual(
-            values_by_label["Site Alpha"], 33.33, places=2
-        )
-        self.assertAlmostEqual(
-            values_by_label["Site Beta"], 66.67, places=2
-        )
+        self.assertAlmostEqual(values_by_label["Site Alpha"], 33.33, places=2)
+        self.assertAlmostEqual(values_by_label["Site Beta"], 66.67, places=2)
 
     def test_number_percentage_repeat_agg_average(self):
         """Repeatable number percentage with average aggregation.
@@ -215,12 +211,8 @@ class ValuesNumberTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(len(data["data"]), 2)
 
         values_by_label = {d["label"]: d["value"] for d in data["data"]}
-        self.assertAlmostEqual(
-            values_by_label["Site Alpha"], 21.05, places=2
-        )
-        self.assertAlmostEqual(
-            values_by_label["Site Beta"], 78.95, places=2
-        )
+        self.assertAlmostEqual(values_by_label["Site Alpha"], 21.05, places=2)
+        self.assertAlmostEqual(values_by_label["Site Beta"], 78.95, places=2)
 
     def test_number_group_by_month_fills_gaps_with_date_range(self):
         """Gap-fill empty months for number aggregate time series.
@@ -243,8 +235,12 @@ class ValuesNumberTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(
             groups_in_order,
             [
-                "2025-01", "2025-02", "2025-03",
-                "2025-04", "2025-05", "2025-06",
+                "2025-01",
+                "2025-02",
+                "2025-03",
+                "2025-04",
+                "2025-05",
+                "2025-06",
             ],
         )
         values = {d["group"]: d["value"] for d in data["data"]}
@@ -281,9 +277,7 @@ class ValuesNumberTestCases(VisualizationValuesTestMixin, APITestCase):
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class ValuesNumberGroupByIdTestCases(
-    VisualizationValuesTestMixin, APITestCase
-):
+class ValuesNumberGroupByIdTestCases(VisualizationValuesTestMixin, APITestCase):
     """group_by=id for a number question (#382).
 
     The map widget keys its points on the REGISTRATION datapoint id, and
@@ -335,18 +329,10 @@ class ValuesNumberGroupByIdTestCases(
         self.assertEqual(len(rows), 2)
 
         by_group = {r["group"]: r for r in rows}
-        self.assertEqual(
-            by_group[str(self.reg1.id)]["value"], 100.0
-        )
-        self.assertEqual(
-            by_group[str(self.reg1.id)]["label"], "Site Alpha"
-        )
-        self.assertEqual(
-            by_group[str(self.reg2.id)]["value"], 250.0
-        )
-        self.assertEqual(
-            by_group[str(self.reg2.id)]["label"], "Site Beta"
-        )
+        self.assertEqual(by_group[str(self.reg1.id)]["value"], 100.0)
+        self.assertEqual(by_group[str(self.reg1.id)]["label"], "Site Alpha")
+        self.assertEqual(by_group[str(self.reg2.id)]["value"], 250.0)
+        self.assertEqual(by_group[str(self.reg2.id)]["label"], "Site Beta")
 
     def test_registration_number_group_by_parent_id_is_unusable(self):
         """Why group_by=id exists: parent_id cannot answer this.

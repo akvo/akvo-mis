@@ -78,13 +78,10 @@ const draw = (defaultFilters) => {
 
 const openPicker = () =>
   fireEvent.mouseDown(
-    screen
-      .getByTestId("date-question-picker")
-      .querySelector(".ant-select-selector")
+    screen.getByTestId("date-question-picker").querySelector(".ant-select-selector")
   );
 
-const optionTitled = (title) =>
-  document.querySelector(`.ant-select-item-option[title="${title}"]`);
+const optionTitled = (title) => document.querySelector(`.ant-select-item-option[title="${title}"]`);
 
 test("hidden while the date filter is off", () => {
   draw({ date: { enabled: false } });
@@ -95,12 +92,8 @@ test("offers the submission date and each date name once", () => {
   draw({ date: { enabled: true } });
   openPicker();
   expect(optionTitled("Submission date")).not.toBeNull();
-  expect(
-    optionTitled("Visit date — Water quality visit, Quick status check")
-  ).not.toBeNull();
-  expect(
-    optionTitled("Registration date — Water point registration")
-  ).not.toBeNull();
+  expect(optionTitled("Visit date — Water quality visit, Quick status check")).not.toBeNull();
+  expect(optionTitled("Registration date — Water point registration")).not.toBeNull();
   expect(document.querySelectorAll(".ant-select-item-option").length).toBe(3);
 });
 
@@ -110,9 +103,7 @@ test("picking a name stores its first question, keeping the date toggle", () => 
     administration: { enabled: true },
   });
   openPicker();
-  fireEvent.click(
-    optionTitled("Visit date — Water quality visit, Quick status check")
-  );
+  fireEvent.click(optionTitled("Visit date — Water quality visit, Quick status check"));
   expect(onDashboardChange).toHaveBeenCalledWith("default_filters", {
     date: { enabled: true, date_question: 700203 },
     administration: { enabled: true },
@@ -132,25 +123,19 @@ test("the submission date clears the stored question", () => {
 
 test("the filter-question picker sits in the dashboard panel (FE-5)", () => {
   draw({ date: { enabled: true } });
-  expect(
-    screen.getByRole("button", { name: /choose questions/i })
-  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /choose questions/i })).toBeInTheDocument();
 });
 
 test("a stored id of any form in the group shows as the group", () => {
   draw({ date: { enabled: true, date_question: 700303 } });
   expect(
-    screen
-      .getByTestId("date-question-picker")
-      .querySelector(".ant-select-selection-item")
+    screen.getByTestId("date-question-picker").querySelector(".ant-select-selection-item")
   ).toHaveTextContent("Visit date — Water quality visit, Quick status check");
 });
 
 test("an id in no group shows as a saved date question, not a number", () => {
   draw({ date: { enabled: true, date_question: 999999 } });
   expect(
-    screen
-      .getByTestId("date-question-picker")
-      .querySelector(".ant-select-selection-item")
+    screen.getByTestId("date-question-picker").querySelector(".ant-select-selection-item")
   ).toHaveTextContent("Saved date question");
 });

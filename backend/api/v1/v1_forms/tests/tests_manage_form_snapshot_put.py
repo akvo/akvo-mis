@@ -113,9 +113,7 @@ class SnapshotOnlyPutTestCase(TestCase):
         )
 
     def _get(self, form_id):
-        return self.client.get(
-            f"/api/v1/manage/forms/{form_id}", **self.header
-        )
+        return self.client.get(f"/api/v1/manage/forms/{form_id}", **self.header)
 
     # ─────────────────────────────────────────────
     # PUT on published form — snapshot-only path
@@ -142,9 +140,7 @@ class SnapshotOnlyPutTestCase(TestCase):
                 "question_group": [
                     {
                         **group,
-                        "question": [
-                            {**q, "label": "Updated Label", "option": []}
-                        ],
+                        "question": [{**q, "label": "Updated Label", "option": []}],
                     }
                 ],
             },
@@ -177,9 +173,7 @@ class SnapshotOnlyPutTestCase(TestCase):
                 "question_group": [
                     {
                         **group,
-                        "question": [
-                            {**q, "label": "Snapshot Label", "option": []}
-                        ],
+                        "question": [{**q, "label": "Snapshot Label", "option": []}],
                     }
                 ],
             },
@@ -385,9 +379,7 @@ class SnapshotOnlyPutTestCase(TestCase):
             },
         )
         # Still v1 active
-        self.assertEqual(
-            Forms.objects.get(pk=form_id).active_version.version, 1
-        )
+        self.assertEqual(Forms.objects.get(pk=form_id).active_version.version, 1)
 
         res = self.client.post(
             f"/api/v1/manage/forms/{form_id}/unpublish",
@@ -408,9 +400,7 @@ class SnapshotOnlyPutTestCase(TestCase):
         # reflect v2 content (restored by auto-activate).
         data = self._get(form_id).json()
         self.assertEqual(data["status"], "draft")
-        self.assertEqual(
-            data["question_group"][0]["question"][0]["label"], "V2 Label"
-        )
+        self.assertEqual(data["question_group"][0]["question"][0]["label"], "V2 Label")
 
     def test_unpublish_preserves_published_at(self):
         """Unpublish must not clear published_at."""
@@ -433,9 +423,7 @@ class SnapshotOnlyPutTestCase(TestCase):
         form_id = self._create_form()
         self._publish(form_id)
         self._unpublish(form_id)
-        count_before = FormPublishedVersion.objects.filter(
-            form_id=form_id
-        ).count()
+        count_before = FormPublishedVersion.objects.filter(form_id=form_id).count()
 
         res = self.client.post(
             f"/api/v1/manage/forms/{form_id}/publish",
@@ -517,9 +505,7 @@ class SnapshotOnlyPutTestCase(TestCase):
             {
                 "languages": ["en", "id"],
                 "default_language": "en",
-                "translations": [
-                    {"language": "id", "name": "Formulir Snapshot"}
-                ],
+                "translations": [{"language": "id", "name": "Formulir Snapshot"}],
             }
         )
         form_id = self._create_form(payload)
@@ -617,18 +603,14 @@ class SnapshotOnlyPutTestCase(TestCase):
         )
         form_id = self._create_form(payload)
         self.assertEqual(
-            self._get(form_id).json()["question_group"][0]["question"][1][
-                "center"
-            ],
+            self._get(form_id).json()["question_group"][0]["question"][1]["center"],
             center,
             "draft GET must return center",
         )
 
         self._publish(form_id)
 
-        geoshape = self._get(form_id).json()["question_group"][0]["question"][
-            1
-        ]
+        geoshape = self._get(form_id).json()["question_group"][0]["question"][1]
         self.assertEqual(
             geoshape.get("center"),
             center,
@@ -672,9 +654,7 @@ class SnapshotOnlyPutTestCase(TestCase):
         )
         self._publish(form_id)
 
-        geoshape = self._get(form_id).json()["question_group"][0]["question"][
-            1
-        ]
+        geoshape = self._get(form_id).json()["question_group"][0]["question"][1]
         self.assertEqual(
             geoshape.get("center"),
             center,

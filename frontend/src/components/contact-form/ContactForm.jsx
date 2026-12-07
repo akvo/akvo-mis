@@ -87,13 +87,7 @@ const ContactForm = () => {
       onCancel={handleCancel}
       forceRender
       footer={[
-        <Button
-          key="submit"
-          type="primary"
-          loading={submitting}
-          shape="round"
-          onClick={handleOk}
-        >
+        <Button key="submit" type="primary" loading={submitting} shape="round" onClick={handleOk}>
           Send
         </Button>,
         <Button shape="round" key="back" onClick={handleCancel}>

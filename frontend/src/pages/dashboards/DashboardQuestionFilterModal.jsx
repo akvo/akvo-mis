@@ -28,9 +28,7 @@ const sectionsOf = (entries, suggestedTitle) => {
   const groups = entries
     .filter((entry) => !entry.suggested)
     .reduce((acc, entry) => {
-      const title = entry.groupForm
-        ? `${entry.group} — ${entry.groupForm}`
-        : entry.group;
+      const title = entry.groupForm ? `${entry.group} — ${entry.groupForm}` : entry.group;
       const section = acc.find((s) => s.title === title);
       if (section) {
         section.entries.push(entry);
@@ -39,21 +37,13 @@ const sectionsOf = (entries, suggestedTitle) => {
       }
       return acc;
     }, []);
-  return [
-    suggested.length && { title: suggestedTitle, entries: suggested },
-    ...groups,
-  ].filter(Boolean);
+  return [suggested.length && { title: suggestedTitle, entries: suggested }, ...groups].filter(
+    Boolean
+  );
 };
 
 // Mounted only while open, so every opening starts from the saved value.
-const DashboardQuestionFilterModal = ({
-  entries,
-  scopes,
-  value,
-  onApply,
-  onCancel,
-  text,
-}) => {
+const DashboardQuestionFilterModal = ({ entries, scopes, value, onApply, onCancel, text }) => {
   const [draft, setDraft] = useState(value);
   const [scope, setScope] = useState(scopes[0]?.value);
   const [search, setSearch] = useState("");
@@ -102,9 +92,7 @@ const DashboardQuestionFilterModal = ({
         />
       </div>
       <div className="builder-question-filter-modal-list">
-        {!sections.length && (
-          <Empty description={text.dashboardFilterNoMatch} />
-        )}
+        {!sections.length && <Empty description={text.dashboardFilterNoMatch} />}
         {sections.map((section) => (
           <section key={section.title} aria-label={section.title}>
             <h4>{section.title}</h4>
@@ -122,9 +110,7 @@ const DashboardQuestionFilterModal = ({
                   <span className="builder-question-filter-option-label">
                     {entry.label}
                     {entry.suggested && (
-                      <Tag className="builder-question-filter-option-group">
-                        {entry.group}
-                      </Tag>
+                      <Tag className="builder-question-filter-option-group">{entry.group}</Tag>
                     )}
                   </span>
                   <span className="builder-question-filter-option-meta">

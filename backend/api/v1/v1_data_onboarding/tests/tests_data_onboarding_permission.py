@@ -25,12 +25,8 @@ class DataOnboardingPermissionTestCase(TenantIsolationTestCase):
             name=f"role-{feature_type}-{access}",
             administration_level=self.a["level"],
         )
-        RoleFeatureAccess.objects.create(
-            role=role, type=feature_type, access=access
-        )
-        UserRole.objects.create(
-            user=user, role=role, administration=self.a["root"]
-        )
+        RoleFeatureAccess.objects.create(role=role, type=feature_type, access=access)
+        UserRole.objects.create(user=user, role=role, administration=self.a["root"])
         return user
 
     def get(self, url, user):
@@ -59,9 +55,7 @@ class DataOnboardingPermissionTestCase(TenantIsolationTestCase):
         self.assertEqual(res.json(), [])
 
     def test_user_without_the_permission_is_refused(self):
-        user = self.user_with(
-            FeatureTypes.form_builder, FeatureAccessTypes.form_create
-        )
+        user = self.user_with(FeatureTypes.form_builder, FeatureAccessTypes.form_create)
         res = self.get(LIST_URL, user)
         self.assertEqual(res.status_code, 403)
 
@@ -70,9 +64,7 @@ class DataOnboardingPermissionTestCase(TenantIsolationTestCase):
         granted = self.user_with(
             FeatureTypes.data_onboarding, FeatureAccessTypes.data_onboard
         )
-        other = self.user_with(
-            FeatureTypes.form_builder, FeatureAccessTypes.form_view
-        )
+        other = self.user_with(FeatureTypes.form_builder, FeatureAccessTypes.form_view)
         roles = self.get("/api/v1/profile", granted).json()["roles"]
         self.assertTrue(roles[0]["can_data_onboard"])
         roles = self.get("/api/v1/profile", other).json()["roles"]

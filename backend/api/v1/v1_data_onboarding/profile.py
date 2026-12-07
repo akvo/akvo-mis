@@ -5,6 +5,7 @@ category-like columns (at most CATEGORY_LIMIT distinct values, and no
 more distinct values than half the filled cells) carry their values;
 every other column carries a value shape and counts.
 """
+
 import csv
 import re
 
@@ -38,8 +39,12 @@ def read_sheets(path, name, header=0):
     if ext not in ("csv", "xlsx"):
         raise OnboardingError("Upload a CSV or xlsx file.")
     # Only empty cells are blank: NA, None, - stay values.
-    opts = {"dtype": object, "keep_default_na": False, "na_values": [""],
-            "header": header}
+    opts = {
+        "dtype": object,
+        "keep_default_na": False,
+        "na_values": [""],
+        "header": header,
+    }
     try:
         if ext == "csv":
             with open(path, encoding="utf-8-sig", newline="") as fh:
@@ -48,11 +53,7 @@ def read_sheets(path, name, header=0):
                 sep = csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
             except csv.Error:
                 sep = ","  # a single column has no delimiter to find
-            sheets = {
-                "csv": pd.read_csv(
-                    path, sep=sep, encoding="utf-8-sig", **opts
-                )
-            }
+            sheets = {"csv": pd.read_csv(path, sep=sep, encoding="utf-8-sig", **opts)}
         else:
             sheets = pd.read_excel(path, sheet_name=None, **opts)
     except Exception:
@@ -140,10 +141,7 @@ def profile_sheets(sheets):
                 "shape": _shape(values),
             }
             # Unique-per-row columns (names, IDs) never send values.
-            if (
-                len(distinct) <= CATEGORY_LIMIT
-                and len(distinct) * 2 <= len(values)
-            ):
+            if len(distinct) <= CATEGORY_LIMIT and len(distinct) * 2 <= len(values):
                 column["values"] = distinct
             columns.append(column)
         result.append({"name": sheet, "rows": len(df), "columns": columns})

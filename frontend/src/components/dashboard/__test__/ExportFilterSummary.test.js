@@ -8,9 +8,7 @@ import { uiText } from "../../../lib";
 // The picked administration, as AdministrationDropdownLocal reports it.
 jest.mock("../../filters/AdministrationDropdownLocal", () => {
   const MockAdm = ({ onChange }) => (
-    <button onClick={() => onChange({ id: 12, name: "Jakarta" })}>
-      pick Jakarta
-    </button>
+    <button onClick={() => onChange({ id: 12, name: "Jakarta" })}>pick Jakarta</button>
   );
   MockAdm.displayName = "AdministrationDropdownLocal";
   return MockAdm;
@@ -77,9 +75,7 @@ test("each active filter, in words", () => {
 
 test("an open-ended range says so", () => {
   summarise({ from_date: "2026-10-01" });
-  expect(screen.getByTestId("export-filter-summary")).toHaveTextContent(
-    "Date: 2026-10-01 – …"
-  );
+  expect(screen.getByTestId("export-filter-summary")).toHaveTextContent("Date: 2026-10-01 – …");
 });
 
 test("'any filter' is said only when it changes something", () => {
@@ -94,9 +90,7 @@ test("'any filter' is said only when it changes something", () => {
 
 test("hidden on screen: shown only in the copy the export draws", () => {
   summarise({ from_date: "2026-10-01" });
-  expect(screen.getByTestId("export-filter-summary")).toHaveClass(
-    "dashboard-export-only"
-  );
+  expect(screen.getByTestId("export-filter-summary")).toHaveClass("dashboard-export-only");
 });
 
 describe("in the filter bar", () => {
@@ -137,8 +131,6 @@ describe("in the filter bar", () => {
         onChange={onChange}
       />
     );
-    expect(screen.getByTestId("export-filter-summary")).toHaveTextContent(
-      "Location: Jakarta"
-    );
+    expect(screen.getByTestId("export-filter-summary")).toHaveTextContent("Location: Jakarta");
   });
 });

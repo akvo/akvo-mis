@@ -40,8 +40,7 @@ const en = {
   dashboardListSubtitle: "Build and manage your custom data dashboards.",
   dashboardNew: "New dashboard",
   dashboardEmptyTitle: "No dashboards yet",
-  dashboardEmptyDesc:
-    "Create your first custom dashboard to visualise data from your forms.",
+  dashboardEmptyDesc: "Create your first custom dashboard to visualise data from your forms.",
   dashboardCreateTitle: "Create a dashboard",
   dashboardCreateHint:
     "Name it, then pick the registration form whose data this dashboard will show.",
@@ -57,8 +56,7 @@ const en = {
   dashboardGoFormBuilder: "Go to Form Builder to create and publish a form.",
   dashboardForbidden: "You no longer have permission to perform this action.",
   dashboardCreated: "Dashboard created",
-  dashboardAiApplyWarning:
-    "Dashboard created, but some AI widgets could not be applied.",
+  dashboardAiApplyWarning: "Dashboard created, but some AI widgets could not be applied.",
   dashboardDeleted: "Dashboard deleted",
   dashboardDuplicated: "Dashboard duplicated",
   dashboardDeleteConfirm: "Delete this dashboard?",
@@ -69,8 +67,7 @@ const en = {
   // Viewer and preview (VIZ-008)
   dashboardViewEmpty: "This dashboard has no widgets yet.",
   dashboardNotFound: "Dashboard is empty",
-  dashboardNotFoundHint:
-    "This dashboard has not been published yet, or it may have been deleted.",
+  dashboardNotFoundHint: "This dashboard has not been published yet, or it may have been deleted.",
   dashboardEdit: "Edit dashboard",
   dashboardPreview: "Preview",
   dashboardBackToEditing: "Back to editing",
@@ -101,8 +98,7 @@ const en = {
   dashboardFiltersMatchAny: "Any filter",
   dashboardFiltersRemove: "Remove filter",
   dashboardFiltersMore: "more filters",
-  dashboardFiltersTooMany:
-    "Too many options ticked: at most {max} in all. Untick some.",
+  dashboardFiltersTooMany: "Too many options ticked: at most {max} in all. Untick some.",
   dashboardFilterQuestions: "Filter questions",
   dashboardFilterChoose: "Choose questions…",
   dashboardFilterScope: "Answers from",
@@ -137,14 +133,12 @@ const en = {
   // Embedded dashboards (VIZ-019)
   dashboardKindLabel: "What is this dashboard?",
   dashboardKindWidgets: "Build it here",
-  dashboardKindWidgetsHint:
-    "Compose charts and tables from your own form data.",
+  dashboardKindWidgetsHint: "Compose charts and tables from your own form data.",
   dashboardKindEmbed: "Embed an external dashboard",
   dashboardKindEmbedHint:
     "Show a report published by Power BI, Tableau, Looker Studio or another tool.",
   dashboardEmbedLabel: "Embed code",
-  dashboardEmbedPlaceholder:
-    "Paste the embed code from your reporting tool's Share dialog",
+  dashboardEmbedPlaceholder: "Paste the embed code from your reporting tool's Share dialog",
   dashboardEmbedRequired: "Please paste the embed code",
   dashboardEmbedHint:
     "Pasted exactly as given, and the size comes from the snippet: give it a width and height to have it shown at that size, centred. A plain frame with neither fills the page instead. If the report requires signing in, visitors will see a login screen even though it looks correct to you.",
@@ -170,8 +164,7 @@ const en = {
   errorUnknown: "An unknown error occurred",
   errorURL: (
     <Fragment>
-      Please check the URL again or let us take you back to the {appName}{" "}
-      homepage
+      Please check the URL again or let us take you back to the {appName} homepage
     </Fragment>
   ),
   errorVerifyCreds: "Please verify your credentials for the requested resource",
@@ -254,16 +247,13 @@ const en = {
   ),
   formBuilderCreateTitle: "Create Form",
   formBuilderEditTitle: "Edit Form",
-  formBuilderDraftRestored:
-    "We recovered your previous work — review it before saving.",
+  formBuilderDraftRestored: "We recovered your previous work — review it before saving.",
   formBuilderPreviewingBanner: (v) => (
     <Fragment>{`Previewing snapshot v${v} — not the saved state.`}</Fragment>
   ),
   formBuilderBackToSaved: "Back to saved",
   formBuilderSnapshotPending: (v) => (
-    <Fragment>
-      {`Changes saved as snapshot v${v}. Click Publish to activate.`}
-    </Fragment>
+    <Fragment>{`Changes saved as snapshot v${v}. Click Publish to activate.`}</Fragment>
   ),
   formBuilderPublishedInfo:
     "Editing a published form creates a new version snapshot. Click Publish to activate it.",
@@ -294,17 +284,14 @@ const en = {
   formBuilderActionsCol: "Actions",
   formBuilderActiveTag: "Active",
   formBuilderPreviewButton: "Preview",
-  formBuilderActivateVersionTitle: (v) => (
-    <Fragment>{`Activate version ${v}?`}</Fragment>
-  ),
+  formBuilderActivateVersionTitle: (v) => <Fragment>{`Activate version ${v}?`}</Fragment>,
   formBuilderActivateVersionDesc:
     "This will replace the current active schema. The editor will reload.",
   formBuilderActivateButton: "Activate",
   formBuilderSetActiveButton: "Set Active",
   formBuilderPublishButton: "Publish",
   formBuilderUnpublishTitle: "Unpublish this form?",
-  formBuilderUnpublishDesc:
-    "The form will no longer be available for data collection.",
+  formBuilderUnpublishDesc: "The form will no longer be available for data collection.",
   formBuilderUnpublishButton: "Unpublish",
   formBuilderStatusPublished: "Published",
   formBuilderStatusDraft: "Draft",
@@ -327,8 +314,7 @@ const en = {
   formBuilderRestoreButton: "Restore",
   formBuilderDeleteButton: "Delete permanently",
   formBuilderPublishConfirmTitle: "Publish this form?",
-  formBuilderPublishConfirmDesc:
-    "It will become available for data collection.",
+  formBuilderPublishConfirmDesc: "It will become available for data collection.",
   formBuilderArchiveConfirmTitle: "Archive this form?",
   formBuilderArchiveConfirmDesc: (count) =>
     count > 0
@@ -366,8 +352,7 @@ const en = {
   formLibraryPreviewButton: "Preview",
   formLibraryUseButton: "Use this form",
   formLibraryAlreadyImported: "Already imported",
-  formLibraryReimportConfirm:
-    "You already imported this template. Import another copy?",
+  formLibraryReimportConfirm: "You already imported this template. Import another copy?",
   formLibraryViewOnly: "View only",
   formLibraryEmptyText: "No templates available",
   formLibraryPreviewTitle: "Template preview",
@@ -384,8 +369,7 @@ const en = {
   formBuilderExportCascadeCsvError: "Failed to export Cascade CSV",
   formBuilderImportButton: "Import Form",
   formBuilderDataOnboardingButton: "Onboard spreadsheet",
-  dataOnboardingUploadHint:
-    "Click or drag one CSV or xlsx file here (up to 10 MB and 50,000 rows)",
+  dataOnboardingUploadHint: "Click or drag one CSV or xlsx file here (up to 10 MB and 50,000 rows)",
   dataOnboardingGuideTitle: "Before you upload",
   dataOnboardingGuide: [
     "One file is one onboarding. It always creates new forms; it cannot add records to a form that is already in MIS.",
@@ -393,8 +377,7 @@ const en = {
     "Each registration sheet needs location columns, one per administration level, top level first. Monitoring sheets need none: visits take the location of their registration record.",
     "Photos and files cannot be loaded from a spreadsheet.",
   ],
-  dataOnboardingDrafting:
-    "Drafting the Proposal. A large file can take a few minutes.",
+  dataOnboardingDrafting: "Drafting the Proposal. A large file can take a few minutes.",
   dataOnboardingFailed: "The Proposal could not be drafted.",
   dataOnboardingUnits: "Administration units to add",
   dataOnboardingNoUnits: "No units to add",
@@ -427,8 +410,7 @@ const en = {
   dataOnboardingSkipped: "Row skipped",
   dataOnboardingDroppedAnswer: "Answer dropped",
   dataOnboardingBlocked: "Blocked",
-  dataOnboardingBlockedNote:
-    "Blocked forms are not applied. Apply loads the other forms.",
+  dataOnboardingBlockedNote: "Blocked forms are not applied. Apply loads the other forms.",
   dataOnboardingNotApplied: "Forms not applied",
   dataOnboardingApplyFailed: "The Proposal could not be applied.",
   dataOnboardingDownloadReport: "Download report",
@@ -457,10 +439,8 @@ const en = {
   formBuilderImportFormatJson: "JSON (Native)",
   formBuilderImportFormatXlsform: "XLSForm (.xlsx)",
   formBuilderImportDraggerText: "Click or drag a form file here",
-  formBuilderImportDraggerHint: (mb) =>
-    `Only .json form export files, up to ${mb} MB`,
-  formBuilderImportDraggerHintXlsform: (mb) =>
-    `Only .xlsx or .xls files, up to ${mb} MB`,
+  formBuilderImportDraggerHint: (mb) => `Only .json form export files, up to ${mb} MB`,
+  formBuilderImportDraggerHintXlsform: (mb) => `Only .xlsx or .xls files, up to ${mb} MB`,
   formBuilderImportFileTooLarge: (mb) => `File exceeds the ${mb} MB limit`,
   formBuilderImportInvalidFile: "Only .json files are supported",
   formBuilderImportInvalidFileXlsform: "Only .xlsx or .xls files are supported",
@@ -474,16 +454,14 @@ const en = {
   formBuilderImportFormTypeRegistration: "Registration",
   formBuilderImportFormTypeMonitoring: "Monitoring",
   formBuilderImportFormTypeRequired: "Please select a form type",
-  formBuilderImportSkippedCount: (count) =>
-    `${count} unsupported row(s) will be skipped`,
+  formBuilderImportSkippedCount: (count) => `${count} unsupported row(s) will be skipped`,
   formBuilderImportXlsformNoticeTitle: "This import needs a quick review",
   formBuilderImportXlsformNoticeDesc: (
     <div style={{ textAlign: "left", fontSize: 13, lineHeight: 1.5 }}>
       <p style={{ margin: "4px 0 8px 0", textAlign: "left" }}>
-        Your XLSForm was imported successfully, but Kobo and AIMS don&apos;t
-        work identically and some form logic may need manual adjustment to fully
-        match your original. Please review the warnings below and test the form
-        before publishing.
+        Your XLSForm was imported successfully, but Kobo and AIMS don&apos;t work identically and
+        some form logic may need manual adjustment to fully match your original. Please review the
+        warnings below and test the form before publishing.
       </p>
       <p
         style={{
@@ -502,25 +480,20 @@ const en = {
           listStyleType: "disc",
         }}
       >
+        <li style={{ marginBottom: 4 }}>Calculated fields – formulas may need to be re-verified</li>
         <li style={{ marginBottom: 4 }}>
-          Calculated fields – formulas may need to be re-verified
+          Dynamic repeat counts – repeat groups driven by a variable may need manual setup
         </li>
         <li style={{ marginBottom: 4 }}>
-          Dynamic repeat counts – repeat groups driven by a variable may need
-          manual setup
+          Group relevance / skip logic – conditional group visibility should be double-checked
         </li>
         <li style={{ marginBottom: 4 }}>
-          Group relevance / skip logic – conditional group visibility should be
-          double-checked
-        </li>
-        <li style={{ marginBottom: 4 }}>
-          &quot;Other&quot; follow-up questions – these aren&apos;t
-          auto-converted; add them manually if needed
+          &quot;Other&quot; follow-up questions – these aren&apos;t auto-converted; add them
+          manually if needed
         </li>
       </ul>
       <p style={{ margin: "8px 0 0 0", textAlign: "left" }}>
-        We recommend previewing the full form and testing a submission before it
-        goes live.
+        We recommend previewing the full form and testing a submission before it goes live.
       </p>
     </div>
   ),
@@ -536,8 +509,7 @@ const en = {
   formBuilderImportModeCopy: "Import as new copy",
   formBuilderImportParentLabel: "Parent registration form",
   formBuilderImportParentPlaceholder: "Select a registration form",
-  formBuilderImportParentRequired:
-    "A monitoring form requires a parent registration form.",
+  formBuilderImportParentRequired: "A monitoring form requires a parent registration form.",
   formBuilderImportConfirmButton: "Import",
   formBuilderImportInProgress: "Importing form…",
   formBuilderImportSuccess: "Form imported",
@@ -566,8 +538,7 @@ const en = {
     </Fragment>
   ),
   AdministrationDataDownload: "Administration Data Download",
-  AdministrationDownloadPageHint:
-    "Uncheck Prefilled if you only want an upload template",
+  AdministrationDownloadPageHint: "Uncheck Prefilled if you only want an upload template",
   dataAdministrationDownloadText: (
     <Fragment>
       This is where you :
@@ -586,8 +557,7 @@ const en = {
     </Fragment>
   ),
   EntitiesDataDownload: "Entities Data Download",
-  EntitiesDownloadPageHint:
-    "Uncheck Prefilled if you only want an upload template",
+  EntitiesDownloadPageHint: "Uncheck Prefilled if you only want an upload template",
   dataEntitiesDownloadText: (
     <Fragment>
       This is where you :
@@ -598,8 +568,8 @@ const en = {
   ),
   manageUserText: (
     <Fragment>
-      This is where you manage users based on their roles , regions and
-      questionnaire access . You can :
+      This is where you manage users based on their roles , regions and questionnaire access . You
+      can :
       <ul>
         <li>Add new user</li>
         <li>Modify existing user</li>
@@ -703,8 +673,8 @@ const en = {
   questionnaireText: "Questionnaire",
   approversDescription: (
     <Fragment>
-      This is where you can see the approvers for each submitted form across
-      different administrative areas:
+      This is where you can see the approvers for each submitted form across different
+      administrative areas:
     </Fragment>
   ),
   // Misc
@@ -736,12 +706,10 @@ const en = {
   backToAdmLabel: "Back to Administrative List",
   uploadThankyouText: (
     <Fragment>
-      Thank you for uploading the data file. Do note that the data will be
-      validated by the system . You will be notified via email if the data fails
-      the validation tests . There will also be an attachment of the validation
-      errors that needs to be corrected. If there are no validation errors ,
-      then the data will be forwarded for verification, approval, and
-      certification
+      Thank you for uploading the data file. Do note that the data will be validated by the system .
+      You will be notified via email if the data fails the validation tests . There will also be an
+      attachment of the validation errors that needs to be corrected. If there are no validation
+      errors , then the data will be forwarded for verification, approval, and certification
     </Fragment>
   ),
   exportPanelText: (
@@ -749,32 +717,30 @@ const en = {
       <p>
         This page shows your list of data export requests.
         <br />
-        For exports which are already generated, please click on the Download
-        button to download the data.
+        For exports which are already generated, please click on the Download button to download the
+        data.
       </p>
     </Fragment>
   ),
   // Webform
   formDescription: (
     <p>
-      Please fill up the webform below with relevant responses. You will need to
-      answer all mandatory questions before you can submit.
+      Please fill up the webform below with relevant responses. You will need to answer all
+      mandatory questions before you can submit.
       <br />
-      Once you have sumitted a webform, please do not forget to add it as part
-      of a batch and send it for approval.
+      Once you have sumitted a webform, please do not forget to add it as part of a batch and send
+      it for approval.
     </p>
   ),
   // Draft Webform
   draftFormDescription: (
     <p>
-      Please fill up the webform below with relevant responses. You can save
-      your responses and continue later or if you have completed the form then
-      you can submit it.
+      Please fill up the webform below with relevant responses. You can save your responses and
+      continue later or if you have completed the form then you can submit it.
     </p>
   ),
   formSuccessTitle: "Thank you for the submission",
-  administrationUploadSuccessTitle:
-    "Administration Data has been Successfully Uploaded",
+  administrationUploadSuccessTitle: "Administration Data has been Successfully Uploaded",
   administrationUploadFailedTitle: "Your file could not be imported",
   administrationUploadFailedHint:
     "Nothing was changed. We have emailed you a file listing the rows that need fixing.",
@@ -833,13 +799,11 @@ const en = {
   loginResendActivation: "Resend the activation email",
   // Activate / email verification
   activateVerifiedTitle: "Email verified",
-  activateVerifiedDesc:
-    "Your account is active. One quick step left — tell us about your project.",
+  activateVerifiedDesc: "Your account is active. One quick step left — tell us about your project.",
   activateContinueSetup: "Continue to setup →",
   activateVerifying: "Verifying your email…",
   activateCheckInboxTitle: "Check your inbox",
-  activateCheckInboxDesc:
-    "If that account still needs activating, a fresh link is on its way.",
+  activateCheckInboxDesc: "If that account still needs activating, a fresh link is on its way.",
   activateErrorTitle: "We could not check your link",
   activateErrorDesc:
     "Something went wrong on the way to the server. Your link is probably fine — try again in a moment.",
@@ -889,8 +853,7 @@ const en = {
   configureAtTop: "at the top. Next, add the tiers beneath it.",
   configureContinue: "Continue to Level management →",
   contactAdmin: "Please contact the administrator",
-  formAssignmentError:
-    "You don't have any form assignment, please contact the administrator",
+  formAssignmentError: "You don't have any form assignment, please contact the administrator",
   usernameRequired: "Please input your Username!",
   // Approvals Panel
   panelApprovalsDesc: (
@@ -910,12 +873,9 @@ const en = {
   fileUploadFail: "Could not upload file",
   templateFetchFail: "Could not fetch template",
   updateExisting: "Update Existing Data",
-  templateDownloadHint:
-    "If you do not already have a template, please download",
-  templateDownloadAdministrationHint:
-    "If you do not already have a template, please ",
-  templateDownloadEntityHint:
-    "If you do not already have an entity template, please ",
+  templateDownloadHint: "If you do not already have a template, please download",
+  templateDownloadAdministrationHint: "If you do not already have a template, please ",
+  templateDownloadEntityHint: "If you do not already have an entity template, please ",
   downloadHere: "download here",
   uploading: "Uploading..",
   dropFile: "Drop your file here",
@@ -927,8 +887,7 @@ const en = {
   deleteUserTitle: "You are about to delete the user",
   deleteUserDesc: (
     <Fragment>
-      The User will no longer be able to access the {appName} platform as an
-      Enumrator/Admin etc
+      The User will no longer be able to access the {appName} platform as an Enumrator/Admin etc
     </Fragment>
   ),
   userAssociations: "This user has following data association(s)",
@@ -936,9 +895,8 @@ const en = {
   organisationDeleteFail: "Could not delete organization",
   deleteOrganisationDesc: ({ count = 0 }) => (
     <span>
-      There are <b>{count} Users</b> associated with this organisation. Please
-      reassign or delete these user(s) before deleting the organisation to
-      prevent unexpected results
+      There are <b>{count} Users</b> associated with this organisation. Please reassign or delete
+      these user(s) before deleting the organisation to prevent unexpected results
     </span>
   ),
   deleteOrganisationTitle: "You are about to delete the organization",
@@ -953,18 +911,15 @@ const en = {
   tourManageData: "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
   tourExports: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
   tourUserManagement: "Magni provident aliquam harum cupiditate iste",
-  tourDataUploadsPanel:
-    "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
+  tourDataUploadsPanel: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
   //downloads
   downloadTitle: "Downloads",
   // Add user modal notification
   existingApproverTitle: "There are existing approvers for:",
   existingApproverDescription:
     "Please update the setup in manage validation tree or remove these forms for the current user",
-  bulkUploadNoApproverMessage:
-    "Can't upload data, because there's no approver yet.",
-  batchNoApproverMessage:
-    "Can't create batch data, because there's no approver yet.",
+  bulkUploadNoApproverMessage: "Can't upload data, because there's no approver yet.",
+  batchNoApproverMessage: "Can't create batch data, because there's no approver yet.",
   mobilePanelTitle: "Mobile Data Collectors",
   mobilePanelText: (
     <Fragment>
@@ -990,14 +945,12 @@ const en = {
   mobileSelectForms: "Select forms...",
   mobilePanelAddDesc: (
     <Fragment>
-      This page allows you to add mobile data collectors to the {appName}{" "}
-      platform.
+      This page allows you to add mobile data collectors to the {appName} platform.
     </Fragment>
   ),
   mobilePanelEditDesc: (
     <Fragment>
-      This page allows you to edit mobile data collectors to the {appName}{" "}
-      platform.
+      This page allows you to edit mobile data collectors to the {appName} platform.
     </Fragment>
   ),
   mobileErrDelete: "Unable to delete assingment",
@@ -1021,10 +974,8 @@ const en = {
   addNewButton: "Add New",
   cancelButton: "Cancel",
   deleteText: "Delete",
-  errDeleteCascadeText1:
-    "It is associated with other resources or has cascade restrictions.",
-  errDeleteCascadeText2:
-    "Please review and resolve dependencies before attempting to delete.",
+  errDeleteCascadeText1: "It is associated with other resources or has cascade restrictions.",
+  errDeleteCascadeText2: "Please review and resolve dependencies before attempting to delete.",
   addEntity: "Add New",
   editEntity: "Edit Entity",
   confirmDeleteEntity: "Are you sure you want to delete this entity?",
@@ -1052,54 +1003,32 @@ const en = {
   searchEntityType: "Enter name...",
   searchEntity: "Enter name...",
   addOrgDesc: (
-    <Fragment>
-      This page allows you to add organisations to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to add organisations to the {appName} platform.</Fragment>
   ),
-  addEntityDesc: (
-    <Fragment>
-      This page allows you to add entity to the {appName} platform.
-    </Fragment>
-  ),
+  addEntityDesc: <Fragment>This page allows you to add entity to the {appName} platform.</Fragment>,
   addEntityTypeDesc: (
-    <Fragment>
-      This page allows you to add entity type to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to add entity type to the {appName} platform.</Fragment>
   ),
   addAttributeDesc: (
-    <Fragment>
-      This page allows you to add attribute to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to add attribute to the {appName} platform.</Fragment>
   ),
   addAdmDesc: (
-    <Fragment>
-      This page allows you to add administration to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to add administration to the {appName} platform.</Fragment>
   ),
   editOrgDesc: (
-    <Fragment>
-      This page allows you to edit organisations to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to edit organisations to the {appName} platform.</Fragment>
   ),
   editEntityDesc: (
-    <Fragment>
-      This page allows you to edit entity to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to edit entity to the {appName} platform.</Fragment>
   ),
   editEntityTypeDesc: (
-    <Fragment>
-      This page allows you to edit entity type to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to edit entity type to the {appName} platform.</Fragment>
   ),
   editAttributeDesc: (
-    <Fragment>
-      This page allows you to edit attribute to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to edit attribute to the {appName} platform.</Fragment>
   ),
   editAdmDesc: (
-    <Fragment>
-      This page allows you to edit administration to the {appName} platform.
-    </Fragment>
+    <Fragment>This page allows you to edit administration to the {appName} platform.</Fragment>
   ),
   successAddedOrg: "Organisation added",
   successUpdatedOrg: "Organisation updated",
@@ -1146,8 +1075,7 @@ const en = {
   bulkUploadAttr: "Attributes",
   bulkUploadAttrPlaceholder: "Select Attributes...",
   bulkUploadCheckboxPrefilled: "Prefilled administrative list",
-  errorEntityData: (entity) =>
-    `The selected administration doesn't have ${entity} entities`,
+  errorEntityData: (entity) => `The selected administration doesn't have ${entity} entities`,
   errorEntityNotExists: (entity) =>
     `Unfortunately, ${entity} entities are not yet available. Please get in touch with Admin to add it`,
   errorMonitoringRequiresRegistration: (monitoring, registration) =>
@@ -1161,10 +1089,7 @@ const en = {
     <Fragment>
       This is where you :
       <ul>
-        <li>
-          Get the list of forms that were collected for this datapoint (new and
-          update)
-        </li>
+        <li>Get the list of forms that were collected for this datapoint (new and update)</li>
         <li>Edit monitoring data</li>
       </ul>
     </Fragment>
@@ -1176,11 +1101,11 @@ const en = {
   // User Management
   addUserDescription: (
     <Fragment>
-      This page allows you to add users to the {appName} platform. You will only
-      be able to add users for regions under your jurisdisction.
+      This page allows you to add users to the {appName} platform. You will only be able to add
+      users for regions under your jurisdisction.
       <br />
-      Once you have added the user, the user will be notified by email to set
-      their password and access the platform
+      Once you have added the user, the user will be notified by email to set their password and
+      access the platform
     </Fragment>
   ),
   // Home Page
@@ -1234,8 +1159,7 @@ const en = {
   roleConfirmDelete: "Are you sure you want to delete {roleName}?",
   addRoleDescription: (id) => (
     <Fragment>
-      This page allows you to {id ? "edit" : "add"} roles to the {appName}{" "}
-      platform.
+      This page allows you to {id ? "edit" : "add"} roles to the {appName} platform.
     </Fragment>
   ),
   selectRole: "Select role...",
@@ -1243,8 +1167,7 @@ const en = {
   yesText: "Yes",
   noText: "No",
   editProfile: "Edit Profile",
-  batchFileTypeError:
-    "Invalid attachment file type. Please upload a valid file.",
+  batchFileTypeError: "Invalid attachment file type. Please upload a valid file.",
   batchFilesHint:
     "Please upload a file with one of the following extensions: .xlsx, .xls, .csv, .ods, .pdf, .docx, .doc",
   batchAttachments: "Attachments",
@@ -1264,8 +1187,7 @@ const en = {
   editAttachment: "Edit Attachment",
   editAttachmentDesc: "Replace the existing attachment with a new one",
   uploadAttachmentsRequired: "Please upload at least one attachment file",
-  approveNoteRequired:
-    "Please provide notes or feedback to decline or approved the submission",
+  approveNoteRequired: "Please provide notes or feedback to decline or approved the submission",
   downloadReport: "Download Report",
   downloadReportSuccess: "Report downloaded successfully",
   downloadReportError: "Unable to download report",
@@ -1350,8 +1272,7 @@ const en = {
   consoleFLPromoteTitle: "Promote a workspace form to the library",
   consoleFLEmpty: "No templates yet",
   consoleFLDeleteButton: "Delete",
-  consoleFLDeleteConfirm:
-    "Remove this template from the library? Existing copies are unaffected.",
+  consoleFLDeleteConfirm: "Remove this template from the library? Existing copies are unaffected.",
   consoleFLDeleteSuccess: "Template removed from the library",
   consoleFLDeleteError: "Failed to remove template",
   consoleFLWorkspaceLabel: "Workspace",
@@ -1411,8 +1332,7 @@ const en = {
   consoleLogoUpdated: "Logo updated successfully",
   consoleLogoRemoved: "Logo removed successfully",
   brandingPanelTitle: "Workspace Branding",
-  brandingPanelDescription:
-    "Customise your workspace logo displayed on navigation and login.",
+  brandingPanelDescription: "Customise your workspace logo displayed on navigation and login.",
   brandingPanelButton: "Manage Branding",
   brandingModalTitle: "Workspace Branding",
   brandingLogoLabel: "Workspace Logo",
@@ -1428,8 +1348,7 @@ const en = {
 
   // Onboarding Tour
   tourWelcomeTitle: "Welcome to AIMS",
-  tourWelcomeSubtitle:
-    "What do you want to do first? We’ll show you around in under a minute.",
+  tourWelcomeSubtitle: "What do you want to do first? We’ll show you around in under a minute.",
   tourGoalRecommended: "Recommended",
   tourGoalSetupTitle: "Set up a data collection",
   tourGoalSetupDesc: "Build a form and get it to your field team",

@@ -4,15 +4,11 @@ from utils.custom_serializer_fields import CustomFileField
 
 
 class UploadImagesSerializer(serializers.Serializer):
-    file = CustomFileField(
-        validators=[FileExtensionValidator(["jpg", "png", "jpeg"])]
-    )
+    file = CustomFileField(validators=[FileExtensionValidator(["jpg", "png", "jpeg"])])
 
 
 class UploadLogoSerializer(serializers.Serializer):
-    file = CustomFileField(
-        validators=[FileExtensionValidator(["jpg", "png", "jpeg"])]
-    )
+    file = CustomFileField(validators=[FileExtensionValidator(["jpg", "png", "jpeg"])])
 
 
 class AttachmentsSerializer(serializers.Serializer):
@@ -39,9 +35,7 @@ class AttachmentsSerializer(serializers.Serializer):
             validator(value)
             return value
         except serializers.ValidationError as e:
-            raise serializers.ValidationError(
-                f"File type not allowed. {str(e)}"
-            )
+            raise serializers.ValidationError(f"File type not allowed. {str(e)}")
 
     class Meta:
         fields = ["file"]

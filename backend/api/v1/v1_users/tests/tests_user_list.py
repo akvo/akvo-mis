@@ -52,9 +52,7 @@ class UserListTestCase(TestCase, ProfileTestHelperMixin):
             self.assertIn("id", user)
 
     def test_get_user_list_unauthenticated(self):
-        response = self.client.get(
-            "/api/v1/users", content_type="application/json"
-        )
+        response = self.client.get("/api/v1/users", content_type="application/json")
         self.assertEqual(response.status_code, 401)
         self.assertIn("detail", response.json())
         self.assertEqual(
@@ -65,9 +63,7 @@ class UserListTestCase(TestCase, ProfileTestHelperMixin):
     # Test for all filtering functionalities
     def test_get_user_list_with_filter_administration(self):
         # Get a specific administration
-        administration = Administration.objects.filter(
-            level__level__gt=0
-        ).first()
+        administration = Administration.objects.filter(level__level__gt=0).first()
 
         # Create a test user with this administration
         test_user = self.create_user(
@@ -265,9 +261,7 @@ class UserListTestCase(TestCase, ProfileTestHelperMixin):
     def test_get_user_list_multiple_filters(self):
         # Test combining multiple filters
         organisation = Organisation.objects.first()
-        administration = Administration.objects.filter(
-            level__level__gt=0
-        ).first()
+        administration = Administration.objects.filter(level__level__gt=0).first()
 
         # Create a specific test user
         test_user = SystemUser.objects.create(
@@ -281,9 +275,7 @@ class UserListTestCase(TestCase, ProfileTestHelperMixin):
         test_user.save()
 
         # Assign role to user
-        role = Role.objects.filter(
-            administration_level=administration.level
-        ).first()
+        role = Role.objects.filter(administration_level=administration.level).first()
         if role:
             UserRole.objects.create(
                 user=test_user, role=role, administration=administration

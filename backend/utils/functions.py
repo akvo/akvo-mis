@@ -52,8 +52,7 @@ def get_answer_value(answer: Answers, webform: bool = False):
             adm = Administration.objects.filter(id=answer.value).first()
             if adm:
                 return [
-                    a.id
-                    for a in adm.ancestors.exclude(parent__isnull=True).all()
+                    a.id for a in adm.ancestors.exclude(parent__isnull=True).all()
                 ] + [adm.id]
             return answer.value
         return int(float(answer.value))

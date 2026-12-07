@@ -61,16 +61,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // validation and navigation key off these NAMES, never a literal step number,
 // so inserting or reordering a step is a one-line change here (the done-screen
 // collision bug came from hand-renumbering scattered literals).
-const STEPS = [
-  "category",
-  "forms",
-  "org",
-  "logo",
-  "place",
-  "address",
-  "language",
-  "admin",
-];
+const STEPS = ["category", "forms", "org", "logo", "place", "address", "language", "admin"];
 const INPUT_STEPS = STEPS.length;
 // The "check your email to activate" screen, after a successful submit; derived
 // so it always sits past the inputs and never collides with the last one.
@@ -199,8 +190,7 @@ const Onboarding = () => {
   // never sticks when the value becomes ineligible before the timer fires.
   useEffect(() => {
     const v = data.subdomain.trim().toLowerCase();
-    const eligible =
-      step === ADDRESS_STEP && v.length >= 3 && SUBDOMAIN_RE.test(v);
+    const eligible = step === ADDRESS_STEP && v.length >= 3 && SUBDOMAIN_RE.test(v);
     setAvail(null);
     setChecking(eligible);
     if (!eligible) {
@@ -313,8 +303,7 @@ const Onboarding = () => {
 
   // The templates to show on step 2: the chosen category's, or none (skip,
   // an unknown category, or a category with no published templates).
-  const chosenCategory =
-    data.category && data.category !== SKIP ? data.category : null;
+  const chosenCategory = data.category && data.category !== SKIP ? data.category : null;
   const chosenTemplates = chosenCategory
     ? categories.find((x) => x.id === chosenCategory.id)?.templates || []
     : [];
@@ -366,8 +355,7 @@ const Onboarding = () => {
   // shows has no templates. Before the catalogue loads we do NOT skip — a
   // returning visitor's draft must not leap past the step yet still submit the
   // template ids it saved (H). Navigation jumps across FORMS_STEP both ways.
-  const skipForms =
-    data.category === SKIP || (catalogueLoaded && chosenTemplates.length === 0);
+  const skipForms = data.category === SKIP || (catalogueLoaded && chosenTemplates.length === 0);
 
   // When the forms step is auto-skipped, renumber the UI so the user sees a
   // contiguous count (no missing step) instead of a jump. The internal `step`
@@ -376,9 +364,7 @@ const Onboarding = () => {
   const displayStep = skipForms && step > FORMS_STEP ? step - 1 : step;
 
   const back = () =>
-    setStep((s) =>
-      Math.max(1, s === FORMS_STEP + 1 && skipForms ? FORMS_STEP - 1 : s - 1)
-    );
+    setStep((s) => Math.max(1, s === FORMS_STEP + 1 && skipForms ? FORMS_STEP - 1 : s - 1));
 
   const submit = () => {
     setSubmitting(true);
@@ -398,9 +384,7 @@ const Onboarding = () => {
         category: chosenCategory,
         // Only submit ids that belong to the chosen (loaded) category, so a
         // stale draft id for another category is never cloned (H).
-        template_ids: data.template_ids.filter((id) =>
-          chosenTemplates.some((t) => t.id === id)
-        ),
+        template_ids: data.template_ids.filter((id) => chosenTemplates.some((t) => t.id === id)),
         org: data.org.trim(),
         adminName: data.adminName.trim(),
         place: data.place.trim(),
@@ -479,9 +463,7 @@ const Onboarding = () => {
       submit();
       return;
     }
-    setStep((s) =>
-      s === FORMS_STEP - 1 && skipForms ? FORMS_STEP + 1 : s + 1
-    );
+    setStep((s) => (s === FORMS_STEP - 1 && skipForms ? FORMS_STEP + 1 : s + 1));
   };
 
   // The wizard is the base-domain index "/", so there is nowhere to navigate to
@@ -520,9 +502,7 @@ const Onboarding = () => {
   const pct = (displayStep / (totalSteps + 1)) * 100;
   const err = (key) =>
     errors[key] ? (
-      <p className="mt-1.5 text-sm text-red-600 dark:text-red-400">
-        {errors[key]}
-      </p>
+      <p className="mt-1.5 text-sm text-red-600 dark:text-red-400">{errors[key]}</p>
     ) : null;
   const inputCls =
     "mt-1 w-full rounded-lg border border-brand-border bg-bg-secondary px-4 py-3 text-base text-text-primary outline-none focus:border-brand dark:bg-white/5 dark:text-white";
@@ -564,9 +544,7 @@ const Onboarding = () => {
                   <h2 className="mt-2 font-title text-2xl font-bold text-text-primary dark:text-white">
                     {c.monitorTitle}
                   </h2>
-                  <p className="mt-1 text-text-muted dark:text-gray-400">
-                    {c.monitorHint}
-                  </p>
+                  <p className="mt-1 text-text-muted dark:text-gray-400">{c.monitorHint}</p>
                   <div className="mt-5 flex flex-col gap-3">
                     {categories.map((cat) => (
                       <button
@@ -579,12 +557,8 @@ const Onboarding = () => {
                             slug: cat.slug,
                           })
                         }
-                        aria-pressed={Boolean(
-                          chosenCategory && chosenCategory.id === cat.id
-                        )}
-                        className={tileCls(
-                          chosenCategory && chosenCategory.id === cat.id
-                        )}
+                        aria-pressed={Boolean(chosenCategory && chosenCategory.id === cat.id)}
+                        className={tileCls(chosenCategory && chosenCategory.id === cat.id)}
                       >
                         {cat.name}
                       </button>
@@ -607,9 +581,7 @@ const Onboarding = () => {
                   <h2 className="mt-2 font-title text-2xl font-bold text-text-primary dark:text-white">
                     {c.formsTitle}
                   </h2>
-                  <p className="mt-1 text-text-muted dark:text-gray-400">
-                    {c.formsHint}
-                  </p>
+                  <p className="mt-1 text-text-muted dark:text-gray-400">{c.formsHint}</p>
                   {chosenTemplates.length > 0 ? (
                     <div className="mt-5 flex flex-col gap-3">
                       {chosenTemplates.map((t) => {
@@ -694,9 +666,7 @@ const Onboarding = () => {
                   <h2 className="mt-2 font-title text-2xl font-bold text-text-primary dark:text-white">
                     {c.logoTitle}
                   </h2>
-                  <p className="mt-1 text-text-muted dark:text-gray-400">
-                    {c.logoHint}
-                  </p>
+                  <p className="mt-1 text-text-muted dark:text-gray-400">{c.logoHint}</p>
                   <div className="mt-5 flex flex-col items-start gap-3">
                     {logo ? (
                       <img
@@ -740,9 +710,7 @@ const Onboarding = () => {
                   <h2 className="mt-2 font-title text-2xl font-bold text-text-primary dark:text-white">
                     {c.placeTitle}
                   </h2>
-                  <p className="mt-1 text-text-muted dark:text-gray-400">
-                    {c.placeHint}
-                  </p>
+                  <p className="mt-1 text-text-muted dark:text-gray-400">{c.placeHint}</p>
                   <label className="mt-5 block text-sm font-semibold text-text-secondary dark:text-gray-300">
                     {c.placeLabel}
                     <input
@@ -761,9 +729,7 @@ const Onboarding = () => {
                   <h2 className="mt-2 font-title text-2xl font-bold text-text-primary dark:text-white">
                     {c.addressTitle}
                   </h2>
-                  <p className="mt-1 text-text-muted dark:text-gray-400">
-                    {c.addressHint}
-                  </p>
+                  <p className="mt-1 text-text-muted dark:text-gray-400">{c.addressHint}</p>
                   <label className="mt-5 block text-sm font-semibold text-text-secondary dark:text-gray-300">
                     {c.addressLabel}
                     <span className="mt-1 flex items-stretch">
@@ -771,10 +737,7 @@ const Onboarding = () => {
                         className="w-full rounded-l-lg border border-brand-border bg-bg-secondary px-4 py-3 text-base text-text-primary outline-none focus:border-brand dark:bg-white/5 dark:text-white"
                         value={data.subdomain}
                         onChange={(e) =>
-                          set(
-                            "subdomain",
-                            e.target.value.toLowerCase().replace(/\s/g, "")
-                          )
+                          set("subdomain", e.target.value.toLowerCase().replace(/\s/g, ""))
                         }
                         placeholder={c.addressPlaceholder}
                       />
@@ -793,10 +756,7 @@ const Onboarding = () => {
                       {c.addressAvailable}
                     </p>
                   ) : null}
-                  {!checking &&
-                  avail &&
-                  !avail.available &&
-                  !errors.subdomain ? (
+                  {!checking && avail && !avail.available && !errors.subdomain ? (
                     <p className="mt-1.5 text-sm text-red-600 dark:text-red-400">
                       {avail.reason || c.addressTaken}
                     </p>
@@ -810,9 +770,7 @@ const Onboarding = () => {
                   <h2 className="mt-2 font-title text-2xl font-bold text-text-primary dark:text-white">
                     {c.languageTitle}
                   </h2>
-                  <p className="mt-1 text-text-muted dark:text-gray-400">
-                    {c.languageHint}
-                  </p>
+                  <p className="mt-1 text-text-muted dark:text-gray-400">{c.languageHint}</p>
                   <div className="mt-5 flex flex-col gap-3">
                     {LANGS.map((l) => (
                       <button
@@ -904,11 +862,7 @@ const Onboarding = () => {
                   disabled={submitting}
                   className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
                 >
-                  {step === INPUT_STEPS
-                    ? submitting
-                      ? c.creating
-                      : c.create
-                    : c.continue}
+                  {step === INPUT_STEPS ? (submitting ? c.creating : c.create) : c.continue}
                 </button>
               </div>
 
@@ -940,10 +894,7 @@ const Onboarding = () => {
                   {data.subdomain}.{domain}
                 </strong>{" "}
                 {c.doneSentTo}{" "}
-                <strong className="text-text-primary dark:text-white">
-                  {data.email}
-                </strong>
-                .
+                <strong className="text-text-primary dark:text-white">{data.email}</strong>.
               </p>
               <button
                 type="button"

@@ -48,7 +48,9 @@ def three_levels():
 
 
 @override_settings(
-    USE_TZ=False, TEST_ENV=True, BASE_DOMAIN="app.com",
+    USE_TZ=False,
+    TEST_ENV=True,
+    BASE_DOMAIN="app.com",
     OPENAI_API_KEY="sk-test-mock-key",
 )
 class HierarchyLimitsTestCase(TenantIsolationTestCase):
@@ -66,12 +68,12 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
             return os.path.join(self.store, url.split("/")[-1])
 
         for target, kwargs in (
-            ("api.v1.v1_data_onboarding.views.storage.upload",
-             {"side_effect": upload}),
-            ("api.v1.v1_data_onboarding.tasks.storage.download",
-             {"side_effect": download}),
-            ("api.v1.v1_data_onboarding.views.async_task",
-             {"return_value": "task-id"}),
+            ("api.v1.v1_data_onboarding.views.storage.upload", {"side_effect": upload}),
+            (
+                "api.v1.v1_data_onboarding.tasks.storage.download",
+                {"side_effect": download},
+            ),
+            ("api.v1.v1_data_onboarding.views.async_task", {"return_value": "task-id"}),
         ):
             p = patch(target, **kwargs)
             p.start()
@@ -89,25 +91,30 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
         """Root > North, acme-d; three levels."""
         Levels.objects.create(name="village", level=2, tenant=self.tenant)
         self.north = Administration.objects.create(
-            parent=self.root, level=self.a["child_level"], name="North",
+            parent=self.root,
+            level=self.a["child_level"],
+            name="North",
             tenant=self.tenant,
         )
 
     def scoped(self, administration):
         user = SystemUser.objects.create_user(
-            email="team@acme.org", password="Secret#Pass123",
-            first_name="T", last_name="T", tenant=self.tenant,
+            email="team@acme.org",
+            password="Secret#Pass123",
+            first_name="T",
+            last_name="T",
+            tenant=self.tenant,
         )
         role = Role.objects.create(
-            name="data team", administration_level=administration.level,
+            name="data team",
+            administration_level=administration.level,
         )
         RoleFeatureAccess.objects.create(
-            role=role, type=FeatureTypes.data_onboarding,
+            role=role,
+            type=FeatureTypes.data_onboarding,
             access=FeatureAccessTypes.data_onboard,
         )
-        UserRole.objects.create(
-            user=user, role=role, administration=administration
-        )
+        UserRole.objects.create(user=user, role=role, administration=administration)
         return user
 
     def host(self):
@@ -117,12 +124,13 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
         from api.v1.v1_data_onboarding.tasks import draft_proposal
 
         res = self.client.post(
-            URL, {"file": SimpleUploadedFile("sites.csv", CSV.encode())},
-            **self.auth(user), **self.host(),
+            URL,
+            {"file": SimpleUploadedFile("sites.csv", CSV.encode())},
+            **self.auth(user),
+            **self.host(),
         )
         pk = res.json()["id"]
-        with patch("openai.OpenAI",
-                   return_value=openai_client(json.dumps(p))):
+        with patch("openai.OpenAI", return_value=openai_client(json.dumps(p))):
             draft_proposal(pk)
         return pk
 
@@ -142,20 +150,20 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
         return self.get(user, pk)
 
     def get(self, user, pk):
-        return self.client.get(
-            f"{URL}/{pk}", **self.auth(user), **self.host()
-        ).json()
+        return self.client.get(f"{URL}/{pk}", **self.auth(user), **self.host()).json()
 
     def level_names(self):
         return list(
             Levels.objects.filter(tenant=self.tenant)
-            .order_by("level").values_list("name", flat=True)
+            .order_by("level")
+            .values_list("name", flat=True)
         )
 
     def unit_names(self):
         return sorted(
-            Administration.objects.filter(tenant=self.tenant)
-            .values_list("name", flat=True)
+            Administration.objects.filter(tenant=self.tenant).values_list(
+                "name", flat=True
+            )
         )
 
     def outside(self, body):
@@ -201,9 +209,10 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
         self.fresh()
         pk = self.draft(self.admin, three_levels())
         Administration.objects.create(
-            parent=self.root, level=Levels.objects.create(
-                name="district", level=1, tenant=self.tenant
-            ), name="Elsewhere", tenant=self.tenant,
+            parent=self.root,
+            level=Levels.objects.create(name="district", level=1, tenant=self.tenant),
+            name="Elsewhere",
+            tenant=self.tenant,
         )
         body = self.apply(self.admin, pk)
         self.assertEqual(body["status"], "failed")
@@ -227,28 +236,26 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
         self.assertEqual(body["report"]["forms"][0]["loaded"], 1)
         # South (file and Proposal) would hang off the root; Dale off
         # acme-d. Both parents are outside North, so neither is created.
+        self.assertEqual(self.unit_names(), ["Hill", "North", "acme", "acme-d"])
         self.assertEqual(
-            self.unit_names(), ["Hill", "North", "acme", "acme-d"]
+            self.outside(body),
+            [
+                (3, "location", "skipped"),
+                (4, "location", "skipped"),
+            ],
         )
-        self.assertEqual(self.outside(body), [
-            (3, "location", "skipped"), (4, "location", "skipped"),
-        ])
         for issue in body["report"]["issues"]:
             for value in ("South", "Vale", "acme-d", "Dale"):
                 self.assertNotIn(value, issue["reason"])
 
-    def test_a_scoped_user_applying_a_super_admins_proposal_is_confined(
-        self
-    ):
+    def test_a_scoped_user_applying_a_super_admins_proposal_is_confined(self):
         self.populated()
         pk = self.draft(self.admin, three_levels())
         user = self.scoped(self.north)
         body = self.apply(user, pk)
         self.assertEqual(body["status"], "applied")
         self.assertEqual(body["report"]["forms"][0]["loaded"], 1)
-        self.assertEqual(
-            self.unit_names(), ["Hill", "North", "acme", "acme-d"]
-        )
+        self.assertEqual(self.unit_names(), ["Hill", "North", "acme", "acme-d"])
         self.assertEqual(len(self.outside(body)), 2)
 
     def test_a_scoped_user_cannot_edit_in_new_levels(self):
@@ -258,7 +265,8 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
             f"{URL}/{pk}/edits",
             {"op": "rename_form", "form": "sites", "name": "Wells"},
             content_type="application/json",
-            **self.auth(self.scoped(self.root)), **self.host(),
+            **self.auth(self.scoped(self.root)),
+            **self.host(),
         )
         self.assertEqual(res.status_code, 400)
         self.assertIn("Only a super admin", res.json()["message"])
@@ -266,17 +274,25 @@ class HierarchyLimitsTestCase(TenantIsolationTestCase):
     def test_the_review_lists_the_units_apply_will_add(self):
         self.populated()
         pk = self.draft(self.admin, three_levels())
-        self.assertEqual(self.get(self.admin, pk)["units"], {
-            "new": [["North", "Hill"], ["South"], ["South", "Vale"],
-                    ["acme-d", "Dale"]],
-            "outside": [],
-        })
+        self.assertEqual(
+            self.get(self.admin, pk)["units"],
+            {
+                "new": [
+                    ["North", "Hill"],
+                    ["South"],
+                    ["South", "Vale"],
+                    ["acme-d", "Dale"],
+                ],
+                "outside": [],
+            },
+        )
         # A scoped viewer sees what Apply would add for them, and what
         # it would leave out.
-        self.assertEqual(self.get(self.scoped(self.north), pk)["units"], {
-            "new": [["North", "Hill"]],
-            "outside": [["South"], ["South", "Vale"], ["acme-d", "Dale"]],
-        })
-        self.assertNotIn("Hill", json.dumps(
-            DataOnboarding.objects.get(pk=pk).proposal
-        ))
+        self.assertEqual(
+            self.get(self.scoped(self.north), pk)["units"],
+            {
+                "new": [["North", "Hill"]],
+                "outside": [["South"], ["South", "Vale"], ["acme-d", "Dale"]],
+            },
+        )
+        self.assertNotIn("Hill", json.dumps(DataOnboarding.objects.get(pk=pk).proposal))

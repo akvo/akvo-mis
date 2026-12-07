@@ -47,14 +47,7 @@ const DataOnboardingCreate = () => {
       </div>
       <div className="table-section">
         <div className="table-wrapper">
-          {error && (
-            <Alert
-              type="error"
-              showIcon
-              message={error}
-              style={{ marginBottom: 16 }}
-            />
-          )}
+          {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
           <Alert
             type="info"
             showIcon

@@ -82,7 +82,9 @@ class OptionValueFromLabelTestCase(TestCase):
             {
                 label: option_value_from_label(label)
                 for label in [
-                    "Type A: hand pump", "Yes, partly", "a | b",
+                    "Type A: hand pump",
+                    "Yes, partly",
+                    "a | b",
                     "New Option 1",
                 ]
             },
@@ -105,10 +107,14 @@ class OptionValuesTestCase(TestCase):
 
     def test_generated_codes_never_collide(self):
         self.assertEqual(
-            option_values([
-                {"label": "AB"}, {"label": "A:B"}, {"label": ":"},
-                {"label": "|"},
-            ]),
+            option_values(
+                [
+                    {"label": "AB"},
+                    {"label": "A:B"},
+                    {"label": ":"},
+                    {"label": "|"},
+                ]
+            ),
             ["ab", "ab_1", "option", "option_1"],
         )
 
@@ -133,7 +139,7 @@ class BuilderOptionValueTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
@@ -156,18 +162,22 @@ class BuilderOptionValueTestCase(TestCase):
         self.assertEqual(results, dict.fromkeys(results, 400))
 
     def test_the_error_names_the_option_the_question_and_the_code(self):
-        res = self.create([
-            {"label": "Type A: hand pump", "value": "type_a:_hand_pump"},
-        ])
+        res = self.create(
+            [
+                {"label": "Type A: hand pump", "value": "type_a:_hand_pump"},
+            ]
+        )
         self.assertEqual(res.status_code, 400)
         message = res.json()["message"]
         for part in ["Type A: hand pump", "Pump type", "type_a:_hand_pump"]:
             self.assertIn(part, message)
 
     def test_a_clean_code_saves(self):
-        res = self.create([
-            {"label": "Type A: hand pump", "value": "type_a_hand_pump"},
-        ])
+        res = self.create(
+            [
+                {"label": "Type A: hand pump", "value": "type_a_hand_pump"},
+            ]
+        )
         self.assertEqual(res.status_code, 201, res.content)
 
     def test_a_label_without_a_code_gets_a_clean_generated_code(self):
@@ -183,11 +193,13 @@ class BuilderOptionValueTestCase(TestCase):
         )
 
     def test_labels_that_clean_to_the_same_code_still_save(self):
-        res = self.create([
-            {"label": "AB", "value": ""},
-            {"label": "A:B", "value": ""},
-            {"label": ":", "value": ""},
-        ])
+        res = self.create(
+            [
+                {"label": "AB", "value": ""},
+                {"label": "A:B", "value": ""},
+                {"label": ":", "value": ""},
+            ]
+        )
         self.assertEqual(res.status_code, 201, res.content)
         self.assertEqual(
             sorted(
@@ -229,11 +241,10 @@ class ImportOptionValueTestCase(TestCase):
 
     def test_json_import_refuses_a_code_with_a_delimiter(self):
         raw = _make_export_payload()
-        raw["question_group"][0]["question"][1]["option"][0]["value"] = (
-            "male:adult"
-        )
+        raw["question_group"][0]["question"][1]["option"][0]["value"] = "male:adult"
         issues = validate_form_definition(
-            normalize_form_definition(raw), check_entities=False,
+            normalize_form_definition(raw),
+            check_entities=False,
         )
         self.assertIn(
             "invalid_option_value",
@@ -243,16 +254,22 @@ class ImportOptionValueTestCase(TestCase):
     def test_xlsform_import_refuses_a_code_with_a_delimiter(self):
         parsed = {
             "total_questions": 1,
-            "question_groups": [{
-                "question": [{
-                    "id": 1,
-                    "label": "Pump type",
-                    "option": [
-                        {"label": "Type A: hand pump",
-                         "value": "type_a:_hand_pump"},
+            "question_groups": [
+                {
+                    "question": [
+                        {
+                            "id": 1,
+                            "label": "Pump type",
+                            "option": [
+                                {
+                                    "label": "Type A: hand pump",
+                                    "value": "type_a:_hand_pump",
+                                },
+                            ],
+                        }
                     ],
-                }],
-            }],
+                }
+            ],
         }
         errors, _ = validate_preflight(parsed)
         self.assertTrue(

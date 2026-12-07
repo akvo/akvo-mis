@@ -22,22 +22,14 @@ jest.mock("../../../components/dashboard/DashboardViewFilters", () => {
 jest.mock("akvo-charts", () => {
   const React = require("react");
   const Bar = React.forwardRef(({ config }, ref) => (
-    <div
-      ref={ref}
-      data-testid="chart-bar"
-      data-color={JSON.stringify(config?.color)}
-    />
+    <div ref={ref} data-testid="chart-bar" data-color={JSON.stringify(config?.color)} />
   ));
   Bar.displayName = "Bar";
 
-  const StackBar = React.forwardRef((props, ref) => (
-    <div ref={ref} data-testid="chart-stackbar" />
-  ));
+  const StackBar = React.forwardRef((props, ref) => <div ref={ref} data-testid="chart-stackbar" />);
   StackBar.displayName = "StackBar";
 
-  const Line = React.forwardRef((props, ref) => (
-    <div ref={ref} data-testid="chart-line" />
-  ));
+  const Line = React.forwardRef((props, ref) => <div ref={ref} data-testid="chart-line" />);
   Line.displayName = "Line";
 
   const StackLine = React.forwardRef((props, ref) => (
@@ -46,22 +38,14 @@ jest.mock("akvo-charts", () => {
   StackLine.displayName = "StackLine";
 
   const Pie = React.forwardRef(({ config }, ref) => (
-    <div
-      ref={ref}
-      data-testid="chart-pie"
-      data-color={JSON.stringify(config?.color)}
-    />
+    <div ref={ref} data-testid="chart-pie" data-color={JSON.stringify(config?.color)} />
   ));
   Pie.displayName = "Pie";
 
-  const Doughnut = React.forwardRef((props, ref) => (
-    <div ref={ref} data-testid="chart-doughnut" />
-  ));
+  const Doughnut = React.forwardRef((props, ref) => <div ref={ref} data-testid="chart-doughnut" />);
   Doughnut.displayName = "Doughnut";
 
-  const MapCluster = React.forwardRef((props, ref) => (
-    <div ref={ref} data-testid="chart-map" />
-  ));
+  const MapCluster = React.forwardRef((props, ref) => <div ref={ref} data-testid="chart-map" />);
   MapCluster.displayName = "MapCluster";
 
   return {
@@ -174,9 +158,7 @@ const renderViewer = async () => {
       </Routes>
     </MemoryRouter>
   );
-  await waitFor(() =>
-    expect(document.querySelector(".dashboard-view-grid")).toBeInTheDocument()
-  );
+  await waitFor(() => expect(document.querySelector(".dashboard-view-grid")).toBeInTheDocument());
   return utils;
 };
 
@@ -186,24 +168,15 @@ const renderBuilderPreview = async () => {
   dashboardApi.sources.mockResolvedValue({ data: { forms: [] } });
 
   const utils = render(
-    <MemoryRouter
-      initialEntries={["/control-center/dashboard/water-points-overview"]}
-    >
+    <MemoryRouter initialEntries={["/control-center/dashboard/water-points-overview"]}>
       <Routes>
-        <Route
-          path="/control-center/dashboard/:slug"
-          element={<DashboardBuilder />}
-        />
+        <Route path="/control-center/dashboard/:slug" element={<DashboardBuilder />} />
       </Routes>
     </MemoryRouter>
   );
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: /preview/i })).toBeInTheDocument()
-  );
+  await waitFor(() => expect(screen.getByRole("button", { name: /preview/i })).toBeInTheDocument());
   fireEvent.click(screen.getByRole("button", { name: /preview/i }));
-  await waitFor(() =>
-    expect(document.querySelector(".dashboard-view-grid")).toBeInTheDocument()
-  );
+  await waitFor(() => expect(document.querySelector(".dashboard-view-grid")).toBeInTheDocument());
   return utils;
 };
 
@@ -256,8 +229,7 @@ const EMBED = {
   widgets: [],
 };
 
-const contentClass = () =>
-  document.querySelector(".dashboard-view-content").className;
+const contentClass = () => document.querySelector(".dashboard-view-content").className;
 
 describe("an embed previews at the height it publishes at", () => {
   const renderEmbedViewer = async () => {
@@ -282,21 +254,14 @@ describe("an embed previews at the height it publishes at", () => {
       data: { embed_url: EMBED.embed_url },
     });
     const utils = render(
-      <MemoryRouter
-        initialEntries={["/control-center/dashboard/regional-sales"]}
-      >
+      <MemoryRouter initialEntries={["/control-center/dashboard/regional-sales"]}>
         <Routes>
-          <Route
-            path="/control-center/dashboard/:slug"
-            element={<DashboardBuilder />}
-          />
+          <Route path="/control-center/dashboard/:slug" element={<DashboardBuilder />} />
         </Routes>
       </MemoryRouter>
     );
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /preview/i })
-      ).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: /preview/i })).toBeInTheDocument()
     );
     fireEvent.click(screen.getByRole("button", { name: /preview/i }));
     await screen.findByTitle(EMBED.name);
@@ -329,9 +294,7 @@ describe("preview is a mode, not a new tab", () => {
     expect(openSpy).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /back to editing/i }));
-    await waitFor(() =>
-      expect(document.querySelector(".builder-canvas")).toBeInTheDocument()
-    );
+    await waitFor(() => expect(document.querySelector(".builder-canvas")).toBeInTheDocument());
     expect(document.querySelector(".dashboard-view-grid")).toBeNull();
     openSpy.mockRestore();
   });
@@ -341,18 +304,12 @@ describe("preview is a mode, not a new tab", () => {
     expect(document.querySelector(".dashboard-view-badge")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /back to editing/i }));
-    await waitFor(() =>
-      expect(document.querySelector(".dashboard-view-badge")).toBeNull()
-    );
+    await waitFor(() => expect(document.querySelector(".dashboard-view-badge")).toBeNull());
   });
 
   test("Save and Publish stay reachable while previewing", async () => {
     await renderBuilderPreview();
-    expect(
-      screen.getByRole("button", { name: /save dashboard/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /publish/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /publish/i })).toBeInTheDocument();
   });
 });

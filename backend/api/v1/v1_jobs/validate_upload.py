@@ -23,8 +23,7 @@ def generate_excel_columns():
     n = 1
     while True:
         yield from (
-            "".join(group)
-            for group in itertools.product(ascii_uppercase, repeat=n)
+            "".join(group) for group in itertools.product(ascii_uppercase, repeat=n)
         )
         n += 1
 
@@ -34,9 +33,7 @@ def validate_header_names(header, col, header_names):
     if header == "data_id":
         return False
     if "Unnamed:" in header:
-        default.update(
-            {"error_message": ValidationText.header_name_missing.value}
-        )
+        default.update({"error_message": ValidationText.header_name_missing.value})
         return default
     if "|" in header:
         if header not in header_names:
@@ -102,9 +99,7 @@ def validate_administration(answer, adm):
     aw = answer.split("|")
     name = adm["name"]
     if len(aw) < 2:
-        return {
-            "error_message": ValidationText.administration_validation.value
-        }
+        return {"error_message": ValidationText.administration_validation.value}
     path = []
     # In the async worker there is no request/tenant context, so a bare
     # name lookup grabs the global first match (usually tenant 1). Scope the
@@ -174,9 +169,7 @@ def validate_option(options, answer):
     return False
 
 
-def validate_dependency(
-    col, answered: bool, dependency_answer, question: Questions
-):
+def validate_dependency(col, answered: bool, dependency_answer, question: Questions):
     default = {
         "error": ExcelError.value,
         "cell": col,
@@ -185,11 +178,7 @@ def validate_dependency(
     if not question.required and not question.dependency:
         # no answer requirements at all (best performance)
         return False
-    if (
-        question.required
-        and not answered
-        and not question.dependency
-    ):
+    if question.required and not answered and not question.dependency:
         # answer is absolutely required
         return default
     if question.dependency:
@@ -223,14 +212,10 @@ def validate_dependency(
     return False
 
 
-def validate_row_data(
-    col, answer, dependency_answer, question: Questions, adm
-):
+def validate_row_data(col, answer, dependency_answer, question: Questions, adm):
     default = {"error": ExcelError.value, "cell": col}
     answered = answer == answer
-    dependency_errors = validate_dependency(
-        col, answered, dependency_answer, question
-    )
+    dependency_errors = validate_dependency(col, answered, dependency_answer, question)
     if dependency_errors:
         return dependency_errors
     if not answered:
@@ -280,9 +265,7 @@ def validate_sheet_name(file: str):
 def validate_data_id(col, data_id, collect_data_ids=[]):
     default = {"error": ExcelError.value, "cell": col}
     if data_id and not FormData.objects.filter(id=data_id).exists():
-        msg = ValidationText.invalid_data_id.value.replace(
-            "--data_id--", str(data_id)
-        )
+        msg = ValidationText.invalid_data_id.value.replace("--data_id--", str(data_id))
         default.update({"error_message": msg})
         return default
     # check duplicated data_id
@@ -295,8 +278,7 @@ def validate_data_id(col, data_id, collect_data_ids=[]):
     return False
 
 
-def validate_parent_id(col, parent_id, parent_form_id, data_id=None,
-                       subtree=None):
+def validate_parent_id(col, parent_id, parent_form_id, data_id=None, subtree=None):
     # Monitoring rows link to their registration parent by parent_id. On a new
     # row (no data_id) the parent is required and must be a datapoint of the
     # parent form. Filtering on form_id=parent_form_id also enforces tenant
@@ -312,9 +294,7 @@ def validate_parent_id(col, parent_id, parent_form_id, data_id=None,
         # Editing an existing row; parent is fixed at creation.
         return False
     if parent_id is None:
-        default.update(
-            {"error_message": ValidationText.parent_id_required.value}
-        )
+        default.update({"error_message": ValidationText.parent_id_required.value})
         return default
     try:
         pid = int(parent_id)
@@ -371,9 +351,7 @@ def validate(form: int, administration: int, file: str):
     data_error = []
 
     adm_obj = Administration.objects.get(id=administration)
-    adm = {
-        "id": adm_obj.id, "name": adm_obj.name, "tenant_id": adm_obj.tenant_id
-    }
+    adm = {"id": adm_obj.id, "name": adm_obj.name, "tenant_id": adm_obj.tenant_id}
     for col in excel_head:
         header = excel_head[col]
         errors = None
@@ -387,9 +365,7 @@ def validate(form: int, administration: int, file: str):
                 for i, data_id in enumerate(data_ids):
                     ix = i + 2
                     data_id = None if pd.isnull(data_id) else data_id
-                    errors = validate_data_id(
-                        f"{col}{ix}", data_id, collect_data_ids
-                    )
+                    errors = validate_data_id(f"{col}{ix}", data_id, collect_data_ids)
                     if errors:
                         data_error.append(errors)
             question = questions.filter(name=header).first()
@@ -397,9 +373,7 @@ def validate(form: int, administration: int, file: str):
                 dependencies = []
                 if question.dependency:
                     for qd in question.dependency:
-                        dependency = questions.filter(
-                            id=qd.get("id")
-                        ).first()
+                        dependency = questions.filter(id=qd.get("id")).first()
                         # A dependency may reference a question id that is not
                         # in this form (e.g. the dependency question was
                         # deleted, or a stale id baked into the form
@@ -408,19 +382,16 @@ def validate(form: int, administration: int, file: str):
                         # then failed silently with no error email.
                         if dependency is None:
                             continue
-                        dependencies.append({
-                            "id": dependency.id,
-                            "name": dependency.name
-                        })
+                        dependencies.append(
+                            {"id": dependency.id, "name": dependency.name}
+                        )
                 answers = list(df[header])
                 for i, answer in enumerate(answers):
                     ix = i + 2
                     dependency_answer = {}
                     for dn in dependencies:
                         if dn["name"] in list(df):
-                            dependency_answer[dn["id"]] = list(
-                                df[dn["name"]]
-                            )[i]
+                            dependency_answer[dn["id"]] = list(df[dn["name"]])[i]
                     errors = validate_row_data(
                         f"{col}{ix}", answer, dependency_answer, question, adm
                     )
@@ -429,24 +400,25 @@ def validate(form: int, administration: int, file: str):
 
     # Monitoring (child) forms: every new row must carry a valid parent_id.
     # `form` may arrive as an id or a Forms instance (callers differ).
-    form_obj = form if isinstance(form, Forms) else (
-        Forms.objects.filter(pk=form).first()
+    form_obj = (
+        form if isinstance(form, Forms) else (Forms.objects.filter(pk=form).first())
     )
     parent_form_id = form_obj.parent_id if form_obj else None
     if parent_form_id:
         if "parent_id" not in list(df):
-            header_error.append({
-                "error": ExcelError.header,
-                "cell": "parent_id",
-                "error_message": ValidationText.parent_id_required.value,
-            })
-        else:
-            parent_col = next(
-                c for c, h in excel_head.items() if h == "parent_id"
+            header_error.append(
+                {
+                    "error": ExcelError.header,
+                    "cell": "parent_id",
+                    "error_message": ValidationText.parent_id_required.value,
+                }
             )
+        else:
+            parent_col = next(c for c, h in excel_head.items() if h == "parent_id")
             parent_ids = list(df["parent_id"])
             data_ids = (
-                list(df["data_id"]) if "data_id" in list(df)
+                list(df["data_id"])
+                if "data_id" in list(df)
                 else [None] * len(parent_ids)
             )
             # Restrict parents to the uploader's own administration subtree:
@@ -471,18 +443,17 @@ def validate(form: int, administration: int, file: str):
         # (handled by the `if parent_form_id` branch above) — they inherit geo
         # from their registration parent (JOB-580).
         if "geolocation" not in list(df):
-            header_error.append({
-                "error": ExcelError.header,
-                "cell": "geolocation",
-                "error_message": ValidationText.geo_required.value,
-            })
-        else:
-            geo_col = next(
-                c for c, h in excel_head.items() if h == "geolocation"
+            header_error.append(
+                {
+                    "error": ExcelError.header,
+                    "cell": "geolocation",
+                    "error_message": ValidationText.geo_required.value,
+                }
             )
+        else:
+            geo_col = next(c for c, h in excel_head.items() if h == "geolocation")
             geo_data_ids = (
-                list(df["data_id"]) if "data_id" in list(df)
-                else [None] * df.shape[0]
+                list(df["data_id"]) if "data_id" in list(df) else [None] * df.shape[0]
             )
             for i, g in enumerate(list(df["geolocation"])):
                 ix = i + 2
@@ -494,17 +465,21 @@ def validate(form: int, administration: int, file: str):
                     # that never had one, and rejecting them would block
                     # "Update Existing" re-uploads (JOB-580 review).
                     if did is None:
-                        data_error.append({
-                            "error": ExcelError.value,
-                            "cell": f"{geo_col}{ix}",
-                            "error_message": ValidationText.geo_required.value,
-                        })
+                        data_error.append(
+                            {
+                                "error": ExcelError.value,
+                                "cell": f"{geo_col}{ix}",
+                                "error_message": ValidationText.geo_required.value,
+                            }
+                        )
                     continue
                 err = validate_geo(g)
                 if err:
-                    data_error.append({
-                        "error": ExcelError.value,
-                        "cell": f"{geo_col}{ix}",
-                        **err,
-                    })
+                    data_error.append(
+                        {
+                            "error": ExcelError.value,
+                            "cell": f"{geo_col}{ix}",
+                            **err,
+                        }
+                    )
     return header_error + data_error

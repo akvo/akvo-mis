@@ -14,32 +14,245 @@ from api.v1.v1_forms.services.xlsform_export import (
 # akvo-react-form.  Any ISO code outside this set will crash the form
 # preview with "can't access property 'name', getByTag(...) is undefined".
 # Source: locale-codes@1.x getByTag – all valid base language subtags.
-_LOCALE_CODES_VALID_TAGS: frozenset = frozenset((
-    "aa", "af", "agq", "ak", "am", "ar", "arn", "as", "asa", "ast",
-    "az", "ba", "bas", "be", "bem", "bez", "bg", "bm", "bn", "bo",
-    "br", "brx", "bs", "byn", "ca", "ccp", "cd", "ceb", "cgg", "chr",
-    "co", "cs", "cu", "cy", "da", "dav", "de", "dje", "dsb", "dua",
-    "dv", "dyo", "dz", "ebu", "ee", "el", "en", "eo", "es", "et",
-    "eu", "ewo", "fa", "ff", "fi", "fil", "fo", "fr", "fur", "fy",
-    "ga", "gd", "gl", "gn", "gsw", "gu", "guz", "gv", "ha", "haw",
-    "he", "hi", "hr", "hsb", "hu", "hy", "ia", "id", "ig", "ii",
-    "is", "it", "iu", "ja", "jgo", "jmc", "jv", "ka", "kab", "kam",
-    "kde", "kea", "khq", "ki", "kk", "kkj", "kl", "kln", "km", "kn",
-    "ko", "kok", "ks", "ksb", "ksf", "ksh", "ku", "kw", "ky", "lag",
-    "lb", "lg", "lkt", "ln", "lo", "lrc", "lt", "lu", "luo", "luy",
-    "lv", "mas", "mer", "mfe", "mg", "mgh", "mgo", "mi", "mk", "ml",
-    "mn", "moh", "mr", "ms", "mt", "mua", "my", "mzn", "naq", "nb",
-    "nd", "nds", "ne", "nl", "nmg", "nn", "nnh", "no", "nqo", "nr",
-    "nso", "nus", "nyn", "oc", "om", "or", "os", "pa", "pl", "prg",
-    "prs", "ps", "pt", "qps", "quc", "quz", "rm", "rn", "ro", "rof",
-    "ru", "rw", "rwk", "sa", "sah", "saq", "sbp", "sd", "se", "seh",
-    "ses", "sg", "shi", "si", "sk", "sl", "sma", "smj", "smn", "sms",
-    "sn", "so", "sq", "sr", "ss", "ssy", "st", "sv", "sw", "swc",
-    "syr", "ta", "te", "teo", "tg", "th", "ti", "tig", "tk", "tn",
-    "to", "tr", "ts", "tt", "twq", "tzm", "ug", "uk", "ur", "uz",
-    "vai", "ve", "vi", "vo", "vun", "wae", "wal", "wo", "xh", "xog",
-    "yav", "yo", "zgh", "zh", "zu",
-))
+_LOCALE_CODES_VALID_TAGS: frozenset = frozenset(
+    (
+        "aa",
+        "af",
+        "agq",
+        "ak",
+        "am",
+        "ar",
+        "arn",
+        "as",
+        "asa",
+        "ast",
+        "az",
+        "ba",
+        "bas",
+        "be",
+        "bem",
+        "bez",
+        "bg",
+        "bm",
+        "bn",
+        "bo",
+        "br",
+        "brx",
+        "bs",
+        "byn",
+        "ca",
+        "ccp",
+        "cd",
+        "ceb",
+        "cgg",
+        "chr",
+        "co",
+        "cs",
+        "cu",
+        "cy",
+        "da",
+        "dav",
+        "de",
+        "dje",
+        "dsb",
+        "dua",
+        "dv",
+        "dyo",
+        "dz",
+        "ebu",
+        "ee",
+        "el",
+        "en",
+        "eo",
+        "es",
+        "et",
+        "eu",
+        "ewo",
+        "fa",
+        "ff",
+        "fi",
+        "fil",
+        "fo",
+        "fr",
+        "fur",
+        "fy",
+        "ga",
+        "gd",
+        "gl",
+        "gn",
+        "gsw",
+        "gu",
+        "guz",
+        "gv",
+        "ha",
+        "haw",
+        "he",
+        "hi",
+        "hr",
+        "hsb",
+        "hu",
+        "hy",
+        "ia",
+        "id",
+        "ig",
+        "ii",
+        "is",
+        "it",
+        "iu",
+        "ja",
+        "jgo",
+        "jmc",
+        "jv",
+        "ka",
+        "kab",
+        "kam",
+        "kde",
+        "kea",
+        "khq",
+        "ki",
+        "kk",
+        "kkj",
+        "kl",
+        "kln",
+        "km",
+        "kn",
+        "ko",
+        "kok",
+        "ks",
+        "ksb",
+        "ksf",
+        "ksh",
+        "ku",
+        "kw",
+        "ky",
+        "lag",
+        "lb",
+        "lg",
+        "lkt",
+        "ln",
+        "lo",
+        "lrc",
+        "lt",
+        "lu",
+        "luo",
+        "luy",
+        "lv",
+        "mas",
+        "mer",
+        "mfe",
+        "mg",
+        "mgh",
+        "mgo",
+        "mi",
+        "mk",
+        "ml",
+        "mn",
+        "moh",
+        "mr",
+        "ms",
+        "mt",
+        "mua",
+        "my",
+        "mzn",
+        "naq",
+        "nb",
+        "nd",
+        "nds",
+        "ne",
+        "nl",
+        "nmg",
+        "nn",
+        "nnh",
+        "no",
+        "nqo",
+        "nr",
+        "nso",
+        "nus",
+        "nyn",
+        "oc",
+        "om",
+        "or",
+        "os",
+        "pa",
+        "pl",
+        "prg",
+        "prs",
+        "ps",
+        "pt",
+        "qps",
+        "quc",
+        "quz",
+        "rm",
+        "rn",
+        "ro",
+        "rof",
+        "ru",
+        "rw",
+        "rwk",
+        "sa",
+        "sah",
+        "saq",
+        "sbp",
+        "sd",
+        "se",
+        "seh",
+        "ses",
+        "sg",
+        "shi",
+        "si",
+        "sk",
+        "sl",
+        "sma",
+        "smj",
+        "smn",
+        "sms",
+        "sn",
+        "so",
+        "sq",
+        "sr",
+        "ss",
+        "ssy",
+        "st",
+        "sv",
+        "sw",
+        "swc",
+        "syr",
+        "ta",
+        "te",
+        "teo",
+        "tg",
+        "th",
+        "ti",
+        "tig",
+        "tk",
+        "tn",
+        "to",
+        "tr",
+        "ts",
+        "tt",
+        "twq",
+        "tzm",
+        "ug",
+        "uk",
+        "ur",
+        "uz",
+        "vai",
+        "ve",
+        "vi",
+        "vo",
+        "vun",
+        "wae",
+        "wal",
+        "wo",
+        "xh",
+        "xog",
+        "yav",
+        "yo",
+        "zgh",
+        "zh",
+        "zu",
+    )
+)
 
 # Supported XLSForm types for AIMS
 _SUPPORTED_BASE_TYPES = {
@@ -147,8 +360,7 @@ def parse_relevant_expression(
             elif clean_expr[idx] == ")":
                 depth = max(0, depth - 1)
             elif (
-                depth == 0
-                and clean_expr[idx : idx + 4].lower() == " or "  # noqa
+                depth == 0 and clean_expr[idx : idx + 4].lower() == " or "  # noqa
             ):
                 clauses.append(clean_expr[last_idx:idx].strip())
                 last_idx = idx + 4
@@ -162,8 +374,7 @@ def parse_relevant_expression(
             elif clean_expr[idx] == ")":
                 depth = max(0, depth - 1)
             elif (
-                depth == 0
-                and clean_expr[idx : idx + 5].lower() == " and "  # noqa
+                depth == 0 and clean_expr[idx : idx + 5].lower() == " and "  # noqa
             ):
                 clauses.append(clean_expr[last_idx:idx].strip())
                 last_idx = idx + 5
@@ -210,10 +421,7 @@ def parse_relevant_expression(
                     q_id = name_to_tmp_id[v_name]
                     found = False
                     for existing_dep in dependencies:
-                        if (
-                            existing_dep["id"] == q_id
-                            and "options" in existing_dep
-                        ):
+                        if existing_dep["id"] == q_id and "options" in existing_dep:
                             for oval in opt_vals:
                                 if oval not in existing_dep["options"]:
                                     existing_dep["options"].append(oval)
@@ -236,11 +444,7 @@ def parse_relevant_expression(
             q_id = name_to_tmp_id[v_name]
             found = False
             for dep in dependencies:
-                if (
-                    dep["id"] == q_id
-                    and "min" not in dep
-                    and "options" not in dep
-                ):
+                if dep["id"] == q_id and "min" not in dep and "options" not in dep:
                     dep["min"] = num_val
                     found = True
                     break
@@ -261,11 +465,7 @@ def parse_relevant_expression(
             q_id = name_to_tmp_id[v_name]
             found = False
             for dep in dependencies:
-                if (
-                    dep["id"] == q_id
-                    and "max" not in dep
-                    and "options" not in dep
-                ):
+                if dep["id"] == q_id and "max" not in dep and "options" not in dep:
                     dep["max"] = num_val
                     found = True
                     break
@@ -299,9 +499,7 @@ def parse_relevant_expression(
             dependencies.append({"id": q_id, "notEqual": neq_val})
             continue
 
-        pattern_str_len = re.compile(
-            r"string-length\(\s*\$\{([^}]+)\}\s*\)\s*>\s*0"
-        )
+        pattern_str_len = re.compile(r"string-length\(\s*\$\{([^}]+)\}\s*\)\s*>\s*0")
         m_strlen = pattern_str_len.fullmatch(clause_clean)
         if m_strlen:
             v_name = m_strlen.group(1)
@@ -392,12 +590,8 @@ def _parse_constraint(
             )
             if m_chain2:
                 max_str, op1, op2, min_str = m_chain2.groups()
-                rule["min"] = (
-                    float(min_str) if "." in min_str else int(min_str)
-                )
-                rule["max"] = (
-                    float(max_str) if "." in max_str else int(max_str)
-                )
+                rule["min"] = float(min_str) if "." in min_str else int(min_str)
+                rule["max"] = float(max_str) if "." in max_str else int(max_str)
                 matched = True
 
         # Pattern 1: target >= N or target > N
@@ -448,8 +642,7 @@ def _parse_constraint(
         )
     elif not rule and constraint_str:
         warning = (
-            f"Constraint '{constraint_str}' could not be parsed into "
-            "validation rules"
+            f"Constraint '{constraint_str}' could not be parsed into validation rules"
         )
 
     return rule, warning
@@ -508,9 +701,7 @@ def _extract_column_headers(
     return col_map, label_langs, hint_langs
 
 
-def _get_cell_value(
-    row: Tuple, col_map: Dict[str, int], *keys: str
-) -> Optional[str]:
+def _get_cell_value(row: Tuple, col_map: Dict[str, int], *keys: str) -> Optional[str]:
     """Retrieve string value for the first matched key in row."""
     for key in keys:
         k_lower = key.lower()
@@ -546,14 +737,10 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
 
     ws_survey = wb[sheet_names_lower["survey"]]
     ws_choices = (
-        wb[sheet_names_lower["choices"]]
-        if "choices" in sheet_names_lower
-        else None
+        wb[sheet_names_lower["choices"]] if "choices" in sheet_names_lower else None
     )
     ws_settings = (
-        wb[sheet_names_lower["settings"]]
-        if "settings" in sheet_names_lower
-        else None
+        wb[sheet_names_lower["settings"]] if "settings" in sheet_names_lower else None
     )
 
     # 1. Parse settings sheet
@@ -587,9 +774,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
             all_languages.add(iso)
 
         for row in ws_choices.iter_rows(min_row=2, values_only=False):
-            list_name = _get_cell_value(
-                row, c_col_map, "list_name", "list name"
-            )
+            list_name = _get_cell_value(row, c_col_map, "list_name", "list name")
             opt_name = _get_cell_value(row, c_col_map, "name", "value")
             if not list_name or opt_name is None:
                 continue
@@ -661,14 +846,10 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
         all_languages.add(default_language)
     # Strip invalid ISOs from column-lookup maps so no translations are emitted
     s_label_langs = {
-        col: iso
-        for col, iso in s_label_langs.items()
-        if iso not in invalid_langs
+        col: iso for col, iso in s_label_langs.items() if iso not in invalid_langs
     }
     s_hint_langs = {
-        col: iso
-        for col, iso in s_hint_langs.items()
-        if iso not in invalid_langs
+        col: iso for col, iso in s_hint_langs.items() if iso not in invalid_langs
     }
     if invalid_langs:
         for opt_list in choices_map.values():
@@ -713,9 +894,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
             errors.append(
                 {
                     "path": f"question:{d_name}",
-                    "message": (
-                        f"Duplicate question name '{d_name}' in survey sheet"
-                    ),
+                    "message": (f"Duplicate question name '{d_name}' in survey sheet"),
                     "level": "error",
                 }
             )
@@ -767,9 +946,9 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
             "begin_repeat",
             "begin repeat",
         ):
-            is_repeat = type_lower.startswith(
-                "begin_repeat"
-            ) or type_lower.startswith("begin repeat")
+            is_repeat = type_lower.startswith("begin_repeat") or type_lower.startswith(
+                "begin repeat"
+            )
             if current_group and not current_group["question"]:
                 question_groups.remove(current_group)
                 group_counter -= 1
@@ -810,9 +989,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
                         leading_q_id = name_to_tmp_id[lq_name]
 
             # Check group-level relevant
-            grp_relevant = _get_cell_value(
-                row, s_col_map, "relevant", "relevance"
-            )
+            grp_relevant = _get_cell_value(row, s_col_map, "relevant", "relevance")
             if grp_relevant:
                 warnings.append(
                     {
@@ -876,9 +1053,9 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
                 akvo_type = "image"
         elif type_lower == "file":
             akvo_type = "attachment"
-        elif type_lower.startswith(
-            "select_one_from_file"
-        ) or type_lower.startswith("select one_from_file"):
+        elif type_lower.startswith("select_one_from_file") or type_lower.startswith(
+            "select one_from_file"
+        ):
             akvo_type = "cascade"
         elif (
             type_lower.startswith("select_one ")
@@ -908,8 +1085,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
             parts = type_clean.split()
             if len(parts) >= 2:
                 is_multi_word = (
-                    parts[0].lower() == "select"
-                    and parts[1].lower() == "multiple"
+                    parts[0].lower() == "select" and parts[1].lower() == "multiple"
                 )
                 if is_multi_word:
                     if len(parts) >= 3:
@@ -936,8 +1112,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
             warn_obj = {
                 "path": f"row:{row_idx}",
                 "message": (
-                    f"Unsupported XLSForm question type '{type_clean}' "
-                    "— skipped"
+                    f"Unsupported XLSForm question type '{type_clean}' — skipped"
                 ),
                 "level": "warning",
             }
@@ -974,9 +1149,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
         ]
 
         req_val = _get_cell_value(row, s_col_map, "required")
-        is_required = bool(
-            req_val and req_val.strip().lower() in ("yes", "true", "1")
-        )
+        is_required = bool(req_val and req_val.strip().lower() in ("yes", "true", "1"))
 
         rule_dict: Dict[str, Any] = {}
         if is_required:
@@ -1021,9 +1194,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
 
         q_options: Optional[List[Dict[str, Any]]] = None
         if select_list_name:
-            base_opts = [
-                dict(opt) for opt in choices_map.get(select_list_name, [])
-            ]
+            base_opts = [dict(opt) for opt in choices_map.get(select_list_name, [])]
             if has_or_other:
                 base_opts.append(
                     {
@@ -1036,9 +1207,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
                 )
             q_options = base_opts
 
-        relevant_expr = _get_cell_value(
-            row, s_col_map, "relevant", "relevance"
-        )
+        relevant_expr = _get_cell_value(row, s_col_map, "relevant", "relevance")
         deps: List[Dict[str, Any]] = []
         dep_rule = "AND"
         if relevant_expr:
@@ -1160,9 +1329,7 @@ def build_form_payload(
         "type": type_val,
         "version": parsed.get("version") or 1,
         "languages": parsed.get("languages") or [_DEFAULT_LANG_CODE],
-        "default_language": (
-            parsed.get("default_language") or _DEFAULT_LANG_CODE
-        ),
+        "default_language": (parsed.get("default_language") or _DEFAULT_LANG_CODE),
         "translations": None,
         "parent_hint": parent_hint,
         "question_group": parsed.get("question_groups", []),

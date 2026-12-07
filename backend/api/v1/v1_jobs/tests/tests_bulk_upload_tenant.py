@@ -49,6 +49,4 @@ class BulkUploadTenantTestCase(TenantIsolationTestCase):
         # The seeders call this with no tenant; that path must not change.
         level = Levels.objects.create(name="legacy", level=0)
         seed_administrations([(level, "Legacy Unit", "L1")])
-        self.assertIsNone(
-            Administration.objects.get(name="Legacy Unit").tenant
-        )
+        self.assertIsNone(Administration.objects.get(name="Legacy Unit").tenant)

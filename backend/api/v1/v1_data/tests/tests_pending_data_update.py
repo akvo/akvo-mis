@@ -10,7 +10,6 @@ from api.v1.v1_data.functions import add_fake_answers
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
 class PendingDataUpdateTestCase(TestCase, ProfileTestHelperMixin):
-
     def setUp(self):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
@@ -18,9 +17,9 @@ class PendingDataUpdateTestCase(TestCase, ProfileTestHelperMixin):
 
         self.parent_form = Forms.objects.get(pk=1)
         self.form = self.parent_form.children.first()
-        self.administration = Administration.objects.filter(
-            level__level=3
-        ).order_by("id").first()
+        self.administration = (
+            Administration.objects.filter(level__level=3).order_by("id").first()
+        )
 
         self.submitter = self.create_user(
             email="submitter@test.com",
@@ -64,16 +63,13 @@ class PendingDataUpdateTestCase(TestCase, ProfileTestHelperMixin):
                 "question": 10103,
             },
             {
-                "value": [
-                    "wife__husband__partner",
-                    "children"
-                ],
+                "value": ["wife__husband__partner", "children"],
                 "question": 10106,
             },
             {
                 "value": 99.9,
                 "question": 10109,
-            }
+            },
         ]
         response = self.client.put(
             (
@@ -94,22 +90,15 @@ class PendingDataUpdateTestCase(TestCase, ProfileTestHelperMixin):
         # Verify that the answers were updated
         updated_data = FormData.objects.get(id=self.data.id)
         self.assertEqual(
-            updated_data.data_answer.filter(
-                question__id=10103
-            ).first().name,
-            "+62121111"
+            updated_data.data_answer.filter(question__id=10103).first().name,
+            "+62121111",
         )
         self.assertEqual(
-            updated_data.data_answer.filter(
-                question__id=10106
-            ).first().options,
-            ["wife__husband__partner", "children"]
+            updated_data.data_answer.filter(question__id=10106).first().options,
+            ["wife__husband__partner", "children"],
         )
         self.assertEqual(
-            updated_data.data_answer.filter(
-                question__id=10109
-            ).first().value,
-            99.9
+            updated_data.data_answer.filter(question__id=10109).first().value, 99.9
         )
 
         # Verify that previous answers stored in AnswerHistory
@@ -143,7 +132,7 @@ class PendingDataUpdateTestCase(TestCase, ProfileTestHelperMixin):
             {
                 "value": "/images/question_107.jpg",
                 "question": 107,
-            }
+            },
         ]
         response = self.client.put(
             (
@@ -164,22 +153,16 @@ class PendingDataUpdateTestCase(TestCase, ProfileTestHelperMixin):
         # Verify that the answers were updated
         updated_data = FormData.objects.get(id=registration_data.id)
         self.assertEqual(
-            updated_data.data_answer.filter(
-                question__id=102
-            ).first().options,
-            ["female"]
+            updated_data.data_answer.filter(question__id=102).first().options,
+            ["female"],
         )
         self.assertEqual(
-            updated_data.data_answer.filter(
-                question__id=105
-            ).first().options,
-            [-11.123456, 34.567890]
+            updated_data.data_answer.filter(question__id=105).first().options,
+            [-11.123456, 34.567890],
         )
         self.assertEqual(
-            updated_data.data_answer.filter(
-                question__id=107
-            ).first().name,
-            "/images/question_107.jpg"
+            updated_data.data_answer.filter(question__id=107).first().name,
+            "/images/question_107.jpg",
         )
 
     def test_update_pending_data_invalid_form_id(self):

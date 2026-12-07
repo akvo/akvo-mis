@@ -32,30 +32,20 @@ const EditableCell = ({
   const [locationName, setLocationName] = useState(null);
   const [value, setValue] = useState(null);
   const [oldValue, setOldValue] = useState(null);
-  const fileExtension =
-    record?.type === QUESTION_TYPES.attachment ? value?.split(".").pop() : null;
+  const fileExtension = record?.type === QUESTION_TYPES.attachment ? value?.split(".").pop() : null;
   const isImageType =
     [QUESTION_TYPES.image, QUESTION_TYPES.signature].includes(record?.type) ||
     (fileExtension && IMAGE_EXTENSIONS.includes(fileExtension));
   // geoshape and geotrace differ only in closure; both arrive as [lat, lng] pairs and
   // both render as an unreadable run of digits without a map.
-  const isGeometry = [
-    QUESTION_TYPES.geoshape,
-    QUESTION_TYPES.geotrace,
-  ].includes(record?.type);
+  const isGeometry = [QUESTION_TYPES.geoshape, QUESTION_TYPES.geotrace].includes(record?.type);
 
   useEffect(() => {
     if (
       record &&
-      (record.newValue ||
-        record.newValue === 0 ||
-        record.value ||
-        record.value === 0)
+      (record.newValue || record.newValue === 0 || record.value || record.value === 0)
     ) {
-      const newValue =
-        record.newValue || record.newValue === 0
-          ? record.newValue
-          : record.value;
+      const newValue = record.newValue || record.newValue === 0 ? record.newValue : record.value;
 
       setValue(
         record.type === QUESTION_TYPES.date
@@ -87,9 +77,7 @@ const EditableCell = ({
       QUESTION_TYPES.signature,
     ].includes(record?.type) || readonly;
   const edited =
-    record &&
-    (record.newValue || record.newValue === 0) &&
-    !isEqual(record.value, record.newValue);
+    record && (record.newValue || record.newValue === 0) && !isEqual(record.value, record.newValue);
 
   useEffect(() => {
     if (
@@ -268,11 +256,7 @@ const EditableCell = ({
         }}
         onClick={() => {
           // if type attachment, open file in new tab
-          if (
-            record.type === QUESTION_TYPES.attachment &&
-            value &&
-            !isImageType
-          ) {
+          if (record.type === QUESTION_TYPES.attachment && value && !isImageType) {
             window.open(value, "_blank");
           }
           if (!notEditable && !pendingData && !isPublic) {

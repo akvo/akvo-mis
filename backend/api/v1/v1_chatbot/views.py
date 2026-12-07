@@ -82,8 +82,7 @@ class ChatMessageView(APIView):
 
         context_label = get_page_context(page_url)
         augmented_message = (
-            f"[Context: User is on the '{context_label}' page]\n\n"
-            f"{user_message}"
+            f"[Context: User is on the '{context_label}' page]\n\n{user_message}"
         )
 
         api_key = getattr(settings, "OPENAI_API_KEY", "")
@@ -132,13 +131,8 @@ class ChatMessageView(APIView):
                     for out in getattr(resp, "output", []):
                         if getattr(out, "type", "") == "message":
                             for content in getattr(out, "content", []):
-                                if (
-                                    getattr(content, "type", "")
-                                    == "output_text"
-                                ):
-                                    assistant_reply += getattr(
-                                        content, "text", ""
-                                    )
+                                if getattr(content, "type", "") == "output_text":
+                                    assistant_reply += getattr(content, "text", "")
                                 elif hasattr(content, "text"):
                                     assistant_reply += getattr(
                                         content.text,
@@ -151,10 +145,7 @@ class ChatMessageView(APIView):
                         {
                             "response": (
                                 cleaned_reply
-                                or (
-                                    "I'm sorry, I couldn't find an answer "
-                                    "to that."
-                                )
+                                or ("I'm sorry, I couldn't find an answer to that.")
                             ),
                             "thread_id": resp.id,
                         },
@@ -218,13 +209,9 @@ class ChatMessageView(APIView):
                     if vector_store_id:
                         run_kwargs["tools"] = [{"type": "file_search"}]
                         run_kwargs["tool_resources"] = {
-                            "file_search": {
-                                "vector_store_ids": [vector_store_id]
-                            }
+                            "file_search": {"vector_store_ids": [vector_store_id]}
                         }
-                    run = client.beta.threads.runs.create_and_poll(
-                        **run_kwargs
-                    )
+                    run = client.beta.threads.runs.create_and_poll(**run_kwargs)
 
                 if run.status == "completed":
                     messages = client.beta.threads.messages.list(
@@ -249,10 +236,7 @@ class ChatMessageView(APIView):
                         {
                             "response": (
                                 cleaned_reply
-                                or (
-                                    "I'm sorry, I couldn't find an answer "
-                                    "to that."
-                                )
+                                or ("I'm sorry, I couldn't find an answer to that.")
                             ),
                             "thread_id": thread_id,
                         },

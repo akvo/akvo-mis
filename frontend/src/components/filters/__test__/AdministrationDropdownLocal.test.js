@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AdministrationDropdownLocal from "../AdministrationDropdownLocal";
 import { api } from "../../../lib";
 import store from "../../../lib/store";
@@ -115,9 +108,7 @@ describe("AdministrationDropdownLocal", () => {
       expect(api.get).toHaveBeenCalledWith("administration/11");
     });
     await waitFor(() => {
-      expect(onChange).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 11, name: "Jakarta" })
-      );
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: 11, name: "Jakarta" }));
     });
   });
 

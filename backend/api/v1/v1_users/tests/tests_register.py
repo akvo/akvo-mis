@@ -53,15 +53,11 @@ class RegisterEndpointTestCase(TestCase):
             )
         self.assertEqual(response.status_code, 200)
         tenant = Tenant.objects.get(subdomain="withmeta")
-        self.assertEqual(
-            tenant.meta, {"sector": "water", "org": "Rural Water Trust"}
-        )
+        self.assertEqual(tenant.meta, {"sector": "water", "org": "Rural Water Trust"})
 
     def test_register_defaults_meta_to_empty_dict(self):
         with mock.patch("api.v1.v1_users.views.send_email"):
-            response = self.register(
-                subdomain="nometa", email="nometa@acme.org"
-            )
+            response = self.register(subdomain="nometa", email="nometa@acme.org")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Tenant.objects.get(subdomain="nometa").meta, {})
 
@@ -91,9 +87,7 @@ class RegisterEndpointTestCase(TestCase):
                 subdomain="espanol", email="es@acme.org", language="es"
             )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            Tenant.objects.get(subdomain="espanol").language, "es"
-        )
+        self.assertEqual(Tenant.objects.get(subdomain="espanol").language, "es")
 
     def test_register_creates_an_inactive_superadmin_and_no_token(self):
         with mock.patch("api.v1.v1_users.views.send_email"):
@@ -107,9 +101,7 @@ class RegisterEndpointTestCase(TestCase):
         # The hierarchy is phase 2's job, so the root is never a
         # placeholder named after the subdomain.
         self.assertFalse(Levels.objects.filter(tenant=user.tenant).exists())
-        self.assertFalse(
-            Administration.objects.filter(tenant=user.tenant).exists()
-        )
+        self.assertFalse(Administration.objects.filter(tenant=user.tenant).exists())
 
     def test_register_persists_custom_tenant_name(self):
         with mock.patch("api.v1.v1_users.views.send_email"):
@@ -187,9 +179,7 @@ class RegisterEndpointTestCase(TestCase):
             self.register()
             response = self.register(email="owner@beta.org")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(
-            response.json()["message"], "Subdomain is already registered"
-        )
+        self.assertEqual(response.json()["message"], "Subdomain is already registered")
         # Keyed by field, so the register form puts it under the input
         # that caused it rather than in a detached toast -- the same
         # treatment a reserved or profane name already gets, and this
@@ -198,9 +188,7 @@ class RegisterEndpointTestCase(TestCase):
             response.json()["details"]["subdomain"],
             ["Subdomain is already registered"],
         )
-        self.assertFalse(
-            SystemUser.objects.filter(email="owner@beta.org").exists()
-        )
+        self.assertFalse(SystemUser.objects.filter(email="owner@beta.org").exists())
 
     def test_same_email_different_workspace_registration_succeeds(self):
         with mock.patch("api.v1.v1_users.views.send_email"):
@@ -289,9 +277,7 @@ class RegisterEndpointTestCase(TestCase):
         # withheld from self-service sign-up, and a country prefix is
         # deliberately still allowed.
         with mock.patch("api.v1.v1_users.views.send_email"):
-            response = self.register(
-                subdomain="senegal-rural-water", language="fr"
-            )
+            response = self.register(subdomain="senegal-rural-water", language="fr")
         self.assertEqual(response.status_code, 200)
         tenant = Tenant.objects.get(subdomain="senegal-rural-water")
         self.assertEqual(tenant.language, "fr")
@@ -338,9 +324,7 @@ class RegisterEndpointTestCase(TestCase):
         with mock.patch("api.v1.v1_users.views.send_email"):
             response = self.register(subdomain="hiv-kenya")
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(
-            Tenant.objects.filter(subdomain="hiv-kenya").exists()
-        )
+        self.assertTrue(Tenant.objects.filter(subdomain="hiv-kenya").exists())
 
     def test_a_name_under_three_characters_is_rejected(self):
         for bad in ("a", "ab"):
@@ -362,9 +346,7 @@ class RegisterEndpointTestCase(TestCase):
         with mock.patch("api.v1.v1_users.views.send_email"):
             response = self.register(subdomain="abc")
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(
-            Tenant.objects.filter(subdomain="abc").exists()
-        )
+        self.assertTrue(Tenant.objects.filter(subdomain="abc").exists())
 
 
 @override_settings(USE_TZ=False)
@@ -387,10 +369,7 @@ class RegisterGateTestCase(TestCase):
     def register(self, host=None):
         extra = {"HTTP_HOST": host} if host else {}
         return self.client.post(
-            "/api/v1/register",
-            self.payload,
-            content_type="application/json",
-            **extra
+            "/api/v1/register", self.payload, content_type="application/json", **extra
         )
 
     @override_settings(SIGNUP_ENABLED=False)
@@ -407,9 +386,7 @@ class RegisterGateTestCase(TestCase):
         """The whole point: no tenant, no superuser, no email."""
         self.register()
         self.assertFalse(Tenant.objects.filter(subdomain="acme").exists())
-        self.assertFalse(
-            SystemUser.objects.filter(email="founder@acme.org").exists()
-        )
+        self.assertFalse(SystemUser.objects.filter(email="founder@acme.org").exists())
 
     @override_settings(SIGNUP_ENABLED=True, BASE_DOMAIN="app.com")
     def test_refused_on_an_existing_workspace_host(self):
@@ -458,9 +435,7 @@ class SubdomainAvailabilityTestCase(TestCase):
 
     def check(self, value, host=None):
         extra = {"HTTP_HOST": host} if host else {}
-        return self.client.get(
-            "/api/v1/register/subdomain", {"value": value}, **extra
-        )
+        return self.client.get("/api/v1/register/subdomain", {"value": value}, **extra)
 
     def test_free_name_is_available(self):
         response = self.check("freebie")

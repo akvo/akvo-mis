@@ -54,12 +54,14 @@ class DataBatch(models.Model):
         data_batch = self.batch_data_list.first()
         form = data_batch.data.form
         # Build base queryset with common filters
-        user_roles = UserRole.objects.filter(
-            administration__in=administrations,
-            role__role_role_access__data_access=DataAccessTypes.approve,
-        ).exclude(
-            user__password__exact=""
-        ).select_related("user", "role")
+        user_roles = (
+            UserRole.objects.filter(
+                administration__in=administrations,
+                role__role_role_access__data_access=DataAccessTypes.approve,
+            )
+            .exclude(user__password__exact="")
+            .select_related("user", "role")
+        )
         # Apply form access filter
         form_filter = [form]
         if form.parent:
@@ -69,14 +71,10 @@ class DataBatch(models.Model):
         # twice, so this to-many join duplicates their UserRole. Without
         # distinct() that yields duplicate approver entries and duplicate
         # DataApproval rows (and duplicate approval emails) for one person.
-        user_roles = user_roles.filter(
-            user__user_form__form__in=form_filter
-        ).distinct()
+        user_roles = user_roles.filter(user__user_form__form__in=form_filter).distinct()
 
         # Show user and their administration order by administration level
-        user_roles = user_roles.order_by(
-            "user__email", "administration__level__level"
-        )
+        user_roles = user_roles.order_by("user__email", "administration__level__level")
         user_roles = [
             {
                 "user": user_role.user,

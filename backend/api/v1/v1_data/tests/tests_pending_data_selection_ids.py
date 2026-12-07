@@ -10,16 +10,15 @@ from api.v1.v1_data.functions import add_fake_answers
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
 class PendingDataSelectionIDsTestCase(TestCase, ProfileTestHelperMixin):
-
     def setUp(self):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         call_command("form_seeder", "--test")
 
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            level__level=3
-        ).order_by("id").first()
+        self.administration = (
+            Administration.objects.filter(level__level=3).order_by("id").first()
+        )
 
         self.submitter = self.create_user(
             email="submitter@test.com",
@@ -83,9 +82,7 @@ class PendingDataSelectionIDsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertNotIn("data", res)
 
         # Check that the response contains only the selected data
-        self.assertNotIn(self.reg_1.id, [
-            d["id"] for d in res
-        ])
+        self.assertNotIn(self.reg_1.id, [d["id"] for d in res])
 
         # Total should be 2 since we selected two items
         self.assertEqual(len(res), 2)
@@ -105,9 +102,6 @@ class PendingDataSelectionIDsTestCase(TestCase, ProfileTestHelperMixin):
                 "created",
                 "answer_history",
                 "parent",
-            ]
+            ],
         )
-        self.assertEqual(
-            res[0]["created_by"],
-            self.submitter.get_full_name()
-        )
+        self.assertEqual(res[0]["created_by"], self.submitter.get_full_name())

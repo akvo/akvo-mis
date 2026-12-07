@@ -7,9 +7,7 @@ export const serializeGlobalCriteria = (selections) => {
   const entries = Object.entries(selections || {})
     .filter(([, values]) => values?.length)
     .sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))
-    .flatMap(([key, values]) =>
-      [...values].sort().map((v) => `option_in:${key}:${v}`)
-    );
+    .flatMap(([key, values]) => [...values].sort().map((v) => `option_in:${key}:${v}`));
   return entries.length ? entries : null;
 };
 
