@@ -14,6 +14,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import * as SQLite from 'expo-sqlite';
 import * as Sentry from '@sentry/react-native';
 import * as Crypto from 'expo-crypto';
+import moment from 'moment';
 import FormContainer from '../form/FormContainer';
 import { SaveDialogMenu, SaveDropdownMenu } from '../form/support';
 import { BaseLayout, ConfirmDialog } from '../components';
@@ -28,6 +29,7 @@ import {
   resolveSubmissionName,
   transformAnswers,
 } from '../form/lib';
+import { getAssignmentAdmName } from '../form/lib/assignment-admin';
 import { i18n } from '../lib';
 import crudJobs from '../database/crud/crud-jobs';
 import { SYNC_FORM_SUBMISSION_TASK_NAME, QUESTION_TYPES, jobStatus } from '../lib/constants';
@@ -71,6 +73,9 @@ const FormPage = ({ navigation, route }) => {
   const parentDatapointName = route?.params?.subTitle;
   // Resolved from the local DB when subTitle is absent (see the effect below).
   const [resolvedParentName, setResolvedParentName] = useState(null);
+  // The enumerator's administration, resolved once from administrator.sqlite (see the effect
+  // below). Names an untitled registration `<admin> - MMM YYYY` to match the web frontend.
+  const [assignmentAdmName, setAssignmentAdmName] = useState(null);
   // A monitoring submission's identity is always its parent datapoint name; use whichever
   // source we have. Drives both the header title and the persisted submission name.
   const effectiveParentName = parentDatapointName || resolvedParentName;
@@ -128,6 +133,21 @@ const FormPage = ({ navigation, route }) => {
       cancelled = true;
     };
   }, [isMonitoring, parentDatapointName, selectedForm?.parentId, db]);
+
+  // Resolve the enumerator's administration once, for the untitled-registration fallback name.
+  useEffect(() => {
+    let cancelled = false;
+    getAssignmentAdmName(db)
+      .then((name) => {
+        if (!cancelled) {
+          setAssignmentAdmName(name);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [db]);
 
   // APP-606: load the previous round's answers once, so each supported question can show a
   // read-only "Last reported value" hint. Monitoring forms only, fully offline. The cutoff is
@@ -347,6 +367,12 @@ const FormPage = ({ navigation, route }) => {
     leaveForm();
   };
 
+  // Matches the web frontend: an untitled registration is named by the enumerator's
+  // administration and the current month, else the plain "Untitled".
+  const untitledName = assignmentAdmName
+    ? `${assignmentAdmName} - ${moment().format('MMM YYYY')}`
+    : trans.untitled;
+
   const handleOnSaveAndExit = async () => {
     const { dpName, dpGeo } = generateDataPointName(formJSON, currentValues, cascades);
     const jsonAnswers = transformAnswers(currentValues, formJSON);
@@ -358,7 +384,7 @@ const FormPage = ({ navigation, route }) => {
           dpName,
           isMonitoring,
           parentName: effectiveParentName,
-          untitledText: trans.untitled,
+          untitledText: untitledName,
         }),
         submitted: 0,
         duration: surveyDuration,
@@ -417,7 +443,7 @@ const FormPage = ({ navigation, route }) => {
         dpName: values?.name,
         isMonitoring,
         parentName: effectiveParentName,
-        untitledText: trans.untitled,
+        untitledText: untitledName,
       });
       const submitData = {
         form: currentFormId,

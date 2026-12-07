@@ -457,7 +457,7 @@ export const generateDataPointName = (forms, currentValues, cascades = {}, datap
         })
         ?.sort((a, b) => a.order - b.order)
     : [];
-  let dpName = dataPointNameValues
+  const dpName = dataPointNameValues
     .filter(
       (d) =>
         ![QUESTION_TYPES.geo, QUESTION_TYPES.geoshape, QUESTION_TYPES.geotrace].includes(d.type) &&
@@ -465,23 +465,6 @@ export const generateDataPointName = (forms, currentValues, cascades = {}, datap
     )
     .map((x) => x.value)
     .join(' - ');
-  // Untitled registration: name it by the administration's full path when the form
-  // has an answered administration question. Every cascade resolves against
-  // administrator.sqlite (entity cascades are retired), so cascades[id] holds the
-  // full_path_name captured when the field rendered.
-  if (!dpName) {
-    const admQuestion = forms?.question_group
-      ?.flatMap((qg) => qg?.question || [])
-      ?.find(
-        (q) =>
-          q?.type === QUESTION_TYPES.cascade &&
-          q?.source?.file === 'administrator.sqlite' &&
-          (currentValues?.[q.id] || cascades?.[q.id]),
-      );
-    if (admQuestion) {
-      dpName = cascades?.[admQuestion.id] || dpName;
-    }
-  }
   if (datapoint?.geo && typeof datapoint.geo === 'string') {
     if (datapoint.geo.includes('|')) {
       // If geo is already in the format "lat|lng"
