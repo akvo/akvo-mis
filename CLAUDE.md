@@ -24,7 +24,7 @@ Examples:
 ./dc.sh exec backend python manage.py migrate
 ./dc.sh exec backend flake8
 ./dc.sh exec frontend npm run lint
-./dc-mobile.sh exec mobile npm test
+./dc-mobile.sh exec app npm test
 
 # Incorrect - DO NOT DO THIS
 docker-compose exec backend python manage.py migrate
@@ -291,17 +291,12 @@ cp env.example .env
 # Edit .env with required configuration
 ```
 
-2. Create Docker volume:
-```bash
-docker volume create akvo-mis-docker-sync
-```
-
-3. Start services:
+2. Start services:
 ```bash
 ./dc.sh up -d
 ```
 
-4. Seed initial data:
+3. Seed initial data:
 ```bash
 ./dc.sh exec backend ./seeder.sh
 ```
@@ -403,9 +398,6 @@ Configuration in `frontend/.eslintrc.json`
 
 #### Setup
 ```bash
-# Create mobile volume
-docker volume create akvo-mis-mobile-docker-sync
-
 # Start mobile dev server
 ./dc-mobile.sh up -d
 ```
@@ -545,7 +537,7 @@ Key variables in `.env`:
 
 3. **Mobile app changes** - Run ESLint:
 ```bash
-./dc-mobile.sh exec mobile npm run lint
+./dc-mobile.sh exec app npm run lint
 ```
 
 Fix any linting errors before committing. Do not commit code with linting violations.

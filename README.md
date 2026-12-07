@@ -341,26 +341,12 @@ breaks: [`doc/notes/platform-console.md`](doc/notes/platform-console.md).
 
 #### Start
 
-The frontend's `node_modules` live in a named Docker volume that is declared
-`external`, so Docker never creates it automatically. On **every** operating
-system (Linux, macOS and Windows) you must create it once before the first run,
-otherwise `docker compose up` aborts with an _"external volume not found"_
-error:
-
-```bash
-docker volume create akvo-mis-docker-sync
-```
-
-Then start the stack:
-
 ```bash
 ./dc.sh up -d
 ```
 
-> **Note:** the separate `docker-sync` tool is **not** required on any OS — the
-> stack uses this named volume with native bind mounts. The legacy
-> `docker-sync.yml` in the repo is only an optional file-sync accelerator for
-> macOS/Windows Docker Desktop and can be ignored.
+The frontend's `node_modules` live in the `frontend-node-modules` volume, which
+Compose creates per project (`<COMPOSE_PROJECT_NAME>_frontend-node-modules`).
 
 > **Already have a `pg-data` volume from before the PostgreSQL 18 bump?** It
 > holds a PostgreSQL 12 data directory, which 18 will not read, and the mount
@@ -380,8 +366,10 @@ If that happens, fix the volume's ownership with a throwaway container — no
 `sudo`, and no need to touch `/var/lib/docker/volumes` directly:
 
 ```bash
+# This project's volume: <project>_frontend-node-modules
+vol="$(./dc.sh config | sed -n 's/^name: //p')_frontend-node-modules"
 # Own the volume as your host user (fixes rootless / userns-remap setups)
-docker run --rm -v akvo-mis-docker-sync:/data alpine \
+docker run --rm -v "$vol":/data alpine \
     chown -R "$(id -u):$(id -g)" /data
 ```
 
@@ -389,8 +377,10 @@ On an **SELinux** host the volume is readable but mislabeled; relabel it for
 container access instead (run on the host, where `chcon` is available):
 
 ```bash
+# This project's volume: <project>_frontend-node-modules
+vol="$(./dc.sh config | sed -n 's/^name: //p')_frontend-node-modules"
 sudo chcon -Rt svirt_sandbox_file_t \
-    "$(docker volume inspect akvo-mis-docker-sync --format '{{.Mountpoint}}')"
+    "$(docker volume inspect "$vol" --format '{{.Mountpoint}}')"
 ```
 
 Then re-run `./dc.sh up -d`.
@@ -403,7 +393,7 @@ The development site should be running at: [localhost:3000](http://localhost:300
 Network Config:
 
 - [setupProxy.js](https://github.com/akvo/akvo-mis/blob/main/frontend/src/setupProxy.js)
-- [mainnetwork](https://github.com/akvo/akvo-mis/blob/docker-compose.override.yml#L4-L8) container setup
+- [mainnetwork](https://github.com/akvo/akvo-mis/blob/main/docker-compose.dev.yml#L4-L12) container setup
 
 Add New User and Seed Master Data:
 
@@ -530,16 +520,9 @@ Available containers:
 
 ```bash
 ./dc.sh down -t1
-docker volume rm akvo-mis-docker-sync
 ```
 
 ## Mobile App Development
-
-For initial run, you need to create a separate docker volume.
-
-```bash
-docker volume create akvo-mis-mobile-docker-sync
-```
 
 ```bash
 ./dc-mobile.sh up -d
