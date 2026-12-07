@@ -159,8 +159,9 @@ describe('MapView', () => {
     };
     const mockNavigation = useNavigation();
 
-    const { getByTestId } = render(<MapView route={route} navigation={mockNavigation} />);
+    // Must render before the screen: a render() after it leaves the screen's events inert
     const { result } = renderHook(() => useState({ lat: null, lng: null }));
+    const { getByTestId } = render(<MapView route={route} navigation={mockNavigation} />);
 
     const [, setMarkerData] = result.current;
     const webViewEl = getByTestId('webview-map');

@@ -48,9 +48,11 @@ const postedCommands = (webViewEl) =>
   webViewEl.props.postMessage.mock.calls.map(([payload]) => JSON.parse(payload));
 
 // setMyLocation is an ambient heartbeat driven by Home.js's GPS watch; tests about what the
-// enumerator did should not have to care how many fixes arrived meanwhile.
+// enumerator did should not have to care how many fixes arrived meanwhile. setAccuracyThreshold
+// is display config the screen re-sends whenever the page loads, not something captured.
+const AMBIENT_COMMANDS = ['setMyLocation', 'setAccuracyThreshold'];
 const captureCommands = (webViewEl) =>
-  postedCommands(webViewEl).filter((c) => c.type !== 'setMyLocation');
+  postedCommands(webViewEl).filter((c) => !AMBIENT_COMMANDS.includes(c.type));
 
 const postFromPage = (webViewEl, points) =>
   fireEvent(webViewEl, 'onMessage', {

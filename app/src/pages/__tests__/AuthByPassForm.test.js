@@ -1,6 +1,5 @@
 /* eslint-disable prefer-promise-reject-errors */
 import React from 'react';
-import renderer from 'react-test-renderer';
 import { render, fireEvent, act, renderHook, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -16,7 +15,8 @@ describe('AuthByPassForm', () => {
   test('it renders correctly', () => {
     const { result: navigationRef } = renderHook(() => useNavigation());
     const navigation = navigationRef.current;
-    const tree = renderer.create(<AuthByPassFormPage navigation={navigation} />).toJSON();
+    // react-test-renderer's create() renders nothing outside act() under React 19
+    const tree = render(<AuthByPassFormPage navigation={navigation} />).toJSON();
     expect(tree).toMatchSnapshot();
   });
 

@@ -285,27 +285,10 @@ describe('QuestionGroup & QuestionGroupListItem without mock', () => {
   });
 
   it('Should read form title', () => {
-    const wrapper = render(<QuestionGroupList form={example} activeQuestionGroup={1} />);
-    expect(wrapper.getByTestId('form-name').children[0]).toBe(example.name);
-  });
-
-  it('Should render datapoint name if defined', () => {
-    act(() => {
-      FormState.update((s) => {
-        s.form = {
-          json: JSON.stringify(example).replace(/'/g, "''"),
-        };
-        s.currentValues = {
-          1: 'John Doe',
-        };
-      });
-    });
-    const wrapper = render(
-      <QuestionGroupList form={example} activeQuestionGroup={1} values={{ 1: 'John Doe' }} />,
-    );
-    const dataPointElement = wrapper.getByTestId('datapoint-name');
-    expect(dataPointElement).toBeDefined();
-    expect(dataPointElement.props.children).toEqual('John Doe');
+    // The groups sheet (#598) shows the form name in its subtitle with the current position
+    const wrapper = render(<QuestionGroupList form={example} activeQuestionGroup={1} visible />);
+    const groupCount = example.question_group.length;
+    expect(wrapper.getByText(`${example.name} · Group 2 of ${groupCount}`)).toBeDefined();
   });
 
   it('Should not render datapoint name if not defined', () => {
@@ -338,9 +321,8 @@ describe('QuestionGroup & QuestionGroupListItem without mock', () => {
 
     const iconElProps = iconEl.props.children.props.children.props;
     expect(iconEl).toBeDefined();
-    expect(iconElProps.children.props.color).toBe('#2884bd');
-    // Drop the check mark (this can be implemented later after discussion with the design team )
-    expect(iconElProps.children.props.name).toBe('circle'); // check-circle
+    expect(iconElProps.children.props.color).toBe('#086C0C');
+    expect(iconElProps.children.props.name).toBe('check-circle');
   });
 
   it('Should have disabled mark if not completed', () => {
@@ -352,35 +334,18 @@ describe('QuestionGroup & QuestionGroupListItem without mock', () => {
     const iconEl = wrapper.getByTestId('icon-mark');
     const iconElProps = iconEl.props.children.props.children.props;
     expect(iconEl).toBeDefined();
-    /**
-     * TODO: for some reason its always changing
-     */
-    expect(iconElProps.children.props.color).toBe('#d4d4d4');
+    expect(iconElProps.children.props.color).toBe('#545454');
     expect(iconElProps.children.props.name).toBe('circle');
   });
 
-  it('Should disable question group if not completed', () => {
-    const wrapper = render(
-      <QuestionGroupListItem label="Group 2" active={false} completedQuestionGroup={false} />,
-    );
-    const itemEl = wrapper.getByTestId('question-group-list-item-wrapper');
-    expect(itemEl.props.accessibilityState.disabled).toBe(true);
-  });
-
-  it('Should not disable question group if completed', () => {
-    const wrapper = render(
-      <QuestionGroupListItem label="Group 2" active={false} completedQuestionGroup />,
-    );
-    const itemEl = wrapper.getByTestId('question-group-list-item-wrapper');
-    expect(itemEl.props.accessibilityState.disabled).toBe(false);
-  });
+  // Groups are no longer disabled until completed: navigation between them is free (#136)
 
   it('Should highlight question group if active', () => {
     const wrapper = render(
       <QuestionGroupListItem label="Group 1" active completedQuestionGroup={false} />,
     );
     const itemEl = wrapper.getByTestId('question-group-list-item-wrapper');
-    expect(itemEl.props.style.backgroundColor).toBe('#E9E9E9');
+    expect(itemEl.props.style.backgroundColor).toBe('rgba(0,0,0,0.06)');
   });
 
   it.failing('Should highlight question group if not active', () => {

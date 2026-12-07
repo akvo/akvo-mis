@@ -1,27 +1,32 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`AddUserPage renders correctly 1`] = `
-<View
-  style={
+<RNCSafeAreaView
+  edges={
     {
-      "backgroundColor": "#f9fafb",
-      "flex": 1,
-      "flexDirection": "column",
-      "flexWrap": "wrap",
+      "bottom": "off",
+      "left": "additive",
+      "right": "additive",
+      "top": "off",
     }
   }
-  testID="stack-container"
+  style={
+    {
+      "backgroundColor": "#EAEAEA",
+      "flex": 1,
+    }
+  }
 >
   <View
     style={
       {
         "alignItems": "center",
-        "backgroundColor": "#f3f4f6",
+        "backgroundColor": "#EAEAEA",
         "borderBottomColor": "#f2f2f2",
-        "borderBottomWidth": 0.5,
+        "borderBottomWidth": 0,
         "flexDirection": "row",
         "justifyContent": "space-between",
-        "minheight": 78,
+        "minHeight": 78,
         "paddingHorizontal": 10,
         "paddingVertical": 10,
       }
@@ -49,6 +54,7 @@ exports[`AddUserPage renders correctly 1`] = `
           {
             "alignItems": "flex-start",
             "flex": 1,
+            "justifyContent": "center",
           }
         }
       >
@@ -127,7 +133,8 @@ exports[`AddUserPage renders correctly 1`] = `
         style={
           {
             "alignItems": "center",
-            "flex": 3,
+            "flex": 4,
+            "justifyContent": "center",
           }
         }
       >
@@ -135,10 +142,9 @@ exports[`AddUserPage renders correctly 1`] = `
           accessibilityRole="text"
           style={
             {
-              "color": "#242424",
+              "color": "#020617",
               "fontSize": 18,
-              "paddingTop": 4,
-              "textAlign": "center",
+              "textAlign": "left",
             }
           }
           testID="page-title"
@@ -151,6 +157,7 @@ exports[`AddUserPage renders correctly 1`] = `
           {
             "alignItems": "flex-end",
             "flex": 1,
+            "justifyContent": "center",
           }
         }
       />
@@ -159,193 +166,97 @@ exports[`AddUserPage renders correctly 1`] = `
   <View
     style={
       {
-        "backgroundColor": "#f9fafb",
         "flex": 1,
-        "flexDirection": "row",
-        "flexWrap": "wrap",
+        "width": "100%",
       }
     }
-    testID="stack-container"
   >
     <View
       style={
         {
-          "width": "100%",
+          "marginBottom": 16,
         }
       }
     >
-      <View
+      <Text
+        accessibilityRole="text"
         style={
           {
-            "alignItems": "center",
-            "backgroundColor": "#ffffff",
-            "borderColor": "#bcbbc1",
-            "flexDirection": "row",
-            "padding": 14,
+            "color": "#141414",
+            "fontSize": 16,
+            "marginBottom": 8,
           }
         }
-        testID="RNE__LISTITEM__padView"
       >
-        <View
+        Passcode 
+        <Text
+          accessibilityRole="text"
           style={
-            [
-              {
-                "alignItems": "flex-start",
-                "flex": 1,
-                "justifyContent": "center",
-              },
-              undefined,
-            ]
-          }
-          theme={
             {
-              "colors": {
-                "background": "#ffffff",
-                "black": "#242424",
-                "disabled": "hsl(208, 8%, 90%)",
-                "divider": "#bcbbc1",
-                "error": "#ff190c",
-                "grey0": "#393e42",
-                "grey1": "#43484d",
-                "grey2": "#5e6977",
-                "grey3": "#86939e",
-                "grey4": "#bdc6cf",
-                "grey5": "#e1e8ee",
-                "greyOutline": "#bbb",
-                "platform": {
-                  "android": {
-                    "error": "#f44336",
-                    "grey": "rgba(0, 0, 0, 0.54)",
-                    "primary": "#2196f3",
-                    "searchBg": "#dcdce1",
-                    "secondary": "#9C27B0",
-                    "success": "#4caf50",
-                    "warning": "#ffeb3b",
-                  },
-                  "default": {
-                    "error": "#ff3b30",
-                    "grey": "#7d7d7d",
-                    "primary": "#007aff",
-                    "searchBg": "#dcdce1",
-                    "secondary": "#5856d6",
-                    "success": "#4cd964",
-                    "warning": "#ffcc00",
-                  },
-                  "ios": {
-                    "error": "#ff3b30",
-                    "grey": "#7d7d7d",
-                    "primary": "#007aff",
-                    "searchBg": "#dcdce1",
-                    "secondary": "#5856d6",
-                    "success": "#4cd964",
-                    "warning": "#ffcc00",
-                  },
-                  "web": {
-                    "error": "#ff190c",
-                    "grey": "#393e42",
-                    "primary": "#2089dc",
-                    "searchBg": "#303337",
-                    "secondary": "#ca71eb",
-                    "success": "#52c41a",
-                    "warning": "#faad14",
-                  },
-                },
-                "primary": "#2089dc",
-                "searchBg": "#303337",
-                "secondary": "#ad1457",
-                "success": "#52c41a",
-                "warning": "#faad14",
-                "white": "#ffffff",
-              },
-              "spacing": {
-                "lg": 12,
-                "md": 8,
-                "sm": 4,
-                "xl": 24,
-                "xs": 2,
-              },
+              "color": "#C8170D",
             }
           }
         >
-          <Text
-            accessibilityRole="text"
+          *
+        </Text>
+      </Text>
+      <View
+        style={
+          {
+            "borderColor": "#AFAFAF",
+            "borderRadius": 4,
+            "borderWidth": 1,
+            "padding": 8,
+            "paddingHorizontal": 10,
+            "width": "100%",
+          }
+        }
+        testID="RNE__Input__view-wrapper"
+      >
+        <View
+          collapsable={false}
+          style={
+            {
+              "alignItems": "center",
+              "borderBottomWidth": 1,
+              "borderColor": "#86939e",
+              "flexDirection": "row",
+              "transform": [
+                {
+                  "translateX": 0,
+                },
+              ],
+            }
+          }
+        >
+          <TextInput
+            editable={true}
+            name="name"
+            onChangeText={[Function]}
+            placeholder="Passcode"
+            placeholderTextColor="#86939e"
             style={
               {
-                "backgroundColor": "transparent",
                 "color": "#242424",
-                "fontSize": 17,
+                "flex": 1,
+                "fontSize": 18,
+                "minHeight": 40,
               }
             }
-            testID="listItemTitle"
-          >
-            Passcode 
-            <Text
-              accessibilityRole="text"
-              color="#ff0000"
-              style={
-                {
-                  "color": "#242424",
-                }
-              }
-            >
-              *
-            </Text>
-          </Text>
-          <View
-            style={
-              {
-                "paddingHorizontal": 10,
-                "width": "100%",
-              }
-            }
-            testID="RNE__Input__view-wrapper"
-          >
-            <View
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderBottomWidth": 1,
-                  "borderColor": "#86939e",
-                  "flexDirection": "row",
-                  "transform": [
-                    {
-                      "translateX": 0,
-                    },
-                  ],
-                }
-              }
-            >
-              <TextInput
-                editable={true}
-                name="name"
-                onChangeText={[Function]}
-                placeholder="Passcode"
-                placeholderTextColor="#86939e"
-                style={
-                  {
-                    "color": "#242424",
-                    "flex": 1,
-                    "fontSize": 18,
-                    "minHeight": 40,
-                  }
-                }
-                testID="input-name"
-                underlineColorAndroid="transparent"
-                value={null}
-              />
-            </View>
-            <Text
-              style={
-                {
-                  "color": "#ff190c",
-                  "fontSize": 12,
-                  "margin": 5,
-                }
-              }
-            />
-          </View>
+            testID="input-name"
+            underlineColorAndroid="transparent"
+            value={null}
+          />
         </View>
+        <Text
+          style={
+            {
+              "color": "#ff190c",
+              "fontSize": 12,
+              "margin": 5,
+            }
+          }
+        />
       </View>
     </View>
     <View
@@ -355,7 +266,6 @@ exports[`AddUserPage renders correctly 1`] = `
           "flexDirection": "column",
           "gap": 8,
           "paddingHorizontal": 16,
-          "width": "100%",
         }
       }
     >
@@ -414,7 +324,7 @@ exports[`AddUserPage renders correctly 1`] = `
             style={
               {
                 "alignItems": "center",
-                "backgroundColor": "#2089dc",
+                "backgroundColor": "#0434FF",
                 "borderColor": "#2089dc",
                 "borderRadius": 2,
                 "borderWidth": 0,
@@ -442,5 +352,5 @@ exports[`AddUserPage renders correctly 1`] = `
       </View>
     </View>
   </View>
-</View>
+</RNCSafeAreaView>
 `;

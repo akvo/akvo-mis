@@ -35,7 +35,7 @@ describe('PageTitle component', () => {
 
     fireEvent.press(kebabButton);
     expect(navigation.navigate).toHaveBeenCalledTimes(1);
-    expect(navigation.navigate).toHaveBeenCalledWith('Settings');
+    expect(navigation.navigate).toHaveBeenCalledWith('Home', { screen: 'SettingsTab' });
   });
 
   it('should show subtitle when it defined', () => {

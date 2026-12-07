@@ -21,7 +21,7 @@ export const intersection = (array1, array2) => {
  * @returns {boolean} - True if the dependency is satisfied
  */
 export const validateDependency = (dependency, value) => {
-  if (dependency?.options) {
+  if (dependency?.options && typeof value !== 'undefined') {
     const v = typeof value === 'string' ? [value] : value;
     return intersection(dependency.options, v)?.length > 0;
   }
@@ -60,10 +60,10 @@ export const validateDependency = (dependency, value) => {
  * //   { id: 456, options: ['x'] }
  * // ]
  */
-export const normalizeDeps = (deps = []) => {
+export const normalizeDeps = (deps) => {
   const map = {};
   // eslint-disable-next-line no-restricted-syntax
-  for (const d of deps) {
+  for (const d of deps || []) {
     const key = String(d.id);
     if (!map[key]) {
       map[key] = { id: d.id, options: [] };
