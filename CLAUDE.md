@@ -291,12 +291,17 @@ cp env.example .env
 # Edit .env with required configuration
 ```
 
-2. Start services:
+2. Install frontend packages into the (root-owned, fresh) `node_modules` volume:
+```bash
+make deps-frontend   # make deps-app too for the mobile app
+```
+
+3. Start services:
 ```bash
 ./dc.sh up -d
 ```
 
-3. Seed initial data:
+4. Seed initial data:
 ```bash
 ./dc.sh exec backend ./seeder.sh
 ```
@@ -523,22 +528,12 @@ Key variables in `.env`:
 
 ### Pre-Commit Checklist
 
-**Before committing any changes**, run the following checks:
-
-1. **Backend changes** - Run flake8 linter:
-```bash
-./dc.sh exec backend flake8
-```
-
-2. **Frontend changes** - Run ESLint:
-```bash
-./dc.sh exec frontend npm run lint
-```
-
-3. **Mobile app changes** - Run ESLint:
-```bash
-./dc-mobile.sh exec app npm run lint
-```
+Install [pre-commit](https://pre-commit.com) on the host (e.g.
+`uv tool install pre-commit`), then run `make setup` (`pre-commit install`)
+once per clone: each commit then
+checks its staged files in containers. Before pushing, run `make check`
+(add `PART=backend|frontend|app` for one part). Both need Docker, not the
+running stack.
 
 Fix any linting errors before committing. Do not commit code with linting violations.
 
@@ -557,11 +552,7 @@ Commit messages follow this format:
 ```bash
 git commit -m "[#<issue-number>] <Subject line>
 
-<body with bullet points describing changes>
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-Co-Authored-By: Claude <noreply@anthropic.com>"
+<body with bullet points describing changes>"
 ```
 
 **Example**:
@@ -574,11 +565,7 @@ git commit -m "[#136] Allow free navigation between form groups with visual indi
 - Implement color-coded visual indicators in question group list
 
 This improves UX by giving users flexibility to complete forms in any order
-while maintaining data integrity through comprehensive validation on submit.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-Co-Authored-By: Claude <noreply@anthropic.com>"
+while maintaining data integrity through comprehensive validation on submit."
 ```
 
 ## Design Documents
@@ -607,3 +594,16 @@ When implementing a feature, always check if a design document exists:
 ls doc/design/
 cat doc/design/<feature-name>.md
 ```
+
+## Code standards
+
+- Done means `make check` passes. Run tests with `make test` (both take `PART=backend|frontend|app`).
+- Functions ≤50 lines: one screen, readable in one pass.
+- Files ≤400 lines: a file has one job you can name.
+- Complexity ≤10, nesting ≤3: each branch is one more path to test.
+- ≤5 parameters: more means a missing object or a function doing two jobs.
+- Comments are short and say why, not what. A clear name beats a comment.
+- Every test asserts a result. Mock only external boundaries (network, time, third-party APIs).
+- A bug fix comes with a test that failed before the fix.
+- Prose: plain words, no invented shorthand. Project terms are in `GLOSSARY.md`.
+- PRs follow `.github/pull_request_template.md`. Above 400 changed lines, propose a split first.

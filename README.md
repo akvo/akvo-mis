@@ -353,37 +353,29 @@ Compose creates per project (`<COMPOSE_PROJECT_NAME>_frontend-node-modules`).
 > point moved to `/var/lib/postgresql`. Dump it once before switching:
 > [doc/notes/postgres-18-upgrade.md](doc/notes/postgres-18-upgrade.md).
 
-##### Adjusting volume permissions on Linux
+##### First start: `node_modules` volume ownership
 
-On a standard Docker Engine setup the frontend container runs as `root` and
-installs `node_modules` into the volume without trouble. On some Linux
-configurations — **rootless Docker**, **user-namespace remapping**, or an
-**SELinux-enforcing** host — the container cannot write into the freshly
-created (root-owned) volume, and startup fails with a _permission denied_ /
-`EACCES` error while installing dependencies.
-
-If that happens, fix the volume's ownership with a throwaway container — no
-`sudo`, and no need to touch `/var/lib/docker/volumes` directly:
+The frontend container runs as the owner of `./frontend` (your host user),
+but Compose creates the `node_modules` volume owned by root, so the first
+`yarn install` fails with _permission denied_ / `EACCES`. Before the first
+`./dc.sh up -d` (and after any `./dc.sh down -v`), let make hand the volume
+over and install the packages:
 
 ```bash
-# This project's volume: <project>_frontend-node-modules
-vol="$(./dc.sh config | sed -n 's/^name: //p')_frontend-node-modules"
-# Own the volume as your host user (fixes rootless / userns-remap setups)
-docker run --rm -v "$vol":/data alpine \
-    chown -R "$(id -u):$(id -g)" /data
+make deps-frontend
+make deps-app        # only if you work on the mobile app
 ```
 
-On an **SELinux** host the volume is readable but mislabeled; relabel it for
-container access instead (run on the host, where `chcon` is available):
+##### Commit hooks
+
+The pre-commit hooks lint each commit's staged files in containers. They need
+only [pre-commit](https://pre-commit.com) on the host (e.g.
+`uv tool install pre-commit` or `pipx install pre-commit`). Install the hooks
+once per clone:
 
 ```bash
-# This project's volume: <project>_frontend-node-modules
-vol="$(./dc.sh config | sed -n 's/^name: //p')_frontend-node-modules"
-sudo chcon -Rt svirt_sandbox_file_t \
-    "$(docker volume inspect "$vol" --format '{{.Mountpoint}}')"
+make setup
 ```
-
-Then re-run `./dc.sh up -d`.
 
 The development site should be running at: [localhost:3000](http://localhost:3000). Any endpoints with prefix
 
