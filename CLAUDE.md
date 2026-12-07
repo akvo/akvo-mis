@@ -23,7 +23,7 @@ Examples:
 # Correct
 ./dc.sh exec backend python manage.py migrate
 ./dc.sh exec backend flake8
-./dc.sh exec frontend npm run lint
+make check PART=frontend
 ./dc-mobile.sh exec app npm test
 
 # Incorrect - DO NOT DO THIS
@@ -138,7 +138,7 @@ Config in `frontend/.eslintrc.json` — key rules to respect when writing JS/JSX
 - **`eslint:recommended` + `plugin:react/recommended` + `plugin:prettier/recommended`**: all defaults apply — prettier formatting is enforced
 - When an early-return inside a function that also returns a cleanup/value, either return a no-op of the same shape (e.g., `return () => {};` in `useEffect`) or restructure so the function only returns one kind of value. Do not disable lint rules with `// eslint-disable-next-line` — fix the code to satisfy the rule
 
-Do not produce code that trips any of the above. Run `./dc.sh exec -T frontend npx eslint <path>` in the frontend container (NOT host) to verify.
+Do not produce code that trips any of the above. Run `make check PART=frontend` to verify.
 
 #### Form System (akvo-react-form)
 
@@ -392,9 +392,7 @@ npm run test:ci
 
 #### Linting Frontend
 ```bash
-cd frontend
-npm run lint
-npm run prettier
+make check PART=frontend
 ```
 
 Configuration in `frontend/.eslintrc.json`
@@ -426,9 +424,7 @@ npm run android
 npm test
 npm run test:watch
 
-# Linting
-npm run lint
-npm run prettier-check
+# Format (lint with `make check PART=app` from the repo root)
 npm run prettier-write
 
 # EAS Build (Production)
@@ -597,7 +593,7 @@ cat doc/design/<feature-name>.md
 
 ## Code standards
 
-- Done means `make check` passes. Run tests with `make test` (both take `PART=backend|frontend|app`).
+- Done means `make check` passes; `make check PART=docs` runs Vale on changed Markdown. Run tests with `make test` (both take `PART=backend|frontend|app`).
 - Functions ≤50 lines: one screen, readable in one pass.
 - Files ≤400 lines: a file has one job you can name.
 - Complexity ≤10, nesting ≤3: each branch is one more path to test.

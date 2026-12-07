@@ -3,6 +3,12 @@
 PART ?= backend frontend app
 FILES ?=
 UV_VERSION := 0.13.0
+REVIEWDOG_VERSION := 0.20.3
+# Changed lines are measured against where this branch left main.
+BASE ?= $(shell git merge-base origin/main HEAD)
+REVIEWDOG := .bin/reviewdog
+# Report only findings on lines this branch added; old code never fails.
+RATCHET = $(REVIEWDOG) -reporter=local -filter-mode=added -fail-level=error -diff="git diff $(BASE)"
 
 RUN := docker compose run --rm --no-deps
 # Backend tools run as the host user so files they write (coverage, caches) stay
@@ -24,6 +30,9 @@ test: $(addprefix test-,$(PART))
 setup:
 	pre-commit install
 
+$(REVIEWDOG):
+	mkdir -p .bin && curl -sSfL https://raw.githubusercontent.com/reviewdog/reviewdog/v$(REVIEWDOG_VERSION)/install.sh | sh -s -- -b .bin v$(REVIEWDOG_VERSION)
+
 # The backend install runs as root: it writes only to the /venv volume.
 deps-backend:
 	$(RUN) $(VENV) backend sh -c '[ -x /venv/bin/uv ] \
@@ -36,12 +45,21 @@ deps-frontend deps-app: deps-%:
 
 check-backend: deps-backend
 	$(RUN) $(AS_ME) $(VENV) backend flake8 $(FILES)
-check-frontend: deps-frontend
-	$(RUN) frontend sh -c 'node_modules/.bin/eslint --ext .js,.jsx $(or $(FILES),src) \
-		&& node_modules/.bin/prettier --check $(or $(FILES),src)'
-check-app: deps-app
-	$(RUN) app sh -c 'node_modules/.bin/eslint $(or $(FILES),src) \
-		&& node_modules/.bin/prettier --check $(or $(FILES),.)'
+# eslint exits 1 on findings (reviewdog judges those) and 2 when it crashes;
+# pipefail keeps a crash or a prettier failure from passing as "no findings".
+check-frontend check-app: SHELL := bash
+check-frontend check-app: .SHELLFLAGS := -o pipefail -c
+# The frontend limits live in .eslintrc.limits.json: the CI build lints all of
+# src with .eslintrc.json and must not fail on old code.
+check-frontend: deps-frontend $(REVIEWDOG)
+	$(RUN) -T frontend sh -c 'node_modules/.bin/prettier --check $(or $(FILES),src) >&2 \
+		&& { node_modules/.bin/eslint -c .eslintrc.limits.json -f compact --ext .js,.jsx \
+		$(or $(FILES),src); [ $$? -lt 2 ]; }' \
+		| sed 's#^/app/#frontend/#' | $(RATCHET) -f=eslint-compact -name=eslint
+check-app: deps-app $(REVIEWDOG)
+	$(RUN) -T app sh -c 'node_modules/.bin/prettier --check $(or $(FILES),.) >&2 \
+		&& { node_modules/.bin/eslint -f compact $(or $(FILES),src); [ $$? -lt 2 ]; }' \
+		| sed 's#^/app/#app/#' | $(RATCHET) -f=eslint-compact -name=eslint
 
 # Backend tests need the db, so no --no-deps.
 test-backend: deps-backend
