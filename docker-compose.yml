@@ -7,6 +7,8 @@ services:
     command: ["./run.sh"]
     volumes:
       - ./backend:/app:delegated
+      # Dev tools for `make check`/`make test`; the app itself uses /usr/local.
+      - backend-venv:/venv
     environment:
       - APP_NAME=$APP_NAME
       - APP_SHORT_NAME=$APP_SHORT_NAME
@@ -123,5 +125,6 @@ services:
       - 5432:5432
 volumes:
   pg-data:
+  backend-venv:
   frontend-node-modules:
   mobile-node-modules:

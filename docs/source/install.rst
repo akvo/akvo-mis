@@ -41,32 +41,17 @@ The frontend's ``node_modules`` live in the ``frontend-node-modules`` volume,
 which Compose creates per project
 (``<COMPOSE_PROJECT_NAME>_frontend-node-modules``).
 
-**Adjusting volume permissions on Linux.** On a standard Docker Engine setup
-the frontend container runs as ``root`` and installs ``node_modules`` into the
-volume without trouble. On some Linux configurations — rootless Docker,
-user-namespace remapping, or an SELinux-enforcing host — the container cannot
-write into the freshly created (root-owned) volume, and startup fails with a
-*permission denied* / ``EACCES`` error while installing dependencies. Fix the
-volume ownership with a throwaway container (no ``sudo`` needed, and no poking
-around ``/var/lib/docker/volumes``):
+**First start: node_modules volume ownership.** The frontend container runs
+as the owner of ``./frontend`` (your host user), but Compose creates the
+``node_modules`` volume owned by root, so the first ``yarn install`` fails with
+*permission denied* / ``EACCES``. Before the first ``./dc.sh up -d`` (and after
+any ``./dc.sh down -v``), let make hand the volume over and install the
+packages:
 
 .. code:: bash
 
-   # This project's volume: <project>_frontend-node-modules
-   vol="$(./dc.sh config | sed -n 's/^name: //p')_frontend-node-modules"
-   # Own the volume as your host user (fixes rootless / userns-remap setups)
-   docker run --rm -v "$vol":/data alpine \
-       chown -R "$(id -u):$(id -g)" /data
-
-On an SELinux host the volume is readable but mislabeled; relabel it for
-container access instead (run on the host, where ``chcon`` is available):
-
-.. code:: bash
-
-   # This project's volume: <project>_frontend-node-modules
-   vol="$(./dc.sh config | sed -n 's/^name: //p')_frontend-node-modules"
-   sudo chcon -Rt svirt_sandbox_file_t \
-       "$(docker volume inspect "$vol" --format '{{.Mountpoint}}')"
+   make deps-frontend
+   make deps-app        # only if you work on the mobile app
 
 Seed initial data
 ^^^^^^^^^^^^^^^^^
