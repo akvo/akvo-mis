@@ -1,0 +1,4 @@
+{{- /* Vale alerts as reviewdog rdjsonl, so the ratchet sees severities. */ -}}
+{{- range .Files}}{{$p := .Path}}{{range .Alerts -}}
+{"message":{{toJson .Message}},"location":{"path":{{toJson $p}},"range":{"start":{"line":{{.Line}},"column":{{index .Span 0}}}}},"severity":"{{upper .Severity}}","code":{"value":"{{.Check}}"}}
+{{end}}{{end -}}

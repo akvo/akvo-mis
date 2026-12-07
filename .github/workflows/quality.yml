@@ -59,6 +59,22 @@ jobs:
         if: steps.changed.outputs.yes
         run: make diff-cover-"$PART"
 
+  # Vale on the Markdown lines a PR adds. Not a matrix part: docs live anywhere,
+  # and with no Markdown changed the check does nothing.
+  vale:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      REVIEWDOG_REPORTER: github-pr-review
+      REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: make check-docs
+
   # shortcut: repo-local size labels, swap for akvo/composite-actions/pr-size when it exists.
   size:
     runs-on: ubuntu-latest

@@ -1,6 +1,7 @@
 # Checks and tests run in one-off containers: Docker must run, the stack need not.
-# make check|test [PART="backend frontend app"] [FILES="paths relative to the part"]
-PART ?= backend frontend app
+# make check|test [PART="backend frontend app docs"] [FILES="paths relative to the part"]
+# (docs: Markdown anywhere, FILES relative to the repo root; it has no tests)
+PART ?= backend frontend app docs
 FILES ?=
 UV_VERSION := 0.13.0
 # bash for `set -o pipefail` in ratcheted recipes.
@@ -36,7 +37,7 @@ YARN_INSTALL := [ -d node_modules/.bin ] && [ node_modules/.make-installed -nt y
 	diff-cover-backend diff-cover-frontend diff-cover-app
 
 check: $(addprefix check-,$(PART))
-test: $(addprefix test-,$(PART))
+test: $(addprefix test-,$(filter-out docs,$(PART)))
 
 setup:
 	pre-commit install
@@ -114,3 +115,12 @@ test-frontend: deps-frontend
 	$(RUN) frontend yarn -s test:ci
 test-app: deps-app
 	$(RUN) app node_modules/.bin/jest --ci --coverage
+
+# Prose lint with Vale's own image (no part container has it), on the given or
+# changed Markdown files; as with code, only lines this branch added can fail.
+VALE_IMAGE := jdkato/vale:v3.30.0
+.PHONY: check-docs
+check-docs: $(REVIEWDOG)
+	files="$(or $(FILES),$$(git diff --name-only --diff-filter=d $(BASE) -- '*.md'))"; \
+	[ -z "$$files" ] || { set -o pipefail; docker run --rm -v "$$PWD:/repo:ro" -w /repo $(VALE_IMAGE) \
+		--no-exit --output=.vale/rdjsonl.tmpl $$files | $(RATCHET) -f=rdjsonl -name=vale; }

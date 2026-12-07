@@ -1,0 +1,7 @@
+# no-ai-slop and humanizer: dashes as the default connector.
+extends: occurrence
+message: "More than one em dash in a paragraph: use a comma, colon, period or parentheses."
+level: warning
+scope: paragraph
+max: 1
+token: '—'
