@@ -146,13 +146,7 @@ export const onFilterDependency = (currentGroup, values, q, repeat = 0, allQuest
   return q;
 };
 
-export const transformForm = (
-  forms,
-  currentValues,
-  lang = 'en',
-  repeatState = {},
-  prevAdmAnswer = null,
-) => {
+export const transformForm = (forms, currentValues, lang = 'en', repeatState = {}) => {
   const nonEnglish = lang !== 'en';
   const currentForm = nonEnglish ? i18n.transform(lang, forms) : forms;
   const questions = currentForm.question_group
@@ -262,20 +256,7 @@ export const transformForm = (
         }
       } else {
         // Handle non-repeatable groups
-        /**
-         * Only ENTITY cascades are gated, and only until an administration answer exists
-         * to scope them by.
-         *
-         * `extra.type` is a cascade sub-type, and "administration" is the other member —
-         * so the previous `|| !q?.extra?.type` clause, meant to let ordinary questions
-         * through, silently dropped every administration cascade from the rendered form.
-         * The enumerator could not answer it, `keyform` renumbered over the gap, and a
-         * required administration question then reached the server unanswered and was
-         * refused.
-         */
-        const questionList = qg.question.filter(
-          (q) => q?.extra?.type !== 'entity' || prevAdmAnswer?.length > 0,
-        );
+        const questionList = qg.question;
 
         // Process questions with numbering
         const questionWithNumber = questionList.reduce((curr, q, i) => {
@@ -476,7 +457,7 @@ export const generateDataPointName = (forms, currentValues, cascades = {}, datap
         })
         ?.sort((a, b) => a.order - b.order)
     : [];
-  const dpName = dataPointNameValues
+  let dpName = dataPointNameValues
     .filter(
       (d) =>
         ![QUESTION_TYPES.geo, QUESTION_TYPES.geoshape, QUESTION_TYPES.geotrace].includes(d.type) &&
@@ -484,6 +465,23 @@ export const generateDataPointName = (forms, currentValues, cascades = {}, datap
     )
     .map((x) => x.value)
     .join(' - ');
+  // Untitled registration: name it by the administration's full path when the form
+  // has an answered administration question. Every cascade resolves against
+  // administrator.sqlite (entity cascades are retired), so cascades[id] holds the
+  // full_path_name captured when the field rendered.
+  if (!dpName) {
+    const admQuestion = forms?.question_group
+      ?.flatMap((qg) => qg?.question || [])
+      ?.find(
+        (q) =>
+          q?.type === QUESTION_TYPES.cascade &&
+          q?.source?.file === 'administrator.sqlite' &&
+          (currentValues?.[q.id] || cascades?.[q.id]),
+      );
+    if (admQuestion) {
+      dpName = cascades?.[admQuestion.id] || dpName;
+    }
+  }
   if (datapoint?.geo && typeof datapoint.geo === 'string') {
     if (datapoint.geo.includes('|')) {
       // If geo is already in the format "lat|lng"
@@ -598,11 +596,7 @@ export const transformMonitoringData = (formDataJson, lastValues) => {
     });
   }
 
-  const admQuestion = allQuestions.find(
-    (q) => q?.type === QUESTION_TYPES.cascade && q?.source?.file === 'administrator.sqlite',
-  );
-  const prevAdmAnswer = lastValues?.[admQuestion?.id] ? [lastValues?.[admQuestion?.id]] : [];
-  return { currentValues, prevAdmAnswer };
+  return { currentValues };
 };
 
 /**

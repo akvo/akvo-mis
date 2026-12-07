@@ -56,7 +56,6 @@ const FormNavigation = ({
     const validateSync =
       group?.question
         ?.filter((q) => onFilterDependency(group, currentValues, q, 0, allQuestions))
-        ?.filter((q) => q?.extra?.type !== 'entity' || currentValues?.[q?.id] !== undefined)
         ?.map((q) => {
           const defaultVal = [
             'cascade',

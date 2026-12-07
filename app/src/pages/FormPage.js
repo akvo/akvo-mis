@@ -509,16 +509,12 @@ const FormPage = ({ navigation, route }) => {
       // No stored answers (the datapoint synced without its JSON file, or the
       // column is corrupt): open the form empty rather than prefilled.
       if (jsonData && Object.keys(jsonData).length) {
-        let prevAdmAnswer = [];
-        // Process cascade questions
+        // A stored cascade answer is a bare id; the field expects an array.
         (formJSON?.question_group || [])
           .flatMap((qg) => qg.question)
           .filter((q) => q.type === QUESTION_TYPES.cascade)
           .forEach((q) => {
             const val = jsonData[q.id];
-            if (q?.source?.file === 'administrator.sqlite' && val) {
-              prevAdmAnswer = Array.isArray(val) ? val : [val];
-            }
             if (val && !Array.isArray(val)) {
               jsonData[q.id] = [val];
             }
@@ -527,7 +523,6 @@ const FormPage = ({ navigation, route }) => {
         withoutTracking(() => {
           FormState.update((s) => {
             s.currentValues = jsonData;
-            s.prevAdmAnswer = prevAdmAnswer;
           });
         });
       }

@@ -18,16 +18,6 @@ const administrationQuestion = {
   source: { file: 'administrator.sqlite', parent_id: [1] },
 };
 
-const entityQuestion = {
-  id: 110,
-  name: 'school',
-  label: 'School',
-  order: 5,
-  type: 'cascade',
-  required: false,
-  extra: { type: 'entity' },
-};
-
 const plainQuestion = {
   id: 105,
   name: 'example_geolocation',
@@ -43,8 +33,8 @@ const buildForm = (question) => ({
   question_group: [{ id: 1, name: 'registration', label: 'Registration', order: 1, question }],
 });
 
-const renderedIds = (form, prevAdmAnswer = null) =>
-  transformForm(form, {}, 'en', {}, prevAdmAnswer)
+const renderedIds = (form) =>
+  transformForm(form, {}, 'en', {})
     ?.question_group?.flatMap((qg) => qg.question)
     ?.map((q) => q.id) || [];
 
@@ -63,15 +53,5 @@ describe('administration cascade rendering', () => {
   it('still renders plain questions that carry no extra', () => {
     const ids = renderedIds(buildForm([plainQuestion]));
     expect(ids).toEqual([105]);
-  });
-
-  it('hides an entity cascade until an administration answer exists', () => {
-    const ids = renderedIds(buildForm([entityQuestion, plainQuestion]));
-    expect(ids).not.toContain(110);
-  });
-
-  it('reveals the entity cascade once an administration answer exists', () => {
-    const ids = renderedIds(buildForm([entityQuestion, plainQuestion]), [1]);
-    expect(ids).toContain(110);
   });
 });
