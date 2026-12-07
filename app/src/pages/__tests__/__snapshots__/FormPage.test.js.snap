@@ -364,7 +364,20 @@ exports[`FormPage component should render component correctly 1`] = `
                             accessibilityRole="text"
                             style={
                               {
+                                "color": "#C8170D",
+                                "paddingRight": 10,
+                              }
+                            }
+                            testID="field-required-icon"
+                          >
+                            *
+                          </Text>
+                          <Text
+                            accessibilityRole="text"
+                            style={
+                              {
                                 "color": "#141414",
+                                "flexShrink": 1,
                               }
                             }
                             testID="field-label"
@@ -373,18 +386,6 @@ exports[`FormPage component should render component correctly 1`] = `
                           </Text>
                         </View>
                       </View>
-                      <Text
-                        accessibilityRole="text"
-                        style={
-                          {
-                            "color": "#C8170D",
-                            "paddingRight": 10,
-                          }
-                        }
-                        testID="field-required-icon"
-                      >
-                        *
-                      </Text>
                     </View>
                     <View
                       style={
@@ -532,7 +533,20 @@ exports[`FormPage component should render component correctly 1`] = `
                             accessibilityRole="text"
                             style={
                               {
+                                "color": "#C8170D",
+                                "paddingRight": 10,
+                              }
+                            }
+                            testID="field-required-icon"
+                          >
+                            *
+                          </Text>
+                          <Text
+                            accessibilityRole="text"
+                            style={
+                              {
                                 "color": "#141414",
+                                "flexShrink": 1,
                               }
                             }
                             testID="field-label"
@@ -541,18 +555,6 @@ exports[`FormPage component should render component correctly 1`] = `
                           </Text>
                         </View>
                       </View>
-                      <Text
-                        accessibilityRole="text"
-                        style={
-                          {
-                            "color": "#C8170D",
-                            "paddingRight": 10,
-                          }
-                        }
-                        testID="field-required-icon"
-                      >
-                        *
-                      </Text>
                     </View>
                     <View
                       style={
@@ -687,7 +689,20 @@ exports[`FormPage component should render component correctly 1`] = `
                             accessibilityRole="text"
                             style={
                               {
+                                "color": "#C8170D",
+                                "paddingRight": 10,
+                              }
+                            }
+                            testID="field-required-icon"
+                          >
+                            *
+                          </Text>
+                          <Text
+                            accessibilityRole="text"
+                            style={
+                              {
                                 "color": "#141414",
+                                "flexShrink": 1,
                               }
                             }
                             testID="field-label"
@@ -696,18 +711,6 @@ exports[`FormPage component should render component correctly 1`] = `
                           </Text>
                         </View>
                       </View>
-                      <Text
-                        accessibilityRole="text"
-                        style={
-                          {
-                            "color": "#C8170D",
-                            "paddingRight": 10,
-                          }
-                        }
-                        testID="field-required-icon"
-                      >
-                        *
-                      </Text>
                     </View>
                     <View
                       style={
@@ -836,7 +839,20 @@ exports[`FormPage component should render component correctly 1`] = `
                             accessibilityRole="text"
                             style={
                               {
+                                "color": "#C8170D",
+                                "paddingRight": 10,
+                              }
+                            }
+                            testID="field-required-icon"
+                          >
+                            *
+                          </Text>
+                          <Text
+                            accessibilityRole="text"
+                            style={
+                              {
                                 "color": "#141414",
+                                "flexShrink": 1,
                               }
                             }
                             testID="field-label"
@@ -845,18 +861,6 @@ exports[`FormPage component should render component correctly 1`] = `
                           </Text>
                         </View>
                       </View>
-                      <Text
-                        accessibilityRole="text"
-                        style={
-                          {
-                            "color": "#C8170D",
-                            "paddingRight": 10,
-                          }
-                        }
-                        testID="field-required-icon"
-                      >
-                        *
-                      </Text>
                     </View>
                     <View
                       accessibilityRole="radiogroup"
@@ -1060,6 +1064,7 @@ exports[`FormPage component should render component correctly 1`] = `
                             style={
                               {
                                 "color": "#141414",
+                                "flexShrink": 1,
                               }
                             }
                             testID="field-label"
@@ -1218,6 +1223,7 @@ exports[`FormPage component should render component correctly 1`] = `
                             style={
                               {
                                 "color": "#141414",
+                                "flexShrink": 1,
                               }
                             }
                             testID="field-label"
@@ -1367,6 +1373,7 @@ exports[`FormPage component should render component correctly 1`] = `
                             style={
                               {
                                 "color": "#141414",
+                                "flexShrink": 1,
                               }
                             }
                             testID="field-label"
