@@ -21,6 +21,7 @@ from django.utils import timezone
 from api.v1.v1_profile.models import Administration
 from api.v1.v1_users.models import SystemUser, Tenant
 from api.v1.v1_users.serializers import tenant_is_configured
+from utils import storage
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,10 @@ def _purge_one(tenant, dry_run):
     created, and if the tenant then turns out to be protected the
     rollback takes those cascades with it.
     """
+    # Capture before delete(): the logo file outlives the DB row, so we remove
+    # it after the purge commits (LP-005). A registration that stored a logo
+    # but never activated would otherwise orphan the file in storage.
+    logo = tenant.logo
     with transaction.atomic():
         # objects_with_deleted, not `tenant.users`: SystemUser's
         # default manager hides soft-deleted rows, and a soft-deleted
@@ -120,6 +125,15 @@ def _purge_one(tenant, dry_run):
             # implementation of "would this work" -- and the only one
             # of the two that is never exercised in anger.
             transaction.set_rollback(True)
+    # Only now, and only for a real purge: the workspace is gone and committed
+    # (a protected tenant raised above and never reaches here; a dry run rolled
+    # back). Best-effort — a missing or unremovable file must not fail or
+    # re-queue the purge.
+    if not dry_run and logo:
+        try:
+            storage.delete(logo.lstrip("/"))
+        except OSError:
+            logger.warning("purge: could not remove logo %s", logo)
 
 
 def purge_uninitiated_tenants(dry_run=False):

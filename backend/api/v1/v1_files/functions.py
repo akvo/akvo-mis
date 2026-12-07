@@ -3,11 +3,15 @@ from utils import storage
 
 
 def upload_file(file, filename, folder="uploads"):
-    temp_file = open(f"./tmp/{filename}", "wb+")
-    for chunk in file.chunks():
-        temp_file.write(chunk)
-    storage.upload(file=f"./tmp/{filename}", filename=filename, folder=folder)
-    temp_file.close()
+    temp_path = f"./tmp/{filename}"
+    # Close the staging file (flushing its buffer to disk) BEFORE
+    # storage.upload copies it. The old code copied while the handle was
+    # still open, so a small file buffered in memory and not yet flushed
+    # was copied as 0 bytes.
+    with open(temp_path, "wb+") as temp_file:
+        for chunk in file.chunks():
+            temp_file.write(chunk)
+    storage.upload(file=temp_path, filename=filename, folder=folder)
 
 
 def handle_upload(request, folder="uploads"):

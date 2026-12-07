@@ -76,31 +76,31 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
     expect(screen.getByText("WASH Monitoring Visit")).toBeInTheDocument();
   });
 
-  test("skip auto-advances past the forms step and renumbers to 6", async () => {
+  test("skip auto-advances past the forms step and renumbers to 7", async () => {
     renderWizard();
     fireEvent.click(await screen.findByText("Something else / skip"));
-    // Picking skip means there are no templates to show, so the count drops by
-    // one (6, not 7) even before leaving step 1.
-    expect(stepLabel()).toBe("Step 1 of 6");
+    // 8 input steps (LP-005 added the logo step); picking skip drops the forms
+    // step from the count, so it reads 7 even before leaving step 1.
+    expect(stepLabel()).toBe("Step 1 of 7");
     fireEvent.click(screen.getByText("Continue"));
     // The empty forms step is skipped entirely: we land on the org step, shown
-    // as a contiguous "Step 2 of 6" — not "Step 3 of 7" with a phantom step 2,
+    // as a contiguous "Step 2 of 7" — not "Step 3 of 8" with a phantom step 2,
     // and not the empty-state screen.
     expect(screen.getByText(/organisation called/i)).toBeInTheDocument();
-    expect(stepLabel()).toBe("Step 2 of 6");
+    expect(stepLabel()).toBe("Step 2 of 7");
     expect(
       screen.queryByText(/add forms later from the Form Library/i)
     ).not.toBeInTheDocument();
   });
 
-  test("a category with templates keeps the full 7-step count", async () => {
+  test("a category with templates keeps the full 8-step count", async () => {
     renderWizard();
     fireEvent.click(await screen.findByText("WASH"));
     // WASH has templates, so the forms step stays in the count.
-    expect(stepLabel()).toBe("Step 1 of 7");
+    expect(stepLabel()).toBe("Step 1 of 8");
     fireEvent.click(screen.getByText("Continue"));
     expect(screen.getByText("Add starter forms?")).toBeInTheDocument();
-    expect(stepLabel()).toBe("Step 2 of 7");
+    expect(stepLabel()).toBe("Step 2 of 8");
   });
 
   test("prefills the workspace address from a ?subdomain= query param", async () => {
@@ -115,6 +115,7 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
       fireEvent.change(screen.getByRole("textbox"), {
         target: { value: "Acme" },
       });
+      fireEvent.click(screen.getByText("Continue")); // -> logo (LP-005, optional)
       fireEvent.click(screen.getByText("Continue")); // -> place
       fireEvent.change(screen.getByRole("textbox"), {
         target: { value: "Kenya" },
@@ -124,6 +125,32 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
     } finally {
       window.history.replaceState({}, "", "/");
     }
+  });
+
+  test("the logo step stashes the picked image and is optional (LP-005)", async () => {
+    renderWizard();
+    fireEvent.click(await screen.findByText("Something else / skip")); // category
+    fireEvent.click(screen.getByText("Continue")); // -> org
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Acme" },
+    });
+    fireEvent.click(screen.getByText("Continue")); // -> logo
+    expect(screen.getByText("Add your workspace logo")).toBeInTheDocument();
+
+    const file = new File(["img-bytes"], "logo.png", { type: "image/png" });
+    const input = document.querySelector('input[type="file"]');
+    fireEvent.change(input, { target: { files: [file] } });
+
+    // FileReader resolves async; once it does, the button flips to "Replace"
+    // and the data URL is stashed under its dedicated, draft-independent key.
+    await screen.findByText("Replace");
+    expect(window.localStorage.getItem("akvo_onboarding_pending_logo")).toMatch(
+      /^data:/
+    );
+
+    // Optional: Continue advances without a pick being required.
+    fireEvent.click(screen.getByText("Continue")); // -> place
+    expect(screen.getByText(/Where do you work/i)).toBeInTheDocument();
   });
 
   test("step 1 cannot be skipped without a choice", async () => {
@@ -156,9 +183,9 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
 
     fireEvent.click(screen.getByLabelText("Start over"));
     // Back on a fresh step 1: the chosen category is gone (so the count drops to
-    // 6 with the forms step skipped), and the forms screen is no longer shown.
+    // 7 with the forms step skipped), and the forms screen is no longer shown.
     expect(screen.getByText(/do you want to monitor/i)).toBeInTheDocument();
     expect(screen.queryByText("Add starter forms?")).not.toBeInTheDocument();
-    expect(stepLabel()).toBe("Step 1 of 6");
+    expect(stepLabel()).toBe("Step 1 of 7");
   });
 });

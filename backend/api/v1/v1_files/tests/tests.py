@@ -1,8 +1,15 @@
 import os
+import tempfile
+from unittest import mock
+from uuid import uuid4
+
 from mis.settings import STORAGE_PATH
+from django.core.files.base import ContentFile
 from django.test import TestCase
 from django.core.management import call_command
 from utils import storage
+
+from api.v1.v1_files.functions import upload_file
 
 
 def generate_image(filename: str, extension: str = "jpg"):
@@ -134,3 +141,24 @@ class ImageUploadTest(TestCase):
             "Only Super Admin can upload logo.",
         )
         os.remove(filename)
+
+
+class UploadFileBytesTest(TestCase):
+    """upload_file must store the real bytes, not an empty file.
+
+    Regression: upload_file used to copy the staging file while its handle
+    was still open, so a small buffered file (e.g. a wizard logo) was stored
+    as 0 bytes. Round-trip the bytes to guard that.
+    """
+
+    def test_small_file_round_trips_its_bytes(self):
+        os.makedirs("./tmp", exist_ok=True)
+        payload = b"\x89PNG\r\n\x1a\n-small-logo-bytes"
+        name = f"logo-{uuid4()}.png"
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch("utils.storage.STORAGE_PATH", tmp):
+                upload_file(
+                    file=ContentFile(payload), filename=name, folder="logo"
+                )
+                with open(os.path.join(tmp, "logo", name), "rb") as fh:
+                    self.assertEqual(fh.read(), payload)
