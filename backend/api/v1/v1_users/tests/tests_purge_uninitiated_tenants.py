@@ -82,6 +82,29 @@ class PurgeUninitiatedTenantsTestCase(
             SystemUser.objects_with_deleted.filter(pk=user.pk).exists()
         )
 
+    @mock.patch("api.v1.v1_users.tasks.storage.delete")
+    def test_purge_removes_the_tenant_logo_file(self, mock_delete):
+        # A registration that stored a logo (LP-005) but never activated must
+        # not orphan the file once its tenant is purged.
+        tenant, _ = self.register()
+        Tenant.objects.filter(pk=tenant.pk).update(logo="/logo/abc.png")
+        self.age(tenant, 49)
+
+        purge_uninitiated_tenants()
+
+        # Path relative to STORAGE_PATH, leading slash stripped.
+        mock_delete.assert_called_once_with("logo/abc.png")
+
+    @mock.patch("api.v1.v1_users.tasks.storage.delete")
+    def test_dry_run_keeps_the_tenant_logo_file(self, mock_delete):
+        tenant, _ = self.register()
+        Tenant.objects.filter(pk=tenant.pk).update(logo="/logo/abc.png")
+        self.age(tenant, 49)
+
+        purge_uninitiated_tenants(dry_run=True)
+
+        mock_delete.assert_not_called()
+
     def test_the_subdomain_can_be_claimed_again(self):
         # The point of the whole feature: not that a row vanished, but
         # that the next customer can have the name.

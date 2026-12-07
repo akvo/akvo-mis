@@ -1230,20 +1230,12 @@ class RegisterSerializer(serializers.Serializer):
         default="en",
         required=False,
     )
-    # LP-005: an optional workspace logo picked in the onboarding wizard, sent
-    # as a data URL. Stored on the tenant at register time (this endpoint runs
-    # server-side with privileges), so it survives the email round-trip and the
-    # base-domain -> workspace-subdomain origin hop that per-origin client
-    # storage cannot bridge. Bounded length guards the body; the view re-checks
-    # the mime and decoded size and treats a bad logo as non-fatal — a logo
-    # problem never blocks sign-up.
-    logo = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        write_only=True,
-        default="",
-        max_length=3_000_000,
-    )
+    # LP-005: the optional workspace logo is deliberately NOT a serializer
+    # field. A logo must never block sign-up, but a serializer field would 400
+    # the whole registration on a null / non-string / oversized value before
+    # the non-fatal save runs. Instead the view reads `logo` straight from
+    # request.data and hands it to `_save_tenant_logo`, defensive about input.
+    #
     # Optional in the schema because the check ships off, and because
     # a client holding a cached config.js with no site key cannot send
     # one. `validate` decides whether its absence is acceptable.

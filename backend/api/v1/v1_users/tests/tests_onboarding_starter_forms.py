@@ -222,13 +222,17 @@ class RegisterLogoTestCase(TestCase):
     this asserts the view's decode/store logic, not the filesystem write.
     """
 
-    def register(self, logo=None, subdomain="acme"):
+    _UNSET = object()
+
+    def register(self, logo=_UNSET, subdomain="acme"):
         payload = {
             "email": "founder@acme.org",
             "password": "Secret#Pass123",
             "subdomain": subdomain,
         }
-        if logo is not None:
+        # A distinct sentinel so `logo=None` (an explicit null in the body) is
+        # still sent — one of the "bad logo must not block sign-up" cases.
+        if logo is not self._UNSET:
             payload["logo"] = logo
         with mock.patch("api.v1.v1_users.views.send_email"):
             return self.client.post(
@@ -256,6 +260,30 @@ class RegisterLogoTestCase(TestCase):
     def test_no_logo_leaves_the_tenant_logo_unset(self):
         res = self.register()
         self.assertEqual(res.status_code, 200)
+        self.assertIsNone(Tenant.objects.get(subdomain="acme").logo)
+
+    def test_null_logo_does_not_block_signup(self):
+        # logo is NOT a serializer field, so a null / non-string / oversized
+        # value must never 400 the registration — it just means "no logo".
+        with mock.patch("api.v1.v1_users.views.upload_file") as up:
+            res = self.register(logo=None)
+        self.assertEqual(res.status_code, 200)
+        up.assert_not_called()
+        self.assertIsNone(Tenant.objects.get(subdomain="acme").logo)
+
+    def test_non_string_logo_does_not_block_signup(self):
+        with mock.patch("api.v1.v1_users.views.upload_file") as up:
+            res = self.register(logo={"not": "a string"})
+        self.assertEqual(res.status_code, 200)
+        up.assert_not_called()
+        self.assertIsNone(Tenant.objects.get(subdomain="acme").logo)
+
+    def test_oversized_logo_does_not_block_signup(self):
+        big = "data:image/png;base64," + ("A" * 3_000_001)
+        with mock.patch("api.v1.v1_users.views.upload_file") as up:
+            res = self.register(logo=big)
+        self.assertEqual(res.status_code, 200)
+        up.assert_not_called()
         self.assertIsNone(Tenant.objects.get(subdomain="acme").logo)
 
 

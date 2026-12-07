@@ -705,12 +705,16 @@ const Onboarding = () => {
                         className="h-24 w-24 rounded-xl border border-brand-border object-contain p-2 dark:border-white/20"
                       />
                     ) : null}
-                    <label className="inline-flex cursor-pointer items-center rounded-full border border-brand-border px-5 py-2.5 text-sm font-semibold text-text-secondary hover:bg-bg-secondary dark:text-gray-300">
+                    {/* The input is visually hidden but kept focusable and in
+                        the a11y tree (sr-only, not `hidden`); the label shows a
+                        focus ring when it is focused, so keyboard and screen
+                        reader users can choose or replace the logo. */}
+                    <label className="inline-flex cursor-pointer items-center rounded-full border border-brand-border px-5 py-2.5 text-sm font-semibold text-text-secondary hover:bg-bg-secondary focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 dark:text-gray-300">
                       {logo ? c.logoReplace : c.logoChoose}
                       <input
                         type="file"
                         accept={LOGO_ACCEPT_TYPES}
-                        className="hidden"
+                        className="sr-only"
                         onChange={(e) => {
                           pickLogo(e.target.files && e.target.files[0]);
                           e.target.value = "";

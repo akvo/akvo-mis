@@ -73,14 +73,18 @@ Goal:
       logo, still settable later in Workspace Settings.
 
 ### Technical Acceptance Criteria
-- [ ] **One additive field** on the existing `POST /register`: an optional
-      `logo` data URL, bounded in the serializer. No new endpoint, **no new
-      public surface** (register is already public + Turnstile), no model or
-      migration change (`Tenant.logo` already exists, MT-026).
-- [ ] The register view decodes the data URL server-side, re-checks mime + size,
-      saves it via the existing `upload_file` helper to the `logo` folder, and
-      sets `tenant.logo`. **Non-fatal**: any logo problem is logged and skipped,
-      never failing sign-up (done outside the create transaction).
+- [ ] **One optional input** on the existing `POST /register`: a `logo` data
+      URL. It is **not** a serializer field (a serializer field would 400 the
+      whole sign-up on a null/non-string/oversized value); the view reads it from
+      `request.data`. No new endpoint, **no new public surface** (register is
+      already public + Turnstile), no model or migration change (`Tenant.logo`
+      already exists, MT-026).
+- [ ] `_save_tenant_logo` is fully defensive — non-string, oversized (> ~3 M
+      chars), wrong mime, or undecodable all mean "no logo". A valid one is
+      decoded, re-checked (≤ 2 MB), written via the existing `upload_file` helper
+      to the `logo` folder, and set on `tenant.logo`. **Non-fatal**, outside the
+      create transaction: a logo problem is logged and skipped, never failing
+      sign-up.
 - [ ] The logo rides `/register`, **not** `meta` (too large for the bounded meta)
       and **not** `/configure` (which runs cross-origin, unattended). It survives
       the base-domain → subdomain hop because it is stored at register time.
@@ -123,11 +127,13 @@ mobile/SQLite impact.
 // 200 — unchanged body ("Check your email to activate your account")
 ```
 
-- The serializer bounds `logo` to a `CharField(max_length=3_000_000)` (guards the
-  body; `DATA_UPLOAD_MAX_MEMORY_SIZE` is 50 MB so a ~2.7 MB base64 logo fits).
-- The view's `_save_tenant_logo` re-validates: the data URL must be
-  `image/png|jpeg|jpg`, base64-decodable, and ≤ 2 MB decoded; it then writes the
-  bytes via the existing `upload_file(…, folder="logo")` helper and sets
+- `logo` is **not** a serializer field. The view reads `request.data.get("logo")`
+  and hands it to `_save_tenant_logo`, so a null / non-string / oversized value
+  can never fail serializer validation and 400 the sign-up — it just yields no
+  logo. (`DATA_UPLOAD_MAX_MEMORY_SIZE` is 50 MB, so a ~2.7 MB base64 body fits.)
+- `_save_tenant_logo` guards type + length (≤ ~3 M chars) up front, then requires
+  `image/png|jpeg|jpg`, base64-decodable, ≤ 2 MB decoded; it writes the bytes via
+  the existing `upload_file(…, folder="logo")` helper and sets
   `tenant.logo = "/logo/<uuid>.<ext>"`.
 - **Non-fatal**: run outside the create transaction in a `try/except` — a bad or
   oversized logo is logged and skipped, never failing sign-up.
@@ -215,9 +221,11 @@ flowchart TD
 
 | File | Change |
 |------|--------|
-| `backend/api/v1/v1_users/serializers.py` | `RegisterSerializer` gains an optional, bounded `logo` CharField (data URL). |
-| `backend/api/v1/v1_users/views.py` | `_save_tenant_logo(tenant, data_url)` — re-validate mime/size, base64-decode, `upload_file(ContentFile, folder="logo")`, set `tenant.logo`. Called in `register` after tenant creation, non-fatal. |
-| `frontend/src/pages/onboarding/Onboarding.jsx` | Optional `"logo"` step inserted after `"org"` in the name-based `STEPS` (so `INPUT_STEPS = 8`). Image picker + preview + replace + remove; on pick, validate type/size and write the data URL to its own key. `submit()` adds `logo` to the register payload; the key is cleared on success and on "Start over". |
+| `backend/api/v1/v1_users/serializers.py` | `RegisterSerializer` deliberately does **not** add a `logo` field (a comment says why); logo is read from `request.data` so it cannot 400 sign-up. |
+| `backend/api/v1/v1_users/views.py` | `_save_tenant_logo(tenant, data_url)` — defensive (type/length guard), re-validate mime/size, base64-decode, `upload_file(ContentFile, folder="logo")`, set `tenant.logo`. Called in `register` from `request.data.get("logo")`, non-fatal. |
+| `backend/api/v1/v1_files/functions.py` | `upload_file` now closes the staging file (flushing it) **before** `storage.upload` copies it — a small buffered logo was being stored as 0 bytes. |
+| `backend/api/v1/v1_users/tasks.py` | `_purge_one` removes the tenant's logo file after a real (non-dry-run) purge commit, so an abandoned registration does not orphan storage. |
+| `frontend/src/pages/onboarding/Onboarding.jsx` | Optional `"logo"` step after `"org"` (`INPUT_STEPS = 8`). Image picker + preview + replace + remove; the file input is `sr-only` (focusable, in the a11y tree) with a `focus-within` ring on the label. `submit()` adds `logo` to the register payload; the key is cleared on success and on "Start over". |
 | `frontend/src/lib/i18n/{en,es,fr}/onboarding.json` | Chrome for the logo step (title, hint, choose/replace/remove, validation). en fallback; `i18n.test.js` parity. |
 
 > **Removed vs rev. 1**: `OnboardingLogo.jsx`, the `/onboarding/logo` route, the
@@ -246,6 +254,11 @@ flowchart TD
 ### Seeder/CLI Compatibility
 - [x] Unaffected.
 
+### Storage lifecycle
+- [x] A logo is written at register time, before activation. If the
+      registration is never completed, `purge_uninitiated_tenants` removes the
+      logo file alongside the tenant (non-dry-run only), so no orphan remains.
+
 ---
 
 ## 8. Security Considerations
@@ -256,10 +269,14 @@ flowchart TD
 - [x] **Server re-validation** — the client is untrusted: the view re-checks the
       mime (png/jpeg/jpg) and the **decoded** size (≤ 2 MB), and only accepts a
       `data:image/...;base64,...` URL. A bad/oversized logo is dropped.
-- [x] **Bounded body** — the `logo` CharField caps length; the ≤ 2 MB decoded
-      cap bounds what is written to storage.
-- [x] **Non-fatal** — logo handling runs outside the create transaction; a
-      failure never blocks sign-up and cannot roll back the workspace.
+- [x] **Bounded** — `_save_tenant_logo` rejects a value over ~3 M chars before
+      decoding; the ≤ 2 MB decoded cap bounds what is written to storage.
+- [x] **Cannot block sign-up** — because `logo` is not a serializer field, a
+      null / non-string / oversized value never fails validation; it is just
+      dropped. Handling is non-fatal and outside the create transaction, so it
+      cannot roll back the workspace.
+- [x] **No storage orphan** — an abandoned registration's logo file is removed
+      when its tenant is purged (§7 Storage lifecycle).
 - [x] **Tenant isolation** — the logo is written only to the tenant the register
       call just created; there is no path to set another tenant's logo.
 
@@ -270,8 +287,10 @@ flowchart TD
 | Test Type | Coverage |
 |-----------|----------|
 | Unit (backend) | `POST /register` with a valid logo → decoded, `upload_file` called, `tenant.logo` = `/logo/*.png`. (`RegisterLogoTestCase`, `upload_file` mocked.) |
-| Unit (backend) | Malformed logo (not a data URL) → `upload_file` not called, `tenant.logo` unset, **200** (sign-up still succeeds). |
+| Unit (backend) | Malformed / null / non-string / oversized logo → `upload_file` not called, `tenant.logo` unset, **200** (sign-up never blocked). |
 | Unit (backend) | No logo → `tenant.logo` unset, 200. |
+| Unit (backend) | `upload_file` round-trips a small file's bytes (regression for the 0-byte flush bug). (`UploadFileBytesTest`) |
+| Unit (backend) | Purge removes the tenant's logo file on a real purge; a dry run leaves it. (`tests_purge_uninitiated_tenants`, `storage.delete` mocked.) |
 | Unit (frontend) | Logo step: type/size validation; pick writes the dedicated key + shows preview (button flips to "Replace"); step is optional (advance without a pick). (`Onboarding.test.js`) |
 | Unit (frontend) | Step-count renumbering with the logo step present (`of 8`, skip `of 7`); i18n parity (`i18n.test.js`). |
 | Integration | Full path on a local stack: pick logo → register (logo in payload) → activate → `tenant-info.logo` set → workspace header shows it. (`HTTP_HOST` override per CLAUDE.md for the workspace host.) |

@@ -157,11 +157,18 @@ _LOGO_ALLOWED_EXT = {
     "image/jpg": "jpg",
 }
 _LOGO_MAX_BYTES = 2 * 1024 * 1024
+# ~2.7 MB of base64 for a 2 MB image, plus the data-URL prefix. Guards the
+# work done before decoding; the body is bounded by Django's upload-size cap.
+_LOGO_MAX_CHARS = 3_000_000
 _LOGO_DATA_URL_RE = re.compile(r"^data:(image/[a-z]+);base64,(.+)$", re.DOTALL)
 
 
 def _save_tenant_logo(tenant, data_url):
-    match = _LOGO_DATA_URL_RE.match(data_url or "")
+    # Fully defensive: `logo` is read straight from the request body, so it may
+    # be None, a non-string, or oversized. Any of those just means "no logo".
+    if not isinstance(data_url, str) or len(data_url) > _LOGO_MAX_CHARS:
+        return
+    match = _LOGO_DATA_URL_RE.match(data_url)
     if not match:
         return
     ext = _LOGO_ALLOWED_EXT.get(match.group(1))
@@ -725,11 +732,12 @@ def register(request, version):
             {"message": message, "details": {field: [message]}},
             status=status.HTTP_400_BAD_REQUEST,
         )
-    # Store the wizard's optional logo (LP-005). Outside the create transaction
-    # and best-effort: a logo failure must never undo a created workspace.
+    # Store the wizard's optional logo (LP-005). Read straight from the request
+    # body (not a serializer field) so a bad value cannot 400 the sign-up, and
+    # done outside the create transaction and best-effort so a logo failure
+    # never undoes a created workspace.
     try:
-        if validated.get("logo"):
-            _save_tenant_logo(tenant, validated["logo"])
+        _save_tenant_logo(tenant, request.data.get("logo"))
     except Exception:
         logger.exception("register: failed to store tenant logo")
     send_activation_email(user)
