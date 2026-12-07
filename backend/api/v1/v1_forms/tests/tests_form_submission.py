@@ -14,19 +14,19 @@ class FormSubmissionTestCase(TestCase):
         call_command("fake_organisation_seeder", "--repeat", 3)
         call_command("form_seeder", "--test")
         user = {"email": "admin@akvo.org", "password": "Test105*"}
-        user = self.client.post('/api/v1/login',
-                                user,
-                                content_type='application/json')
+        user = self.client.post("/api/v1/login", user, content_type="application/json")
         user = user.json()
         token = user.get("token")
-        self.header = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
-        self.org = Organisation.objects.order_by('?').first()
+        self.header = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+        self.org = Organisation.objects.order_by("?").first()
 
     def test_webform_endpoint(self):
-        webform = self.client.get("/api/v1/form/web/1",
-                                  follow=True,
-                                  content_type='application/json',
-                                  **self.header)
+        webform = self.client.get(
+            "/api/v1/form/web/1",
+            follow=True,
+            content_type="application/json",
+            **self.header,
+        )
         webform = webform.json()
         self.assertEqual(webform.get("name"), "Test Form")
         question_group = webform.get("question_group")
@@ -42,46 +42,40 @@ class FormSubmissionTestCase(TestCase):
             "data": {
                 "name": "Testing Data",
                 "administration": adm.id,
-                "geo": [6.2088, 106.8456]
+                "geo": [6.2088, 106.8456],
             },
-            "answer": [{
-                "question": 101,
-                "value": "John"
-            }, {
-                "question": 102,
-                "value": ["Male"]
-            }, {
-                "question": 103,
-                "value": 31208200175
-            }, {
-                "question": 104,
-                "value": 2
-            }, {
-                "question": 105,
-                "value": [6.2088, 106.8456]
-            }, {
-                "question": 106,
-                "value": ["Parent", "Children"]
-            }]
+            "answer": [
+                {"question": 101, "value": "John"},
+                {"question": 102, "value": ["Male"]},
+                {"question": 103, "value": 31208200175},
+                {"question": 104, "value": 2},
+                {"question": 105, "value": [6.2088, 106.8456]},
+                {"question": 106, "value": ["Parent", "Children"]},
+            ],
         }
-        data = self.client.post('/api/v1/form-data/1/',
-                                payload,
-                                content_type='application/json',
-                                **self.header)
+        data = self.client.post(
+            "/api/v1/form-data/1/",
+            payload,
+            content_type="application/json",
+            **self.header,
+        )
         self.assertEqual(data.status_code, 200)
         data = data.json()
         self.assertEqual(data, {"message": "ok"})
         payload = {"data": {}, "answer": [{"question": 101, "value": ""}]}
-        data = self.client.post('/api/v1/form-data/1/',
-                                payload,
-                                content_type='application/json',
-                                **self.header)
+        data = self.client.post(
+            "/api/v1/form-data/1/",
+            payload,
+            content_type="application/json",
+            **self.header,
+        )
         self.assertEqual(data.status_code, 400)
         data = data.json()
         self.assertEqual(
-            data.get('message'),
+            data.get("message"),
             "name is required.|administration is required."
-            "|Value is required for Question:101")
+            "|Value is required for Question:101",
+        )
 
     def test_form_data_endpoint(self):
         webform = self.client.get("/api/v1/form/1", follow=True)

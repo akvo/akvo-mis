@@ -14,9 +14,7 @@ const AdvancedFiltersButton = () => {
         });
       }}
       icon={<FilterOutlined />}
-      className={
-        showAdvancedFilters || advancedFilters.length ? "light active" : "light"
-      }
+      className={showAdvancedFilters || advancedFilters.length ? "light active" : "light"}
     >
       Advanced Filters
     </Button>

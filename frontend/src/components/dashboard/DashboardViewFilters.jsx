@@ -55,13 +55,9 @@ const DashboardViewFilters = ({
   const [administrationName, setAdministrationName] = useState(null);
 
   const dateEnabled = Boolean(defaultFilters?.date?.enabled);
-  const administrationEnabled = Boolean(
-    defaultFilters?.administration?.enabled
-  );
+  const administrationEnabled = Boolean(defaultFilters?.administration?.enabled);
 
-  const questions = Array.isArray(defaultFilters?.questions)
-    ? defaultFilters.questions
-    : [];
+  const questions = Array.isArray(defaultFilters?.questions) ? defaultFilters.questions : [];
 
   // Nothing to offer means no bar at all, rather than an empty white strip.
   if (!dateEnabled && !administrationEnabled && !questions.length) {
@@ -99,10 +95,7 @@ const DashboardViewFilters = ({
                   onChange={handleDateChange}
                   allowEmpty={[true, true]}
                   allowClear
-                  placeholder={[
-                    text.dateFromPlaceholder,
-                    text.dateToPlaceholder,
-                  ]}
+                  placeholder={[text.dateFromPlaceholder, text.dateToPlaceholder]}
                   suffixIcon={<CalendarOutlined />}
                   aria-label={text.dashboardFilterPeriod}
                 />
@@ -152,10 +145,7 @@ const DashboardViewFilters = ({
 
 DashboardViewFilters.propTypes = {
   defaultFilters: PropTypes.object,
-  rootAdministrationId: PropTypes.oneOfType([
-    PropTypes.number,
-    PropTypes.string,
-  ]),
+  rootAdministrationId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   value: PropTypes.object.isRequired,
   onChange: PropTypes.func.isRequired,
   // The builder canvas shows the bar so the author can see what viewers

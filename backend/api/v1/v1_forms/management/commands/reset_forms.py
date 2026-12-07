@@ -6,20 +6,11 @@ from api.v1.v1_profile.models import SystemUser
 
 
 class Command(BaseCommand):
-    help = (
-        "Reset all forms to their initial state by truncating and"
-        "repopulating them."
-    )
+    help = "Reset all forms to their initial state by truncating andrepopulating them."
     # Add a test parameter to the command
 
     def add_arguments(self, parser):
-        parser.add_argument(
-            "--test",
-            nargs="?",
-            const=1,
-            default=False,
-            type=int
-        )
+        parser.add_argument("--test", nargs="?", const=1, default=False, type=int)
         # Forwarded to form_seeder, which requires it outside --test.
         parser.add_argument(
             "--tenant",
@@ -37,15 +28,11 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         # Get all non-test users
-        users = SystemUser.objects.exclude(
-            email__contains="@test.com"
-        ).all()
+        users = SystemUser.objects.exclude(email__contains="@test.com").all()
         user_forms = {}
         mobile_forms = {}
         for user in users:
-            user_forms[user.id] = [
-                uf.form for uf in user.user_form.all()
-            ]
+            user_forms[user.id] = [uf.form for uf in user.user_form.all()]
             for mobile_assignment in user.mobile_assignments.all():
                 mobile_forms[mobile_assignment.id] = [
                     form for form in mobile_assignment.forms.all()
@@ -71,9 +58,7 @@ class Command(BaseCommand):
             **seeder_kwargs,
         )
         # Reset user form assignments
-        test_users = SystemUser.objects.filter(
-            email__contains="@test.com"
-        ).all()
+        test_users = SystemUser.objects.filter(email__contains="@test.com").all()
         for user in test_users:
             # delete all mobile assignments for test users
             user.mobile_assignments.all().delete()
@@ -97,9 +82,7 @@ class Command(BaseCommand):
                 if mobile_assignment.id in mobile_forms:
                     # filter Forms that were assigned to the mobile assignment
                     forms = Forms.objects.filter(
-                        id__in=[
-                            f.id for f in mobile_forms[mobile_assignment.id]
-                        ]
+                        id__in=[f.id for f in mobile_forms[mobile_assignment.id]]
                     ).all()
                     for form in forms:
                         mobile_assignment.forms.add(form)

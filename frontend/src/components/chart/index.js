@@ -19,14 +19,7 @@ export const generateOptions = (
     case "LINEAREA":
       return LineArea(data, chartTitle, extra, axis);
     case "BARSTACK":
-      return BarStack(
-        data,
-        chartTitle,
-        extra,
-        excelFile,
-        horizontal,
-        highlighted
-      );
+      return BarStack(data, chartTitle, extra, excelFile, horizontal, highlighted);
     case "PIE":
       return Pie(data, chartTitle, extra, series);
     default:
@@ -107,12 +100,7 @@ const Chart = ({
   };
   if (wrapper) {
     return (
-      <Col
-        sm={24}
-        md={span * 2}
-        lg={span}
-        style={{ height: height, ...styles }}
-      >
+      <Col sm={24} md={span * 2} lg={span} style={{ height: height, ...styles }}>
         <Card title={title}>
           <ReactECharts
             option={option}

@@ -173,12 +173,9 @@ def serialize_source_form(form, is_root):
     row["questions"] = [
         {
             **serialize_question(question),
-            "group": question.question_group.label
-            or question.question_group.name,
+            "group": question.question_group.label or question.question_group.name,
         }
-        for question in form.form_questions.filter(
-            type__in=SUPPORTED_QUESTION_TYPES
-        )
+        for question in form.form_questions.filter(type__in=SUPPORTED_QUESTION_TYPES)
         .select_related("question_group")
         .order_by("question_group__order", "question_group_id", "order", "id")
         .prefetch_related(
@@ -208,9 +205,7 @@ def serialize_sources(dashboard, user):
     root = dashboard.root_form
     forms = [serialize_source_form(root, is_root=True)]
     children = Forms.objects.for_user(user).filter(parent=root).order_by("id")
-    forms.extend(
-        serialize_source_form(child, is_root=False) for child in children
-    )
+    forms.extend(serialize_source_form(child, is_root=False) for child in children)
     return {"forms": forms}
 
 

@@ -80,16 +80,12 @@ describe("AdministrationDropdown maxLevel normalization", () => {
     expect(comboboxCount()).toBe(1);
     unmount();
 
-    render(
-      <AdministrationDropdown persist maxLevel={2} onChange={jest.fn()} />
-    );
+    render(<AdministrationDropdown persist maxLevel={2} onChange={jest.fn()} />);
     expect(comboboxCount()).toBe(1);
   });
 
   test("a deeper level id renders one more select", () => {
-    render(
-      <AdministrationDropdown persist maxLevel={29} onChange={jest.fn()} />
-    );
+    render(<AdministrationDropdown persist maxLevel={29} onChange={jest.fn()} />);
     // Regency id 29 -> depth 3 -> National + Province selects.
     expect(comboboxCount()).toBe(2);
   });

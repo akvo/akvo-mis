@@ -5,6 +5,7 @@ Every test here ages a tenant with a queryset `update`, because
 `created_at` is `auto_now_add` and a plain `save()` would silently
 overwrite the backdated value with now.
 """
+
 from datetime import timedelta
 from io import StringIO
 from unittest import mock
@@ -51,9 +52,7 @@ class PurgeTenantFixtureMixin:
 
     def configure(self, tenant):
         """What POST /api/v1/register/configure creates."""
-        level = Levels.objects.create(
-            name="National", level=0, tenant=tenant
-        )
+        level = Levels.objects.create(name="National", level=0, tenant=tenant)
         return Administration.objects.create(
             parent=None, level=level, name="Kenya", tenant=tenant
         )
@@ -65,10 +64,7 @@ class PurgeTenantFixtureMixin:
         )
 
 
-class PurgeUninitiatedTenantsTestCase(
-    PurgeTenantFixtureMixin, TestCase
-):
-
+class PurgeUninitiatedTenantsTestCase(PurgeTenantFixtureMixin, TestCase):
     def test_a_stale_unconfigured_workspace_is_purged(self):
         tenant, user = self.register()
         self.age(tenant, 49)
@@ -78,9 +74,7 @@ class PurgeUninitiatedTenantsTestCase(
         self.assertEqual(result["purged"], ["acme"])
         self.assertEqual(result["skipped"], [])
         self.assertFalse(Tenant.objects.filter(pk=tenant.pk).exists())
-        self.assertFalse(
-            SystemUser.objects_with_deleted.filter(pk=user.pk).exists()
-        )
+        self.assertFalse(SystemUser.objects_with_deleted.filter(pk=user.pk).exists())
 
     @mock.patch("api.v1.v1_users.tasks.storage.delete")
     def test_purge_removes_the_tenant_logo_file(self, mock_delete):
@@ -137,9 +131,7 @@ class PurgeUninitiatedTenantsTestCase(
     def test_a_soft_deleted_workspace_is_left_alone(self):
         tenant, _ = self.register()
         self.age(tenant, 49)
-        Tenant.objects.filter(pk=tenant.pk).update(
-            deleted_at=timezone.now()
-        )
+        Tenant.objects.filter(pk=tenant.pk).update(deleted_at=timezone.now())
 
         result = purge_uninitiated_tenants()
 
@@ -155,9 +147,7 @@ class PurgeUninitiatedTenantsTestCase(
         self.assertEqual(result["purged"], ["acme"])
         self.assertTrue(result["dry_run"])
         self.assertTrue(Tenant.objects.filter(pk=tenant.pk).exists())
-        self.assertTrue(
-            SystemUser.objects_with_deleted.filter(pk=user.pk).exists()
-        )
+        self.assertTrue(SystemUser.objects_with_deleted.filter(pk=user.pk).exists())
 
     def test_the_window_comes_from_the_setting(self):
         tenant, _ = self.register()
@@ -186,9 +176,7 @@ class PurgeUninitiatedTenantsTestCase(
 
     def test_a_workspace_that_owns_a_form_is_skipped(self):
         tenant, user = self.register()
-        Forms.objects.create(
-            name="stray", tenant=tenant, status=FormStatus.published
-        )
+        Forms.objects.create(name="stray", tenant=tenant, status=FormStatus.published)
         self.age(tenant, 49)
         # A second stale workspace, to prove one protected row costs
         # one workspace rather than the whole run.
@@ -204,9 +192,7 @@ class PurgeUninitiatedTenantsTestCase(
         # The atomicity invariant: the user hard-delete happens inside
         # the same atomic block as the tenant delete, so a
         # ProtectedError on the tenant rolls the user delete back too.
-        self.assertTrue(
-            SystemUser.objects_with_deleted.filter(pk=user.pk).exists()
-        )
+        self.assertTrue(SystemUser.objects_with_deleted.filter(pk=user.pk).exists())
 
     def test_a_soft_deleted_form_still_protects_its_workspace(self):
         # Forms is a SoftDeletes model, so tenant.forms.all() returns
@@ -255,9 +241,7 @@ class PurgeUninitiatedTenantsTestCase(
         self.assertEqual(result["purged"], [])
         self.assertEqual(result["skipped"], [])
         self.assertTrue(Tenant.objects.filter(pk=tenant.pk).exists())
-        self.assertTrue(
-            SystemUser.objects_with_deleted.filter(pk=user.pk).exists()
-        )
+        self.assertTrue(SystemUser.objects_with_deleted.filter(pk=user.pk).exists())
 
     def test_configuring_mid_run_saves_the_workspace(self):
         # The registrant finishes /register/configure between the
@@ -279,15 +263,11 @@ class PurgeUninitiatedTenantsTestCase(
         self.assertEqual(result["skipped"], ["acme"])
         self.assertEqual(result["purged"], [])
         self.assertTrue(Tenant.objects.filter(pk=tenant.pk).exists())
-        self.assertTrue(
-            Administration.objects.filter(tenant=tenant).exists()
-        )
+        self.assertTrue(Administration.objects.filter(tenant=tenant).exists())
         # Same atomicity invariant as the Forms case above: the
         # rollback on the tenant's ProtectedError must take the user
         # hard-delete with it.
-        self.assertTrue(
-            SystemUser.objects_with_deleted.filter(pk=user.pk).exists()
-        )
+        self.assertTrue(SystemUser.objects_with_deleted.filter(pk=user.pk).exists())
 
 
 class PurgeCommandTestCase(PurgeTenantFixtureMixin, TestCase):
@@ -297,9 +277,7 @@ class PurgeCommandTestCase(PurgeTenantFixtureMixin, TestCase):
 
     def run_command(self, *args):
         out = StringIO()
-        call_command(
-            "purge_uninitiated_tenants", *args, stdout=out, stderr=out
-        )
+        call_command("purge_uninitiated_tenants", *args, stdout=out, stderr=out)
         return out.getvalue()
 
     def test_the_command_purges(self):
@@ -323,9 +301,7 @@ class PurgeCommandTestCase(PurgeTenantFixtureMixin, TestCase):
 
     def test_the_command_names_what_it_skipped(self):
         tenant, _ = self.register()
-        Forms.objects.create(
-            name="stray", tenant=tenant, status=FormStatus.published
-        )
+        Forms.objects.create(name="stray", tenant=tenant, status=FormStatus.published)
         self.age(tenant, 49)
 
         output = self.run_command()
@@ -339,15 +315,11 @@ class PurgeCommandTestCase(PurgeTenantFixtureMixin, TestCase):
         # the only thing standing between the feature and a purge
         # that never fires in production.
         row = Schedule.objects.get(name="purge-uninitiated-tenants")
-        self.assertEqual(
-            row.func, "api.v1.v1_users.tasks.purge_uninitiated_tenants"
-        )
+        self.assertEqual(row.func, "api.v1.v1_users.tasks.purge_uninitiated_tenants")
         # A string compared to a string proves nothing about whether
         # the path still imports. This is what the assertion above
         # claims.
-        self.assertIs(
-            import_string(row.func), purge_uninitiated_tenants
-        )
+        self.assertIs(import_string(row.func), purge_uninitiated_tenants)
         self.assertEqual(row.schedule_type, Schedule.HOURLY)
         # Forever. A schedule that ran a fixed number of times would
         # stop purging on a date nobody wrote down.

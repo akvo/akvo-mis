@@ -74,14 +74,16 @@ describe("WorkspaceNotFound", () => {
   test("both ways out lead back to the main site", async () => {
     await withHostname("sleman.app.com", async () => {
       render(<TestApp entryPoint={"/login"} />);
-      expect(
-        await screen.findByRole("link", { name: /Try another address/i })
-      ).toHaveAttribute("href", "https://app.com/find-workspace");
+      expect(await screen.findByRole("link", { name: /Try another address/i })).toHaveAttribute(
+        "href",
+        "https://app.com/find-workspace"
+      );
       // Carrying the name over means the guess someone already made is
       // the one the sign-up form starts from.
-      expect(
-        screen.getByRole("link", { name: /Create this workspace/i })
-      ).toHaveAttribute("href", "https://app.com/?subdomain=sleman");
+      expect(screen.getByRole("link", { name: /Create this workspace/i })).toHaveAttribute(
+        "href",
+        "https://app.com/?subdomain=sleman"
+      );
     });
   });
 });

@@ -27,12 +27,15 @@ class LinePeriodQuestionTestCase(GlobalFilterTestMixin, APITestCase):
 
     def months(self, **params):
         response = self.values(
-            form_id=self.VISIT_ID, group_by="month", **params,
+            form_id=self.VISIT_ID,
+            group_by="month",
+            **params,
         )
         self.assertEqual(response.status_code, 200, response.content)
         return {
             row["group"]: row["value"]
-            for row in response.json()["data"] if row["value"]
+            for row in response.json()["data"]
+            if row["value"]
         }
 
     def test_the_range_follows_the_dashboard_and_the_axis_the_line(self):

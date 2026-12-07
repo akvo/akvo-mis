@@ -132,23 +132,16 @@ def validate_shape(formula):
         if not isinstance(bucket, dict):
             raise ValueError(f"buckets[{i}] must be an object")
         if "value" not in bucket or "label" not in bucket:
-            raise ValueError(
-                f"buckets[{i}] must include 'value' and 'label'"
-            )
+            raise ValueError(f"buckets[{i}] must include 'value' and 'label'")
         conditions = bucket.get("all_of")
         if not isinstance(conditions, list) or not conditions:
-            raise ValueError(
-                f"buckets[{i}].all_of must be a non-empty array"
-            )
+            raise ValueError(f"buckets[{i}].all_of must be a non-empty array")
         for j, cond in enumerate(conditions):
             if not isinstance(cond, dict):
-                raise ValueError(
-                    f"buckets[{i}].all_of[{j}] must be an object"
-                )
+                raise ValueError(f"buckets[{i}].all_of[{j}] must be an object")
             if "question_id" not in cond or "op" not in cond:
                 raise ValueError(
-                    f"buckets[{i}].all_of[{j}] requires "
-                    "'question_id' and 'op'"
+                    f"buckets[{i}].all_of[{j}] requires 'question_id' and 'op'"
                 )
             op = cond["op"]
             if op == "between":
@@ -157,8 +150,9 @@ def validate_shape(formula):
                         f"buckets[{i}].all_of[{j}] op 'between' "
                         "requires 'min' and 'max'"
                     )
-                if not isinstance(cond["min"], (int, float)) or \
-                        not isinstance(cond["max"], (int, float)):
+                if not isinstance(cond["min"], (int, float)) or not isinstance(
+                    cond["max"], (int, float)
+                ):
                     raise ValueError(
                         f"buckets[{i}].all_of[{j}] op 'between' "
                         "'min' and 'max' must be numbers"
@@ -172,29 +166,22 @@ def validate_shape(formula):
             elif op in NUMERIC_OPS:
                 if "value" not in cond:
                     raise ValueError(
-                        f"buckets[{i}].all_of[{j}] op '{op}' "
-                        "requires 'value'"
+                        f"buckets[{i}].all_of[{j}] op '{op}' requires 'value'"
                     )
                 if not isinstance(cond["value"], (int, float)):
                     raise ValueError(
-                        f"buckets[{i}].all_of[{j}] op '{op}' "
-                        "'value' must be a number"
+                        f"buckets[{i}].all_of[{j}] op '{op}' 'value' must be a number"
                     )
             elif op == "option_equals":
                 if "value" not in cond:
                     raise ValueError(
-                        f"buckets[{i}].all_of[{j}] op '{op}' "
-                        "requires 'value'"
+                        f"buckets[{i}].all_of[{j}] op '{op}' requires 'value'"
                     )
             else:
-                raise ValueError(
-                    f"buckets[{i}].all_of[{j}] unsupported op '{op}'"
-                )
+                raise ValueError(f"buckets[{i}].all_of[{j}] unsupported op '{op}'")
     default = formula.get("default")
     if not isinstance(default, dict):
         raise ValueError("formula.default must be an object")
     if "value" not in default or "label" not in default:
-        raise ValueError(
-            "formula.default must include 'value' and 'label'"
-        )
+        raise ValueError("formula.default must include 'value' and 'label'")
     return formula

@@ -42,9 +42,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         self.repeatable_form = Forms.objects.get(pk=4)
 
         self.data = (
-            self.form.form_form_data.filter(is_pending=False)
-            .order_by("?")
-            .first()
+            self.form.form_form_data.filter(is_pending=False).order_by("?").first()
         )
 
         self.repeatable_data = (
@@ -80,16 +78,14 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
     def test_transform_form_data_with_selection_ids(self):
         """Test transform_form_data_for_report with specific selection_ids"""
         # Get existing FormData instances
-        form_data_instances = FormData.objects.filter(
-            form=self.form, is_pending=False
-        )[:2]
+        form_data_instances = FormData.objects.filter(form=self.form, is_pending=False)[
+            :2
+        ]
         if not form_data_instances.exists():
             self.skipTest("No FormData available for testing")
 
         selection_ids = [fd.id for fd in form_data_instances]
-        result = transform_form_data_for_report(
-            self.form, selection_ids=selection_ids
-        )
+        result = transform_form_data_for_report(self.form, selection_ids=selection_ids)
 
         # Should return results for specified FormData only
         self.assertIsInstance(result, list)
@@ -99,9 +95,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
             for group in result:
                 for question in group["questions"]:
                     # Should have as many answer slots as selected FormData
-                    self.assertEqual(
-                        len(question["answers"]), len(selection_ids)
-                    )
+                    self.assertEqual(len(question["answers"]), len(selection_ids))
 
     def test_transform_form_data_no_empty_columns(self):
         """Test that no empty columns are created when all answers empty"""
@@ -116,8 +110,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
                     self.assertGreater(
                         len(non_empty_answers),
                         0,
-                        f"Question '{question['question']}' "
-                        f"has all empty answers",
+                        f"Question '{question['question']}' has all empty answers",
                     )
 
     def test_transform_form_data_empty_questions_excluded(self):
@@ -151,10 +144,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
                         self.assertEqual(
                             len(question["answers"]),
                             expected_columns,
-                            (
-                                "All questions should have "
-                                "consistent column count"
-                            ),
+                            ("All questions should have consistent column count"),
                         )
 
     def test_transform_form_data_answer_formatting(self):
@@ -192,9 +182,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_transform_form_data_invalid_selection_ids(self):
         """Test behavior with invalid selection_ids"""
-        result = transform_form_data_for_report(
-            self.form, selection_ids=[99999, 88888]
-        )
+        result = transform_form_data_for_report(self.form, selection_ids=[99999, 88888])
 
         # Should return empty result or handle gracefully
         self.assertIsInstance(result, list)
@@ -252,9 +240,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
 
         # Should return empty result since pending data is excluded
         expected_empty = (
-            all(len(group["questions"]) == 0 for group in result)
-            if result
-            else True
+            all(len(group["questions"]) == 0 for group in result) if result else True
         )
         self.assertTrue(expected_empty, "Pending FormData should be excluded")
 
@@ -270,14 +256,11 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         )
 
         # Mock the file operations and report generation
-        with patch(
-            "api.v1.v1_jobs.job.os.path.exists", return_value=False
-        ), patch(
-            "api.v1.v1_jobs.job.generate_datapoint_report"
-        ) as mock_generate, patch(
-            "api.v1.v1_jobs.job.upload"
-        ) as mock_upload:
-
+        with (
+            patch("api.v1.v1_jobs.job.os.path.exists", return_value=False),
+            patch("api.v1.v1_jobs.job.generate_datapoint_report") as mock_generate,
+            patch("api.v1.v1_jobs.job.upload") as mock_upload,
+        ):
             mock_generate.return_value = "./tmp/test_report.docx"
             mock_upload.return_value = "http://example.com/test_report.docx"
 
@@ -324,18 +307,14 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         )
 
         result = transform_form_data_for_report(empty_form)
-        self.assertEqual(
-            result, [], "Form with no questions should return empty list"
-        )
+        self.assertEqual(result, [], "Form with no questions should return empty list")
 
         # Test with form that has questions but no data
         form_with_no_data = self.form.children.first()
         form_with_no_data.form_form_data.all().delete(hard=True)
 
         result = transform_form_data_for_report(form_with_no_data)
-        self.assertEqual(
-            result, [], "Form with no data should return empty list"
-        )
+        self.assertEqual(result, [], "Form with no data should return empty list")
 
     def test_transform_form_data_with_empty_child_form_ids(self):
         """Test that empty child_form_ids includes all child forms"""
@@ -413,7 +392,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         for i in range(3):
             child_form = Forms.objects.create(
                 id=1111 + i,
-                name=f"Child Form {i+1}",
+                name=f"Child Form {i + 1}",
                 version=1,
             )
             child_forms.append(child_form)
@@ -483,9 +462,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
             for group in result:
                 for question in group["questions"]:
                     # Should have as many answer slots as selected FormData
-                    self.assertEqual(
-                        len(question["answers"]), len(selection_ids)
-                    )
+                    self.assertEqual(len(question["answers"]), len(selection_ids))
 
     def test_transform_repeatable_form_data_no_empty_columns(self):
         """Test that no empty columns are created when all answers
@@ -501,8 +478,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
                     self.assertGreater(
                         len(non_empty_answers),
                         0,
-                        f"Question '{question['question']}' "
-                        f"has all empty answers",
+                        f"Question '{question['question']}' has all empty answers",
                     )
 
     def test_transform_repeatable_form_data_empty_questions_excluded(self):
@@ -526,9 +502,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         all_results = transform_form_data_for_report(
             self.repeatable_form,
             selection_ids=[self.repeatable_data.id],
-            child_form_ids=self.repeatable_form.children.values_list(
-                "id", flat=True
-            ),
+            child_form_ids=self.repeatable_form.children.values_list("id", flat=True),
         )
         if all_results:
             # Should still maintain column consistency
@@ -539,8 +513,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
                         self.assertEqual(
                             len(question["answers"]),
                             expected_columns,
-                            "All questions should have consistent "
-                            "column count",
+                            "All questions should have consistent column count",
                         )
 
     def test_transform_repeatable_form_data_answer_formatting(self):
@@ -561,9 +534,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_transform_repeatable_form_data_empty_selection_ids(self):
         """Test behavior with empty selection_ids list for repeatable form"""
-        result1 = transform_form_data_for_report(
-            self.repeatable_form, selection_ids=[]
-        )
+        result1 = transform_form_data_for_report(self.repeatable_form, selection_ids=[])
         result2 = transform_form_data_for_report(
             self.repeatable_form, selection_ids=None
         )
@@ -635,9 +606,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
 
         # Should return empty result since pending data is excluded
         expected_empty = (
-            all(len(group["questions"]) == 0 for group in result)
-            if result
-            else True
+            all(len(group["questions"]) == 0 for group in result) if result else True
         )
         self.assertTrue(expected_empty, "Pending FormData should be excluded")
 
@@ -657,18 +626,13 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         )
 
         # Mock the file operations and report generation
-        with patch(
-            "api.v1.v1_jobs.job.os.path.exists", return_value=False
-        ), patch(
-            "api.v1.v1_jobs.job.generate_datapoint_report"
-        ) as mock_generate, patch(
-            "api.v1.v1_jobs.job.upload"
-        ) as mock_upload:
-
+        with (
+            patch("api.v1.v1_jobs.job.os.path.exists", return_value=False),
+            patch("api.v1.v1_jobs.job.generate_datapoint_report") as mock_generate,
+            patch("api.v1.v1_jobs.job.upload") as mock_upload,
+        ):
             mock_generate.return_value = "./tmp/test_report_repeatable.docx"
-            mock_upload.return_value = (
-                "http://example.com/test_report_repeatable.docx"
-            )
+            mock_upload.return_value = "http://example.com/test_report_repeatable.docx"
 
             result = job_generate_data_report(
                 job.id,
@@ -679,9 +643,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
 
             # Should return a URL
             self.assertIsInstance(result, str)
-            self.assertEqual(
-                result, "http://example.com/test_report_repeatable.docx"
-            )
+            self.assertEqual(result, "http://example.com/test_report_repeatable.docx")
             mock_generate.assert_called_once()
             mock_upload.assert_called_once()
 
@@ -734,8 +696,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
                 self.assertGreaterEqual(
                     len(matching_groups),
                     1,
-                    f"Repeatable group '{base_name}' should have "
-                    f"at least one instance",
+                    f"Repeatable group '{base_name}' should have at least one instance",
                 )
 
     def test_repeatable_groups_proper_indexing(self):
@@ -752,21 +713,15 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         for group in repeatable_groups:
             questions = group.question_group_question.all()
             for question in questions[:1]:  # Check first question only
-                indexed_answers = Answers.objects.filter(
-                    question=question, index__gt=0
-                )
+                indexed_answers = Answers.objects.filter(question=question, index__gt=0)
                 if indexed_answers.exists():
                     # Found indexed answers, test the functionality
-                    result = transform_form_data_for_report(
-                        self.repeatable_form
-                    )
+                    result = transform_form_data_for_report(self.repeatable_form)
 
                     if result:
                         base_name = group.label or group.name
                         repeat_groups = [
-                            g
-                            for g in result
-                            if g["name"].startswith(base_name)
+                            g for g in result if g["name"].startswith(base_name)
                         ]
 
                         # Should have multiple repeat instances
@@ -841,9 +796,7 @@ class TransformFormDataForReportTestCase(TestCase, ProfileTestHelperMixin):
         result = transform_form_data_for_report(
             self.repeatable_form,
             selection_ids=[self.repeatable_data.id],
-            child_form_ids=(
-                [child_form_1.id, 99999] if child_form_1 else [99999]
-            ),
+            child_form_ids=([child_form_1.id, 99999] if child_form_1 else [99999]),
         )
 
         # Should process only valid child forms and handle gracefully
@@ -974,15 +927,12 @@ class ReportAdministrationScopeTestCase(TestCase, ProfileTestHelperMixin):
         call_command("default_roles_seeder", "--test", 1)
         call_command("form_seeder", "--test")
         self.form = Forms.objects.get(pk=1)
-        level1 = list(
-            Administration.objects.filter(level__level=1).order_by("id")
-        )
+        level1 = list(Administration.objects.filter(level__level=1).order_by("id"))
         self.adm_in, self.adm_out = level1[0], level1[1]
-        self.author = self.create_user(
-            "report_author@akvo.org", self.IS_SUPER_ADMIN
-        )
+        self.author = self.create_user("report_author@akvo.org", self.IS_SUPER_ADMIN)
         self.scoped_user = self.create_user(
-            "report_scoped@akvo.org", self.IS_ADMIN,
+            "report_scoped@akvo.org",
+            self.IS_ADMIN,
             administration=self.adm_in,
         )
         self.dp_in = self._make(self.adm_in, "InScope report")

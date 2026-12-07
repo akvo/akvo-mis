@@ -32,10 +32,7 @@ const LandingHeader = ({ showCta, cta, showLogin }) => {
     const onScroll = () => {
       const max = document.body.scrollHeight - window.innerHeight;
       const top =
-        window.scrollY ||
-        document.body.scrollTop ||
-        document.documentElement.scrollTop ||
-        0;
+        window.scrollY || document.body.scrollTop || document.documentElement.scrollTop || 0;
       setProgress(max > 0 ? Math.min(top / max, 1) : 0);
     };
     onScroll();
@@ -66,9 +63,7 @@ const LandingHeader = ({ showCta, cta, showLogin }) => {
 
   const currentLabel = (LANGS.find((l) => l.code === lang) || LANGS[0]).label;
 
-  const ctaToShow = showCta
-    ? cta || { label: content.nav.cta, href: "/" }
-    : null;
+  const ctaToShow = showCta ? cta || { label: content.nav.cta, href: "/" } : null;
 
   return (
     <header className="fixed inset-x-0 top-0 z-[999] border-b border-brand-border/30 bg-white/90 backdrop-blur-sm dark:bg-bg-dark/90">
@@ -123,9 +118,7 @@ const LandingHeader = ({ showCta, cta, showLogin }) => {
                         {l.label}
                       </span>
                       {l.code === lang ? (
-                        <span className="text-brand-text dark:text-brand-bright">
-                          ✓
-                        </span>
+                        <span className="text-brand-text dark:text-brand-bright">✓</span>
                       ) : null}
                     </button>
                   </li>

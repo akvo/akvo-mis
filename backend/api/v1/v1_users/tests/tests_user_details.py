@@ -23,9 +23,9 @@ class UserDetailsTestCase(TestCase, ProfileTestHelperMixin):
 
         self.form = Forms.objects.get(pk=1)
         level = Levels.objects.filter(level=2).order_by("?").first()
-        self.administration = Administration.objects.filter(
-            level=level
-        ).order_by("?").first()
+        self.administration = (
+            Administration.objects.filter(level=level).order_by("?").first()
+        )
 
     def test_get_user_detail(self):
         user = self.create_user(
@@ -92,8 +92,7 @@ class UserDetailsTestCase(TestCase, ProfileTestHelperMixin):
 
         # Check roles
         self.assertEqual(
-            user_data["roles"][0]["administration"],
-            self.administration.id
+            user_data["roles"][0]["administration"], self.administration.id
         )
 
     def test_get_user_detail_by_non_superuser_lower_adm_level(self):
@@ -107,8 +106,7 @@ class UserDetailsTestCase(TestCase, ProfileTestHelperMixin):
         user.save()
 
         # Add another user with lower administration level
-        child_adm = self.administration.parent_administration\
-            .order_by("?").first()
+        child_adm = self.administration.parent_administration.order_by("?").first()
         another_user = self.create_user(
             email="other.admin.level3@test",
             role_level=self.IS_ADMIN,
@@ -126,17 +124,11 @@ class UserDetailsTestCase(TestCase, ProfileTestHelperMixin):
         user_data = response.json()
 
         # Check roles
-        self.assertEqual(
-            user_data["roles"][0]["administration"],
-            child_adm.id
-        )
+        self.assertEqual(user_data["roles"][0]["administration"], child_adm.id)
         # adm_path should be the parent's path
         self.assertCountEqual(
             user_data["roles"][0]["adm_path"],
-            [
-                a.id
-                for a in child_adm.ancestors
-            ] + [child_adm.id]
+            [a.id for a in child_adm.ancestors] + [child_adm.id],
         )
 
     def test_get_user_detail_unauthenticated(self):
@@ -152,6 +144,5 @@ class UserDetailsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 401)
         self.assertIn("detail", response.json())
         self.assertEqual(
-            response.json()["detail"],
-            "Authentication credentials were not provided."
+            response.json()["detail"], "Authentication credentials were not provided."
         )

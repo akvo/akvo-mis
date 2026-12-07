@@ -1,17 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Row,
-  Col,
-  Card,
-  Select,
-  Button,
-  Tabs,
-  Space,
-  Spin,
-  Empty,
-  Typography,
-} from "antd";
+import { Row, Col, Card, Select, Button, Tabs, Space, Spin, Empty, Typography } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { api, store, uiText } from "../../lib";
 import { useNotification } from "../../util/hooks";
@@ -135,9 +124,7 @@ const PromoteTemplatePage = () => {
       <Card style={{ marginBottom: 16 }}>
         <Row gutter={[16, 16]}>
           <Col xs={24} md={8}>
-            <div style={{ fontWeight: 500, marginBottom: 6 }}>
-              {text.consoleFLWorkspaceLabel}
-            </div>
+            <div style={{ fontWeight: 500, marginBottom: 6 }}>{text.consoleFLWorkspaceLabel}</div>
             <Select
               showSearch
               optionFilterProp="label"
@@ -149,9 +136,7 @@ const PromoteTemplatePage = () => {
             />
           </Col>
           <Col xs={24} md={8}>
-            <div style={{ fontWeight: 500, marginBottom: 6 }}>
-              {text.consoleFLSourceLabel}
-            </div>
+            <div style={{ fontWeight: 500, marginBottom: 6 }}>{text.consoleFLSourceLabel}</div>
             <Select
               showSearch
               optionFilterProp="label"
@@ -168,9 +153,7 @@ const PromoteTemplatePage = () => {
             />
           </Col>
           <Col xs={24} md={8}>
-            <div style={{ fontWeight: 500, marginBottom: 6 }}>
-              {text.consoleFLCategoriesLabel}
-            </div>
+            <div style={{ fontWeight: 500, marginBottom: 6 }}>{text.consoleFLCategoriesLabel}</div>
             <Select
               mode="multiple"
               allowClear
@@ -199,10 +182,7 @@ const PromoteTemplatePage = () => {
                 tab={registration.name || text.formLibraryRegistrationTab}
                 key="registration"
               >
-                <FormOutline
-                  form={registration}
-                  emptyText={text.formLibraryEmptyText}
-                />
+                <FormOutline form={registration} emptyText={text.formLibraryEmptyText} />
               </Tabs.TabPane>
               {monitoring.map((m, i) => (
                 <Tabs.TabPane
@@ -219,15 +199,8 @@ const PromoteTemplatePage = () => {
 
       <Row justify="end">
         <Space>
-          <Button onClick={() => navigate("/admin/form-library")}>
-            {text.consoleFLCancel}
-          </Button>
-          <Button
-            type="primary"
-            disabled={!sourceId}
-            loading={submitting}
-            onClick={onPromote}
-          >
+          <Button onClick={() => navigate("/admin/form-library")}>{text.consoleFLCancel}</Button>
+          <Button type="primary" disabled={!sourceId} loading={submitting} onClick={onPromote}>
             {text.consoleFLPromoteButton}
           </Button>
         </Space>

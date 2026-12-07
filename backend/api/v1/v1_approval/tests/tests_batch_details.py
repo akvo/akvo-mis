@@ -72,7 +72,7 @@ class DataBatchDetailsTestCase(TestCase, ProfileTestHelperMixin):
             [
                 "name",
                 "email",
-            ]
+            ],
         )
 
     def test_success_get_batch_summary(self):
@@ -93,14 +93,14 @@ class DataBatchDetailsTestCase(TestCase, ProfileTestHelperMixin):
                 "question",
                 "type",
                 "value",
-            ]
+            ],
         )
         self.assertEqual(
             list(response_json[0]["value"][0]),
             [
                 "type",
                 "total",
-            ]
+            ],
         )
 
     def test_success_get_batch_details(self):
@@ -112,10 +112,7 @@ class DataBatchDetailsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 200)
         response_json = response.json()
         self.assertGreater(len(response_json), 0)
-        self.assertEqual(
-            response_json[0]["uuid"],
-            self.data.uuid
-        )
+        self.assertEqual(response_json[0]["uuid"], self.data.uuid)
         self.assertEqual(
             list(response_json[0]),
             [
@@ -131,5 +128,5 @@ class DataBatchDetailsTestCase(TestCase, ProfileTestHelperMixin):
                 "created",
                 "answer_history",
                 "parent",
-            ]
+            ],
         )

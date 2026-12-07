@@ -52,9 +52,7 @@ const PanelApprovals = () => {
     api
       .get("pending-review?status=pending&page=1")
       .then((res) => {
-        setApprovalsPending(
-          res.data.data.slice(0, 5).map((d) => ({ ...d, key: d.id }))
-        );
+        setApprovalsPending(res.data.data.slice(0, 5).map((d) => ({ ...d, key: d.id })));
         setTotal(res.data.total);
       })
       .catch((e) => {
@@ -102,21 +100,13 @@ const PanelApprovals = () => {
       </div>
       <DescriptionPanel
         description={
-          <div>
-            {simpleApproval
-              ? text.panelApprovalsDescSimple
-              : text.panelApprovalsDesc}
-          </div>
+          <div>{simpleApproval ? text.panelApprovalsDescSimple : text.panelApprovalsDesc}</div>
         }
       />
       {simpleApproval ? (
         <p>{text.reviewWaitingCount.replace("{count}", total)}</p>
       ) : (
-        <Tabs
-          defaultActiveKey={approvalTab}
-          items={panelItems}
-          onChange={setApprovalTab}
-        />
+        <Tabs defaultActiveKey={approvalTab} items={panelItems} onChange={setApprovalTab} />
       )}
       <Table
         dataSource={approvalsPending}

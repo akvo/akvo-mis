@@ -17,14 +17,16 @@ def seed_randomly(repeat: int = 1):
     for t in entity_types:
         entity, created = Entity.objects.get_or_create(name=t)
         for i in range(repeat):
-            administration = Administration.objects.filter(
-                level__level=MAX_ADM_LEVEL
-            ).order_by("?").first()
+            administration = (
+                Administration.objects.filter(level__level=MAX_ADM_LEVEL)
+                .order_by("?")
+                .first()
+            )
             name = entity.name if created else t
             EntityData.objects.create(
-                name=f"{name} - {administration.name} {i+1}",
+                name=f"{name} - {administration.name} {i + 1}",
                 entity=entity,
-                administration=administration
+                administration=administration,
             )
 
 
@@ -34,17 +36,16 @@ def seed_data(self, repeat: int = 1, test: bool = False):
     ).all()
     for form in entity_form:
         users = SystemUser.objects.filter(
-            user_form__form=form,
-            user_user_role__gt=0
+            user_form__form=form, user_user_role__gt=0
         ).all()
         for u in users:
             path = u.user_user_role.all().first().administration.path
             if not path:
                 adm = u.user_user_role.all().first().administration
                 path = f"{adm.id}."
-            for adm in Administration.objects.filter(
-                path__startswith=path
-            )[:repeat].all():
+            for adm in Administration.objects.filter(path__startswith=path)[
+                :repeat
+            ].all():
                 entity_types = EntityTypes.FieldStr.items()
                 for t in entity_types:
                     key, value = t
@@ -54,34 +55,18 @@ def seed_data(self, repeat: int = 1, test: bool = False):
                     )
                     name = entity.name if created else value
                     EntityData.objects.get_or_create(
-                        name=f"{name} - {adm.name}",
-                        administration=adm,
-                        entity=entity
+                        name=f"{name} - {adm.name}", administration=adm, entity=entity
                     )
 
 
 class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
-            "-t", "--test",
-            nargs="?",
-            const=False,
-            default=False,
-            type=bool
+            "-t", "--test", nargs="?", const=False, default=False, type=bool
         )
+        parser.add_argument("-r", "--repeat", nargs="?", const=1, default=1, type=int)
         parser.add_argument(
-            "-r", "--repeat",
-            nargs="?",
-            const=1,
-            default=1,
-            type=int
-        )
-        parser.add_argument(
-            "-c", "--clean",
-            nargs="?",
-            const=1,
-            default=False,
-            type=int
+            "-c", "--clean", nargs="?", const=1, default=False, type=int
         )
 
     def handle(self, *args, **options):

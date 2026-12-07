@@ -21,10 +21,13 @@ class RolesWithFeaturesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         # Create superuser for testing
-        super_adm = Administration.objects.filter(
-            level__level=0,
-            parent_administration__isnull=True
-        ).order_by("?").first()
+        super_adm = (
+            Administration.objects.filter(
+                level__level=0, parent_administration__isnull=True
+            )
+            .order_by("?")
+            .first()
+        )
         super_user = self.create_user(
             email="super@test.com",
             role_level=self.IS_SUPER_ADMIN,
@@ -33,10 +36,13 @@ class RolesWithFeaturesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         self.token = self.get_auth_token(super_user.email)
 
         # Create non-superuser for testing
-        non_super_adm = Administration.objects.filter(
-            level__level__gt=0,
-            parent_administration__gt=0
-        ).order_by("?").first()
+        non_super_adm = (
+            Administration.objects.filter(
+                level__level__gt=0, parent_administration__gt=0
+            )
+            .order_by("?")
+            .first()
+        )
         non_super = self.create_user(
             email="non.super@test.com",
             role_level=self.IS_ADMIN,
@@ -58,7 +64,7 @@ class RolesWithFeaturesEndpointTestCase(TestCase, ProfileTestHelperMixin):
                     "type": FeatureTypes.user_access,
                     "access": FeatureAccessTypes.invite_user,
                 },
-            ]
+            ],
         }
         res = self.client.post(
             "/api/v1/roles/",
@@ -70,20 +76,13 @@ class RolesWithFeaturesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         data = res.json()
         self.assertEqual(data["name"], new_role["name"])
         self.assertEqual(data["description"], new_role["description"])
-        self.assertEqual(
-            data["administration_level"],
-            new_role["administration_level"]
-        )
+        self.assertEqual(data["administration_level"], new_role["administration_level"])
         self.assertIn("id", data)
         # count of role access should match the number of accesses provided
-        self.assertEqual(
-            len(data["role_access_list"]),
-            len(new_role["role_access"])
-        )
+        self.assertEqual(len(data["role_access_list"]), len(new_role["role_access"]))
         # count of role features should match the number of features provided
         self.assertEqual(
-            len(data["role_features_list"]),
-            len(new_role["role_features"])
+            len(data["role_features_list"]), len(new_role["role_features"])
         )
 
     def test_update_role_with_empty_features(self):
@@ -96,7 +95,7 @@ class RolesWithFeaturesEndpointTestCase(TestCase, ProfileTestHelperMixin):
                 DataAccessTypes.read,
                 DataAccessTypes.edit,
             ],
-            "role_features": []
+            "role_features": [],
         }
         res = self.client.put(
             f"/api/v1/role/{role.id}/",
@@ -109,8 +108,7 @@ class RolesWithFeaturesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(data["name"], updated_role["name"])
         self.assertEqual(data["description"], updated_role["description"])
         self.assertEqual(
-            data["administration_level"],
-            updated_role["administration_level"]
+            data["administration_level"], updated_role["administration_level"]
         )
         self.assertIn("id", data)
         # Role features should be empty

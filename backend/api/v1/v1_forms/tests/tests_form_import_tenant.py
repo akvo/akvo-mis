@@ -44,9 +44,7 @@ class FormImportTenantTestCase(TenantIsolationTestCase):
         norm = normalize_form_definition(
             _make_export_payload(name="Imported Form", form_id=978001)
         )
-        form, _ = import_form_definition(
-            norm, user=self.a["user"], mode="create"
-        )
+        form, _ = import_form_definition(norm, user=self.a["user"], mode="create")
         self.assertEqual(form.tenant, self.a["tenant"])
 
     def test_import_foreign_form_id_creates_new_form_in_current_tenant(

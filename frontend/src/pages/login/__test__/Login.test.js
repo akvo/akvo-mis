@@ -24,9 +24,7 @@ describe("Login and Registration", () => {
       ({ asFragment } = render(<TestApp entryPoint="/login" />));
     });
     expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Please enter your account details/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Please enter your account details/i)).toBeInTheDocument();
     expect(screen.getByText(/Email Address/i)).toBeInTheDocument();
     expect(screen.getByText(/Recover Password/i)).toBeInTheDocument();
     expect(asFragment()).toMatchSnapshot("LoginPage");
@@ -46,9 +44,7 @@ describe("Login and Registration", () => {
     });
 
     const welcome = screen.getByTestId("welcome-title");
-    expect(welcome.textContent).toBe(
-      `Welcome to the Test App platform, ${fakeUser.name}`
-    );
+    expect(welcome.textContent).toBe(`Welcome to the Test App platform, ${fakeUser.name}`);
 
     expect(screen.getByText(/Confirm Password/i)).toBeInTheDocument();
     expect(screen.getByText(/Set New Password/i)).toBeInTheDocument();
@@ -66,8 +62,7 @@ describe("Login and Registration", () => {
           response: {
             status: 429,
             data: {
-              detail:
-                "Request was throttled. Expected available in 3600 seconds.",
+              detail: "Request was throttled. Expected available in 3600 seconds.",
             },
           },
         });
@@ -86,9 +81,7 @@ describe("Login and Registration", () => {
       userEvent.click(submit);
     });
 
-    expect(
-      await screen.findByText(/Request was throttled/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Request was throttled/i)).toBeInTheDocument();
     // Usable again, not stuck in its loading state.
     expect(submit.classList.contains("ant-btn-loading")).toBe(false);
   });

@@ -39,11 +39,7 @@ export const useChartResize = (toolbox) => {
   const setChartRef = useCallback((chart) => {
     chartRef.current = chart;
     setChartRef.current = chart;
-    if (
-      chart &&
-      !chart.__mis_toolbox_patched &&
-      typeof chart.setOption === "function"
-    ) {
+    if (chart && !chart.__mis_toolbox_patched && typeof chart.setOption === "function") {
       chart.__mis_toolbox_patched = true;
       const originalSetOption = chart.setOption.bind(chart);
       chart.setOption = (opts, ...args) => {

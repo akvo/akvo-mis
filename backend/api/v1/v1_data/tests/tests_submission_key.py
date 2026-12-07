@@ -25,9 +25,7 @@ class SubmissionKeyTestCase(TestCase, ProfileTestHelperMixin):
         call_command("form_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.user = self.create_user(
             email="submission.key@test.com",
             role_level=self.IS_SUPER_ADMIN,

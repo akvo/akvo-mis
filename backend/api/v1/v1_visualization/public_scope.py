@@ -74,9 +74,7 @@ def allowlist_from(dashboard):
         # An embedded dashboard queries none of our data endpoints, so
         # the correct set of ids it may name is empty and every data
         # endpoint 404s for a caller holding this slug (spec D-6).
-        return Allowlist(
-            forms=set(), questions=set(), filter_questions=set()
-        )
+        return Allowlist(forms=set(), questions=set(), filter_questions=set())
 
     config = dashboard.published_config or {}
     widgets = config.get("widgets") or []
@@ -147,9 +145,7 @@ def allowlist_from(dashboard):
             for entry in widget_config.get(key) or []:
                 if not isinstance(entry, dict):
                     continue
-                qid = _as_id(
-                    entry.get("question") or entry.get("question_id")
-                )
+                qid = _as_id(entry.get("question") or entry.get("question_id"))
                 if qid is not None:
                     questions.add(qid)
 
@@ -167,9 +163,7 @@ def allowlist_from(dashboard):
     # (D-20). A malformed entry narrows the allowlist rather than
     # crashing.
     filter_questions = set()
-    for entry in (
-        (config.get("default_filters") or {}).get("questions") or []
-    ):
+    for entry in (config.get("default_filters") or {}).get("questions") or []:
         if isinstance(entry, dict):
             form_id = _as_id(entry.get("form"))
             name = entry.get("name")
@@ -177,7 +171,9 @@ def allowlist_from(dashboard):
                 filter_questions.add((form_id, name))
 
     return Allowlist(
-        forms=forms, questions=questions, filter_questions=filter_questions,
+        forms=forms,
+        questions=questions,
+        filter_questions=filter_questions,
     )
 
 
@@ -325,9 +321,7 @@ def has_any_dashboard_access(user):
     if user.is_superuser:
         return True
     return user.user_user_role.filter(
-        role__role_role_feature_access__type=(
-            FeatureTypes.dashboard_builder
-        ),
+        role__role_role_feature_access__type=(FeatureTypes.dashboard_builder),
     ).exists()
 
 

@@ -38,7 +38,7 @@ class GenerateDataJSONTestCase(TestCase):
         form_data = FormData.objects.filter(is_pending=False).first()
         self.assertTrue(
             os.path.exists(f"{STORAGE_PATH}/datapoints/{form_data.uuid}.json"),
-            "File not exists"
+            "File not exists",
         )
         # Remove the file after test
         os.remove(f"{STORAGE_PATH}/datapoints/{form_data.uuid}.json")

@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
 import Submissions from "../Submissions";
@@ -61,8 +55,7 @@ let approvedBatches;
 let total;
 let failBatches;
 
-const calls = (path) =>
-  api.get.mock.calls.map(([url]) => url).filter((url) => url.includes(path));
+const calls = (path) => api.get.mock.calls.map(([url]) => url).filter((url) => url.includes(path));
 
 const setUp = (simple_approval, selectedForm = 10) =>
   store.update((s) => {
@@ -102,9 +95,7 @@ const changeAnswer = async (from, to) => {
   fireEvent.click(await screen.findByText(from));
   const input = await screen.findByDisplayValue(from);
   fireEvent.change(input, { target: { value: to } });
-  fireEvent.click(
-    within(input.closest("tr")).getByRole("button", { name: /^save Save$/ })
-  );
+  fireEvent.click(within(input.closest("tr")).getByRole("button", { name: /^save Save$/ }));
 };
 
 const PAGES = [
@@ -132,9 +123,7 @@ beforeEach(() => {
       if (failBatches) {
         return Promise.reject(new Error(url));
       }
-      return page(
-        url.includes("approved=true") ? approvedBatches : openBatches
-      );
+      return page(url.includes("approved=true") ? approvedBatches : openBatches);
     }
     if (url.startsWith("pending-data/")) {
       return Promise.resolve({
@@ -163,9 +152,7 @@ describe.each(PAGES)("%s", (_, Page) => {
     pending = [item(1, { edit_of: 9 }), item(2)];
     show(Page);
     expect(await screen.findByText("Clinic 1")).toBeInTheDocument();
-    expect(
-      within(row("Clinic 1")).getByText("Spreadsheet edit")
-    ).toBeInTheDocument();
+    expect(within(row("Clinic 1")).getByText("Spreadsheet edit")).toBeInTheDocument();
     expect(within(row("Clinic 2")).queryByText("Spreadsheet edit")).toBeNull();
   });
 
@@ -200,30 +187,22 @@ describe.each(PAGES)("%s", (_, Page) => {
     show(Page);
     await screen.findByText("Clinic 1");
     fireEvent.click(screen.getByTitle("2"));
-    await waitFor(() =>
-      expect(calls("form-pending-data/10/?page=2")).toHaveLength(1)
-    );
+    await waitFor(() => expect(calls("form-pending-data/10/?page=2")).toHaveLength(1));
     store.update((s) => {
       s.selectedForm = 11;
     });
-    await waitFor(() =>
-      expect(calls("form-pending-data/11").pop()).toContain("page=1")
-    );
+    await waitFor(() => expect(calls("form-pending-data/11").pop()).toContain("page=1"));
   });
 
   test("hides the batch tabs when the check for batches fails", async () => {
     openBatches = [oldBatch];
     show(Page);
-    expect(
-      await screen.findByText("Batches awaiting approval")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Batches awaiting approval")).toBeInTheDocument();
     failBatches = true;
     store.update((s) => {
       s.selectedForm = 11;
     });
-    await waitFor(() =>
-      expect(screen.queryByText("Batches awaiting approval")).toBeNull()
-    );
+    await waitFor(() => expect(screen.queryByText("Batches awaiting approval")).toBeNull());
   });
 
   test("keeps batching when simple approval is off", async () => {
@@ -258,9 +237,7 @@ describe("Submissions page in simple approval mode", () => {
     fireEvent.click(await screen.findByText("Clinic 2"));
     await changeAnswer("forty", "sixty");
     fireEvent.click(screen.getByRole("button", { name: "Save Edits" }));
-    await waitFor(() =>
-      expect(calls("form-pending-data").length).toBeGreaterThan(before)
-    );
+    await waitFor(() => expect(calls("form-pending-data").length).toBeGreaterThan(before));
   });
 
   test("lists only the changed answers of a spreadsheet edit", async () => {
@@ -275,15 +252,11 @@ describe("Submissions page in simple approval mode", () => {
     api.delete.mockResolvedValue({});
     show();
     await screen.findByText("Clinic 1");
-    fireEvent.click(
-      within(row("Clinic 1")).getByRole("button", { name: "Delete" })
-    );
+    fireEvent.click(within(row("Clinic 1")).getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Delete Clinic 1?")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await waitFor(() =>
-      expect(api.delete.mock.calls[0][0]).toBe("pending-data/1")
-    );
+    await waitFor(() => expect(api.delete.mock.calls[0][0]).toBe("pending-data/1"));
     expect(await screen.findByText("Submission deleted")).toBeInTheDocument();
   });
 });

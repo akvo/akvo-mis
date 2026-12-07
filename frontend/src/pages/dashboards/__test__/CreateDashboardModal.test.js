@@ -20,11 +20,7 @@ const setEmbedEnabled = (enabled) => {
 
 const modal = (visible, onCreate) => (
   <MemoryRouter>
-    <CreateDashboardModal
-      visible={visible}
-      onCancel={jest.fn()}
-      onCreate={onCreate}
-    />
+    <CreateDashboardModal visible={visible} onCancel={jest.fn()} onCreate={onCreate} />
   </MemoryRouter>
 );
 
@@ -35,9 +31,7 @@ describe("CreateDashboardModal kind chooser", () => {
     jest.clearAllMocks();
     setEmbedEnabled(true);
     store.update((s) => {
-      s.allForms = [
-        { id: 6001, name: "Water Points", content: { published: true } },
-      ];
+      s.allForms = [{ id: 6001, name: "Water Points", content: { published: true } }];
     });
   });
 
@@ -60,10 +54,7 @@ describe("CreateDashboardModal kind chooser", () => {
     renderModal(onCreate);
 
     await userEvent.click(screen.getByText("Embed an external dashboard"));
-    await userEvent.type(
-      screen.getByLabelText("Dashboard name"),
-      "Regional Sales"
-    );
+    await userEvent.type(screen.getByLabelText("Dashboard name"), "Regional Sales");
     await userEvent.type(screen.getByLabelText("Embed code"), snippet);
     await userEvent.click(screen.getByText("Create dashboard"));
 
@@ -109,9 +100,7 @@ describe("CreateDashboardModal kind chooser", () => {
 
     await userEvent.click(screen.getByText("Cancel"));
     view.rerender(modal(false, onCreate));
-    await waitFor(() =>
-      expect(screen.queryByText("Embed code")).not.toBeInTheDocument()
-    );
+    await waitFor(() => expect(screen.queryByText("Embed code")).not.toBeInTheDocument());
 
     view.rerender(modal(true, onCreate));
     expect(await screen.findByText("Data source")).toBeInTheDocument();
@@ -126,9 +115,7 @@ describe("CreateDashboardModal kind chooser", () => {
     });
     renderModal();
     await userEvent.click(screen.getByText("Embed an external dashboard"));
-    expect(
-      screen.getByText("Create dashboard").closest("button")
-    ).toBeEnabled();
+    expect(screen.getByText("Create dashboard").closest("button")).toBeEnabled();
   });
 });
 
@@ -139,17 +126,13 @@ describe("CreateDashboardModal without the embed entitlement", () => {
     // to the feature. Either way creating one is not offered.
     setEmbedEnabled(false);
     store.update((s) => {
-      s.allForms = [
-        { id: 6001, name: "Water Points", content: { published: true } },
-      ];
+      s.allForms = [{ id: 6001, name: "Water Points", content: { published: true } }];
     });
   });
 
   it("offers no embed option", () => {
     renderModal();
-    expect(
-      screen.queryByText("Embed an external dashboard")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Embed an external dashboard")).not.toBeInTheDocument();
     expect(screen.queryByText("Embed code")).not.toBeInTheDocument();
   });
 

@@ -20,9 +20,7 @@ const AdministrationInput = ({
   const fetchUserAdmin = useCallback(async () => {
     if (user) {
       try {
-        const { data: apiData } = await api.get(
-          `administration/${user.administration.id}`
-        );
+        const { data: apiData } = await api.get(`administration/${user.administration.id}`);
         setAdministration([apiData]);
       } catch (error) {
         console.error(error);
@@ -40,20 +38,14 @@ const AdministrationInput = ({
       const initializeAdministration = async () => {
         try {
           // Get the last administration ID from value
-          const lastAdminId = Array.isArray(value)
-            ? value[value.length - 1]
-            : value;
-          const { data: adminData } = await api.get(
-            `administration/${lastAdminId}`
-          );
+          const lastAdminId = Array.isArray(value) ? value[value.length - 1] : value;
+          const { data: adminData } = await api.get(`administration/${lastAdminId}`);
 
           // Build administration hierarchy
           const buildHierarchy = async (admin, acc = []) => {
             acc.unshift(admin);
             if (admin.level > 0 && admin.parent) {
-              const { data: parentData } = await api.get(
-                `administration/${admin.parent}`
-              );
+              const { data: parentData } = await api.get(`administration/${admin.parent}`);
               return buildHierarchy(parentData, acc);
             }
             return acc;
@@ -123,9 +115,7 @@ const AdministrationInput = ({
           .filter(
             (x) =>
               (x?.children?.length && !maxLevelValue) ||
-              (maxLevelValue &&
-                x?.level < maxLevelValue - 1 &&
-                x?.children?.length) // show children based on maxLevel
+              (maxLevelValue && x?.level < maxLevelValue - 1 && x?.children?.length) // show children based on maxLevel
           )
           .map((region, regionIdx) => {
             if (maxLevelValue === null || regionIdx + 1 < maxLevelValue) {

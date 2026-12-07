@@ -61,9 +61,7 @@ class FormXLSFormExportEndpointTestCase(TestCase):
         self.assertIn(".xlsx", disposition)
 
     def test_export_xlsform_unauthenticated_401(self):
-        res = self.client.get(
-            f"/api/v1/manage/forms/{self.form.id}/export-xlsform"
-        )
+        res = self.client.get(f"/api/v1/manage/forms/{self.form.id}/export-xlsform")
         self.assertEqual(res.status_code, 401)
 
     def test_export_xlsform_non_existent_404(self):
@@ -74,9 +72,7 @@ class FormXLSFormExportEndpointTestCase(TestCase):
         self.assertEqual(res.status_code, 404)
 
     def test_export_xlsform_skipped_header_present_if_skipped(self):
-        g = QuestionGroup.objects.create(
-            form=self.form, name="grp_skipped", order=99
-        )
+        g = QuestionGroup.objects.create(form=self.form, name="grp_skipped", order=99)
         Questions.objects.create(
             form=self.form,
             question_group=g,

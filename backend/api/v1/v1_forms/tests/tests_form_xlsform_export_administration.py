@@ -59,21 +59,15 @@ class FormAdministrationCSVExportEndpointTestCase(TestCase):
 
         # Check CSV content header and rows
         content = res.content.decode("utf-8")
-        self.assertTrue(
-            content.startswith("list_name,name,label,parent_key,level")
-        )
+        self.assertTrue(content.startswith("list_name,name,label,parent_key,level"))
         self.assertIn("administration", content)
 
     def test_export_administration_csv_unauthenticated_401(self):
-        res = self.client.get(
-            f"/api/v1/manage/forms/{self.form.id}/administration-csv"
-        )
+        res = self.client.get(f"/api/v1/manage/forms/{self.form.id}/administration-csv")
         self.assertEqual(res.status_code, 401)
 
     def test_generate_administration_csv_max_level_capping(self):
-        g = QuestionGroup.objects.create(
-            form=self.form, name="grp_cascade", order=98
-        )
+        g = QuestionGroup.objects.create(form=self.form, name="grp_cascade", order=98)
         # Create cascade question with max_level = 0 (Level 0 only)
         Questions.objects.create(
             form=self.form,
@@ -85,17 +79,11 @@ class FormAdministrationCSVExportEndpointTestCase(TestCase):
         )
 
         csv_str = generate_administration_csv(self.form, self.user)
-        rows = [
-            line.split(",") for line in csv_str.strip().split("\r\n") if line
-        ]
-        self.assertEqual(
-            rows[0], ["list_name", "name", "label", "parent_key", "level"]
-        )
+        rows = [line.split(",") for line in csv_str.strip().split("\r\n") if line]
+        self.assertEqual(rows[0], ["list_name", "name", "label", "parent_key", "level"])
 
         level_0_ids = set(
-            Administration.objects.filter(level__level=0).values_list(
-                "id", flat=True
-            )
+            Administration.objects.filter(level__level=0).values_list("id", flat=True)
         )
         level_gt0_ids = set(
             Administration.objects.filter(level__level__gt=0).values_list(
@@ -119,9 +107,7 @@ class FormAdministrationCSVExportEndpointTestCase(TestCase):
     def test_generate_administration_csv_multiple_cascade_takes_highest_max(
         self,
     ):
-        g = QuestionGroup.objects.create(
-            form=self.form, name="grp_cascades", order=97
-        )
+        g = QuestionGroup.objects.create(form=self.form, name="grp_cascades", order=97)
         Questions.objects.create(
             form=self.form,
             question_group=g,
@@ -140,14 +126,10 @@ class FormAdministrationCSVExportEndpointTestCase(TestCase):
         )
 
         csv_str = generate_administration_csv(self.form, self.user)
-        rows = [
-            line.split(",") for line in csv_str.strip().split("\r\n") if line
-        ]
+        rows = [line.split(",") for line in csv_str.strip().split("\r\n") if line]
 
         level_1_ids = set(
-            Administration.objects.filter(level__level=1).values_list(
-                "id", flat=True
-            )
+            Administration.objects.filter(level__level=1).values_list("id", flat=True)
         )
         level_gt1_ids = set(
             Administration.objects.filter(level__level__gt=1).values_list(
@@ -183,9 +165,7 @@ class FormAdministrationCSVExportEndpointTestCase(TestCase):
         )
 
         csv_str = generate_administration_csv(self.form, self.user)
-        rows = [
-            line.split(",") for line in csv_str.strip().split("\r\n") if line
-        ]
+        rows = [line.split(",") for line in csv_str.strip().split("\r\n") if line]
 
         # Find row for top_adm (id as name)
         top_row = next((r for r in rows if r[1] == str(top_adm.id)), None)
@@ -198,9 +178,7 @@ class FormAdministrationCSVExportEndpointTestCase(TestCase):
         # Find row for sub_adm
         sub_row = next((r for r in rows if r[1] == str(sub_adm.id)), None)
         self.assertIsNotNone(sub_row)
-        self.assertEqual(
-            sub_row[3], str(top_adm.id)
-        )  # Parent key uses parent ID
+        self.assertEqual(sub_row[3], str(top_adm.id))  # Parent key uses parent ID
         self.assertEqual(sub_row[4], "0")
 
     def test_dict_object_option_other_attribute_handling(self):

@@ -38,9 +38,7 @@ class DownloadListTestCase(TestCase, ProfileTestHelperMixin):
         self.submitter.set_password("test")
         self.submitter.save()
 
-        self.token = self.get_auth_token(
-            email=self.submitter.email, password="test"
-        )
+        self.token = self.get_auth_token(email=self.submitter.email, password="test")
 
         # Seed a job for download
         job_download = Jobs.objects.create(
@@ -71,9 +69,7 @@ class DownloadListTestCase(TestCase, ProfileTestHelperMixin):
         self.url = "/api/v1/download/list"
 
     def test_get_download_list(self):
-        response = self.client.get(
-            self.url, HTTP_AUTHORIZATION=f"Bearer {self.token}"
-        )
+        response = self.client.get(self.url, HTTP_AUTHORIZATION=f"Bearer {self.token}")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         data = response.json()
         self.assertEqual(len(data), 2)
@@ -96,8 +92,7 @@ class DownloadListTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_get_download_list_by_type(self):
         response = self.client.get(
-            f"{self.url}?type=download",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            f"{self.url}?type=download", HTTP_AUTHORIZATION=f"Bearer {self.token}"
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         data = response.json()

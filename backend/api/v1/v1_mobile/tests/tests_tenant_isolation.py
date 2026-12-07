@@ -24,9 +24,7 @@ class MobileTenantIsolationTestCase(TenantIsolationTestCase):
         return tenant
 
     def test_mobile_assignment_list_excludes_other_tenant(self):
-        res = self.client.get(
-            "/api/v1/mobile-assignments", **self.auth(self.a["user"])
-        )
+        res = self.client.get("/api/v1/mobile-assignments", **self.auth(self.a["user"]))
         self.assertEqual(res.status_code, 200)
         names = [m["name"] for m in res.json()["data"]]
         self.assertIn(self.a["assignment"].name, names)

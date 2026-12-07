@@ -74,7 +74,7 @@ class DataBatchListTestCase(TestCase, ProfileTestHelperMixin):
                 "updated",
                 "status",
                 "approvers",
-            ]
+            ],
         )
 
     def test_get_batch_list_by_form(self):
@@ -108,6 +108,5 @@ class DataBatchListTestCase(TestCase, ProfileTestHelperMixin):
         response_json = response.json()
         self.assertIn("detail", response_json)
         self.assertEqual(
-            response_json["detail"],
-            "Authentication credentials were not provided."
+            response_json["detail"], "Authentication credentials were not provided."
         )

@@ -13,9 +13,7 @@ from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 
 
 @override_settings(USE_TZ=False)
-class MobileMonitoringDatapointListTestCase(
-    TestCase, ProfileTestHelperMixin
-):
+class MobileMonitoringDatapointListTestCase(TestCase, ProfileTestHelperMixin):
     """
     Full ("naked") monitoring sync download endpoint (APP-631, Task 1).
 
@@ -43,9 +41,7 @@ class MobileMonitoringDatapointListTestCase(
             status=FormStatus.published,
         ).first()
 
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.adm_child = self.administration.parent_administration.first()
 
         self.user = self.create_user(
@@ -63,9 +59,7 @@ class MobileMonitoringDatapointListTestCase(
         self.assignment.administrations.add(
             *self.administration.parent_administration.all()
         )
-        self.assignment.forms.add(
-            self.registration_form, self.monitoring_form
-        )
+        self.assignment.forms.add(self.registration_form, self.monitoring_form)
 
         self.uuid = "plot-uuid-0001"
         self.registration = FormData.objects.create(
@@ -170,12 +164,8 @@ class MobileMonitoringDatapointListTestCase(
     def test_keyset_pagination_is_deletion_safe(self):
         # 11 more rounds -> 13 completed monitoring rows for this plot/form,
         # enough to span two pages at the default page_size of 10.
-        extra = [
-            self._make_monitoring(name=f"Round {i}") for i in range(3, 14)
-        ]
-        all_ids = {
-            self.round1.id, self.round2.id, *[e.id for e in extra]
-        }
+        extra = [self._make_monitoring(name=f"Round {i}") for i in range(3, 14)]
+        all_ids = {self.round1.id, self.round2.id, *[e.id for e in extra]}
         self.assertEqual(len(all_ids), 13)
 
         token = self._token()
@@ -202,9 +192,7 @@ class MobileMonitoringDatapointListTestCase(
         page2_ids = [row["id"] for row in body2["data"]]
         # Page 2 is exactly the surviving rows with id < cursor: the mid-pull
         # deletion did not shift it, so no row is skipped. next is null (last).
-        self.assertEqual(
-            set(page2_ids), {i for i in all_ids if i < next_cursor}
-        )
+        self.assertEqual(set(page2_ids), {i for i in all_ids if i < next_cursor})
         self.assertIsNone(body2["next"])
         # Union of both pages covers every row (the deleted one was still seen
         # on page 1), so a mark-and-sweep would not drop valid history.
@@ -251,16 +239,12 @@ class MobileMonitoringDatapointListTestCase(
         ).first()
         if sibling is None:
             self.skipTest("Seed has only one child administration")
-        elsewhere = self._make_monitoring(
-            name="Elsewhere", administration=sibling
-        )
+        elsewhere = self._make_monitoring(name="Elsewhere", administration=sibling)
 
         token = self._token()
         res = self._get(self.monitoring_form.id, token)
         ids = {row["id"] for row in res.json()["data"]}
-        admins = list(
-            self.assignment.administrations.values_list("id", flat=True)
-        )
+        admins = list(self.assignment.administrations.values_list("id", flat=True))
         self.assertEqual(
             ids,
             {self.round1.id, self.round2.id},

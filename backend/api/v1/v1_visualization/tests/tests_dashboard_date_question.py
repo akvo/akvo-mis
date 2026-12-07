@@ -44,29 +44,37 @@ class DateQuestionFixtureMixin(GlobalFilterTestMixin):
     def setUp(self):
         super().setUp()
         self._question(
-            self.check_form, Q_CHECK_DATE, "visit_date",
-            "Date of visit", type_=QuestionTypes.date,
+            self.check_form,
+            Q_CHECK_DATE,
+            "visit_date",
+            "Date of visit",
+            type_=QuestionTypes.date,
         )
         for check in FormData.objects.filter(form=self.check_form):
             recorded = check.created.strftime("%Y-%m-%d")
             if check.parent_id == self.site[4].id and check.created.month == 3:
                 recorded = "2025-02-25"
             self._answer(
-                check, Q_CHECK_DATE, name=f"{recorded}T00:00:00.000Z",
+                check,
+                Q_CHECK_DATE,
+                name=f"{recorded}T00:00:00.000Z",
             )
         self.number_by_id = {site.id: n for n, site in self.site.items()}
 
     def sites_on_check_form(self, **params):
         """Water points a "Quick status check" chart draws (latest check)."""
         response = self.values(
-            form_id=self.CHECK_ID, group_by="parent_id", **params,
+            form_id=self.CHECK_ID,
+            group_by="parent_id",
+            **params,
         )
         self.assertEqual(response.status_code, 200, response.content)
         return self.site_numbers(response.json()["labels"])
 
     def map_sites(self, form_id, **params):
         response = self.client.get(
-            f"/api/v1/maps/geolocation/{form_id}", params,
+            f"/api/v1/maps/geolocation/{form_id}",
+            params,
         )
         self.assertEqual(response.status_code, 200, response.content)
         return self.site_numbers(row["name"] for row in response.json())
@@ -74,15 +82,19 @@ class DateQuestionFixtureMixin(GlobalFilterTestMixin):
     def broken_colour_sites(self, **params):
         """Water points the status colour marks Non-operational."""
         formula = {
-            "buckets": [{
-                "value": "broken",
-                "label": "Broken",
-                "all_of": [{
-                    "question_id": self.Q_STATUS,
-                    "op": "option_equals",
-                    "value": BROKEN,
-                }],
-            }],
+            "buckets": [
+                {
+                    "value": "broken",
+                    "label": "Broken",
+                    "all_of": [
+                        {
+                            "question_id": self.Q_STATUS,
+                            "op": "option_equals",
+                            "value": BROKEN,
+                        }
+                    ],
+                }
+            ],
             "default": {"value": "other", "label": "Other"},
         }
         response = self.client.get(
@@ -193,14 +205,18 @@ class DashboardDateQuestionTestCase(DateQuestionFixtureMixin, APITestCase):
         after_visits = {"from_date": "2025-02-21", "to_date": "2025-02-28"}
         self.assertEqual(
             self.map_sites(
-                self.REG_ID, include_monitoring="true",
-                **self.by_visit_date, **after_visits,
+                self.REG_ID,
+                include_monitoring="true",
+                **self.by_visit_date,
+                **after_visits,
             ),
             {4},
         )
         self.assertEqual(
             self.map_sites(
-                self.REG_ID, include_monitoring="true", **after_visits,
+                self.REG_ID,
+                include_monitoring="true",
+                **after_visits,
             ),
             set(),
         )
@@ -298,18 +314,20 @@ class DashboardDateQuestionSaveTestCase(GlobalFilterTestMixin, APITestCase):
             error = self.check(date_question)
             results[label] = (
                 refused
-                if error and error.get("field")
-                == "default_filters.date.date_question"
+                if error and error.get("field") == "default_filters.date.date_question"
                 else error
             )
-        self.assertEqual(results, {
-            "visit date": None,
-            "none": None,
-            "number question": refused,
-            "option question": refused,
-            "unknown question": refused,
-            "string id": refused,
-        })
+        self.assertEqual(
+            results,
+            {
+                "visit date": None,
+                "none": None,
+                "number question": refused,
+                "option question": refused,
+                "unknown question": refused,
+                "string id": refused,
+            },
+        )
 
     def test_a_replaced_date_question_stays_savable(self):
         # The stored id was soft-deleted by a form edit and a live
@@ -317,27 +335,32 @@ class DashboardDateQuestionSaveTestCase(GlobalFilterTestMixin, APITestCase):
         Questions.objects.filter(pk=self.Q_VISIT_DATE).delete()
         self.assertIsNotNone(self.check(self.Q_VISIT_DATE))
         self._question(
-            self.visit_form, 700206, "visit_date", "Date of visit",
+            self.visit_form,
+            700206,
+            "visit_date",
+            "Date of visit",
             type_=QuestionTypes.date,
         )
         self.assertIsNone(self.check(self.Q_VISIT_DATE))
 
     def test_another_familys_date_question_is_refused(self):
         school_date = self._question(
-            self.school, 710102, "visit_date", "Date of visit",
+            self.school,
+            710102,
+            "visit_date",
+            "Date of visit",
             type_=QuestionTypes.date,
         )
         error = self.check(school_date.id)
         self.assertIsNotNone(error)
         self.assertEqual(
-            error.get("field"), "default_filters.date.date_question",
+            error.get("field"),
+            "default_filters.date.date_question",
         )
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class PublicDashboardDateQuestionTestCase(
-    DateQuestionFixtureMixin, APITestCase
-):
+class PublicDashboardDateQuestionTestCase(DateQuestionFixtureMixin, APITestCase):
     """An anonymous viewer: the published date question is allowed, and
     resolved per form on the server; the client never names the check
     form's copy."""
@@ -368,30 +391,35 @@ class PublicDashboardDateQuestionTestCase(
                         "date_question": self.Q_VISIT_DATE,
                     },
                 },
-                "widgets": [{
-                    "id": 1,
-                    "order": 1,
-                    "type": "bar",
-                    "col_span": 12,
-                    "title": "Checks",
-                    "color": None,
-                    "form": self.CHECK_ID,
-                    "question": self.Q_STATUS,
-                    "config": {"group_by": "option"},
-                }],
+                "widgets": [
+                    {
+                        "id": 1,
+                        "order": 1,
+                        "type": "bar",
+                        "col_span": 12,
+                        "title": "Checks",
+                        "color": None,
+                        "form": self.CHECK_ID,
+                        "question": self.Q_STATUS,
+                        "config": {"group_by": "option"},
+                    }
+                ],
             },
         )
         self.client.credentials()
 
     def status_chart(self, date_question_id):
-        return self.client.get(self.VALUES_URL, {
-            "form_id": self.CHECK_ID,
-            "question_id": self.Q_STATUS,
-            "group_by": "option",
-            "dashboard_slug": "water-points",
-            "date_question_id": date_question_id,
-            **LATE_FEBRUARY,
-        })
+        return self.client.get(
+            self.VALUES_URL,
+            {
+                "form_id": self.CHECK_ID,
+                "question_id": self.Q_STATUS,
+                "group_by": "option",
+                "dashboard_slug": "water-points",
+                "date_question_id": date_question_id,
+                **LATE_FEBRUARY,
+            },
+        )
 
     def test_the_published_date_question_dates_the_check_form(self):
         # Site 4's check dated 02-25: one Non-operational.
@@ -422,6 +450,7 @@ class PublicDashboardDateQuestionTestCase(
         response = pins(self.Q_VISIT_DATE)
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
-            self.site_numbers(row["name"] for row in response.json()), {4},
+            self.site_numbers(row["name"] for row in response.json()),
+            {4},
         )
         self.assertEqual(pins(Q_CHECK_DATE).status_code, 404)

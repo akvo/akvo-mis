@@ -80,25 +80,18 @@ const BatchApprovals = ({ onDecided }) => {
 
   return (
     <>
-      <Tabs
-        defaultActiveKey={approvalTab}
-        items={panelItems}
-        onChange={setApprovalTab}
-      />
+      <Tabs defaultActiveKey={approvalTab} items={panelItems} onChange={setApprovalTab} />
       <Table
         dataSource={batches}
         onChange={handleChange}
-        columns={
-          finalApproval ? columns.filter((c) => c.key !== "approver") : columns
-        }
+        columns={finalApproval ? columns.filter((c) => c.key !== "approver") : columns}
         loading={loading}
         pagination={{
           current: currentPage,
           total: totalCount,
           pageSize: 10,
           showSizeChanger: false,
-          showTotal: (total, range) =>
-            `Results: ${range[0]} - ${range[1]} of ${total} users`,
+          showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} users`,
         }}
         expandedRowKeys={expandedKeys}
         onRow={(record) => ({
@@ -108,10 +101,7 @@ const BatchApprovals = ({ onDecided }) => {
                 prevExpandedKeys.filter((key) => key !== record.id)
               );
             } else {
-              setExpandedKeys((prevExpandedKeys) => [
-                ...prevExpandedKeys,
-                record.id,
-              ]);
+              setExpandedKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
             }
           },
         })}

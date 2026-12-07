@@ -32,11 +32,7 @@ const VizBar = ({ config, data, filters }) => {
   const { chartRef, boxRef } = useChartResize(toolbox);
 
   if (chartData.length === 0) {
-    return (
-      <div style={{ padding: 16, color: "#999", textAlign: "center" }}>
-        {emptyMessage}
-      </div>
-    );
+    return <div style={{ padding: 16, color: "#999", textAlign: "center" }}>{emptyMessage}</div>;
   }
 
   const tooltip = {
@@ -53,12 +49,8 @@ const VizBar = ({ config, data, filters }) => {
       : {}),
   };
 
-  const isTopToolbox = Boolean(
-    toolbox?.show && typeof toolbox?.top !== "undefined"
-  );
-  const isBottomToolbox = Boolean(
-    toolbox?.show && typeof toolbox?.bottom !== "undefined"
-  );
+  const isTopToolbox = Boolean(toolbox?.show && typeof toolbox?.top !== "undefined");
+  const isBottomToolbox = Boolean(toolbox?.show && typeof toolbox?.bottom !== "undefined");
 
   if (hasStack) {
     const firstItem = chartData[0] || {};

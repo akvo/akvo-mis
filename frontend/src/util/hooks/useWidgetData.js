@@ -30,12 +30,10 @@ import stackAcrossForms from "../dashboardCrossForm";
 const QID_REQUIRED = ["answer", "parent_answer", "latest_date"];
 
 const isUsableColumn = (c) =>
-  Boolean(c && c.key && c.source) &&
-  (!QID_REQUIRED.includes(c.source) || Boolean(c.question));
+  Boolean(c && c.key && c.source) && (!QID_REQUIRED.includes(c.source) || Boolean(c.question));
 
 // `?? ""` rather than a falsy test: 0 is a legitimate threshold value.
-const isUsableCriterion = (c) =>
-  Boolean(c && c.type && c.question) && (c.value ?? "") !== "";
+const isUsableCriterion = (c) => Boolean(c && c.type && c.question) && (c.value ?? "") !== "";
 
 // Incomplete entries are dropped rather than serialized. Two ways they
 // arise, both routine: the inspector seeds a new criterion row as
@@ -64,9 +62,7 @@ export const serializeColumns = (columns = []) =>
 // two widgets that differ only in an unset optional share a cache key.
 const compact = (params) =>
   Object.fromEntries(
-    Object.entries(params).filter(
-      ([, v]) => v !== null && typeof v !== "undefined" && v !== ""
-    )
+    Object.entries(params).filter(([, v]) => v !== null && typeof v !== "undefined" && v !== "")
   );
 
 const dateFilters = (filters) => ({
@@ -157,9 +153,7 @@ const buildRequest = (widget, filters, rootFormId, dashboardSlug, page = 1) => {
   }
 
   if (type === "map") {
-    const isMonitoringForm = Boolean(
-      widget.form && rootFormId && widget.form !== rootFormId
-    );
+    const isMonitoringForm = Boolean(widget.form && rootFormId && widget.form !== rootFormId);
     return {
       // Always the REGISTRATION form, never widget.form. `geo` is captured
       // once, when a site is registered; monitoring submissions carry
@@ -207,9 +201,7 @@ const buildRequest = (widget, filters, rootFormId, dashboardSlug, page = 1) => {
       endpoint: "visualization/values",
       params: compact({
         form_id: widget.form,
-        question_id: hasCategory
-          ? config.category_question_id
-          : widget.question,
+        question_id: hasCategory ? config.category_question_id : widget.question,
         ...expandMeasure(widget, rootFormId),
         group_by: config.group_by || "month",
         repeat_agg: config.repeat_agg,
@@ -301,9 +293,7 @@ const buildStatusRequest = (widget, filters, dashboardSlug) => {
         buckets: values.map((value) => ({
           value,
           label: value,
-          all_of: [
-            { question_id: widget.question, op: "option_equals", value },
-          ],
+          all_of: [{ question_id: widget.question, op: "option_equals", value }],
         })),
         default: { value: "_no_info", label: "_no_info" },
       }),
@@ -346,9 +336,7 @@ const MAP_VALUE_MODES = ["quantity", "range"];
  * copy of it in the inspector would be a second place to get it wrong.
  */
 export const mapValueParams = (widget, rootFormId) => {
-  const isMonitoringForm = Boolean(
-    widget?.form && rootFormId && widget.form !== rootFormId
-  );
+  const isMonitoringForm = Boolean(widget?.form && rootFormId && widget.form !== rootFormId);
   return {
     form_id: widget?.form,
     question_id: widget?.question,
@@ -398,11 +386,7 @@ const buildValueRequest = (widget, filters, rootFormId, dashboardSlug) => {
  */
 const isCrossForm = (widget) => {
   const config = widget?.config || {};
-  return Boolean(
-    config.stack_form &&
-      config.stack_form !== widget?.form &&
-      config.stack_question
-  );
+  return Boolean(config.stack_form && config.stack_form !== widget?.form && config.stack_question);
 };
 
 /**
@@ -460,13 +444,7 @@ const usableColors = (colors) =>
 
 // ── Reshaping the answer ─────────────────────────────────────────────
 
-const normalize = (
-  widget,
-  response,
-  statusResponse,
-  seriesResponse,
-  valueResponse
-) => {
+const normalize = (widget, response, statusResponse, seriesResponse, valueResponse) => {
   const config = widget?.config || {};
   const type = widget?.type;
   // Each branch returns only the keys it sets; the caller defaults the rest.
@@ -529,8 +507,7 @@ const normalize = (
   // buildRequest derives `stack_by=option` from it rather than storing it.
   const stacked =
     Boolean(config.stack_by || config.category_question_id) &&
-    ((isCrossForm(widget) ? seriesResponse : response)?.stack_labels || [])
-      .length > 0;
+    ((isCrossForm(widget) ? seriesResponse : response)?.stack_labels || []).length > 0;
 
   if (stacked) {
     // Cross-form: the bars come from `response` and the stacks from
@@ -570,10 +547,9 @@ const normalize = (
     const categoryOf = (row) => row.label ?? row.month ?? row.date ?? null;
     return {
       data: stackRows.map((row) =>
-        stackLabels.reduce(
-          (projected, key) => ({ ...projected, [key]: row[key] ?? 0 }),
-          { label: categoryOf(row) }
-        )
+        stackLabels.reduce((projected, key) => ({ ...projected, [key]: row[key] ?? 0 }), {
+          label: categoryOf(row),
+        })
       ),
       extraConfig: { stackMapping: { stack: stackLabels } },
       color: usableColors(legend?.colors),
@@ -596,10 +572,7 @@ const normalize = (
 
   return {
     data: rows.map((row) => ({ label: row.label, value: row.value })),
-    color:
-      config.group_by === "option"
-        ? usableColors(rows.map((row) => row.color))
-        : null,
+    color: config.group_by === "option" ? usableColors(rows.map((row) => row.color)) : null,
   };
 };
 
@@ -611,11 +584,7 @@ const normalize = (
  * @param {object} options     {rootFormId, dashboardSlug}
  * @returns {{data, renderWidget, loading, error, refetch, pagination}}
  */
-export const useWidgetData = (
-  widget,
-  filters,
-  { rootFormId, dashboardSlug } = {}
-) => {
+export const useWidgetData = (widget, filters, { rootFormId, dashboardSlug } = {}) => {
   // /escalation pages on the server: it reports `count` for the whole set
   // and returns one page of `results`. The page therefore has to live here,
   // where the request is built — the renderer only ever sees one page and
@@ -648,22 +617,10 @@ export const useWidgetData = (
 
   // All four called unconditionally, with a null endpoint when the widget
   // needs no request: hook order must not vary with widget type or state.
-  const primary = useVisualizationRequest(
-    request?.endpoint || null,
-    request?.params
-  );
-  const status = useVisualizationRequest(
-    statusRequest?.endpoint || null,
-    statusRequest?.params
-  );
-  const series = useVisualizationRequest(
-    seriesRequest?.endpoint || null,
-    seriesRequest?.params
-  );
-  const value = useVisualizationRequest(
-    valueRequest?.endpoint || null,
-    valueRequest?.params
-  );
+  const primary = useVisualizationRequest(request?.endpoint || null, request?.params);
+  const status = useVisualizationRequest(statusRequest?.endpoint || null, statusRequest?.params);
+  const series = useVisualizationRequest(seriesRequest?.endpoint || null, seriesRequest?.params);
+  const value = useVisualizationRequest(valueRequest?.endpoint || null, valueRequest?.params);
 
   const {
     data = null,
@@ -687,9 +644,7 @@ export const useWidgetData = (
     return {
       ...widget,
       ...(color ? { color } : {}),
-      ...(extraConfig
-        ? { config: { ...(widget.config || {}), ...extraConfig } }
-        : {}),
+      ...(extraConfig ? { config: { ...(widget.config || {}), ...extraConfig } } : {}),
     };
   }, [widget, extraConfig, color]);
 
@@ -701,15 +656,12 @@ export const useWidgetData = (
     // Only a paged widget reports pagination; a chart has none. `total` is
     // the whole set, `current` and `pageSize` describe the slice in `data`,
     // and `onChange` fetches another one.
-    pagination: pagination
-      ? { ...pagination, current: page, pageSize, onChange }
-      : null,
+    pagination: pagination ? { ...pagination, current: page, pageSize, onChange } : null,
     // The series call counts toward both: a cross-form chart drawn from
     // only half its data is a wrong chart, not a partial one. The value
     // call is the same argument for a quantity map — circles sized off a
     // half-arrived join are wrong sizes, not missing ones.
-    loading:
-      primary.loading || status.loading || series.loading || value.loading,
+    loading: primary.loading || status.loading || series.loading || value.loading,
     error: primary.error || status.error || series.error || value.error,
     refetch: primary.refetch,
   };

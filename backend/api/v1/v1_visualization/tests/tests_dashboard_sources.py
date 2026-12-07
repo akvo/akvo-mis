@@ -36,9 +36,7 @@ class DashboardSourcesTestCase(TestCase, ProfileTestHelperMixin):
             email="viz_sources@akvo.org", role_level=self.IS_SUPER_ADMIN
         )
         token = RefreshToken.for_user(self.user).access_token
-        self.header = {
-            "HTTP_AUTHORIZATION": "Bearer {0}".format(token)
-        }
+        self.header = {"HTTP_AUTHORIZATION": "Bearer {0}".format(token)}
         self.root = Forms.objects.get(pk=6001)
         self.monitoring = Forms.objects.get(pk=6002)
         # A second family that must not appear in the response.
@@ -53,9 +51,7 @@ class DashboardSourcesTestCase(TestCase, ProfileTestHelperMixin):
             root_form=self.root,
             created_by=self.user,
         )
-        self.url = "/api/v1/manage/dashboards/{0}/sources".format(
-            self.dashboard.id
-        )
+        self.url = "/api/v1/manage/dashboards/{0}/sources".format(self.dashboard.id)
 
     def get(self):
         return self.client.get(self.url, **self.header)
@@ -78,9 +74,7 @@ class DashboardSourcesTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(body["forms"][1]["type"], "monitoring")
         for form in body["forms"]:
             for question in form["questions"]:
-                self.assertEqual(
-                    question["type"], question["type"].lower()
-                )
+                self.assertEqual(question["type"], question["type"].lower())
 
     def test_only_the_monitoring_form_carries_a_parent(self):
         body = self.get().json()
@@ -143,12 +137,13 @@ class DashboardSourcesTestCase(TestCase, ProfileTestHelperMixin):
             status=FormStatus.published,
         )
         foreign = Dashboard.objects.create(
-            name="Beta", slug="beta", root_form=foreign_form,
+            name="Beta",
+            slug="beta",
+            root_form=foreign_form,
             tenant=foreign_tenant,
         )
         res = self.client.get(
-            "/api/v1/manage/dashboards/{0}/sources".format(foreign.id),
-            **self.header
+            "/api/v1/manage/dashboards/{0}/sources".format(foreign.id), **self.header
         )
         self.assertEqual(res.status_code, 404)
 
@@ -199,9 +194,7 @@ class DashboardSourcesTestCase(TestCase, ProfileTestHelperMixin):
         add_choice_question("extra_choice_3")
         with CaptureQueriesContext(connection) as many:
             self.get()
-        self.assertEqual(
-            len(few.captured_queries), len(many.captured_queries)
-        )
+        self.assertEqual(len(few.captured_queries), len(many.captured_queries))
 
     def test_questions_carry_their_group_in_the_forms_order(self):
         # VIZ-027: the builder's filter picker groups questions, since
@@ -262,7 +255,6 @@ class DashboardSourcesTestCase(TestCase, ProfileTestHelperMixin):
             created_by=self.user,
         )
         res = self.client.get(
-            "/api/v1/manage/dashboards/{0}/sources".format(embed.id),
-            **self.header
+            "/api/v1/manage/dashboards/{0}/sources".format(embed.id), **self.header
         )
         self.assertEqual(res.status_code, 400)

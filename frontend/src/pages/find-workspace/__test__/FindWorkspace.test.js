@@ -11,9 +11,7 @@ jest.mock("axios");
 const servedAs = (tenant) => {
   axios.mockImplementation((cfg) => {
     if (cfg.url === "tenant-info") {
-      return Promise.resolve(
-        tenant ? { status: 200, data: tenant } : { status: 204, data: "" }
-      );
+      return Promise.resolve(tenant ? { status: 200, data: tenant } : { status: 204, data: "" });
     }
     return Promise.resolve({ status: 200, data: [] });
   });
@@ -49,9 +47,7 @@ describe("base domain vs workspace address", () => {
     servedAs(null);
     browsingAt("app.com");
     render(<TestApp entryPoint={"/login"} />);
-    expect(
-      await screen.findByText(/Go to your workspace/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Go to your workspace/i)).toBeInTheDocument();
     expect(screen.queryByText(/Welcome back/i)).toBeNull();
   });
 

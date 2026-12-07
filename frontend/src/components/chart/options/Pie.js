@@ -1,11 +1,4 @@
-import {
-  Color,
-  Easing,
-  TextStyle,
-  backgroundColor,
-  Icons,
-  Title,
-} from "./common";
+import { Color, Easing, TextStyle, backgroundColor, Icons, Title } from "./common";
 import { isEmpty, sumBy } from "lodash";
 
 const Pie = (data, chartTitle, extra = {}, series = {}) => {

@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
 import SimpleApprovalSetting from "../SimpleApprovalSetting";
@@ -67,12 +61,11 @@ describe("SimpleApprovalSetting", () => {
     const toggle = show(true);
     fireEvent.click(toggle);
     await confirm("Turn off");
-    expect(
-      await screen.findByText(/3 rejected submission\(s\)/)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Show rejected submissions" })
-    ).toHaveAttribute("href", "/control-center/approvals?status=rejected");
+    expect(await screen.findByText(/3 rejected submission\(s\)/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show rejected submissions" })).toHaveAttribute(
+      "href",
+      "/control-center/approvals?status=rejected"
+    );
     expect(toggle).toBeChecked();
     expect(store.getRawState().user.simple_approval).toBe(true);
   });

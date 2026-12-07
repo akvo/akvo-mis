@@ -119,10 +119,7 @@ def _get_options_manager(question: Any) -> Optional[Any]:
                 return opts
             elif isinstance(opts, (list, tuple)):
                 return _QuerySetAdapter(
-                    [
-                        _DictObject(o) if isinstance(o, dict) else o
-                        for o in opts
-                    ]
+                    [_DictObject(o) if isinstance(o, dict) else o for o in opts]
                 )
     return None
 
@@ -135,8 +132,7 @@ def _map_type(question: Any) -> Tuple[Optional[str], Optional[str]]:
     qtype = question.type
     rule = getattr(question, "rule", None) or {}
     q_name = (
-        getattr(question, "name", None)
-        or f"q_{getattr(question, 'id', 'unknown')}"
+        getattr(question, "name", None) or f"q_{getattr(question, 'id', 'unknown')}"
     )
 
     if qtype in (QuestionTypes.text, QuestionTypes.input):
@@ -222,9 +218,7 @@ def _get_cascade_levels(q: Any, levels_map: Dict[int, str]) -> List[int]:
     unless the hierarchy only has Level 0 or a positive min_level is set.
     """
     has_levels = bool(levels_map)
-    default_min = (
-        1 if (has_levels and 0 in levels_map and len(levels_map) > 1) else 0
-    )
+    default_min = 1 if (has_levels and 0 in levels_map and len(levels_map) > 1) else 0
     min_level = default_min
     max_level = None
 
@@ -286,11 +280,7 @@ def _lang_display(code: str) -> str:
 
     try:
         info = get_language_info(clean_code)
-        name = (
-            info.get("name")
-            or info.get("name_local")
-            or clean_code.capitalize()
-        )
+        name = info.get("name") or info.get("name_local") or clean_code.capitalize()
     except Exception:
         name = clean_code.capitalize()
 
@@ -323,26 +313,18 @@ def _extract_translation(translations: Any, target_iso: str) -> Dict[str, str]:
     if isinstance(translations, list):
         for item in translations:
             if isinstance(item, dict):
-                lang = (
-                    item.get("language")
-                    or item.get("lang")
-                    or item.get("code")
-                )
+                lang = item.get("language") or item.get("lang") or item.get("code")
                 if lang == target_iso:
                     label_val = item.get("label") or item.get("name")
                     hint_val = (
-                        item.get("tooltip")
-                        or item.get("hint")
-                        or item.get("text")
+                        item.get("tooltip") or item.get("hint") or item.get("text")
                     )
                     break
     elif isinstance(translations, dict):
         trans = translations.get(target_iso, {})
         if isinstance(trans, dict):
             label_val = trans.get("label") or trans.get("name")
-            hint_val = (
-                trans.get("tooltip") or trans.get("hint") or trans.get("text")
-            )
+            hint_val = trans.get("tooltip") or trans.get("hint") or trans.get("text")
             if isinstance(hint_val, dict):
                 hint_val = hint_val.get("text") or hint_val.get("tooltip")
 
@@ -381,9 +363,7 @@ def _collect_translation_languages(form_obj: Any, codes: List[str]) -> None:
             if isinstance(g_trans, list):
                 for t in g_trans:
                     if isinstance(t, dict):
-                        _add_code(
-                            t.get("language") or t.get("lang") or t.get("code")
-                        )
+                        _add_code(t.get("language") or t.get("lang") or t.get("code"))
             qs = getattr(g, "question_group_question", None)
             if qs and hasattr(qs, "all"):
                 for q in qs.all():
@@ -392,9 +372,7 @@ def _collect_translation_languages(form_obj: Any, codes: List[str]) -> None:
                         for t in q_trans:
                             if isinstance(t, dict):
                                 _add_code(
-                                    t.get("language")
-                                    or t.get("lang")
-                                    or t.get("code")
+                                    t.get("language") or t.get("lang") or t.get("code")
                                 )
 
 
@@ -464,9 +442,7 @@ def _build_settings_row(form: Any) -> Dict[str, Any]:
     }
 
 
-def _build_choices_rows(
-    form: Any, lang_cols: List[str]
-) -> List[Dict[str, Any]]:
+def _build_choices_rows(form: Any, lang_cols: List[str]) -> List[Dict[str, Any]]:
     """
     Builds list of choice dicts for select_one / select_multiple options.
     lang_cols contains display names like ['English (en)', 'French (fr)'].
@@ -490,9 +466,7 @@ def _build_choices_rows(
                     g_label = getattr(opt, "label", None) or str(opt.value)
                     row = {
                         "list_name": list_name,
-                        "name": str(
-                            opt.value if opt.value is not None else opt.id
-                        ),
+                        "name": str(opt.value if opt.value is not None else opt.id),
                         f"label::{d_lang_display}": g_label,
                     }
 
@@ -504,9 +478,7 @@ def _build_choices_rows(
                             if opt.translations
                             else {}
                         )
-                        row[f"label::{display}"] = (
-                            trans_data.get("label") or g_label
-                        )
+                        row[f"label::{display}"] = trans_data.get("label") or g_label
                     choices.append(row)
     return choices
 
@@ -549,9 +521,7 @@ def _build_relevant_expression(
             opts = dep["options"]
             if isinstance(opts, list) and len(opts) > 0:
                 if len(opts) == 1:
-                    expr_parts.append(
-                        f"selected(${{{target_name}}}, '{opts[0]}')"
-                    )
+                    expr_parts.append(f"selected(${{{target_name}}}, '{opts[0]}')")
                 else:
                     sub = " or ".join(
                         f"selected(${{{target_name}}}, '{v}')" for v in opts
@@ -697,17 +667,11 @@ def _build_survey_rows(
                             choice_filter = f"level = {lvl}"
                             level_relevant = relevant_expr
                         else:
-                            prev_level_q_name = (
-                                f"{q_name}_level_{levels[lvl_idx - 1]}"
-                            )
-                            choice_filter = (
-                                f"parent_key = ${{{prev_level_q_name}}}"
-                            )
+                            prev_level_q_name = f"{q_name}_level_{levels[lvl_idx - 1]}"
+                            choice_filter = f"parent_key = ${{{prev_level_q_name}}}"
                             parent_dep = f"${{{prev_level_q_name}}} != ''"
                             if relevant_expr:
-                                level_relevant = (
-                                    f"({relevant_expr}) and ({parent_dep})"
-                                )
+                                level_relevant = f"({relevant_expr}) and ({parent_dep})"
                             else:
                                 level_relevant = parent_dep
 
@@ -715,9 +679,7 @@ def _build_survey_rows(
                             "type": "select_one_from_file administration.csv",
                             "name": level_q_name,
                             "required": (
-                                "yes"
-                                if getattr(q, "required", False)
-                                else "no"
+                                "yes" if getattr(q, "required", False) else "no"
                             ),
                             f"label::{d_lang_display}": level_primary_label,
                             "choice_filter": choice_filter,
@@ -733,9 +695,7 @@ def _build_survey_rows(
                                 if q.translations
                                 else {}
                             )
-                            trans_base_label = (
-                                trans_data.get("label") or primary_label
-                            )
+                            trans_base_label = trans_data.get("label") or primary_label
                             level_row[f"label::{display}"] = (
                                 f"{trans_base_label} - {level_name}"
                             )
@@ -744,9 +704,7 @@ def _build_survey_rows(
                                     trans_data.get("hint") or hint_text
                                 )
                             elif "hint" in trans_data:
-                                level_row[f"hint::{display}"] = trans_data[
-                                    "hint"
-                                ]
+                                level_row[f"hint::{display}"] = trans_data["hint"]
 
                         survey_rows.append(level_row)
                     continue
@@ -785,17 +743,11 @@ def _build_survey_rows(
             primary_hint = q_row.get(f"hint::{d_lang_display}")
             for display, iso in secondary_langs:
                 trans_data = (
-                    _extract_translation(q.translations, iso)
-                    if q.translations
-                    else {}
+                    _extract_translation(q.translations, iso) if q.translations else {}
                 )
-                q_row[f"label::{display}"] = (
-                    trans_data.get("label") or primary_label
-                )
+                q_row[f"label::{display}"] = trans_data.get("label") or primary_label
                 if primary_hint:
-                    q_row[f"hint::{display}"] = (
-                        trans_data.get("hint") or primary_hint
-                    )
+                    q_row[f"hint::{display}"] = trans_data.get("hint") or primary_hint
                 elif "hint" in trans_data:
                     q_row[f"hint::{display}"] = trans_data["hint"]
 
@@ -846,9 +798,7 @@ def _adapt_form_dict(data: dict) -> Any:
     expected by the generator.
     """
     groups = []
-    raw_groups = (
-        data.get("question_group") or data.get("question_groups") or []
-    )
+    raw_groups = data.get("question_group") or data.get("question_groups") or []
     for g_dict in raw_groups:
         questions = []
         raw_questions = g_dict.get("question") or g_dict.get("questions") or []
@@ -873,10 +823,7 @@ def _adapt_form_dict(data: dict) -> Any:
             # Wrap options
             raw_options = q_dict.get("options") or q_dict.get("option") or []
             q_obj.options = _QuerySetAdapter(
-                [
-                    _DictObject(o) if isinstance(o, dict) else o
-                    for o in raw_options
-                ]
+                [_DictObject(o) if isinstance(o, dict) else o for o in raw_options]
             )
 
             questions.append(q_obj)
@@ -947,9 +894,7 @@ def generate_xlsform(form: Any) -> Tuple[io.BytesIO, List[str]]:
 
     # 3. Choices Sheet — always language-tagged
     choices_rows = _build_choices_rows(form, lang_cols)
-    choice_cols = ["list_name", "name"] + [
-        f"label::{display}" for display in lang_cols
-    ]
+    choice_cols = ["list_name", "name"] + [f"label::{display}" for display in lang_cols]
     ws_choices.append(choice_cols)
     for row in choices_rows:
         ws_choices.append([row.get(col, "") for col in choice_cols])
@@ -976,20 +921,12 @@ def generate_administration_csv(form: Any, user: Any) -> str:
     max_level = None
     for group in form.form_question_group.all():
         for q in group.question_group_question.all():
-            if (
-                q.type == QuestionTypes.cascade
-                and q.api
-                and isinstance(q.api, dict)
-            ):
+            if q.type == QuestionTypes.cascade and q.api and isinstance(q.api, dict):
                 lvl = q.api.get("max_level")
                 if lvl is not None and isinstance(lvl, int):
-                    max_level = (
-                        max(max_level, lvl) if max_level is not None else lvl
-                    )
+                    max_level = max(max_level, lvl) if max_level is not None else lvl
 
-    qs = Administration.objects.for_user(user).select_related(
-        "level", "parent"
-    )
+    qs = Administration.objects.for_user(user).select_related("level", "parent")
     if max_level is not None:
         qs = qs.filter(level__level__lte=max_level)
 
@@ -1004,13 +941,9 @@ def generate_administration_csv(form: Any, user: Any) -> str:
         label_val = adm.name or ""
         parent_key_val = ""
         if adm.parent:
-            parent_key_val = (
-                adm.parent.code if adm.parent.code else str(adm.parent.id)
-            )
+            parent_key_val = adm.parent.code if adm.parent.code else str(adm.parent.id)
         lvl_val = (
-            str(adm.level.level)
-            if adm.level and adm.level.level is not None
-            else "0"
+            str(adm.level.level) if adm.level and adm.level.level is not None else "0"
         )
         writer.writerow(
             ["administration", name_val, label_val, parent_key_val, lvl_val]

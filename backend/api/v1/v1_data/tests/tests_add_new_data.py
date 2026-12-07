@@ -42,73 +42,51 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
                 "administration": adm.id,
                 "geo": [6.2088, 106.8456],
             },
-            "answer": [{
-                "question": 101,
-                "value": "Jane"
-            }, {
-                "question": 102,
-                "value": ["Male"]
-            }, {
-                "question": 103,
-                "value": 31208200175
-            }, {
-                "question": 104,
-                "value": 2.0
-            }, {
-                "question": 105,
-                "value": [6.2088, 106.8456]
-            }, {
-                "question": 106,
-                "value": ["Parent", "Children"]
-            }, {
-                "question": 107,
-                "value": "photo.jpg"
-            }, {
-                "question": 108,
-                "value": "2024-04-29"
-            }, {
-                "question": 109,
-                "value": 0
-            }, {
-                "question": 114,
-                "value": ["no"]
-            }]
+            "answer": [
+                {"question": 101, "value": "Jane"},
+                {"question": 102, "value": ["Male"]},
+                {"question": 103, "value": 31208200175},
+                {"question": 104, "value": 2.0},
+                {"question": 105, "value": [6.2088, 106.8456]},
+                {"question": 106, "value": ["Parent", "Children"]},
+                {"question": 107, "value": "photo.jpg"},
+                {"question": 108, "value": "2024-04-29"},
+                {"question": 109, "value": 0},
+                {"question": 114, "value": ["no"]},
+            ],
         }
-        data = self.client.post('/api/v1/form-pending-data/{0}'
-                                .format(form_id),
-                                payload,
-                                content_type='application/json',
-                                **{'HTTP_AUTHORIZATION': f'Bearer {token}'})
+        data = self.client.post(
+            "/api/v1/form-pending-data/{0}".format(form_id),
+            payload,
+            content_type="application/json",
+            **{"HTTP_AUTHORIZATION": f"Bearer {token}"},
+        )
         self.assertEqual(data.status_code, 200)
         data = data.json()
         self.assertEqual(data, {"message": "ok"})
         # Super admin data should be saved directly without pending status
-        form_data = FormData.objects.filter(
-            form_id=form_id, is_pending=False
-        ).first()
+        form_data = FormData.objects.filter(form_id=form_id, is_pending=False).first()
         self.assertEqual(form_data.name, "Testing Data")
         answers = Answers.objects.filter(data_id=form_data.id).count()
         self.assertGreater(answers, 0)
         # check administration answer value as integer
-        data = self.client.get('/api/v1/data/{0}'
-                               .format(form_data.id),
-                               content_type='application/json',
-                               **{'HTTP_AUTHORIZATION': f'Bearer {token}'})
+        data = self.client.get(
+            "/api/v1/data/{0}".format(form_data.id),
+            content_type="application/json",
+            **{"HTTP_AUTHORIZATION": f"Bearer {token}"},
+        )
         self.assertEqual(data.status_code, 200)
         data = data.json()
         for d in data:
-            if d.get('question') == 104:
-                self.assertEqual(isinstance(d.get('value'), int), True)
-            if d.get('question') == 109:
-                self.assertEqual(d.get('value'), 0)
+            if d.get("question") == 104:
+                self.assertEqual(isinstance(d.get("value"), int), True)
+            if d.get("question") == 109:
+                self.assertEqual(d.get("value"), 0)
 
     def test_add_new_data_by_admin(self):
         adm = Administration.objects.filter(level__level=1).first()
         adm_name = re.sub("[^A-Za-z0-9]+", "", adm.name.lower())
-        email = ("{0}.{1}@test.com").format(
-            adm_name,
-            random.randint(1, 10)
-        )
+        email = ("{0}.{1}@test.com").format(adm_name, random.randint(1, 10))
         # Create approver user
         self.create_user(
             email=f"{adm_name}.approver@test.com",
@@ -125,9 +103,9 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
         )
         # login
         auth_res = self.client.post(
-            '/api/v1/login',
+            "/api/v1/login",
             {"email": user.email, "password": "password"},
-            content_type='application/json'
+            content_type="application/json",
         )
         token = auth_res.json().get("token")
         self.assertTrue(token)
@@ -142,55 +120,33 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
                 "administration": adm.id,
                 "geo": [6.2088, 106.8456],
             },
-            "answer": [{
-                "question": 101,
-                "value": "Jane"
-            }, {
-                "question": 102,
-                "value": ["Male"]
-            }, {
-                "question": 103,
-                "value": 31208200175
-            }, {
-                "question": 104,
-                "value": 2
-            }, {
-                "question": 105,
-                "value": [6.2088, 106.8456]
-            }, {
-                "question": 106,
-                "value": ["Parent", "Children"]
-            }, {
-                "question": 107,
-                "value": "photo.jpg"
-            }, {
-                "question": 108,
-                "value": "2024-04-29"
-            }, {
-                "question": 109,
-                "value": 2.5
-            }, {
-                "question": 114,
-                "value": ["no"]
-            }]
+            "answer": [
+                {"question": 101, "value": "Jane"},
+                {"question": 102, "value": ["Male"]},
+                {"question": 103, "value": 31208200175},
+                {"question": 104, "value": 2},
+                {"question": 105, "value": [6.2088, 106.8456]},
+                {"question": 106, "value": ["Parent", "Children"]},
+                {"question": 107, "value": "photo.jpg"},
+                {"question": 108, "value": "2024-04-29"},
+                {"question": 109, "value": 2.5},
+                {"question": 114, "value": ["no"]},
+            ],
         }
         data = self.client.post(
-            '/api/v1/form-pending-data/{0}'.format(form_id),
+            "/api/v1/form-pending-data/{0}".format(form_id),
             payload,
-            content_type='application/json',
-            **{'HTTP_AUTHORIZATION': f'Bearer {token}'}
+            content_type="application/json",
+            **{"HTTP_AUTHORIZATION": f"Bearer {token}"},
         )
         self.assertEqual(data.status_code, 200)
         data = data.json()
         self.assertEqual(data, {"message": "ok"})
         # Check that data was created as pending
-        pending_data = FormData.objects.filter(
-            form_id=form_id, is_pending=True).first()
+        pending_data = FormData.objects.filter(form_id=form_id, is_pending=True).first()
         self.assertEqual(pending_data.name, "Testing Data #2")
         form = Forms.objects.get(pk=2)
-        national_adm = Administration.objects.filter(
-            level__level=0
-        ).first()
+        national_adm = Administration.objects.filter(level__level=0).first()
         self.create_user(
             email="supeer.approver@test.com",
             role_level=self.IS_APPROVER,
@@ -207,53 +163,37 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
                 "administration": adm.id,
                 "geo": [6.2088, 106.8456],
             },
-            "answer": [{
-                "question": 201,
-                "value": "Jane"
-            }, {
-                "question": 202,
-                "value": ["Male"]
-            }, {
-                "question": 203,
-                "value": 31208200175
-            }, {
-                "question": 204,
-                "value": 2
-            }, {
-                "question": 205,
-                "value": [6.2088, 106.8456]
-            }, {
-                "question": 206,
-                "value": ["Parent", "Children"]
-            }]
+            "answer": [
+                {"question": 201, "value": "Jane"},
+                {"question": 202, "value": ["Male"]},
+                {"question": 203, "value": 31208200175},
+                {"question": 204, "value": 2},
+                {"question": 205, "value": [6.2088, 106.8456]},
+                {"question": 206, "value": ["Parent", "Children"]},
+            ],
         }
         data = self.client.post(
-            '/api/v1/form-pending-data/{0}'.format(form_id),
+            "/api/v1/form-pending-data/{0}".format(form_id),
             payload,
-            content_type='application/json',
-            **{'HTTP_AUTHORIZATION': f'Bearer {token}'}
+            content_type="application/json",
+            **{"HTTP_AUTHORIZATION": f"Bearer {token}"},
         )
         self.assertEqual(data.status_code, 200)
         data = data.json()
         self.assertEqual(data, {"message": "ok"})
         form_data = FormData.objects.filter(
-            name="Testing Data National",
-            form_id=form_id
+            name="Testing Data National", form_id=form_id
         ).first()
         self.assertEqual(form_data.name, "Testing Data National")
         answers = Answers.objects.filter(data=form_data).count()
         self.assertGreater(answers, 0)
-        form_data = FormData.objects.filter(
-            form_id=form_id, is_pending=False).count()
+        form_data = FormData.objects.filter(form_id=form_id, is_pending=False).count()
         self.assertEqual(form_data, 0)
 
     def test_add_new_data_by_data_entry(self):
         adm = Administration.objects.last()
         adm_name = re.sub("[^A-Za-z0-9]+", "", adm.name.lower())
-        email = ("{0}.{1}@test.com").format(
-            adm_name,
-            random.randint(1, 10)
-        )
+        email = ("{0}.{1}@test.com").format(adm_name, random.randint(1, 10))
         # Create approver user
         self.create_user(
             email=f"{adm_name}.approver@test.com",
@@ -268,9 +208,9 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
             administration=adm,
         )
         auth_res = self.client.post(
-            '/api/v1/login',
+            "/api/v1/login",
             {"email": user.email, "password": "password"},
-            content_type='application/json'
+            content_type="application/json",
         )
         token = auth_res.json().get("token")
         self.assertTrue(token)
@@ -286,59 +226,41 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
                 "administration": adm.id,
                 "geo": [6.2088, 106.8456],
             },
-            "answer": [{
-                "question": 101,
-                "value": "Jane"
-            }, {
-                "question": 102,
-                "value": ["Male"]
-            }, {
-                "question": 103,
-                "value": 31208200175
-            }, {
-                "question": 104,
-                "value": 2
-            }, {
-                "question": 105,
-                "value": [6.2088, 106.8456]
-            }, {
-                "question": 106,
-                "value": ["Parent", "Children"]
-            }, {
-                "question": 107,
-                "value": "photo.jpg"
-            }, {
-                "question": 108,
-                "value": "2024-04-29"
-            }, {
-                "question": 114,
-                "value": ["no"]
-            }]
+            "answer": [
+                {"question": 101, "value": "Jane"},
+                {"question": 102, "value": ["Male"]},
+                {"question": 103, "value": 31208200175},
+                {"question": 104, "value": 2},
+                {"question": 105, "value": [6.2088, 106.8456]},
+                {"question": 106, "value": ["Parent", "Children"]},
+                {"question": 107, "value": "photo.jpg"},
+                {"question": 108, "value": "2024-04-29"},
+                {"question": 114, "value": ["no"]},
+            ],
         }
-        data = self.client.post('/api/v1/form-pending-data/{0}'
-                                .format(form_id),
-                                payload,
-                                content_type='application/json',
-                                **{'HTTP_AUTHORIZATION': f'Bearer {token}'})
+        data = self.client.post(
+            "/api/v1/form-pending-data/{0}".format(form_id),
+            payload,
+            content_type="application/json",
+            **{"HTTP_AUTHORIZATION": f"Bearer {token}"},
+        )
         self.assertEqual(data.status_code, 200)
         data = data.json()
         self.assertEqual(data, {"message": "ok"})
         # Regular form data should be zero
         # since this should create a pending entry
-        form_data = FormData.objects.filter(
-            form_id=form_id, is_pending=False
-        ).count()
+        form_data = FormData.objects.filter(form_id=form_id, is_pending=False).count()
         self.assertEqual(form_data, 0)
         # Check pending form data
         pending_form_data = FormData.objects.filter(
-            form_id=form_id, is_pending=True).first()
+            form_id=form_id, is_pending=True
+        ).first()
         self.assertEqual(pending_form_data.name, "Testing Data Entry")
-        pending_answers = Answers.objects.filter(
-            data_id=pending_form_data.id).count()
+        pending_answers = Answers.objects.filter(data_id=pending_form_data.id).count()
         self.assertGreater(pending_answers, 0)
 
     def test_add_new_data_by_data_entry_with_some_empty_values(self):
-        adm = Administration.objects.filter(level__gt=1).order_by('?').first()
+        adm = Administration.objects.filter(level__gt=1).order_by("?").first()
         adm_name = re.sub("[^A-Za-z0-9]+", "", adm.name.lower())
         user = self.create_user(
             email="{}.emtpy@test.com".format(adm_name),
@@ -347,9 +269,9 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
         )
         # login
         auth_res = self.client.post(
-            '/api/v1/login',
+            "/api/v1/login",
             {"email": user.email, "password": "password"},
-            content_type='application/json'
+            content_type="application/json",
         )
         token = auth_res.json().get("token")
         self.assertTrue(token)
@@ -364,31 +286,21 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
                 "administration": 2,
                 "geo": [6.2088, 106.8456],
             },
-            "answer": [{
-                "question": 101,
-                "value": ""
-            }, {
-                "question": 102,
-                "value": []
-            }, {
-                "question": 103,
-                "value": None
-            }, {
-                "question": 104,
-                "value": 2
-            }, {
-                "question": 105,
-                "value": [6.2088, 106.8456]
-            }, {
-                "question": 106,
-                "value": ["Parent", "Children"]
-            }]
+            "answer": [
+                {"question": 101, "value": ""},
+                {"question": 102, "value": []},
+                {"question": 103, "value": None},
+                {"question": 104, "value": 2},
+                {"question": 105, "value": [6.2088, 106.8456]},
+                {"question": 106, "value": ["Parent", "Children"]},
+            ],
         }
-        data = self.client.post('/api/v1/form-pending-data/{0}'
-                                .format(form_id),
-                                payload,
-                                content_type='application/json',
-                                **{'HTTP_AUTHORIZATION': f'Bearer {token}'})
+        data = self.client.post(
+            "/api/v1/form-pending-data/{0}".format(form_id),
+            payload,
+            content_type="application/json",
+            **{"HTTP_AUTHORIZATION": f"Bearer {token}"},
+        )
         self.assertEqual(data.status_code, 400)
         data = data.json()
         self.assertIn("101", data["message"])

@@ -37,9 +37,7 @@ class AllowOtherEditorMappingTestCase(TestCase):
         )
         self.assertNotIn("allowOther", q)
         self.assertNotIn("allowOtherText", q)
-        self.assertEqual(
-            q["extra"], {"allowOther": True, "allowOtherText": "Specify"}
-        )
+        self.assertEqual(q["extra"], {"allowOther": True, "allowOtherText": "Specify"})
 
     def test_normalize_keeps_existing_extra_keys(self):
         q = _question(
@@ -47,9 +45,7 @@ class AllowOtherEditorMappingTestCase(TestCase):
                 _payload(allowOther=True, extra={"type": "administration"})
             )
         )
-        self.assertEqual(
-            q["extra"], {"type": "administration", "allowOther": True}
-        )
+        self.assertEqual(q["extra"], {"type": "administration", "allowOther": True})
 
     def test_normalize_unchecked_allow_other_clears_extra(self):
         q = _question(

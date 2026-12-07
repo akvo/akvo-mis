@@ -22,9 +22,7 @@ const Approvals = () => {
       return () => {};
     }
     let active = true;
-    const urls = ["", "&subordinate=true"].map(
-      (filter) => `/form-pending-batch/?page=1${filter}`
-    );
+    const urls = ["", "&subordinate=true"].map((filter) => `/form-pending-batch/?page=1${filter}`);
     Promise.all(urls.map((url) => api.get(url)))
       .then((responses) => {
         if (active) {
@@ -58,9 +56,7 @@ const Approvals = () => {
         type="card"
         activeKey={hasBatches ? tab : "submissions"}
         onChange={setTab}
-        renderTabBar={(props, TabBar) =>
-          hasBatches ? <TabBar {...props} /> : <></>
-        }
+        renderTabBar={(props, TabBar) => (hasBatches ? <TabBar {...props} /> : <></>)}
         items={[
           {
             key: "submissions",
@@ -73,9 +69,7 @@ const Approvals = () => {
                   key: "batches",
                   label: text.reviewBatchesTab,
                   children: (
-                    <BatchApprovals
-                      onDecided={() => setBatchesDecided((prev) => prev + 1)}
-                    />
+                    <BatchApprovals onDecided={() => setBatchesDecided((prev) => prev + 1)} />
                   ),
                 },
               ]

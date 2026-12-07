@@ -237,13 +237,12 @@ class DashboardBuilderViewSet(viewsets.ModelViewSet):
             field, message = (
                 (
                     "slug",
-                    "slug may only contain lowercase letters, "
-                    "numbers and hyphens",
+                    "slug may only contain lowercase letters, numbers and hyphens",
                 )
                 if (requested_slug or "").strip()
                 else (
                     "name",
-                    "name must contain at least one letter " "or digit",
+                    "name must contain at least one letter or digit",
                 )
             )
             return Response(
@@ -272,24 +271,16 @@ class DashboardBuilderViewSet(viewsets.ModelViewSet):
                 # someone else's workspace (MT-004).
                 tenant=getattr(request.user, "tenant", None),
                 kind=kind,
-                root_form_id=(
-                    None if is_embed else request.data.get("root_form")
-                ),
-                embed_snippet=(
-                    request.data.get("embed_snippet") if is_embed else None
-                ),
+                root_form_id=(None if is_embed else request.data.get("root_form")),
+                embed_snippet=(request.data.get("embed_snippet") if is_embed else None),
                 created_by=request.user,
                 # An embed has no data of ours to filter, so a stored filter
                 # would be a setting with no effect.
                 default_filters=(
-                    {}
-                    if is_embed
-                    else request.data.get("default_filters") or {}
+                    {} if is_embed else request.data.get("default_filters") or {}
                 ),
             )
-            if dashboard.kind == DashboardKind.widgets and request.data.get(
-                "widgets"
-            ):
+            if dashboard.kind == DashboardKind.widgets and request.data.get("widgets"):
                 apply_widgets(dashboard, request.data.get("widgets"))
 
         return Response(
@@ -320,9 +311,7 @@ class DashboardBuilderViewSet(viewsets.ModelViewSet):
                     dashboard.embed_snippet = snippet
                 dashboard.default_filters = {}
             else:
-                dashboard.default_filters = (
-                    request.data.get("default_filters") or {}
-                )
+                dashboard.default_filters = request.data.get("default_filters") or {}
             dashboard.updated = timezone.now()
             dashboard.save()
             if dashboard.kind == DashboardKind.widgets:
@@ -356,9 +345,7 @@ class DashboardBuilderViewSet(viewsets.ModelViewSet):
         payload = {"name": dashboard.name}
         if dashboard.kind == DashboardKind.widgets:
             payload["widgets"] = snapshot["widgets"]
-        error = validate_dashboard_payload(
-            payload, request.user, dashboard=dashboard
-        )
+        error = validate_dashboard_payload(payload, request.user, dashboard=dashboard)
         if error:
             # Nothing written: status, published_config and
             # published_at are all exactly as they were, so a failed
@@ -599,14 +586,10 @@ class DashboardBuilderViewSet(viewsets.ModelViewSet):
     def suggest_dashboard(self, request, *args, **kwargs):
         serializer = SuggestDashboardRequestSerializer(data=request.data)
         if not serializer.is_valid():
-            return Response(
-                serializer.errors, status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         root_form_id = serializer.validated_data["root_form"]
-        monitoring_forms = serializer.validated_data.get(
-            "monitoring_forms", []
-        )
+        monitoring_forms = serializer.validated_data.get("monitoring_forms", [])
         user_intent = serializer.validated_data.get("user_intent")
 
         result = AISuggestionService.suggest_dashboard(
@@ -642,16 +625,10 @@ class DashboardBuilderViewSet(viewsets.ModelViewSet):
 
         serializer = SuggestWidgetsRequestSerializer(data=request.data)
         if not serializer.is_valid():
-            return Response(
-                serializer.errors, status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        existing_types = serializer.validated_data.get(
-            "existing_widget_types", []
-        )
-        existing_widgets = serializer.validated_data.get(
-            "existing_widgets", []
-        )
+        existing_types = serializer.validated_data.get("existing_widget_types", [])
+        existing_widgets = serializer.validated_data.get("existing_widgets", [])
         prompt_hint = serializer.validated_data.get("prompt_hint")
 
         result = AISuggestionService.suggest_widgets(

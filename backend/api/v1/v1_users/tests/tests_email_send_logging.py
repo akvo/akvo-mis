@@ -13,9 +13,7 @@ class ExplodingBackend(BaseEmailBackend):
         raise RuntimeError("provider refused the message")
 
 
-LOCMEM = {
-    "default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}
-}
+LOCMEM = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
 
 # The activation email, because that is the one whose silent failure was
 # reported: a registrant saw "Check your email" and no email ever came.
@@ -36,9 +34,7 @@ class SendEmailReportingTestCase(SimpleTestCase):
     @override_settings(MAILERS=LOCMEM)
     def test_returns_true_and_logs_when_the_backend_accepts(self):
         with self.assertLogs("utils.email_helper", level="INFO") as logs:
-            sent = send_email(
-                context=dict(CONTEXT), type=EmailTypes.user_activation
-            )
+            sent = send_email(context=dict(CONTEXT), type=EmailTypes.user_activation)
 
         self.assertTrue(sent)
         output = "\n".join(logs.output)
@@ -52,14 +48,10 @@ class SendEmailReportingTestCase(SimpleTestCase):
         message_id = mail.outbox[0].extra_headers["Message-ID"]
         self.assertIn(message_id, output)
 
-    @override_settings(
-        MAILERS={"default": {"BACKEND": f"{__name__}.ExplodingBackend"}}
-    )
+    @override_settings(MAILERS={"default": {"BACKEND": f"{__name__}.ExplodingBackend"}})
     def test_returns_false_and_logs_traceback_when_the_backend_raises(self):
         with self.assertLogs("utils.email_helper", level="ERROR") as logs:
-            sent = send_email(
-                context=dict(CONTEXT), type=EmailTypes.user_activation
-            )
+            sent = send_email(context=dict(CONTEXT), type=EmailTypes.user_activation)
 
         self.assertFalse(sent)
         output = "\n".join(logs.output)

@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
 import Approvals from "../Approvals";
@@ -39,8 +33,7 @@ let pending;
 let rejected;
 let batches;
 
-const calls = (path) =>
-  api.get.mock.calls.map(([url]) => url).filter((url) => url.includes(path));
+const calls = (path) => api.get.mock.calls.map(([url]) => url).filter((url) => url.includes(path));
 
 const setUser = (user) =>
   store.update((s) => {
@@ -70,8 +63,7 @@ const show = (Page = Approvals, url = "/") =>
   );
 
 const row = (name) => screen.getByText(name).closest("tr");
-const inRow = (name, button) =>
-  within(row(name)).getByRole("button", { name: button });
+const inRow = (name, button) => within(row(name)).getByRole("button", { name: button });
 const confirm = async (button) => {
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: button }));
@@ -143,9 +135,7 @@ describe("Approvals", () => {
       })
     );
     expect(await screen.findByText("1 submission(s) approved")).toBeVisible();
-    await waitFor(() =>
-      expect(calls("status=pending").length).toBeGreaterThan(1)
-    );
+    await waitFor(() => expect(calls("status=pending").length).toBeGreaterThan(1));
   });
 
   test("approves the selection and explains what was skipped", async () => {
@@ -157,9 +147,7 @@ describe("Approvals", () => {
     });
     show();
     await screen.findByText("Clinic 1");
-    expect(
-      screen.getByRole("button", { name: "Approve selected" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Approve selected" })).toBeDisabled();
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Approve selected" }));
     await confirm("Approve");
@@ -208,9 +196,7 @@ describe("Approvals", () => {
     expect(row("Clinic 1")).toHaveTextContent("Save or undo your edits first.");
     expect(inRow("Clinic 2", "Approve")).toBeEnabled();
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
-    expect(
-      screen.getByRole("button", { name: "Approve selected" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Approve selected" })).toBeDisabled();
   });
 
   test("decides only on answers that are on the screen", async () => {
@@ -221,8 +207,7 @@ describe("Approvals", () => {
     api.get.mockImplementation((url) =>
       url.startsWith("pending-data/")
         ? new Promise((resolve) => {
-            load = () =>
-              resolve({ data: [{ question: 1, index: 0, value: "forty" }] });
+            load = () => resolve({ data: [{ question: 1, index: 0, value: "forty" }] });
           })
         : list(url)
     );
@@ -231,9 +216,7 @@ describe("Approvals", () => {
     expect(inRow("Clinic 1", "Reject")).toBeDisabled();
     expect(inRow("Clinic 2", "Approve")).toBeEnabled();
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
-    expect(
-      screen.getByRole("button", { name: "Approve selected" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Approve selected" })).toBeDisabled();
     load();
     await screen.findByText("forty");
     await waitFor(() => expect(inRow("Clinic 1", "Approve")).toBeEnabled());
@@ -247,10 +230,7 @@ describe("Approvals", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(await screen.findByText("forty")).toBeInTheDocument();
-    expect(inRow("Clinic 1", "Show answers")).toHaveAttribute(
-      "aria-expanded",
-      "true"
-    );
+    expect(inRow("Clinic 1", "Show answers")).toHaveAttribute("aria-expanded", "true");
   });
 
   test("does not approve answers of an unpublished form", async () => {
@@ -260,9 +240,7 @@ describe("Approvals", () => {
     expect(inRow("Clinic 1", "Approve")).toBeDisabled();
     expect(inRow("Clinic 1", "Reject")).toBeEnabled();
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
-    expect(
-      screen.getByRole("button", { name: "Approve selected" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Approve selected" })).toBeDisabled();
   });
 
   test("goes back to the first page when the last one is empty", async () => {
@@ -307,9 +285,7 @@ describe("Approvals", () => {
     await screen.findByText("Clinic 1");
     fireEvent.click(inRow("Clinic 1", "Delete"));
     await confirm("Delete");
-    await waitFor(() =>
-      expect(api.delete).toHaveBeenCalledWith("pending-data/1")
-    );
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("pending-data/1"));
   });
 
   test("filters by name on the server", async () => {
@@ -318,17 +294,13 @@ describe("Approvals", () => {
     const search = screen.getByPlaceholderText("Search...");
     fireEvent.change(search, { target: { value: "tobi & co" } });
     fireEvent.keyDown(search, { key: "Enter", code: "Enter", keyCode: 13 });
-    await waitFor(() =>
-      expect(calls("search=tobi+%26+co").length).toBeGreaterThan(0)
-    );
+    await waitFor(() => expect(calls("search=tobi+%26+co").length).toBeGreaterThan(0));
   });
 
   test("shows the latest submissions in the Control Center", async () => {
     show(PanelApprovals);
     expect(await screen.findByText("Clinic 1")).toBeInTheDocument();
-    expect(
-      await screen.findByText("2 submission(s) waiting for your review")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("2 submission(s) waiting for your review")).toBeInTheDocument();
     expect(calls("form-pending-batch")).toHaveLength(0);
     expect(screen.queryByText(/subordinate/)).not.toBeInTheDocument();
   });

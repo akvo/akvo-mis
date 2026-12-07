@@ -20,9 +20,7 @@ class TemplateTenantScopingTestCase(TestCase, TenantTestHelperMixin):
     """
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
         self.beta = self.create_tenant("beta", ["State", "City"], "Uganda")
 
     def test_administration_template_carries_only_its_own_levels(self):

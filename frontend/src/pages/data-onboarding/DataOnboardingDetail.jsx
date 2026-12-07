@@ -51,8 +51,8 @@ const DataOnboardingDetail = () => {
       .get(`/data-onboarding/${id}/report`, { responseType: "blob" })
       .then((res) => {
         const filename =
-          /filename="(?<f>[^"]+)"/.exec(res.headers["content-disposition"])
-            ?.groups?.f || `onboarding-report-${id}.xlsx`;
+          /filename="(?<f>[^"]+)"/.exec(res.headers["content-disposition"])?.groups?.f ||
+          `onboarding-report-${id}.xlsx`;
         const url = window.URL.createObjectURL(new Blob([res.data]));
         const link = document.createElement("a");
         link.href = url;
@@ -112,9 +112,7 @@ const DataOnboardingDetail = () => {
               showIcon
               message={
                 // A draft failure leaves no Proposal; an Apply failure does.
-                onboarding.proposal
-                  ? text.dataOnboardingApplyFailed
-                  : text.dataOnboardingFailed
+                onboarding.proposal ? text.dataOnboardingApplyFailed : text.dataOnboardingFailed
               }
               description={onboarding.error}
             />
@@ -147,9 +145,7 @@ const DataOnboardingDetail = () => {
               <Button
                 type="primary"
                 loading={applying}
-                disabled={
-                  blocked.length >= (onboarding.proposal?.forms.length || 0)
-                }
+                disabled={blocked.length >= (onboarding.proposal?.forms.length || 0)}
                 onClick={apply}
               >
                 {text.dataOnboardingApply}

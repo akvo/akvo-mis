@@ -22,9 +22,7 @@ const ManageData = () => {
     return uiText[activeLang];
   }, [activeLang]);
   // Get form_id from URL as default selectedForm
-  const formIdFromUrl = new URLSearchParams(window.location.search).get(
-    "form_id"
-  );
+  const formIdFromUrl = new URLSearchParams(window.location.search).get("form_id");
 
   const handleViewModeChange = (value) => {
     setViewMode(value);
@@ -48,10 +46,7 @@ const ManageData = () => {
               ]}
             />
             {activeTab === "data-list" && (
-              <DescriptionPanel
-                description={text.manageDataText}
-                title={text.manageDataTitle}
-              />
+              <DescriptionPanel description={text.manageDataText} title={text.manageDataTitle} />
             )}
           </Col>
         </Row>
@@ -67,15 +62,8 @@ const ManageData = () => {
             onViewModeChange={handleViewModeChange}
           />
           <Divider style={{ marginBottom: 8 }} />
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
-            <Tabs
-              className="manage-data-tab"
-              activeKey={activeTab}
-              onChange={setActiveTab}
-            >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
+            <Tabs className="manage-data-tab" activeKey={activeTab} onChange={setActiveTab}>
               <TabPane
                 tab={
                   <Space size="small">

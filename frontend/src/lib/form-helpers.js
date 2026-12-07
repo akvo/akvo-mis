@@ -9,18 +9,14 @@ import moment from "moment";
 export const getCascadeAnswerAPI = async (userLevel, id, questonAPI, value) => {
   const { initial, endpoint, query_params } = questonAPI;
   if (endpoint.includes("organisation")) {
-    const res = await fetch(
-      `${window.location.origin}${endpoint}${query_params}`
-    );
+    const res = await fetch(`${window.location.origin}${endpoint}${query_params}`);
     const apiData = await res.json();
     const findOrg = apiData?.children?.find((c) => c?.name === value);
     return { [id]: [findOrg?.id] };
   }
   if (initial) {
     const cascadeID = value || initial;
-    const res = await fetch(
-      `${window.location.origin}${endpoint}/${cascadeID}`
-    );
+    const res = await fetch(`${window.location.origin}${endpoint}/${cascadeID}`);
     const apiData = await res.json();
     if (endpoint.includes("administration")) {
       const parents = apiData?.path
@@ -28,9 +24,7 @@ export const getCascadeAnswerAPI = async (userLevel, id, questonAPI, value) => {
         ?.filter((a) => a !== "")
         .slice(1);
       const startLevel = userLevel ? userLevel - 1 : 0;
-      const admValues = [...parents, apiData?.id]
-        .map((a) => parseInt(a, 10))
-        .slice(startLevel);
+      const admValues = [...parents, apiData?.id].map((a) => parseInt(a, 10)).slice(startLevel);
       return {
         [id]: admValues,
       };
@@ -67,9 +61,7 @@ export const processFileUploads = async (questions = [], values) => {
         return false;
       }
       const question = questions.find((q) => q.id === questionId);
-      return (
-        question?.type === QUESTION_TYPES.attachment && val instanceof File
-      );
+      return question?.type === QUESTION_TYPES.attachment && val instanceof File;
     })
     .map(([key, val]) => {
       // Keep the original key format to maintain the repeatable structure
@@ -182,9 +174,7 @@ export const processRepeatableQuestions = (values, repeatableQuestions) => {
     }
 
     // Parse the key to get question ID and repetition index
-    const [baseId, repetitionIndex] = key.includes("-")
-      ? key.split("-")
-      : [key, "0"];
+    const [baseId, repetitionIndex] = key.includes("-") ? key.split("-") : [key, "0"];
 
     const baseIdNum = parseInt(baseId, 10);
 
@@ -223,9 +213,7 @@ export const processRepeatableQuestions = (values, repeatableQuestions) => {
       .sort((a, b) => a.index - b.index)
       .forEach((item) => {
         // Use our enhanced transformValue function with forApi=true
-        repeatableAnswers.push(
-          transformValue(question, item.value, true, item.index)
-        );
+        repeatableAnswers.push(transformValue(question, item.value, true, item.index));
       });
   });
 
@@ -234,8 +222,7 @@ export const processRepeatableQuestions = (values, repeatableQuestions) => {
 
 // An "allow other" answer is free text that matches no option, so an
 // unmatched value is shown as-is instead of "-".
-const optionLabel = (record, v) =>
-  record?.option?.find((o) => o.value === v)?.label || v;
+const optionLabel = (record, v) => record?.option?.find((o) => o.value === v)?.label || v;
 
 const optionDisplayValue = (record, value) => {
   if (!value?.length) {

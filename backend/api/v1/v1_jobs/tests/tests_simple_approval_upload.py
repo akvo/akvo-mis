@@ -15,16 +15,16 @@ from api.v1.v1_jobs.constants import JobStatus, JobTypes
 from api.v1.v1_jobs.job import seed_data_job
 from api.v1.v1_jobs.models import Jobs
 from api.v1.v1_jobs.seed_data import (
-    UnsavedRowsError, save_data, seed_excel_data,
+    UnsavedRowsError,
+    save_data,
+    seed_excel_data,
 )
 from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_profile.models import Administration, Role, UserRole
 from api.v1.v1_users.models import SystemUser, Tenant
 from utils.email_helper import EmailTypes
 
-FIXTURE = (
-    "api/v1/v1_jobs/tests/fixtures/test-success-new-registration.xlsx"
-)
+FIXTURE = "api/v1/v1_jobs/tests/fixtures/test-success-new-registration.xlsx"
 PUBLISH_TASK = "api.v1.v1_data.tasks.publish_form_data"
 
 
@@ -34,9 +34,7 @@ class SimpleApprovalUploadTestCase(TestCase):
         call_command("administration_seeder", "--test")
         call_command("form_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
-        self.tenant = Tenant.objects.create(
-            subdomain="acme", simple_approval=True
-        )
+        self.tenant = Tenant.objects.create(subdomain="acme", simple_approval=True)
         Administration.objects.update(tenant=self.tenant)
         Forms.objects.update(tenant=self.tenant)
         self.form = Forms.objects.get(pk=1)
@@ -62,25 +60,22 @@ class SimpleApprovalUploadTestCase(TestCase):
 
     def make_user(self, email, access, *administrations, **extra):
         user = SystemUser.objects.create(
-            email=email, first_name=email.split("@")[0], last_name="Test",
-            tenant=self.tenant, **extra,
+            email=email,
+            first_name=email.split("@")[0],
+            last_name="Test",
+            tenant=self.tenant,
+            **extra,
         )
         user.set_password("test")
         user.save()
-        role = Role.objects.filter(
-            role_role_access__data_access=access
-        ).first()
+        role = Role.objects.filter(role_role_access__data_access=access).first()
         for administration in administrations:
-            UserRole.objects.create(
-                user=user, role=role, administration=administration
-            )
+            UserRole.objects.create(user=user, role=role, administration=administration)
         UserForms.objects.create(user=user, form=self.form)
         return user
 
     def make_approver(self, email, *administrations):
-        return self.make_user(
-            email, DataAccessTypes.approve, *administrations
-        )
+        return self.make_user(email, DataAccessTypes.approve, *administrations)
 
     def write_sheet(self, rows):
         folder = tempfile.TemporaryDirectory()
@@ -147,9 +142,7 @@ class SimpleApprovalUploadTestCase(TestCase):
         ids = [r.id for r in records]
         self.assertEqual(len(ids), 2)
         self.assertFalse(DataBatch.objects.exists())
-        self.assertFalse(
-            FormData.objects.filter(id__in=ids, is_pending=True).exists()
-        )
+        self.assertFalse(FormData.objects.filter(id__in=ids, is_pending=True).exists())
         self.assertEqual(self.published_ids(), [ids])
         self.assertEqual(self.approver_emails(), [])
 
@@ -172,25 +165,29 @@ class SimpleApprovalUploadTestCase(TestCase):
 
         emails = self.approver_emails()
         self.assertEqual(len(emails), 1)
-        self.assertCountEqual(
-            emails[0], ["village@acme.org", "national@acme.org"]
-        )
+        self.assertCountEqual(emails[0], ["village@acme.org", "national@acme.org"])
 
     def test_monitoring_rows_nobody_can_approve_are_published(self):
         parent = FormData.objects.create(
-            name="Registration One", form=self.form,
-            administration=self.cawang, created_by=self.submitter,
+            name="Registration One",
+            form=self.form,
+            administration=self.cawang,
+            created_by=self.submitter,
         )
         question = self.child_form.form_questions.filter(
             type=QuestionTypes.text
         ).first()
         records = self.upload(
-            self.write_sheet([{
-                question.name: "08123456789",
-                "administration": None,
-                "geolocation": None,
-                "parent_id": parent.id,
-            }]),
+            self.write_sheet(
+                [
+                    {
+                        question.name: "08123456789",
+                        "administration": None,
+                        "geolocation": None,
+                        "parent_id": parent.id,
+                    }
+                ]
+            ),
             form=self.child_form,
         )
 
@@ -221,9 +218,7 @@ class SimpleApprovalUploadTestCase(TestCase):
 
         self.assertEqual(len(records), 1)
         self.assertNotEqual(records[0].id, original.id)
-        self.assertTrue(
-            FormData.objects.get(pk=records[0].id).is_pending
-        )
+        self.assertTrue(FormData.objects.get(pk=records[0].id).is_pending)
         self.assertEqual(self.published_ids(), [])
 
     def test_an_edit_knows_which_record_it_edits(self):
@@ -248,15 +243,19 @@ class SimpleApprovalUploadTestCase(TestCase):
 
     def test_a_monitoring_edit_knows_which_visit_it_edits(self):
         common = {
-            "administration": self.cawang, "created_by": self.submitter,
+            "administration": self.cawang,
+            "created_by": self.submitter,
         }
         parent = FormData.objects.create(
             name="Registration One", form=self.form, **common
         )
         visit, _ = [
             FormData.objects.create(
-                name=name, form=self.child_form, parent=parent,
-                uuid=parent.uuid, **common,
+                name=name,
+                form=self.child_form,
+                parent=parent,
+                uuid=parent.uuid,
+                **common,
             )
             for name in ("Visit 1", "Visit 2")
         ]
@@ -264,13 +263,17 @@ class SimpleApprovalUploadTestCase(TestCase):
             type=QuestionTypes.text
         ).first()
         records = self.upload(
-            self.write_sheet([{
-                "id": visit.id,
-                question.name: "08123456789",
-                "administration": None,
-                "geolocation": None,
-                "parent_id": parent.id,
-            }]),
+            self.write_sheet(
+                [
+                    {
+                        "id": visit.id,
+                        question.name: "08123456789",
+                        "administration": None,
+                        "geolocation": None,
+                        "parent_id": parent.id,
+                    }
+                ]
+            ),
             form=self.child_form,
         )
         self.assertEqual(records[0].edit_of, visit)
@@ -285,9 +288,7 @@ class SimpleApprovalUploadTestCase(TestCase):
                 raise RuntimeError("worker died")
             return save_data(**kwargs)
 
-        with patch(
-            "api.v1.v1_jobs.seed_data.save_data", fail_on_second_row
-        ):
+        with patch("api.v1.v1_jobs.seed_data.save_data", fail_on_second_row):
             with self.assertRaises(RuntimeError):
                 self.upload()
 
@@ -317,13 +318,12 @@ class SimpleApprovalUploadTestCase(TestCase):
         submitter = self.make_user(
             "both@acme.org", DataAccessTypes.submit, self.cawang, self.other
         )
-        self.assertEqual(
-            len(self.upload(self.two_area_file(), user=submitter)), 2
-        )
+        self.assertEqual(len(self.upload(self.two_area_file(), user=submitter)), 2)
 
     def test_the_submitter_is_told_which_rows_could_not_be_saved(self):
         job = Jobs.objects.create(
-            type=JobTypes.seed_data, status=JobStatus.on_progress,
+            type=JobTypes.seed_data,
+            status=JobStatus.on_progress,
             user=self.submitter,
             info={"file": "x.xlsx", "form": self.form.id},
         )
@@ -333,36 +333,37 @@ class SimpleApprovalUploadTestCase(TestCase):
             with open(kwargs["path"]) as file:
                 attached.append(file.read())
 
-        with patch(
-            "api.v1.v1_jobs.job.seed_excel_data",
-            side_effect=UnsavedRowsError([3]),
-        ), patch(
-            "api.v1.v1_jobs.job.pd.read_excel",
-            return_value=pd.DataFrame([1, 2]),
-        ), patch(
-            "api.v1.v1_jobs.job.send_email", side_effect=read
-        ) as send_email:
+        with (
+            patch(
+                "api.v1.v1_jobs.job.seed_excel_data",
+                side_effect=UnsavedRowsError([3]),
+            ),
+            patch(
+                "api.v1.v1_jobs.job.pd.read_excel",
+                return_value=pd.DataFrame([1, 2]),
+            ),
+            patch("api.v1.v1_jobs.job.send_email", side_effect=read) as send_email,
+        ):
             self.assertFalse(seed_data_job(job.id))
 
         email = send_email.call_args.kwargs
         self.assertEqual(email["type"], EmailTypes.upload_error)
-        self.assertEqual(
-            email["context"]["send_to"], [self.submitter.email]
-        )
+        self.assertEqual(email["context"]["send_to"], [self.submitter.email])
         self.assertIn("row 3", attached[0])
 
     def test_visits_wait_as_long_as_their_registration(self):
         parent = FormData.objects.create(
-            name="Registration One", form=self.form, is_pending=True,
-            administration=self.cawang, created_by=self.submitter,
+            name="Registration One",
+            form=self.form,
+            is_pending=True,
+            administration=self.cawang,
+            created_by=self.submitter,
         )
         question = self.child_form.form_questions.filter(
             type=QuestionTypes.text
         ).first()
         [visit] = self.upload(
-            self.write_sheet(
-                [{question.name: "0812", "parent_id": parent.id}]
-            ),
+            self.write_sheet([{question.name: "0812", "parent_id": parent.id}]),
             form=self.child_form,
         )
         self.assertTrue(FormData.objects.get(pk=visit.id).is_pending)
@@ -371,8 +372,11 @@ class SimpleApprovalUploadTestCase(TestCase):
     def test_superadmin_upload_is_published_as_before(self):
         self.make_approver("approver@acme.org", self.cawang)
         admin = SystemUser.objects.create_superuser(
-            email="admin@acme.org", password="Secret#Pass123",
-            first_name="A", last_name="A", tenant=self.tenant,
+            email="admin@acme.org",
+            password="Secret#Pass123",
+            first_name="A",
+            last_name="A",
+            tenant=self.tenant,
         )
         records = self.upload(user=admin)
 
@@ -387,9 +391,7 @@ class SimpleApprovalUploadTestCase(TestCase):
         self.make_approver("approver@acme.org", self.cawang)
         self.upload()
 
-        self.assertEqual(
-            DataBatch.objects.get().batch_data_list.count(), 2
-        )
+        self.assertEqual(DataBatch.objects.get().batch_data_list.count(), 2)
 
 
 @override_settings(USE_TZ=False)
@@ -408,17 +410,17 @@ class PublishFormDataTestCase(TestCase):
             for name in ("One", "Two")
         ]
         self.monitoring = FormData.objects.create(
-            name="One, visit", form=form.children.first(),
-            parent=self.registrations[0], **common,
+            name="One, visit",
+            form=form.children.first(),
+            parent=self.registrations[0],
+            **common,
         )
 
     def publish(self, *data):
         """Run the task; return (file uploads, view refreshes)."""
         with (
             patch("api.v1.v1_data.models.storage.upload") as upload,
-            patch(
-                "api.v1.v1_data.tasks.refresh_materialized_data"
-            ) as refresh,
+            patch("api.v1.v1_data.tasks.refresh_materialized_data") as refresh,
             override_settings(TEST_ENV=False),
             tempfile.TemporaryDirectory() as folder,
         ):
@@ -431,9 +433,7 @@ class PublishFormDataTestCase(TestCase):
         return upload.call_count, refresh.call_count
 
     def test_writes_registrations_and_refreshes_once(self):
-        self.assertEqual(
-            self.publish(*self.registrations, self.monitoring), (2, 1)
-        )
+        self.assertEqual(self.publish(*self.registrations, self.monitoring), (2, 1))
 
     def test_monitoring_alone_still_refreshes(self):
         self.assertEqual(self.publish(self.monitoring), (0, 1))

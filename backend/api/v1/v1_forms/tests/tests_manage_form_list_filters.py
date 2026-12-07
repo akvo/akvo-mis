@@ -67,13 +67,11 @@ class ManageFormListFiltersTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     # ── helpers ───────────────────────────────────
 
@@ -112,9 +110,7 @@ class ManageFormListFiltersTestCase(TestCase):
         self.assertEqual(res.status_code, 200)
 
     def _list(self, query=""):
-        res = self.client.get(
-            f"/api/v1/manage/forms{query}", **self.header
-        )
+        res = self.client.get(f"/api/v1/manage/forms{query}", **self.header)
         self.assertEqual(res.status_code, 200, res.content)
         return res.json()["data"]
 
@@ -191,9 +187,7 @@ class ManageFormListFiltersTestCase(TestCase):
         child = self._create("Findme Monitoring", ftype=2, parent=reg)
         data = self._list("?search=Findme")
         parent_row = next((r for r in data if r["id"] == reg), None)
-        self.assertIsNotNone(
-            parent_row, "parent must be returned as a container"
-        )
+        self.assertIsNotNone(parent_row, "parent must be returned as a container")
         child_ids = [c["id"] for c in parent_row.get("children", [])]
         self.assertIn(child, child_ids)
 
@@ -206,8 +200,7 @@ class ManageFormListFiltersTestCase(TestCase):
         FormData.objects.create(
             form=form, name="S1", administration=adm, created_by=self.admin
         )
-        row = next(r for r in self._list("?type=registration")
-                   if r["id"] == form_id)
+        row = next(r for r in self._list("?type=registration") if r["id"] == form_id)
         self.assertEqual(row["submission_count"], 1)
 
     # ── archived tab (D-8) ────────────────────────

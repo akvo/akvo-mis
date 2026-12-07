@@ -9,6 +9,7 @@ are lists of pairs, because strict schemas cannot have free-form keys.
 A Proposal drafted from a form definition (definition.py) has forms
 and no data.
 """
+
 import re
 
 from api.v1.v1_forms.functions import (
@@ -17,8 +18,16 @@ from api.v1.v1_forms.functions import (
 )
 
 QUESTION_TYPES = [
-    "input", "text", "number", "option", "multiple_option", "date", "geo",
-    "cascade", "image", "attachment",
+    "input",
+    "text",
+    "number",
+    "option",
+    "multiple_option",
+    "date",
+    "geo",
+    "cascade",
+    "image",
+    "attachment",
 ]
 # Answers a spreadsheet cell cannot hold: asked, never loaded.
 FILE_TYPES = ("image", "attachment")
@@ -58,10 +67,16 @@ QUESTION = _obj(
     tooltip=_null(STR),
     # Shown only when an earlier question has one of the option values,
     # a number within min..max, or a value equal (or not) to a text.
-    dependency=_arr(_obj(
-        question=STR, options=_arr(STR), min=_null(NUM), max=_null(NUM),
-        equal=_null(STR), notEqual=_null(STR),
-    )),
+    dependency=_arr(
+        _obj(
+            question=STR,
+            options=_arr(STR),
+            min=_null(NUM),
+            max=_null(NUM),
+            equal=_null(STR),
+            notEqual=_null(STR),
+        )
+    ),
     # How several dependency entries combine.
     dependency_rule={"type": "string", "enum": ["AND", "OR"]},
 )
@@ -72,9 +87,14 @@ FORM = _obj(
     name=STR,
     type={"type": "string", "enum": ["registration", "monitoring"]},
     parent=_null(STR),  # key of the registration form, for monitoring
-    question_group=_arr(_obj(
-        name=STR, label=STR, repeatable=BOOL, question=_arr(QUESTION),
-    )),
+    question_group=_arr(
+        _obj(
+            name=STR,
+            label=STR,
+            repeatable=BOOL,
+            question=_arr(QUESTION),
+        )
+    ),
 )
 
 DATA = _obj(
@@ -87,14 +107,15 @@ DATA = _obj(
     administration_columns=_arr(STR),
     geo=_null(_obj(lat=_null(STR), lng=_null(STR), column=_null(STR))),
     columns=_arr(_obj(question=STR, column=STR)),
-    value_maps=_arr(
-        _obj(question=STR, values=_arr(_obj(raw=STR, label=STR)))
-    ),
+    value_maps=_arr(_obj(question=STR, values=_arr(_obj(raw=STR, label=STR)))),
     date_format=_null(STR),
-    multi_separator={**_null(STR), "description": (
-        "The characters that separate choices in a multi-select cell; each"
-        " character splits on its own (not a pattern). Null: any of ;,|/"
-    )},
+    multi_separator={
+        **_null(STR),
+        "description": (
+            "The characters that separate choices in a multi-select cell; each"
+            " character splits on its own (not a pattern). Null: any of ;,|/"
+        ),
+    },
     unmapped_columns=_arr(_obj(column=STR, reason=STR)),
 )
 
@@ -121,9 +142,15 @@ def _shape_errors(schema, value, path):
     elif kind == "number":
         ok = isinstance(value, (int, float)) and not isinstance(value, bool)
     else:
-        ok = isinstance(value, {
-            "object": dict, "array": list, "string": str, "boolean": bool,
-        }[kind])
+        ok = isinstance(
+            value,
+            {
+                "object": dict,
+                "array": list,
+                "string": str,
+                "boolean": bool,
+            }[kind],
+        )
     if not ok:
         return [f"{path}: must be {kind}"]
     if "enum" in schema and value not in schema["enum"]:
@@ -154,8 +181,7 @@ def validate_proposal(proposal, profile):
     normalize(proposal, profile)
 
     sheets = {
-        s["name"]: {c["name"]: c for c in s["columns"]}
-        for s in profile["sheets"]
+        s["name"]: {c["name"]: c for c in s["columns"]} for s in profile["sheets"]
     }
 
     def check_columns(path, sheet, names):
@@ -169,7 +195,8 @@ def validate_proposal(proposal, profile):
             errors.append("administration.source: unknown sheet")
         else:
             check_columns(
-                "administration.source", sheets[source["sheet"]],
+                "administration.source",
+                sheets[source["sheet"]],
                 source["columns"],
             )
 
@@ -178,13 +205,9 @@ def validate_proposal(proposal, profile):
         if form["key"] in forms:
             errors.append(f"forms[{i}]: key '{form['key']}' is used twice")
         forms[form["key"]] = form
-        for issue in validate_form_definition(
-            normalize_form_definition(form)
-        ):
+        for issue in validate_form_definition(normalize_form_definition(form)):
             if issue["level"] == "error":
-                errors.append(
-                    f"forms[{i}].{issue['path']}: {issue['message']}"
-                )
+                errors.append(f"forms[{i}].{issue['path']}: {issue['message']}")
 
     for i, form in enumerate(proposal["forms"]):
         parent = forms.get(form["parent"])
@@ -223,17 +246,17 @@ def validate_proposal(proposal, profile):
             continue
         parent = specs.get(form["parent"])
         if form["type"] == "monitoring" and (
-            not parent
-            or len(spec["parent_key_columns"]) != len(parent["key_columns"])
+            not parent or len(spec["parent_key_columns"]) != len(parent["key_columns"])
         ):
             errors.append(
-                f"{path}.parent_key_columns: must match the parent sheet's"
-                " key_columns"
+                f"{path}.parent_key_columns: must match the parent sheet's key_columns"
             )
         geo = spec["geo"] or {}
         check_columns(
-            path, sheet,
-            spec["key_columns"] + spec["parent_key_columns"]
+            path,
+            sheet,
+            spec["key_columns"]
+            + spec["parent_key_columns"]
             + spec["administration_columns"]
             + [c for c in geo.values() if c]
             + [c["column"] for c in spec["columns"]]
@@ -264,37 +287,49 @@ def _is_code(v):
 
 
 def _settle_questions(form, definition):
-    questions = {q["name"]: q for g in form["question_group"]
-                 for q in g["question"]}
+    questions = {q["name"]: q for g in form["question_group"] for q in g["question"]}
     for q in questions.values():
         if q["type"] == "cascade" and not _is_location(q):
             q.update(type="input", option=[], extra=None)
         # Not in a data Proposal: its value maps name option labels.
         options = q["option"] if definition else []
-        if options and all(_is_code(o["label"]) for o in options) and \
-                not all(_is_code(o["value"]) for o in options):
+        if (
+            options
+            and all(_is_code(o["label"]) for o in options)
+            and not all(_is_code(o["value"]) for o in options)
+        ):
             for o in options:
                 o["label"], o["value"] = o["value"], o["label"]
     for q in questions.values():
         for d in q["dependency"]:
             parent = questions.get(d["question"])
             if parent and parent["option"]:
-                values = {o["label"].strip().casefold(): o["value"]
-                          for o in parent["option"]}
-                values.update({o["value"].strip().casefold(): o["value"]
-                               for o in parent["option"]})
-                d["options"] = [values[v.strip().casefold()]
-                                for v in d["options"]
-                                if v.strip().casefold() in values]
+                values = {
+                    o["label"].strip().casefold(): o["value"] for o in parent["option"]
+                }
+                values.update(
+                    {
+                        o["value"].strip().casefold(): o["value"]
+                        for o in parent["option"]
+                    }
+                )
+                d["options"] = [
+                    values[v.strip().casefold()]
+                    for v in d["options"]
+                    if v.strip().casefold() in values
+                ]
         q["dependency"] = [
-            d for d in q["dependency"]
+            d
+            for d in q["dependency"]
             if d["options"] or any(d[k] is not None for k in DEPENDENCY_KEYS)
         ]
 
 
 def _is_location(question):
-    return question["type"] == "cascade" and \
-        (question["extra"] or {}).get("type") == "administration"
+    return (
+        question["type"] == "cascade"
+        and (question["extra"] or {}).get("type") == "administration"
+    )
 
 
 def normalize(proposal, profile):
@@ -324,22 +359,23 @@ def normalize(proposal, profile):
     - a column in use is not listed as not loaded.
     """
     sheets = {
-        s["name"]: {c["name"]: c for c in s["columns"]}
-        for s in profile["sheets"]
+        s["name"]: {c["name"]: c for c in s["columns"]} for s in profile["sheets"]
     }
     specs = {d["form"]: d for d in proposal["data"]}
     kinds = {f["key"]: f["type"] for f in proposal["forms"]}
 
     def copies_parent(form):
         spec, parent = specs.get(form["key"]), specs.get(form["parent"])
-        return form["type"] == "monitoring" and spec and parent and \
-            kinds.get(form["parent"]) == "registration" and \
-            spec["sheet"] == parent["sheet"] and \
-            set(spec["key_columns"]) == set(parent["key_columns"])
+        return (
+            form["type"] == "monitoring"
+            and spec
+            and parent
+            and kinds.get(form["parent"]) == "registration"
+            and spec["sheet"] == parent["sheet"]
+            and set(spec["key_columns"]) == set(parent["key_columns"])
+        )
 
-    proposal["forms"] = [
-        f for f in proposal["forms"] if not copies_parent(f)
-    ]
+    proposal["forms"] = [f for f in proposal["forms"] if not copies_parent(f)]
     forms = {f["key"]: f for f in proposal["forms"]}
     proposal["data"] = [d for d in proposal["data"] if d["form"] in forms]
     for form in forms.values():
@@ -347,58 +383,63 @@ def normalize(proposal, profile):
     for form in forms.values():
         if form["type"] == "monitoring":
             for g in form["question_group"]:
-                g["question"] = [
-                    q for q in g["question"] if not _is_location(q)
-                ]
+                g["question"] = [q for q in g["question"] if not _is_location(q)]
             form["question_group"] = [
                 g for g in form["question_group"] if g["question"]
             ]
     source = proposal["administration"]["source"]
     for spec in proposal["data"]:
         form = forms[spec["form"]]
-        questions = {q["name"]: q for g in form["question_group"]
-                     for q in g["question"]}
+        questions = {
+            q["name"]: q for g in form["question_group"] for q in g["question"]
+        }
         for c in spec["columns"]:
             if c["question"] not in questions:
-                spec["unmapped_columns"].append({
-                    "column": c["column"],
-                    "reason": "The form has no question for this column.",
-                })
+                spec["unmapped_columns"].append(
+                    {
+                        "column": c["column"],
+                        "reason": "The form has no question for this column.",
+                    }
+                )
             elif questions[c["question"]]["type"] in FILE_TYPES:
-                spec["unmapped_columns"].append({
-                    "column": c["column"],
-                    "reason": "Photos and files cannot be loaded from a"
-                              " spreadsheet.",
-                })
+                spec["unmapped_columns"].append(
+                    {
+                        "column": c["column"],
+                        "reason": "Photos and files cannot be loaded from a"
+                        " spreadsheet.",
+                    }
+                )
         location = {n for n, q in questions.items() if _is_location(q)}
-        moved = [c["column"] for c in spec["columns"]
-                 if c["question"] in location]
-        spec["columns"] = [c for c in spec["columns"]
-                           if c["question"] in questions
-                           and c["question"] not in location
-                           and questions[c["question"]]["type"]
-                           not in FILE_TYPES]
+        moved = [c["column"] for c in spec["columns"] if c["question"] in location]
+        spec["columns"] = [
+            c
+            for c in spec["columns"]
+            if c["question"] in questions
+            and c["question"] not in location
+            and questions[c["question"]]["type"] not in FILE_TYPES
+        ]
         sheet = sheets.get(spec["sheet"], {})
         fed = {c["question"]: c["column"] for c in spec["columns"]}
         spec["value_maps"] = [
-            vm for vm in spec["value_maps"]
+            vm
+            for vm in spec["value_maps"]
             if "values" in sheet.get(fed.get(vm["question"]), {})
         ]
         for name, column in fed.items():
             q = questions[name]
-            if q["type"] in ("option", "multiple_option") and \
-                    "values" not in sheet.get(column, {}):
+            if q["type"] in ("option", "multiple_option") and "values" not in sheet.get(
+                column, {}
+            ):
                 q.update(type="input", option=[])
-        if form["type"] != "registration" or \
-                spec["administration_columns"]:
+        if form["type"] != "registration" or spec["administration_columns"]:
             continue
         spec["administration_columns"] = list(dict.fromkeys(moved))
         if spec["administration_columns"] and not source["columns"]:
-            source.update(sheet=spec["sheet"],
-                          columns=spec["administration_columns"])
+            source.update(sheet=spec["sheet"], columns=spec["administration_columns"])
     for spec in proposal["data"]:
         used = set(
-            spec["key_columns"] + spec["parent_key_columns"]
+            spec["key_columns"]
+            + spec["parent_key_columns"]
             + spec["administration_columns"]
             + [c for c in (spec["geo"] or {}).values() if c]
             + [c["column"] for c in spec["columns"]]

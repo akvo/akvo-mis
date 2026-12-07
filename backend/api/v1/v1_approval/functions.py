@@ -40,9 +40,7 @@ def review_scope(user: SystemUser, with_deleted: bool = False):
     accessible_administration_q is no substitute. It counts every role, so
     somebody who only submits for an area would be able to approve there.
     """
-    manager = (
-        FormData.objects_with_deleted if with_deleted else FormData.objects
-    )
+    manager = FormData.objects_with_deleted if with_deleted else FormData.objects
     queryset = manager.for_user(user)
     if user.is_superuser:
         return queryset
@@ -55,9 +53,7 @@ def review_scope(user: SystemUser, with_deleted: bool = False):
             administration__path__startswith=f"{area.path or ''}{area.id}."
         )
     forms = user.user_form.values("form_id")
-    return queryset.filter(
-        areas, Q(form_id__in=forms) | Q(form__parent_id__in=forms)
-    )
+    return queryset.filter(areas, Q(form_id__in=forms) | Q(form__parent_id__in=forms))
 
 
 def reviewable_by(user: SystemUser):
@@ -66,9 +62,7 @@ def reviewable_by(user: SystemUser):
     Data in a batch opened before simple approval was switched on is left
     to that batch.
     """
-    return review_scope(user).filter(
-        is_pending=True, data_batch_list__isnull=True
-    )
+    return review_scope(user).filter(is_pending=True, data_batch_list__isnull=True)
 
 
 def lock_simple_approval(tenant: Tenant) -> Tenant:
@@ -103,9 +97,7 @@ def lock_for_decision(user: SystemUser, ids: list) -> list:
     rows = (
         FormData.objects_with_deleted.filter(pk__in=ids)
         .select_for_update(of=("self",), no_key=True)
-        .select_related(
-            "form", "parent", "edit_of", "data_batch_list", "created_by"
-        )
+        .select_related("form", "parent", "edit_of", "data_batch_list", "created_by")
         .order_by("pk")
     )
     return sorted(
@@ -125,10 +117,7 @@ def undecidable_reason(data: FormData, versions: dict = None):
     `versions` holds the version the reviewer saw, by id as text.
     """
     # An approved edit was merged into its original: deleted, still pending.
-    if (
-        not data.is_pending
-        or data.review_status == DataApprovalStatus.approved
-    ):
+    if not data.is_pending or data.review_status == DataApprovalStatus.approved:
         return "already_approved"
     if data.deleted_at:
         return "deleted"
@@ -174,7 +163,9 @@ def lock_originals(rows: list):
         d.id: d
         for d in FormData.objects_with_deleted.filter(
             pk__in={d.edit_of_id for d in edits}
-        ).select_for_update(no_key=True).order_by("pk")
+        )
+        .select_for_update(no_key=True)
+        .order_by("pk")
     }
     for edit in edits:
         edit.edit_of = originals[edit.edit_of_id]
@@ -190,9 +181,7 @@ def merge_edit(edit: FormData):
     """
     now = timezone.now()
     original = edit.edit_of
-    current = {
-        (a.question_id, a.index): a for a in original.data_answer.all()
-    }
+    current = {(a.question_id, a.index): a for a in original.data_answer.all()}
     for change in edit.data_answer.all():
         answer = current.get((change.question_id, change.index))
         if answer:
@@ -222,15 +211,11 @@ def merge_edit(edit: FormData):
     original.updated = now
     original.updated_by = edit.created_by
     original.save(
-        update_fields=[
-            "name", "administration", "geo", "updated", "updated_by"
-        ]
+        update_fields=["name", "administration", "geo", "updated", "updated_by"]
     )
 
 
-def approve_submissions(
-    user: SystemUser, ids: list, versions: dict = None
-) -> dict:
+def approve_submissions(user: SystemUser, ids: list, versions: dict = None) -> dict:
     """Publish submissions. One approver is enough, whatever their level."""
     updated, skipped, edits = [], [], []
     with transaction.atomic():
@@ -259,16 +244,14 @@ def approve_submissions(
         }
         edit_ids = [d.id for d in edits]
         # `updated` lets a device that already synced pick the row up.
-        FormData.objects.filter(pk__in=updated).exclude(
-            pk__in=edit_ids
-        ).update(is_pending=False, updated=now, **decision)
+        FormData.objects.filter(pk__in=updated).exclude(pk__in=edit_ids).update(
+            is_pending=False, updated=now, **decision
+        )
         for edit in edits:
             merge_edit(edit)
         # A merged edit is no record of its own. It is kept, deleted, for
         # who approved it.
-        FormData.objects.filter(pk__in=edit_ids).update(
-            deleted_at=now, **decision
-        )
+        FormData.objects.filter(pk__in=edit_ids).update(deleted_at=now, **decision)
     published = [i for i in updated if i not in edit_ids]
     published += [d.edit_of_id for d in edits]
     if published:
@@ -279,9 +262,7 @@ def approve_submissions(
     return {"updated": updated, "skipped": skipped}
 
 
-def reject_submissions(
-    user: SystemUser, ids: list, versions: dict = None
-) -> dict:
+def reject_submissions(user: SystemUser, ids: list, versions: dict = None) -> dict:
     """Mark submissions rejected. They stay pending, so they stay out of the
     dataset and can still be edited and approved."""
     updated, skipped = [], []
@@ -334,9 +315,7 @@ def reopen_corrected_batch(batch, user):
     approve: that also finishes the batch, which a correction does not do.
     A lower level number is a higher level.
     """
-    approvals = list(
-        batch.batch_approval.select_related("administration__level")
-    )
+    approvals = list(batch.batch_approval.select_related("administration__level"))
     approved = {
         a.administration.level.level
         for a in approvals
@@ -354,10 +333,7 @@ def reopen_corrected_batch(batch, user):
         elif (
             approval.status == DataApprovalStatus.pending
             and approval.user_id == user.id
-            and any(
-                level < approval.administration.level.level
-                for level in rejected
-            )
+            and any(level < approval.administration.level.level for level in rejected)
         ):
             approval.status = DataApprovalStatus.approved
         else:

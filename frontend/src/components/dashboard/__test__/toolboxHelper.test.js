@@ -80,26 +80,17 @@ describe("toolboxHelper - buildToolboxConfig", () => {
   });
 
   test("respects position presets (top-left, bottom-right, bottom-left)", () => {
-    const topLeft = buildToolboxConfig(
-      { enabled: true, position: "top-left" },
-      "line"
-    );
+    const topLeft = buildToolboxConfig({ enabled: true, position: "top-left" }, "line");
     expect(topLeft.left).toBe(10);
     expect(topLeft.top).toBe(0);
     expect(topLeft.right).toBeUndefined();
 
-    const bottomRight = buildToolboxConfig(
-      { enabled: true, position: "bottom-right" },
-      "scatter"
-    );
+    const bottomRight = buildToolboxConfig({ enabled: true, position: "bottom-right" }, "scatter");
     expect(bottomRight.right).toBe(10);
     expect(bottomRight.bottom).toBe(0);
     expect(bottomRight.top).toBeUndefined();
 
-    const bottomLeft = buildToolboxConfig(
-      { enabled: true, position: "bottom-left" },
-      "bar"
-    );
+    const bottomLeft = buildToolboxConfig({ enabled: true, position: "bottom-left" }, "bar");
     expect(bottomLeft.left).toBe(10);
     expect(bottomLeft.bottom).toBe(0);
   });

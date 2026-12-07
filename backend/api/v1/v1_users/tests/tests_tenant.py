@@ -32,9 +32,7 @@ class TenantModelTestCase(TestCase):
         self.assertEqual(tenant.language, "en")
 
     def test_tenant_persists_custom_language(self):
-        tenant = Tenant.objects.create(
-            subdomain="french-workspace", language="fr"
-        )
+        tenant = Tenant.objects.create(subdomain="french-workspace", language="fr")
         tenant.refresh_from_db()
         self.assertEqual(tenant.language, "fr")
 

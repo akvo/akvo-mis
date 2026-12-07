@@ -38,12 +38,8 @@ describe("Sidebar Tour Menu & Data Attributes", () => {
     expect(tourMenuItem).toBeInTheDocument();
 
     // Verify data-tour attributes are present in DOM
-    expect(
-      container.querySelector('[data-tour="sidebar-product-tour"]')
-    ).toBeInTheDocument();
-    expect(
-      container.querySelector('[data-tour="sidebar-documentation"]')
-    ).toBeInTheDocument();
+    expect(container.querySelector('[data-tour="sidebar-product-tour"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-tour="sidebar-documentation"]')).toBeInTheDocument();
 
     // Click Take a tour inside act
     act(() => {

@@ -5,7 +5,9 @@ from django.apps import apps
 
 from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_approval.models import (
-    DataApproval, DataBatch, DataBatchList,
+    DataApproval,
+    DataBatch,
+    DataBatchList,
 )
 from api.v1.v1_approval.tests.simple_approval_base import (
     SimpleApprovalTestCase,
@@ -43,22 +45,26 @@ class BatchTestCase(SimpleApprovalTestCase):
         data = self.make_data()
         self.answer(data, self.questions["beds"], value=10)
         batch = DataBatch.objects.create(
-            name=name, form=self.a["form"], user=self.submitter,
+            name=name,
+            form=self.a["form"],
+            user=self.submitter,
             administration=self.a["village"],
         )
         DataBatchList.objects.create(batch=batch, data=data)
         for user, status in approvers:
             role = user.user_user_role.get()
             DataApproval.objects.create(
-                batch=batch, user=user, role=role.role, status=status,
+                batch=batch,
+                user=user,
+                role=role.role,
+                status=status,
                 administration=role.administration,
             )
         return batch, data
 
     def correct(self, user, data, value=25):
         res = self.client.put(
-            f"/api/v1/form-pending-data/{self.a['form'].id}"
-            f"?pending_data_id={data.id}",
+            f"/api/v1/form-pending-data/{self.a['form'].id}?pending_data_id={data.id}",
             [{"question": self.questions["beds"].id, "value": value}],
             content_type="application/json",
             **self.auth(user),
@@ -114,9 +120,7 @@ class BatchCorrectionTestCase(BatchTestCase):
         self.assertEqual(self.status_of(self.lower, batch), REJECTED)
 
     def test_a_correction_sends_a_batch_back_to_who_rejected_it(self):
-        batch, data = self.make_batch(
-            (self.lower, PENDING), (self.upper, REJECTED)
-        )
+        batch, data = self.make_batch((self.lower, PENDING), (self.upper, REJECTED))
         self.correct(self.lower, data)
         self.assertEqual(self.waiting_for(self.upper), [batch.id])
         self.assertEqual(self.decide(self.upper, batch).status_code, 200)
@@ -146,9 +150,7 @@ class BatchCorrectionTestCase(BatchTestCase):
         )
 
     def test_a_correction_does_not_pass_the_batch_on(self):
-        batch, data = self.make_batch(
-            (self.lower, PENDING), (self.upper, PENDING)
-        )
+        batch, data = self.make_batch((self.lower, PENDING), (self.upper, PENDING))
         self.correct(self.lower, data)
         self.assertEqual(self.waiting_for(self.upper), [])
         self.assertEqual(self.decide(self.lower, batch).status_code, 200)
@@ -163,12 +165,8 @@ class BatchCorrectionTestCase(BatchTestCase):
             with self.subTest(user=user.email):
                 batch, data = self.make_batch((self.lower, REJECTED))
                 self.correct(user, data)
-                self.assertEqual(
-                    self.status_of(self.lower, batch), PENDING
-                )
-                self.assertEqual(
-                    self.decide(self.lower, batch).status_code, 200
-                )
+                self.assertEqual(self.status_of(self.lower, batch), PENDING)
+                self.assertEqual(self.decide(self.lower, batch).status_code, 200)
                 self.assertFinished(batch, data)
 
 
@@ -181,9 +179,7 @@ class ReopenStuckBatchesTestCase(BatchTestCase):
         ).reopen_stuck_batches(apps, None)
 
     def test_a_stuck_batch_can_be_finished(self):
-        batch, data = self.make_batch(
-            (self.lower, APPROVED), (self.upper, APPROVED)
-        )
+        batch, data = self.make_batch((self.lower, APPROVED), (self.upper, APPROVED))
         self.reopen()
         self.assertEqual(self.status_of(self.lower, batch), APPROVED)
         self.assertEqual(self.waiting_for(self.upper), [batch.id])
@@ -194,17 +190,13 @@ class ReopenStuckBatchesTestCase(BatchTestCase):
         # Only a correction could approve before the levels below had
         for status in (PENDING, REJECTED):
             with self.subTest(lower=status):
-                batch, _ = self.make_batch(
-                    (self.lower, status), (self.upper, APPROVED)
-                )
+                batch, _ = self.make_batch((self.lower, status), (self.upper, APPROVED))
                 self.reopen()
                 self.assertEqual(self.status_of(self.lower, batch), status)
                 self.assertEqual(self.status_of(self.upper, batch), PENDING)
 
     def test_one_of_two_peers_is_enough_to_be_stuck(self):
-        batch, _ = self.make_batch(
-            (self.lower, APPROVED), (self.peer, PENDING)
-        )
+        batch, _ = self.make_batch((self.lower, APPROVED), (self.peer, PENDING))
         self.assertEqual(self.waiting_for(self.peer), [])
         self.reopen()
         self.assertEqual(self.waiting_for(self.lower), [batch.id])
@@ -222,15 +214,9 @@ class ReopenStuckBatchesTestCase(BatchTestCase):
         self.make_batch((self.lower, APPROVED), (self.upper, PENDING))
         self.make_batch((self.lower, APPROVED), (self.upper, REJECTED))
         self.make_batch((self.lower, REJECTED), (self.peer, PENDING))
-        before = list(
-            DataApproval.objects.order_by("id").values_list("id", "status")
-        )
+        before = list(DataApproval.objects.order_by("id").values_list("id", "status"))
         self.reopen()
         self.assertEqual(
-            list(
-                DataApproval.objects.order_by("id").values_list(
-                    "id", "status"
-                )
-            ),
+            list(DataApproval.objects.order_by("id").values_list("id", "status")),
             before,
         )

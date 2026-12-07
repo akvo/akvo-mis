@@ -76,16 +76,12 @@ class EmbedDocumentTestCase(TestCase, ProfileTestHelperMixin):
 
     def url(self, dashboard=None):
         res = self.client.get(
-            "/api/v1/dashboards/{0}".format(
-                (dashboard or self.dashboard).slug
-            )
+            "/api/v1/dashboards/{0}".format((dashboard or self.dashboard).slug)
         )
         return res.json()["embed_url"]
 
     def fetch(self, url, host=EMBED_HOSTNAME):
-        return self.client.get(
-            url.replace(EMBED_ORIGIN, ""), HTTP_HOST=host
-        )
+        return self.client.get(url.replace(EMBED_ORIGIN, ""), HTTP_HOST=host)
 
     # ── what it serves ──
 
@@ -120,8 +116,7 @@ class EmbedDocumentTestCase(TestCase, ProfileTestHelperMixin):
         # rule must match only a frame that declares neither.
         body = self.fetch(self.url()).content.decode()
         self.assertIn(
-            "body>iframe:not([width]):not([height])"
-            "{width:100%;height:100%}",
+            "body>iframe:not([width]):not([height]){width:100%;height:100%}",
             body,
         )
 
@@ -192,18 +187,23 @@ class EmbedDocumentTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_a_widgets_dashboard_has_no_embed_url(self):
         widgets = Dashboard.objects.create(
-            name="Coverage", slug="coverage",
+            name="Coverage",
+            slug="coverage",
             kind=DashboardKind.widgets,
             root_form=Forms.objects.get(pk=6001),
-            tenant=self.user.tenant, created_by=self.user,
-            status=DashboardStatus.published, is_public=True,
+            tenant=self.user.tenant,
+            created_by=self.user,
+            status=DashboardStatus.published,
+            is_public=True,
             published_config={"default_filters": {}, "widgets": []},
         )
         self.assertIsNone(self.url(widgets))
 
 
 @override_settings(
-    USE_TZ=False, EMBED_HOST=EMBED_ORIGIN, CACHES=PROCESS_EMBED_CACHE,
+    USE_TZ=False,
+    EMBED_HOST=EMBED_ORIGIN,
+    CACHES=PROCESS_EMBED_CACHE,
 )
 class EmbedPreviewTestCase(TestCase, ProfileTestHelperMixin):
     """Preview must show what a viewer sees, including unsaved markup."""
@@ -222,19 +222,21 @@ class EmbedPreviewTestCase(TestCase, ProfileTestHelperMixin):
         token = RefreshToken.for_user(self.user).access_token
         self.header = {"HTTP_AUTHORIZATION": "Bearer {0}".format(token)}
         self.embed = Dashboard.objects.create(
-            name="Draft", slug="draft", kind=DashboardKind.embed,
-            root_form=None, embed_snippet="<iframe src='https://x/'></iframe>",
-            tenant=getattr(self.user, "tenant", None), created_by=self.user,
+            name="Draft",
+            slug="draft",
+            kind=DashboardKind.embed,
+            root_form=None,
+            embed_snippet="<iframe src='https://x/'></iframe>",
+            tenant=getattr(self.user, "tenant", None),
+            created_by=self.user,
         )
 
     def preview(self, dashboard, snippet):
         return self.client.post(
-            "/api/v1/manage/dashboards/{0}/embed-preview".format(
-                dashboard.id
-            ),
+            "/api/v1/manage/dashboards/{0}/embed-preview".format(dashboard.id),
             json.dumps({"embed_snippet": snippet}),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     def test_it_serves_the_unsaved_markup(self):
@@ -242,9 +244,7 @@ class EmbedPreviewTestCase(TestCase, ProfileTestHelperMixin):
         res = self.preview(self.embed, draft)
         self.assertEqual(res.status_code, 200, res.content)
         url = res.json()["embed_url"]
-        doc = self.client.get(
-            url.replace(EMBED_ORIGIN, ""), HTTP_HOST=EMBED_HOSTNAME
-        )
+        doc = self.client.get(url.replace(EMBED_ORIGIN, ""), HTTP_HOST=EMBED_HOSTNAME)
         self.assertEqual(doc.status_code, 200)
         self.assertIn(draft, doc.content.decode())
 
@@ -268,9 +268,7 @@ class EmbedPreviewTestCase(TestCase, ProfileTestHelperMixin):
             version=1,
         )
 
-        doc = self.client.get(
-            url.replace(EMBED_ORIGIN, ""), HTTP_HOST=EMBED_HOSTNAME
-        )
+        doc = self.client.get(url.replace(EMBED_ORIGIN, ""), HTTP_HOST=EMBED_HOSTNAME)
         self.assertEqual(doc.status_code, 200, doc.content)
         self.assertIn(draft, doc.content.decode())
 
@@ -281,10 +279,12 @@ class EmbedPreviewTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_a_widgets_dashboard_is_refused(self):
         widgets = Dashboard.objects.create(
-            name="Coverage", slug="coverage-2",
+            name="Coverage",
+            slug="coverage-2",
             kind=DashboardKind.widgets,
             root_form=Forms.objects.get(pk=6001),
-            tenant=getattr(self.user, "tenant", None), created_by=self.user,
+            tenant=getattr(self.user, "tenant", None),
+            created_by=self.user,
         )
         res = self.preview(widgets, "<iframe></iframe>")
         self.assertEqual(res.status_code, 400)
@@ -303,12 +303,8 @@ class EmbedPreviewTestCase(TestCase, ProfileTestHelperMixin):
         )
         token = RefreshToken.for_user(consumer).access_token
         res = self.client.post(
-            "/api/v1/manage/dashboards/{0}/embed-preview".format(
-                self.embed.id
-            ),
-            json.dumps(
-                {"embed_snippet": "<iframe src='https://x/'></iframe>"}
-            ),
+            "/api/v1/manage/dashboards/{0}/embed-preview".format(self.embed.id),
+            json.dumps({"embed_snippet": "<iframe src='https://x/'></iframe>"}),
             content_type="application/json",
             HTTP_AUTHORIZATION="Bearer {0}".format(token),
         )
@@ -332,11 +328,13 @@ class EmbedSubdomainReservationTestCase(TestCase):
     def register(self, subdomain):
         return self.client.post(
             "/api/v1/register",
-            json.dumps({
-                "email": "someone@example.org",
-                "password": "Secret#Pass123",
-                "subdomain": subdomain,
-            }),
+            json.dumps(
+                {
+                    "email": "someone@example.org",
+                    "password": "Secret#Pass123",
+                    "subdomain": subdomain,
+                }
+            ),
             content_type="application/json",
             HTTP_HOST="mis.example.org",
         )
@@ -360,7 +358,9 @@ class EmbedSubdomainReservationTestCase(TestCase):
 
 
 @override_settings(
-    USE_TZ=False, EMBED_HOST=EMBED_ORIGIN, CACHES=PROCESS_EMBED_CACHE,
+    USE_TZ=False,
+    EMBED_HOST=EMBED_ORIGIN,
+    CACHES=PROCESS_EMBED_CACHE,
 )
 class EmbedEntitlementTestCase(TestCase, ProfileTestHelperMixin):
     """Embedding is a commercial tier, and losing it stops the render.
@@ -403,9 +403,7 @@ class EmbedEntitlementTestCase(TestCase, ProfileTestHelperMixin):
         return self.client.get("/api/v1/dashboards/sales").json()
 
     def fetch(self, url):
-        return self.client.get(
-            url.replace(EMBED_ORIGIN, ""), HTTP_HOST=EMBED_HOSTNAME
-        )
+        return self.client.get(url.replace(EMBED_ORIGIN, ""), HTTP_HOST=EMBED_HOSTNAME)
 
     # ── minting ──
 
@@ -440,12 +438,10 @@ class EmbedEntitlementTestCase(TestCase, ProfileTestHelperMixin):
 
     def preview(self, snippet):
         return self.client.post(
-            "/api/v1/manage/dashboards/{0}/embed-preview".format(
-                self.dashboard.id
-            ),
+            "/api/v1/manage/dashboards/{0}/embed-preview".format(self.dashboard.id),
             json.dumps({"embed_snippet": snippet}),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     def test_preview_is_refused_for_an_unentitled_workspace(self):
@@ -474,13 +470,15 @@ class EmbedEntitlementTestCase(TestCase, ProfileTestHelperMixin):
         set_embedding(self.user.tenant, False)
         res = self.client.post(
             "/api/v1/manage/dashboards",
-            json.dumps({
-                "name": "New",
-                "kind": "embed",
-                "embed_snippet": "<iframe src='https://x/'></iframe>",
-            }),
+            json.dumps(
+                {
+                    "name": "New",
+                    "kind": "embed",
+                    "embed_snippet": "<iframe src='https://x/'></iframe>",
+                }
+            ),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json()["field"], "kind")

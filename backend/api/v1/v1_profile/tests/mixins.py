@@ -16,6 +16,7 @@ from api.v1.v1_profile.models import (
 )
 from api.v1.v1_users.models import SystemUser, Tenant
 from api.v1.v1_forms.models import UserForms, Forms
+
 fake = Faker()
 
 TENANT_PASSWORD = "Secret#Pass123"
@@ -23,12 +24,10 @@ TENANT_PASSWORD = "Secret#Pass123"
 
 class HasTestClientProtocol(typing.Protocol):
     @property
-    def client(self) -> Client:
-        ...
+    def client(self) -> Client: ...
 
 
 class ProfileTestHelperMixin:
-
     IS_SUPER_ADMIN = 0
     IS_ADMIN = 1
     IS_APPROVER = 2
@@ -37,7 +36,7 @@ class ProfileTestHelperMixin:
         self,
         email: str,
         role_level: int,
-        password: str = 'password',
+        password: str = "password",
         administration: Administration = None,
         form: Forms = None,
     ) -> SystemUser:
@@ -58,32 +57,33 @@ class ProfileTestHelperMixin:
 
         if not administration:
             if role_level == self.IS_SUPER_ADMIN:
-                administration = Administration.objects.filter(
-                    level__level=0
-                ).order_by('?').first()
+                administration = (
+                    Administration.objects.filter(level__level=0).order_by("?").first()
+                )
             else:
-                administration = Administration.objects.filter(
-                    level__level__gt=0
-                ).order_by('?').first()
+                administration = (
+                    Administration.objects.filter(level__level__gt=0)
+                    .order_by("?")
+                    .first()
+                )
         if form:
-            UserForms.objects.get_or_create(
-                user=user,
-                form=form
-            )
+            UserForms.objects.get_or_create(user=user, form=form)
         if role_level != self.IS_SUPER_ADMIN:
             role_name = "{0} {1}".format(
                 administration.level.name,
-                "Approver" if role_level == self.IS_APPROVER else "Admin"
+                "Approver" if role_level == self.IS_APPROVER else "Admin",
             )
-            role = Role.objects.filter(
-                administration_level=administration.level,
-                name=role_name,
-            ).order_by('?').first()
+            role = (
+                Role.objects.filter(
+                    administration_level=administration.level,
+                    name=role_name,
+                )
+                .order_by("?")
+                .first()
+            )
             if role:
                 UserRole.objects.get_or_create(
-                    user=user,
-                    role=role,
-                    administration=administration
+                    user=user, role=role, administration=administration
                 )
         return user
 
@@ -100,15 +100,16 @@ class ProfileTestHelperMixin:
             for sql in sequence_sql:
                 cursor.execute(sql)
 
-    def get_auth_token(self: HasTestClientProtocol,
-                       email: str,
-                       password: str = 'password') -> str:
+    def get_auth_token(
+        self: HasTestClientProtocol, email: str, password: str = "password"
+    ) -> str:
         response = self.client.post(
-                '/api/v1/login',
-                {'email': email, 'password': password},
-                content_type='application/json')
+            "/api/v1/login",
+            {"email": email, "password": password},
+            content_type="application/json",
+        )
         user = response.json()
-        return user.get('token')
+        return user.get("token")
 
 
 class TenantFixture(typing.NamedTuple):
@@ -138,8 +139,11 @@ class TenantTestHelperMixin:
             parent=None, level=levels[0], name=root_name, tenant=tenant
         )
         admin = SystemUser.objects.create_superuser(
-            email=f"admin@{subdomain}.org", password=TENANT_PASSWORD,
-            first_name=subdomain.title(), last_name="Admin", tenant=tenant,
+            email=f"admin@{subdomain}.org",
+            password=TENANT_PASSWORD,
+            first_name=subdomain.title(),
+            last_name="Admin",
+            tenant=tenant,
         )
         return TenantFixture(tenant, levels, root, admin)
 
@@ -180,10 +184,7 @@ def write_administration_excel(levels, rows, path=None):
     the validator takes either, but the job handler reads from ./tmp.
     """
     columns = administration_columns(levels)
-    named = [
-        {columns[idx * 2]: value for idx, value in enumerate(row)}
-        for row in rows
-    ]
+    named = [{columns[idx * 2]: value for idx, value in enumerate(row)} for row in rows]
     target = path or BytesIO()
     writer = pd.ExcelWriter(target, engine="xlsxwriter")
     pd.DataFrame(named, columns=columns).to_excel(

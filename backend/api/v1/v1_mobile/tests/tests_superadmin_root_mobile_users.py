@@ -22,14 +22,14 @@ class SuperadminRootMobileUsersTestCase(TestCase, ProfileTestHelperMixin):
         call_command("form_seeder", "--test")
         self.form = Forms.objects.get(pk=1)
         self.root = Administration.objects.get(parent__isnull=True)
-        self.child = Administration.objects.filter(
-            level__level__gt=0
-        ).first()
+        self.child = Administration.objects.filter(level__level__gt=0).first()
         self.super1 = self.create_user(
-            email="super1@akvo.org", role_level=self.IS_SUPER_ADMIN,
+            email="super1@akvo.org",
+            role_level=self.IS_SUPER_ADMIN,
         )
         self.super2 = self.create_user(
-            email="super2@akvo.org", role_level=self.IS_SUPER_ADMIN,
+            email="super2@akvo.org",
+            role_level=self.IS_SUPER_ADMIN,
         )
 
     def _create_assignment(self, user, name, administration):
@@ -63,9 +63,7 @@ class SuperadminRootMobileUsersTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_superadmin_sees_root_pinned_assignment_of_other_superadmin(self):
         # super2 creates an assignment pinned to the root administration
-        res = self._create_assignment(
-            self.super2, "super2.root.mobile", self.root
-        )
+        res = self._create_assignment(self.super2, "super2.root.mobile", self.root)
         self.assertEqual(res.status_code, 201)
 
         # super1 (a different superadmin) must see it
@@ -73,9 +71,7 @@ class SuperadminRootMobileUsersTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_superadmin_still_sees_descendant_assignment(self):
         # Guard the existing path__startswith branch against the OR change
-        res = self._create_assignment(
-            self.super2, "super2.child.mobile", self.child
-        )
+        res = self._create_assignment(self.super2, "super2.child.mobile", self.child)
         self.assertEqual(res.status_code, 201)
 
         self.assertIn("super2.child.mobile", self._list_names(self.super1))

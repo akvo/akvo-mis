@@ -12,6 +12,7 @@ The seeded form itself must work on a database with nothing else in it.
 `seeder.sh` has no entities step, so an `entity` cascade would render a
 required question with no options.
 """
+
 import json
 import os
 import shutil
@@ -33,9 +34,7 @@ from api.v1.v1_users.models import Tenant
 
 INITIAL_FORM_ID = 1789516800000
 FORMS_DIR = "./source/forms"
-INITIAL_FORM_FILE = os.path.join(
-    FORMS_DIR, f"{INITIAL_FORM_ID}.prod.json"
-)
+INITIAL_FORM_FILE = os.path.join(FORMS_DIR, f"{INITIAL_FORM_ID}.prod.json")
 
 
 def read_initial_form():
@@ -107,11 +106,7 @@ class InitialFormDefinitionTest(TestCase):
                 self.assertGreater(question["id"], 10**12)
 
     def test_question_ids_are_unique(self):
-        ids = [
-            q["id"]
-            for g in self.raw["question_groups"]
-            for q in g["questions"]
-        ]
+        ids = [q["id"] for g in self.raw["question_groups"] for q in g["questions"]]
         self.assertEqual(len(ids), len(set(ids)))
 
 
@@ -124,12 +119,8 @@ class InitialFormSeedTest(TestCase):
         self.assertEqual(form.type, FormTypes.registration)
         self.assertEqual(form.status, FormStatus.published)
         groups, questions = declared_counts(read_initial_form())
-        self.assertEqual(
-            QuestionGroup.objects.filter(form=form).count(), groups
-        )
-        self.assertEqual(
-            Questions.objects.filter(form=form).count(), questions
-        )
+        self.assertEqual(QuestionGroup.objects.filter(form=form).count(), groups)
+        self.assertEqual(Questions.objects.filter(form=form).count(), questions)
         # The end the entity-free constraint is a means to: seeder.sh has
         # no entities step, so the form must need no Entity type to be
         # usable. Nothing created one, and nothing has to.
@@ -139,9 +130,9 @@ class InitialFormSeedTest(TestCase):
         call_command("form_seeder", "--file", str(INITIAL_FORM_ID))
 
         names = set(
-            Questions.objects.filter(
-                form_id=INITIAL_FORM_ID, meta=True
-            ).values_list("name", flat=True)
+            Questions.objects.filter(form_id=INITIAL_FORM_ID, meta=True).values_list(
+                "name", flat=True
+            )
         )
         self.assertEqual(names, {"administration", "name", "geolocation"})
 
@@ -152,9 +143,7 @@ class InitialFormSeedTest(TestCase):
         self.assertEqual(
             Forms.objects_with_deleted.filter(pk=INITIAL_FORM_ID).count(), 1
         )
-        self.assertEqual(
-            Questions.objects.filter(form_id=INITIAL_FORM_ID).count(), 9
-        )
+        self.assertEqual(Questions.objects.filter(form_id=INITIAL_FORM_ID).count(), 9)
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
@@ -229,9 +218,7 @@ class InitialMonitoringFormDefinitionTest(TestCase):
 
     def test_is_a_monitoring_form_hanging_off_the_registration_form(self):
         self.assertEqual(self.norm["type"], FormTypes.monitoring)
-        self.assertEqual(
-            self.norm["parent_hint"]["id"], INITIAL_FORM_ID
-        )
+        self.assertEqual(self.norm["parent_hint"]["id"], INITIAL_FORM_ID)
 
     def test_carries_no_entity_question(self):
         extras = [
@@ -254,6 +241,7 @@ class InitialMonitoringFormDefinitionTest(TestCase):
 
     def test_ids_do_not_overlap_the_registration_form(self):
         """Both id blocks are derived from their own form id."""
+
         def block(raw):
             out = {raw["id"]}
             for group in raw["question_groups"]:
@@ -263,9 +251,7 @@ class InitialMonitoringFormDefinitionTest(TestCase):
                     out |= {o["id"] for o in question.get("options") or []}
             return out
 
-        self.assertEqual(
-            block(self.raw) & block(read_initial_form()), set()
-        )
+        self.assertEqual(block(self.raw) & block(read_initial_form()), set())
 
     def test_supplies_a_question_for_every_dashboard_widget(self):
         """The reason this form exists.
@@ -280,9 +266,7 @@ class InitialMonitoringFormDefinitionTest(TestCase):
         by_type = {}
         for group in self.norm["question_group"]:
             for question in group["question"]:
-                by_type.setdefault(question["type"], []).append(
-                    question["name"]
-                )
+                by_type.setdefault(question["type"], []).append(question["name"])
 
         self.assertGreaterEqual(len(by_type.get("date", [])), 1)
         self.assertGreaterEqual(len(by_type.get("number", [])), 2)
@@ -301,9 +285,7 @@ class InitialMonitoringFormDefinitionTest(TestCase):
         repeatable group later flips this test and prompts whoever does
         it to widen the coverage claim in SEED-004 D-9.
         """
-        repeatable = [
-            g for g in self.norm["question_group"] if g.get("repeatable")
-        ]
+        repeatable = [g for g in self.norm["question_group"] if g.get("repeatable")]
         self.assertEqual(
             repeatable,
             [],
@@ -313,6 +295,7 @@ class InitialMonitoringFormDefinitionTest(TestCase):
 
     def test_status_options_match_the_registration_form(self):
         """A cross-form chart lines the two up by option value."""
+
         def values(norm, name):
             for group in norm["question_group"]:
                 for question in group["question"]:
@@ -338,9 +321,7 @@ class InitialMonitoringFormSeedTest(TestCase):
         self.assertEqual(monitoring.status, FormStatus.published)
         self.assertEqual(monitoring.parent_id, INITIAL_FORM_ID)
         _, questions = declared_counts(read_monitoring_form())
-        self.assertEqual(
-            Questions.objects.filter(form=monitoring).count(), questions
-        )
+        self.assertEqual(Questions.objects.filter(form=monitoring).count(), questions)
         self.assertEqual(Entity.objects.count(), 0)
 
     def test_the_registration_form_reports_the_monitoring_child(self):
@@ -391,25 +372,23 @@ class SeedingIntoASecondWorkspaceTest(TestCase):
     def test_the_first_workspaces_forms_are_untouched(self):
         """The property the old hard error existed to protect."""
         before = {
-            (f.id, f.name, f.version, f.tenant_id)
-            for f in self.forms_of(self.first)
+            (f.id, f.name, f.version, f.tenant_id) for f in self.forms_of(self.first)
         }
         before_questions = set(
-            Questions.objects.filter(
-                form__tenant=self.first
-            ).values_list("id", "form_id")
+            Questions.objects.filter(form__tenant=self.first).values_list(
+                "id", "form_id"
+            )
         )
 
         call_command("form_seeder", tenant="second")
 
         after = {
-            (f.id, f.name, f.version, f.tenant_id)
-            for f in self.forms_of(self.first)
+            (f.id, f.name, f.version, f.tenant_id) for f in self.forms_of(self.first)
         }
         after_questions = set(
-            Questions.objects.filter(
-                form__tenant=self.first
-            ).values_list("id", "form_id")
+            Questions.objects.filter(form__tenant=self.first).values_list(
+                "id", "form_id"
+            )
         )
         self.assertEqual(before, after)
         self.assertEqual(before_questions, after_questions)
@@ -450,15 +429,11 @@ class SeedingIntoASecondWorkspaceTest(TestCase):
 
     def test_reseeding_leaves_an_existing_copy_alone(self):
         call_command("form_seeder", tenant="second")
-        before = {
-            (f.id, f.name, f.version) for f in self.forms_of(self.second)
-        }
+        before = {(f.id, f.name, f.version) for f in self.forms_of(self.second)}
 
         call_command("form_seeder", tenant="second")
 
-        after = {
-            (f.id, f.name, f.version) for f in self.forms_of(self.second)
-        }
+        after = {(f.id, f.name, f.version) for f in self.forms_of(self.second)}
         self.assertEqual(before, after)
         self.assertEqual(self.forms_of(self.second).count(), 2)
 

@@ -102,9 +102,7 @@ const DataFilters = ({
     setExporting(true);
     try {
       const adm_id = selectedAdm?.id;
-      const childFormIds = excelChildForms
-        .map((id) => `child_form_ids=${id}`)
-        .join("&");
+      const childFormIds = excelChildForms.map((id) => `child_form_ids=${id}`).join("&");
       const urls = [`download/generate?form_id=${selectedForm}`];
       if (adm_id && selectedAdm?.parent) {
         urls.push(`administration_id=${adm_id}`);
@@ -113,9 +111,7 @@ const DataFilters = ({
         urls.push(childFormIds);
       }
       if (selectedRowKeys.length) {
-        const selectionIds = selectedRowKeys
-          .map((id) => `selection_ids=${id}`)
-          .join("&");
+        const selectionIds = selectedRowKeys.map((id) => `selection_ids=${id}`).join("&");
         urls.push(selectionIds);
       }
       if (!selectedRowKeys.length && ["all", "recent"].includes(downloadType)) {
@@ -157,12 +153,8 @@ const DataFilters = ({
   const export2Docx = useCallback(async () => {
     setDownloading(true);
     try {
-      const selectionIds = selectedRowKeys
-        .map((id) => `selection_ids=${id}`)
-        .join("&");
-      const childFormIds = docxChildForms
-        .map((id) => `child_form_ids=${id}`)
-        .join("&");
+      const selectionIds = selectedRowKeys.map((id) => `selection_ids=${id}`).join("&");
+      const childFormIds = docxChildForms.map((id) => `child_form_ids=${id}`).join("&");
       let apiURL = `/download/datapoint-report?form_id=${selectedForm}&${selectionIds}`;
       if (docxChildForms.length) {
         apiURL += `&${childFormIds}`;
@@ -239,9 +231,7 @@ const DataFilters = ({
         {
           key: "header",
           label: (
-            <div
-              style={{ fontWeight: 500, color: "#262626", padding: "4px 0" }}
-            >
+            <div style={{ fontWeight: 500, color: "#262626", padding: "4px 0" }}>
               {text.selectChildForms}
             </div>
           ),
@@ -259,10 +249,7 @@ const DataFilters = ({
       menuItems.push({
         key: "download-type",
         label: (
-          <Radio.Group
-            onChange={(e) => setDownloadType(e.target.value)}
-            value={downloadType}
-          >
+          <Radio.Group onChange={(e) => setDownloadType(e.target.value)} value={downloadType}>
             <Radio value="all">{text.allData}</Radio>
             <Radio value="recent">{text.latestData}</Radio>
           </Radio.Group>
@@ -310,9 +297,7 @@ const DataFilters = ({
         {
           key: "header",
           label: (
-            <div
-              style={{ fontWeight: 500, color: "#262626", padding: "4px 0" }}
-            >
+            <div style={{ fontWeight: 500, color: "#262626", padding: "4px 0" }}>
               {text.selectChildForms}
             </div>
           ),
@@ -361,11 +346,7 @@ const DataFilters = ({
       <Row style={{ marginBottom: "16px" }}>
         <Col flex={1}>
           <Space>
-            <FormDropdown
-              loading={loading}
-              width="100%"
-              style={{ minWidth: 300 }}
-            />
+            <FormDropdown loading={loading} width="100%" style={{ minWidth: 300 }} />
             {childForms?.length > 0 && (
               <Select
                 value={viewMode}
@@ -390,11 +371,7 @@ const DataFilters = ({
             {pathname === "/control-center/data" && (
               <Space>
                 {selectedRowKeys.length === 0 ? (
-                  <Tooltip
-                    title={text.selectRowsToDownload}
-                    trigger="hover"
-                    placement="top"
-                  >
+                  <Tooltip title={text.selectRowsToDownload} trigger="hover" placement="top">
                     <Button shape="round" icon={<FileWordOutlined />} disabled>
                       {text.downloadReport}
                     </Button>
@@ -438,11 +415,7 @@ const DataFilters = ({
                   placement="bottomRight"
                 >
                   <Badge count={selectedRowKeys.length}>
-                    <Button
-                      icon={<DownloadOutlined />}
-                      shape="round"
-                      loading={exporting}
-                    >
+                    <Button icon={<DownloadOutlined />} shape="round" loading={exporting}>
                       {text.download}
                     </Button>
                   </Badge>
@@ -482,16 +455,11 @@ const DataFilters = ({
                   value={dateRange}
                   onChange={handleDateRangeChange}
                   allowClear
-                  placeholder={[
-                    text.dateFromPlaceholder,
-                    text.dateToPlaceholder,
-                  ]}
+                  placeholder={[text.dateFromPlaceholder, text.dateToPlaceholder]}
                   suffixIcon={<CalendarOutlined />}
                 />
               )}
-              {showAdm && (
-                <AdministrationDropdown loading={loading || loadingForm} />
-              )}
+              {showAdm && <AdministrationDropdown loading={loading || loadingForm} />}
               {resetFilter && <RemoveFiltersButton />}
             </Space>
           </Col>

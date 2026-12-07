@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { unstable_batchedUpdates } from "react-dom";
 import { Select, Space } from "antd";
 import { takeRight, debounce } from "lodash";
@@ -70,8 +64,7 @@ const ManageDataMap = () => {
     const f = getForms().find((f) => f.id === mapForm);
     const registrationGroup = getForms().find((f) => f.id === selectedForm);
     const groupQuestions =
-      registrationGroup?.content?.question_group &&
-      f?.content?.question_group?.length
+      registrationGroup?.content?.question_group && f?.content?.question_group?.length
         ? [
             ...registrationGroup.content.question_group.map((qg) => ({
               ...qg,
@@ -85,11 +78,9 @@ const ManageDataMap = () => {
         label: qg?.label,
         options: qg?.question
           ?.filter((q) =>
-            [
-              QUESTION_TYPES.number,
-              QUESTION_TYPES.option,
-              QUESTION_TYPES.multiple_option,
-            ].includes(q?.type)
+            [QUESTION_TYPES.number, QUESTION_TYPES.option, QUESTION_TYPES.multiple_option].includes(
+              q?.type
+            )
           )
           ?.map((q) => ({
             label: q?.label,
@@ -140,9 +131,7 @@ const ManageDataMap = () => {
     } else {
       domainMax = Math.ceil(maxValue / 50) * 50;
     }
-    return scaleQuantize()
-      .domain([0, domainMax])
-      .range(config.mapConfig.colorRange);
+    return scaleQuantize().domain([0, domainMax]).range(config.mapConfig.colorRange);
   }, [activeStats, isNumeric]);
 
   // Compute filtered dataset based on legend selections
@@ -159,15 +148,10 @@ const ManageDataMap = () => {
       if (selectedLegendOption) {
         if (d?.values?.length > 0) {
           return d.values.some(
-            (v) =>
-              v.value === selectedLegendOption.value ||
-              v.color === selectedLegendOption.color
+            (v) => v.value === selectedLegendOption.value || v.color === selectedLegendOption.color
           );
         }
-        return (
-          d.value === selectedLegendOption.label ||
-          d.color === selectedLegendOption.color
-        );
+        return d.value === selectedLegendOption.label || d.color === selectedLegendOption.color;
       }
 
       if (selectedGradationIndex !== null) {
@@ -195,11 +179,7 @@ const ManageDataMap = () => {
     try {
       const mapFormID = questionForm || mapForm;
       const apiURL = `/visualization/formdata-stats/${mapFormID}?question_id=${questionId}`;
-      const { data: apiData } = await api.get(
-        apiURL,
-        {},
-        "manage-data-map:stats"
-      );
+      const { data: apiData } = await api.get(apiURL, {}, "manage-data-map:stats");
       if (reqId !== fetchStatsRequestIdRef.current) {
         return;
       }
@@ -228,9 +208,7 @@ const ManageDataMap = () => {
 
         let currentColorScale;
         if (numericValues.length === 0) {
-          currentColorScale = scaleQuantize()
-            .domain([0, 1])
-            .range(config.mapConfig.colorRange);
+          currentColorScale = scaleQuantize().domain([0, 1]).range(config.mapConfig.colorRange);
         } else {
           const maxValue = Math.max(...numericValues);
           let domainMax = maxValue;
@@ -247,18 +225,14 @@ const ManageDataMap = () => {
             .range(config.mapConfig.colorRange);
         }
 
-        const dataByID = Object.fromEntries(
-          (apiData?.data || []).map((item) => [item.id, item])
-        );
+        const dataByID = Object.fromEntries((apiData?.data || []).map((item) => [item.id, item]));
         const hiddenMap = {};
         const colorMap = {};
         const valueMap = {};
         geoDataset.forEach((d) => {
           const item = dataByID[d.id];
-          hiddenMap[d.id] =
-            typeof item?.value === "undefined" || item?.value === null;
-          colorMap[d.id] =
-            item?.value < 0 ? "#ffffff" : currentColorScale(item?.value);
+          hiddenMap[d.id] = typeof item?.value === "undefined" || item?.value === null;
+          colorMap[d.id] = item?.value < 0 ? "#ffffff" : currentColorScale(item?.value);
           valueMap[d.id] = item?.value ?? null;
         });
         unstable_batchedUpdates(() => {
@@ -301,8 +275,7 @@ const ManageDataMap = () => {
                 return {
                   color: option?.color,
                   value: option?.label,
-                  hidden:
-                    typeof item?.value === "undefined" || item?.value === null,
+                  hidden: typeof item?.value === "undefined" || item?.value === null,
                 };
               })
               ?.filter((v) => !v.hidden);
@@ -316,8 +289,7 @@ const ManageDataMap = () => {
           geoDataset.forEach((d) => {
             const optionID = singleDataByID[d.id]?.value;
             const option = options?.find((o) => o?.id === optionID);
-            hiddenMap[d.id] =
-              typeof optionID === "undefined" || optionID === null;
+            hiddenMap[d.id] = typeof optionID === "undefined" || optionID === null;
             colorMap[d.id] = option?.color ?? null;
             valueMap[d.id] = option?.label ?? null;
           });
@@ -378,9 +350,7 @@ const ManageDataMap = () => {
   };
 
   const onQuestionChange = (value) => {
-    const q = mapQuestions
-      ?.flatMap((m) => m?.options)
-      ?.find((q) => q?.value === value);
+    const q = mapQuestions?.flatMap((m) => m?.options)?.find((q) => q?.value === value);
     if (!q) {
       setLegendOptions([]);
       setLegendTitle(null);
@@ -408,11 +378,7 @@ const ManageDataMap = () => {
       const apiURL = adm?.id
         ? `/maps/geolocation/${selectedForm}?administration=${adm.id}`
         : `/maps/geolocation/${selectedForm}`;
-      const { data: apiData } = await api.get(
-        apiURL,
-        {},
-        "manage-data-map:geo"
-      );
+      const { data: apiData } = await api.get(apiURL, {}, "manage-data-map:geo");
       const isFormSwitch = prevForm !== selectedForm;
       const validPoints = (apiData || []).filter(geo.hasValidPoint);
       const pos = geo.boundsFromPoints(validPoints.map((d) => d.geo));
@@ -421,9 +387,7 @@ const ManageDataMap = () => {
           setPrevForm(selectedForm);
           setStatsByQuestion({});
         }
-        setGeoDataset(
-          apiData?.map((d) => ({ id: d.id, name: d.name, geo: d.geo }))
-        );
+        setGeoDataset(apiData?.map((d) => ({ id: d.id, name: d.name, geo: d.geo })));
         setIsLocationFetched(true);
         setPosition(pos);
         setMapForm(mapForms?.[0]?.id);
@@ -437,14 +401,7 @@ const ManageDataMap = () => {
       setGeoDataset([]);
       setLoading(false);
     }
-  }, [
-    selectedAdm,
-    prevForm,
-    selectedForm,
-    mapForms,
-    isLocationFetched,
-    flashLoading,
-  ]);
+  }, [selectedAdm, prevForm, selectedForm, mapForms, isLocationFetched, flashLoading]);
 
   useEffect(() => {
     fetchData();
@@ -455,8 +412,7 @@ const ManageDataMap = () => {
     const unsubscribe = store.subscribe(
       ({ selectedForm, administration }) => ({ selectedForm, administration }),
       ({ selectedForm: sf, administration }) => {
-        const { prevForm: pf, isLocationFetched: ilf } =
-          subscribeStateRef.current;
+        const { prevForm: pf, isLocationFetched: ilf } = subscribeStateRef.current;
         const isFormChanged = sf && sf !== pf;
         if ((isFormChanged || administration) && ilf) {
           fetchStatsRequestIdRef.current += 1;
@@ -509,11 +465,7 @@ const ManageDataMap = () => {
           />
         </Space>
       </div>
-      <MapView
-        dataset={filteredDataset}
-        loading={loading}
-        position={position}
-      />
+      <MapView dataset={filteredDataset} loading={loading} position={position} />
       {legendOptions.length > 0 && (
         <MarkerLegend
           title={legendTitle}

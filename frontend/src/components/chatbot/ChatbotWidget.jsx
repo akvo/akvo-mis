@@ -1,11 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useLocation } from "react-router-dom";
-import {
-  MessageOutlined,
-  CloseOutlined,
-  ReloadOutlined,
-  CompassOutlined,
-} from "@ant-design/icons";
+import { MessageOutlined, CloseOutlined, ReloadOutlined, CompassOutlined } from "@ant-design/icons";
 import { api, store } from "../../lib";
 import ChatbotMessages from "./ChatbotMessages";
 import ChatbotInput from "./ChatbotInput";
@@ -77,9 +72,7 @@ const ChatbotWidget = () => {
 
   const handleSendMessage = useCallback(
     async (customText = null) => {
-      const textToSend = (
-        typeof customText === "string" ? customText : input
-      ).trim();
+      const textToSend = (typeof customText === "string" ? customText : input).trim();
       if (!textToSend || loading) {
         return;
       }
@@ -121,8 +114,7 @@ const ChatbotWidget = () => {
         const errorMessage = {
           id: `error-${Date.now()}`,
           role: "assistant",
-          content:
-            "Sorry, I was unable to connect to the knowledge base. Please try again.",
+          content: "Sorry, I was unable to connect to the knowledge base. Please try again.",
           timestamp: new Date().toISOString(),
         };
         setMessages((prev) => [...prev, errorMessage]);

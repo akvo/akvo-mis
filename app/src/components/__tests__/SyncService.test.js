@@ -65,7 +65,12 @@ describe('SyncService instant sync', () => {
     Network.getNetworkStateAsync.mockResolvedValue({ type: 'WIFI', isConnected: true });
     crudConfig.getConfig.mockResolvedValue({ syncWifiOnly: false });
     crudDataPoints.selectSubmissionToSync.mockResolvedValue([{ id: 1 }]);
-    crudJobs.getActiveJob.mockResolvedValue({ id: 1, status: jobStatus.PENDING, attempt: 0, user: 1 });
+    crudJobs.getActiveJob.mockResolvedValue({
+      id: 1,
+      status: jobStatus.PENDING,
+      attempt: 0,
+      user: 1,
+    });
     crudJobs.updateJob.mockResolvedValue();
     crudJobs.deleteJob.mockResolvedValue();
     backgroundTask.syncFormSubmission.mockResolvedValue();

@@ -69,10 +69,12 @@ describe('UsersPage (Profile)', () => {
   it('should redirect to Homepage when hardware back button pressed', async () => {
     const mockNavigation = useNavigation();
     let backPressHandler;
-    const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
-      backPressHandler = handler;
-      return { remove: jest.fn() };
-    });
+    const spy = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, handler) => {
+        backPressHandler = handler;
+        return { remove: jest.fn() };
+      });
 
     render(<Users navigation={mockNavigation} />);
 

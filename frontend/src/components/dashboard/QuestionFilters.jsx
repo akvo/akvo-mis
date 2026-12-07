@@ -33,10 +33,7 @@ const keyOf = (question) => filterKey(question.form, question.name);
 // The ticks the panel shows: the applied selection, or nothing.
 const ticksFrom = (questions, selections) =>
   Object.fromEntries(
-    questions.map((question) => [
-      keyOf(question),
-      selections?.[keyOf(question)] || [],
-    ])
+    questions.map((question) => [keyOf(question), selections?.[keyOf(question)] || []])
   );
 
 // Back to the state shape: only questions with something ticked, their
@@ -66,14 +63,12 @@ const QuestionFilters = ({ questions, value, onChange, disabled, text }) => {
   const appliedMatch = value.match === "any" ? "any" : "all";
   const draft = selectionsFrom(usable, ticks);
   // The backend refuses more than 50 values per request (D-15).
-  const tooMany =
-    (serializeGlobalCriteria(draft)?.length || 0) > MAX_GLOBAL_CRITERIA;
+  const tooMany = (serializeGlobalCriteria(draft)?.length || 0) > MAX_GLOBAL_CRITERIA;
   const filteredCount = Object.keys(applied).length;
   const draftCount = Object.keys(draft).length;
   const effectiveMatch = draftCount > 1 ? match : "all";
   const changed =
-    !sameSelections(draft, applied) ||
-    (draftCount > 1 && effectiveMatch !== appliedMatch);
+    !sameSelections(draft, applied) || (draftCount > 1 && effectiveMatch !== appliedMatch);
 
   // Keyboard users land in the panel, not at the end of the page where
   // the popup is portalled.
@@ -118,11 +113,7 @@ const QuestionFilters = ({ questions, value, onChange, disabled, text }) => {
   };
 
   const content = (
-    <div
-      className="dashboard-question-filters-panel"
-      ref={panelRef}
-      onKeyDown={handleKeyDown}
-    >
+    <div className="dashboard-question-filters-panel" ref={panelRef} onKeyDown={handleKeyDown}>
       <div className="dashboard-question-filters-body">
         {usable.map((question) => {
           const key = keyOf(question);
@@ -151,18 +142,13 @@ const QuestionFilters = ({ questions, value, onChange, disabled, text }) => {
             data-testid="question-filters-match"
           >
             <legend>{text.dashboardFiltersMatch}</legend>
-            <Radio.Group
-              value={match}
-              onChange={(event) => setMatch(event.target.value)}
-            >
+            <Radio.Group value={match} onChange={(event) => setMatch(event.target.value)}>
               <Radio value="all">{text.dashboardFiltersMatchAll}</Radio>
               <Radio value="any">{text.dashboardFiltersMatchAny}</Radio>
             </Radio.Group>
           </fieldset>
         )}
-        <p className="dashboard-question-filters-note">
-          {text.dashboardFiltersHowTo}
-        </p>
+        <p className="dashboard-question-filters-note">{text.dashboardFiltersHowTo}</p>
         {tooMany && (
           <div className="dashboard-question-filter-hint" role="alert">
             {text.dashboardFiltersTooMany.replace("{max}", MAX_GLOBAL_CRITERIA)}

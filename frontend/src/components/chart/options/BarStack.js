@@ -34,11 +34,7 @@ const tableFormatter = (e) => {
     table += "</tr>";
   });
   table += "</tbody></table>";
-  return (
-    '<div style="display:flex;align-items:center;justify-content:center">' +
-    table +
-    "</div>"
-  );
+  return '<div style="display:flex;align-items:center;justify-content:center">' + table + "</div>";
 };
 
 const BarStack = (
@@ -162,8 +158,7 @@ const BarStack = (
         },
         dataView: {
           ...DataView,
-          optionToContent: (e) =>
-            optionToContent({ option: e, horizontal: horizontal }),
+          optionToContent: (e) => optionToContent({ option: e, horizontal: horizontal }),
         },
         myDownload: {
           show: true,
@@ -200,9 +195,7 @@ const BarStack = (
         overflow: "break",
         ...TextStyle,
         color: "#4b4b4e",
-        formatter: horizontal
-          ? AxisShortLabelFormatter?.formatter
-          : AxisLabelFormatter?.formatter,
+        formatter: horizontal ? AxisShortLabelFormatter?.formatter : AxisLabelFormatter?.formatter,
       },
       axisTick: {
         alignWithLabel: true,

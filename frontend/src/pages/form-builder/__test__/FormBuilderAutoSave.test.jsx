@@ -57,10 +57,7 @@ describe("FormBuilder Auto-Save & Draft Recovery Props", () => {
     render(
       <MemoryRouter initialEntries={["/control-center/form-builder/create"]}>
         <Routes>
-          <Route
-            path="/control-center/form-builder/create"
-            element={<FormBuilderCreate />}
-          />
+          <Route path="/control-center/form-builder/create" element={<FormBuilderCreate />} />
         </Routes>
       </MemoryRouter>
     );
@@ -94,10 +91,7 @@ describe("FormBuilder Auto-Save & Draft Recovery Props", () => {
     render(
       <MemoryRouter initialEntries={["/control-center/form-builder/42/edit"]}>
         <Routes>
-          <Route
-            path="/control-center/form-builder/:formId/edit"
-            element={<FormBuilderEdit />}
-          />
+          <Route path="/control-center/form-builder/:formId/edit" element={<FormBuilderEdit />} />
         </Routes>
       </MemoryRouter>
     );
@@ -117,9 +111,6 @@ describe("FormBuilder Auto-Save & Draft Recovery Props", () => {
       await lastEditorProps.onAutoSave(mockOutput);
     });
 
-    expect(api.put).toHaveBeenCalledWith(
-      "/manage/forms/42?allow_delete=true",
-      mockOutput
-    );
+    expect(api.put).toHaveBeenCalledWith("/manage/forms/42?allow_delete=true", mockOutput);
   });
 });

@@ -12,9 +12,7 @@ const FormDropdown = ({
   width = 160,
   ...props
 }) => {
-  const { forms, allForms, selectedForm, loadingForm } = store.useState(
-    (state) => state
-  );
+  const { forms, allForms, selectedForm, loadingForm } = store.useState((state) => state);
   const filterForms = useMemo(() => {
     const form_items = title ? allForms : forms;
     return form_items.filter((f) => !f.content?.parent);
@@ -29,9 +27,7 @@ const FormDropdown = ({
         s.loadingForm = true;
       });
       store.update((s) => {
-        s.questionGroups = allForms.find(
-          (f) => f.id === e
-        ).content.question_group;
+        s.questionGroups = allForms.find((f) => f.id === e).content.question_group;
         s.selectedForm = e;
         s.loadingForm = false;
         s.advancedFilters = [];
@@ -45,16 +41,11 @@ const FormDropdown = ({
     const urlParams = new URLSearchParams(window.location.search);
     if (
       urlParams.has("form_id") &&
-      (urlParams.get("form_id") !== selectedForm ||
-        findForm?.content?.parent !== selectedForm)
+      (urlParams.get("form_id") !== selectedForm || findForm?.content?.parent !== selectedForm)
     ) {
       // If the form_id is already in the URL and the selected form is different, remove it
       urlParams.delete("form_id");
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}?${urlParams.toString()}`
-      );
+      window.history.replaceState(null, "", `${window.location.pathname}?${urlParams.toString()}`);
     }
     if (
       filterForms?.length &&

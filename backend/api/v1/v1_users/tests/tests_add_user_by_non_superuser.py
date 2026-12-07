@@ -25,9 +25,7 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
         call_command("fake_organisation_seeder")
         call_command("form_seeder", "--test")
 
-        self.adm = Administration.objects.filter(
-            level__level=3
-        ).order_by("id").first()
+        self.adm = Administration.objects.filter(level__level=3).order_by("id").first()
         self.form = Forms.objects.get(pk=1)
         self.org = Organisation.objects.first()
 
@@ -50,9 +48,9 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
             administration_level=third_level,
             role_role_access__data_access__in=[
                 DataAccessTypes.read,
-                DataAccessTypes.submit
+                DataAccessTypes.submit,
             ],
-            role_role_feature_access__access=FeatureAccessTypes.invite_user
+            role_role_feature_access__access=FeatureAccessTypes.invite_user,
         ).first()
         payload = {
             "email": "newadmin3.1@test.com",
@@ -65,13 +63,13 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
                     "role": role.id,
                     "administration": self.adm.id,
                 }
-            ]
+            ],
         }
         response = self.client.post(
             "/api/v1/user",
             payload,
             content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 201)
         data = response.json()
@@ -100,7 +98,7 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
             administration_level=four_level,
             role_role_access__data_access__in=[
                 DataAccessTypes.read,
-                DataAccessTypes.submit
+                DataAccessTypes.submit,
             ],
         ).first()
         first_child = self.adm.parent_administration.order_by("?").first()
@@ -115,13 +113,13 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
                     "role": role.id,
                     "administration": first_child.id,
                 }
-            ]
+            ],
         }
         response = self.client.post(
             "/api/v1/user",
             payload,
             content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 201)
         data = response.json()
@@ -153,7 +151,7 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
             administration_level=two_level,
             role_role_access__data_access__in=[
                 DataAccessTypes.read,
-                DataAccessTypes.submit
+                DataAccessTypes.submit,
             ],
         ).first()
         parent_adm = self.adm.parent
@@ -168,13 +166,13 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
                     "role": role.id,
                     "administration": parent_adm.id,
                 }
-            ]
+            ],
         }
         response = self.client.post(
             "/api/v1/user",
             payload,
             content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 400)
         data = response.json()
@@ -186,7 +184,7 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
                 "with this role's administration level|"
                 "You do not have permission to add users "
                 "at a higher administration level"
-            )
+            ),
         )
 
     def test_add_user_by_invalid_permissions_non_superuser(self):
@@ -198,9 +196,9 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
             administration_level=third_level,
             role_role_access__data_access__in=[
                 DataAccessTypes.read,
-                DataAccessTypes.submit
+                DataAccessTypes.submit,
             ],
-            role_role_feature_access__access=FeatureAccessTypes.invite_user
+            role_role_feature_access__access=FeatureAccessTypes.invite_user,
         ).first()
         payload = {
             "email": "newuser3.2@test.com",
@@ -213,34 +211,33 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
                     "role": role.id,
                     "administration": self.adm.id,
                 }
-            ]
+            ],
         }
         response = self.client.post(
             "/api/v1/user",
             payload,
             content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 403)
         data = response.json()
         self.assertIn("detail", data)
-        self.assertEqual(data, {
-            "detail": (
-                "You do not have permission to perform this action."
-            )
-        })
-        self.assertFalse(
-            SystemUser.objects.filter(email=payload["email"]).exists()
+        self.assertEqual(
+            data, {"detail": ("You do not have permission to perform this action.")}
         )
+        self.assertFalse(SystemUser.objects.filter(email=payload["email"]).exists())
 
     def test_add_user_by_non_superuser_with_outside_them_role(self):
-        user_roles = self.user.user_user_role.values_list(
-            'role__id', flat=True
+        user_roles = self.user.user_user_role.values_list("role__id", flat=True)
+        role = (
+            Role.objects.filter(
+                administration_level__level=self.adm.level.level - 1,
+                role_role_feature_access__access=FeatureAccessTypes.invite_user,
+            )
+            .exclude(pk__in=user_roles)
+            .order_by("?")
+            .first()
         )
-        role = Role.objects.filter(
-            administration_level__level=self.adm.level.level - 1,
-            role_role_feature_access__access=FeatureAccessTypes.invite_user
-        ).exclude(pk__in=user_roles).order_by("?").first()
 
         payload = {
             "email": "newadmin3.1@test.com",
@@ -253,13 +250,13 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
                     "role": role.id,
                     "administration": self.adm.id,
                 }
-            ]
+            ],
         }
         response = self.client.post(
             "/api/v1/user",
             payload,
             content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 400)
         response_data = response.json()
@@ -275,6 +272,6 @@ class AddUserByNonSuperUserTestCase(TestCase, ProfileTestHelperMixin):
                         "You do not have permission to add users "
                         "with this role's administration level"
                     ]
-                }
-            }
+                },
+            },
         )

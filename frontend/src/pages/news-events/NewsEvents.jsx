@@ -93,9 +93,7 @@ const NewsEvents = () => {
                     <h3>{e.title}</h3>
                     <div>{e.date}</div>
                     <div className="placeholder" />
-                    <Paragraph
-                      ellipsis={{ rows: 3, expandable: true, symbol: "more" }}
-                    >
+                    <Paragraph ellipsis={{ rows: 3, expandable: true, symbol: "more" }}>
                       {e.description}
                     </Paragraph>
                   </div>

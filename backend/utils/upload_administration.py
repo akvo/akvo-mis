@@ -24,20 +24,16 @@ def generate_template(
 ):
     level_headers = [
         col
-        for lvl in Levels.objects.for_user(user).order_by('level')
-        for col in [f'{lvl.id}|{lvl.name}', f'{lvl.id}|{lvl.name} Code']
+        for lvl in Levels.objects.for_user(user).order_by("level")
+        for col in [f"{lvl.id}|{lvl.name}", f"{lvl.id}|{lvl.name} Code"]
     ]
     attribute_headers = generate_attribute_headers(
-        AdministrationAttribute.objects.filter(id__in=attributes).order_by(
-            "id"
-        )
+        AdministrationAttribute.objects.filter(id__in=attributes).order_by("id")
     )
     columns = level_headers + attribute_headers
     data = pd.DataFrame(columns=columns, index=[0])
     writer = pd.ExcelWriter(filepath, engine="xlsxwriter")
-    data.to_excel(
-        writer, sheet_name="data", startrow=1, header=False, index=False
-    )
+    data.to_excel(writer, sheet_name="data", startrow=1, header=False, index=False)
     workbook = writer.book
     worksheet = writer.sheets["data"]
     header_format = workbook.add_format(
@@ -80,16 +76,12 @@ def generate_administration_template(
         for lvl in Levels.objects.for_user(user).order_by("level")
     ]
     attribute_headers = generate_attribute_headers(
-        AdministrationAttribute.objects.filter(id__in=attributes).order_by(
-            "id"
-        )
+        AdministrationAttribute.objects.filter(id__in=attributes).order_by("id")
     )
     columns = level_headers + attribute_headers
     data = pd.DataFrame(columns=columns, index=[0])
     writer = pd.ExcelWriter(file_path, engine="xlsxwriter")
-    data.to_excel(
-        writer, sheet_name="data", startrow=1, header=False, index=False
-    )
+    data.to_excel(writer, sheet_name="data", startrow=1, header=False, index=False)
     workbook = writer.book
     worksheet = writer.sheets["data"]
     header_format = workbook.add_format(
@@ -104,9 +96,11 @@ def generate_administration_template(
         filter_path = "{0}{1}.".format(
             filter_administration.path, filter_administration.id
         )
-    administrations = Administration.objects.for_user(user).filter(
-        Q(path__startswith=filter_path) | Q(pk=adm_id)
-    ).all()
+    administrations = (
+        Administration.objects.for_user(user)
+        .filter(Q(path__startswith=filter_path) | Q(pk=adm_id))
+        .all()
+    )
     # EOL get administrations with path
     aggregate_type = AdministrationAttribute.Type.AGGREGATE
     multiple_type = AdministrationAttribute.Type.MULTIPLE_OPTION
@@ -117,9 +111,7 @@ def generate_administration_template(
             if cx >= len(level_headers):
                 attr_props = col.split("|")
                 attr_id = attr_props[0]
-                find_attr = adm.attributes.filter(
-                    attribute__id=int(attr_id)
-                ).first()
+                find_attr = adm.attributes.filter(attribute__id=int(attr_id)).first()
                 if find_attr:
                     attr_value = find_attr.value
                     if find_attr.attribute.type == aggregate_type:
@@ -127,9 +119,7 @@ def generate_administration_template(
                             adx + 1, cx, attr_value.get("value")[attr_props[2]]
                         )
                     if find_attr.attribute.type == multiple_type:
-                        worksheet.write(
-                            adx + 1, cx, "|".join(attr_value.get("value"))
-                        )
+                        worksheet.write(adx + 1, cx, "|".join(attr_value.get("value")))
                     if find_attr.attribute.type in [
                         AdministrationAttribute.Type.VALUE,
                         AdministrationAttribute.Type.OPTION,
@@ -139,9 +129,7 @@ def generate_administration_template(
             parent_ids = list(filter(lambda path: path, adm.path.split(".")))
             parents = Administration.objects.filter(pk__in=parent_ids).all()
             for parent_col, p in enumerate(parent_ids):
-                [find_adm] = list(
-                    filter(lambda path: path.id == int(p), parents)
-                )
+                [find_adm] = list(filter(lambda path: path.id == int(p), parents))
                 if find_adm:
                     worksheet.write(adx + 1, parent_col, find_adm.name)
     writer.close()
@@ -164,9 +152,7 @@ def generate_attribute_headers(
 def generate_aggregate_attribute_headers(
     attribute: AdministrationAttribute,
 ) -> List[str]:
-    return [
-        f"{attribute.id}|{attribute.name}|{opt}" for opt in attribute.options
-    ]
+    return [f"{attribute.id}|{attribute.name}|{opt}" for opt in attribute.options]
 
 
 def fill_administration_data(
@@ -179,10 +165,7 @@ def fill_administration_data(
     filename = ADMINISTRATION_CSV_FILE
     if testing:
         filename = "test-administration.csv"
-    source_file = "{0}/master_data/{1}".format(
-        STORAGE_PATH,
-        filename
-    )
+    source_file = "{0}/master_data/{1}".format(STORAGE_PATH, filename)
 
     # Read the CSV file into a DataFrame
     df = pd.read_csv(source_file)
@@ -198,13 +181,9 @@ def fill_administration_data(
 
     worksheet = writer.sheets[sheet_name]
     level_names = list(
-        Levels.objects.for_user(user).order_by("level").values_list(
-            "name", flat=True
-        )
+        Levels.objects.for_user(user).order_by("level").values_list("name", flat=True)
     )
-    national = Administration.objects.for_user(user).filter(
-        level__level=0
-    ).first()
+    national = Administration.objects.for_user(user).filter(level__level=0).first()
     for adx, adm in enumerate(administrations):
         if national:
             worksheet.write(adx + 1, 2, national.name)
@@ -224,8 +203,8 @@ def generate_entities_template(
     testing: bool = False,
     user: SystemUser = None,
 ):
-    level_names = Levels.objects.for_user(user).order_by("level").values_list(
-        "name", flat=True
+    level_names = (
+        Levels.objects.for_user(user).order_by("level").values_list("name", flat=True)
     )
     static_columns = ["Name", "Code"]
     columns = static_columns + list(level_names)

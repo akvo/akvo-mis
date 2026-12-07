@@ -113,10 +113,7 @@ const UploadEntitiesData = () => {
       <div className="table-section">
         <div className="table-wrapper">
           {showSuccess && (
-            <div
-              style={{ padding: 0, minHeight: "40vh" }}
-              bodystyle={{ padding: 0 }}
-            >
+            <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
               <Result
                 status="success"
                 title={text.entitiesUploadSuccessTitle}
@@ -130,11 +127,7 @@ const UploadEntitiesData = () => {
                   >
                     {text.uploadAnotherFileLabel}
                   </Button>,
-                  <Button
-                    key="page"
-                    onClick={() => navigate("/control-center")}
-                    shape="round"
-                  >
+                  <Button key="page" onClick={() => navigate("/control-center")} shape="round">
                     {text.backToCenterLabel}
                   </Button>,
                 ]}
@@ -143,10 +136,7 @@ const UploadEntitiesData = () => {
           )}
           {!showSuccess && (
             <>
-              <Card
-                style={{ padding: 0, minHeight: "40vh" }}
-                bodystyle={{ padding: 0 }}
-              >
+              <Card style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
                 <Space direction="vertical">
                   <Space align="center" size={32}>
                     <img src="/assets/data-upload.svg" />

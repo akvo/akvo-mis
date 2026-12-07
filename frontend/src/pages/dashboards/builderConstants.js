@@ -49,13 +49,7 @@ export const WIDGET_TYPES = [
   },
 ];
 
-const DEFAULT_CHART_COLORS = [
-  "#1890ff",
-  "#64A73B",
-  "#F5A623",
-  "#e41a1c",
-  "#9b59b6",
-];
+const DEFAULT_CHART_COLORS = ["#1890ff", "#64A73B", "#F5A623", "#e41a1c", "#9b59b6"];
 
 export const TOOLBOX_POSITION_PRESETS = [
   { value: "top-right", label: "Top right" },
@@ -207,11 +201,7 @@ export const VALID_STACK_BY = [
  * distinct answer, which is not a stacked bar; the backend refuses them
  * too, so the picker and the serializer agree.
  */
-export const STACK_QUESTION_TYPES = new Set([
-  "option",
-  "multiple_option",
-  "autofield",
-]);
+export const STACK_QUESTION_TYPES = new Set(["option", "multiple_option", "autofield"]);
 
 export const NUMERIC_QUESTION_TYPES = new Set(["number", "autofield"]);
 
@@ -236,12 +226,7 @@ export const SUPPORTED_GROUP_QUESTION_TYPES = new Set([
  * "what a bar can group by" and "what a map can encode" are different
  * claims and should be free to diverge.
  */
-export const MAP_QUESTION_TYPES = new Set([
-  "option",
-  "multiple_option",
-  "number",
-  "autofield",
-]);
+export const MAP_QUESTION_TYPES = new Set(["option", "multiple_option", "number", "autofield"]);
 
 /**
  * The "Stack by" choices that actually compute, given the rest of the
@@ -326,9 +311,7 @@ export const stackByOptions = (
     // spelled "Option value", and cross-tabbing a question against
     // itself is a diagonal — one non-zero segment per bar.
     ...(questions || [])
-      .filter(
-        (q) => STACK_QUESTION_TYPES.has(q.type) && q.id !== widgetQuestionId
-      )
+      .filter((q) => STACK_QUESTION_TYPES.has(q.type) && q.id !== widgetQuestionId)
       .map((q) => ({
         value: `q:${q.id}`,
         label: q.label || q.name,
@@ -359,8 +342,7 @@ export const stackByOptions = (
  *     to time, which is the only shape handle_stack_by_parent draws.
  */
 export const groupByOptions = (question = null, config = {}) => {
-  const by = (...values) =>
-    VALID_GROUP_BY.filter((g) => values.includes(g.value));
+  const by = (...values) => VALID_GROUP_BY.filter((g) => values.includes(g.value));
   const stackBy = config?.stack_by;
   const stackQuestion = config?.stack_question;
 
@@ -465,9 +447,7 @@ export const valueTypeOptions = (config = {}) => {
  * that exists and a stacked bar reads as a partition of a whole (D-1).
  */
 export const repeatAggOptions = (splitIsMulti = false, stacked = false) =>
-  splitIsMulti && stacked
-    ? VALID_REPEAT_AGG.filter((a) => a.value !== "sum")
-    : VALID_REPEAT_AGG;
+  splitIsMulti && stacked ? VALID_REPEAT_AGG.filter((a) => a.value !== "sum") : VALID_REPEAT_AGG;
 
 /**
  * The one "Break down by" list a bar chart needs (VIZ-015 S-13).
@@ -511,9 +491,7 @@ export const breakdownOptions = (
     return [];
   }
 
-  const own = [
-    { value: "", label: "None — this question's options", icon: null },
-  ];
+  const own = [{ value: "", label: "None — this question's options", icon: null }];
   // The widget's own question is left out: it is already spelled
   // "None", and crossing a question with itself is a diagonal the
   // backend declines to draw.
@@ -615,10 +593,7 @@ export const breakdownChangeOf = (value, question = null) => {
 /** Snap a breakdown the new question cannot draw onto one it can. */
 export const withValidBreakdown = (config, choices) => {
   const flatten = (list) =>
-    list.reduce(
-      (acc, entry) => acc.concat(entry.options ? entry.options : [entry]),
-      []
-    );
+    list.reduce((acc, entry) => acc.concat(entry.options ? entry.options : [entry]), []);
   const values = flatten(choices).map((c) => c.value);
   const current = breakdownValueOf(config);
   if (values.includes(current)) {
@@ -766,46 +741,17 @@ export const COLOR_SCHEMES = {
 
 export const DEFAULT_COLOR_SCHEME = "categorical";
 
-export const NEEDS_FORM = new Set([
-  "kpi",
-  "bar",
-  "line",
-  "pie",
-  "table",
-  "map",
-  "scatter",
-]);
-export const NEEDS_QUESTION = new Set([
-  "kpi",
-  "bar",
-  "line",
-  "pie",
-  "map",
-  "scatter",
-]);
+export const NEEDS_FORM = new Set(["kpi", "bar", "line", "pie", "table", "map", "scatter"]);
+export const NEEDS_QUESTION = new Set(["kpi", "bar", "line", "pie", "map", "scatter"]);
 export const NEEDS_GROUP_BY = new Set(["bar", "pie", "line"]);
 export const NEEDS_STACK_BY = new Set(["bar"]);
 export const NEEDS_VALUE_TYPE = new Set(["kpi", "bar", "pie"]);
 export const NEEDS_REPEAT_AGG = new Set(["kpi", "bar", "line"]);
-export const NEEDS_COLOR = new Set([
-  "kpi",
-  "bar",
-  "line",
-  "pie",
-  "map",
-  "scatter",
-]);
+export const NEEDS_COLOR = new Set(["kpi", "bar", "line", "pie", "map", "scatter"]);
 
 // Every widget type that can carry a measure — a table's rows are already
 // "latest per site" by construction, and a section title has no data.
-export const NEEDS_MEASURE = new Set([
-  "kpi",
-  "bar",
-  "line",
-  "pie",
-  "map",
-  "scatter",
-]);
+export const NEEDS_MEASURE = new Set(["kpi", "bar", "line", "pie", "map", "scatter"]);
 export const NEEDS_SCATTER_Y = new Set(["scatter"]);
 export const NEEDS_LINE_DATE_X = new Set(["line"]);
 export const NEEDS_LINE_CATEGORY = new Set(["line"]);
@@ -824,9 +770,7 @@ export const SUPPORTS_AXIS_LABELS = new Set(["bar", "line", "scatter"]);
  * `/sources.forms[0]`, which is always the root registration form.
  */
 export const defaultMeasure = (type, form) =>
-  NEEDS_MEASURE.has(type) && form?.type === "monitoring"
-    ? "current_state"
-    : null;
+  NEEDS_MEASURE.has(type) && form?.type === "monitoring" ? "current_state" : null;
 
 /**
  * The forms a table widget may bind to.
@@ -836,8 +780,7 @@ export const defaultMeasure = (type, form) =>
  * to the registration form matches nothing — `latest_id__isnull=False`
  * excludes every row — and returns count: 0 whatever its columns say.
  */
-export const monitoringForms = (forms = []) =>
-  (forms || []).filter((f) => f.type === "monitoring");
+export const monitoringForms = (forms = []) => (forms || []).filter((f) => f.type === "monitoring");
 
 /**
  * The columns a table can offer, across both sides of that join.
@@ -909,9 +852,7 @@ export const getDefaultTableColumns = (forms = [], widgetFormId = null) => {
   });
 
   if (mIndicators.length < 2 && root) {
-    const rIndicators = (root.questions || []).filter((q) =>
-      indicatorTypes.includes(q.type)
-    );
+    const rIndicators = (root.questions || []).filter((q) => indicatorTypes.includes(q.type));
     rIndicators.slice(0, 2).forEach((q) => {
       cols.push({
         key: `parent_answer_${q.id}`,

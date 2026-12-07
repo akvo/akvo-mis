@@ -13,8 +13,7 @@ export const baseDomain = () => window?.appConfig?.baseDomain || "";
 // The community forum. `community` is a reserved workspace subdomain
 // (#608), so the forum lives at community.<base domain> on every
 // deployment — no per-environment list, and a new env just works.
-export const communityUrl = () =>
-  `${window.location.protocol}//community.${baseDomain()}`;
+export const communityUrl = () => `${window.location.protocol}//community.${baseDomain()}`;
 
 // The Asana "Log an Issue" form, set per deployment via config.js. Empty
 // means not configured yet, and the sidebar item is hidden.
@@ -44,8 +43,7 @@ export const onBaseDomainHost = () => {
 // "admin" when it does not, because regenerating config.js is a deploy
 // step that gets missed and a console that stops recognising its own
 // host is a blank page.
-export const adminSubdomain = () =>
-  (window?.appConfig?.adminSubdomain || "admin").toLowerCase();
+export const adminSubdomain = () => (window?.appConfig?.adminSubdomain || "admin").toLowerCase();
 
 // Is the browser on the platform console?
 //
@@ -58,9 +56,7 @@ export const onAdminHost = () => {
   if (!base) {
     return false;
   }
-  return (
-    window.location.hostname.toLowerCase() === `${adminSubdomain()}.${base}`
-  );
+  return window.location.hostname.toLowerCase() === `${adminSubdomain()}.${base}`;
 };
 
 // The port comes from the address the browser is already on, so a local
@@ -81,8 +77,7 @@ export const workspaceUrl = (subdomain) =>
 // than a workspace's. Not baseDomainUrl: the main site is where people
 // sign up, and it has no console on it.
 export const adminUrl = (path = "") =>
-  `${window.location.protocol}//${adminSubdomain()}.${baseDomain()}` +
-  `${port()}${path}`;
+  `${window.location.protocol}//${adminSubdomain()}.${baseDomain()}` + `${port()}${path}`;
 
 // A page on the main site. Every way out of a workspace that does not
 // exist leads here, and it is a different origin, so these are real
@@ -116,8 +111,7 @@ export const fetchTenant = () =>
           s.language.active = tenant.language;
         }
       });
-      const rawTitle =
-        tenant?.name || (tenant?.subdomain ? startCase(tenant.subdomain) : "");
+      const rawTitle = tenant?.name || (tenant?.subdomain ? startCase(tenant.subdomain) : "");
       // Workspace name as-is (no "MIS" suffix); the configured brand otherwise.
       document.title = rawTitle || window?.appConfig?.name || "AIMS";
       return tenant;

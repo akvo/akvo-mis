@@ -17,9 +17,7 @@ class AdministrationSeederTestCase(TestCase):
         level_ids = Levels.objects.order_by("-id").values_list("id", flat=True)
         self.assertEqual(list(administrator_level), list(level_ids))
         national = Administration.objects.filter(level__level=0).first()
-        response = self.client.get(
-            f"/api/v1/administration/{national.pk}", follow=True
-        )
+        response = self.client.get(f"/api/v1/administration/{national.pk}", follow=True)
         self.assertEqual(response.status_code, 200)
         self.assertCountEqual(
             list(response.json()),
@@ -32,8 +30,8 @@ class AdministrationSeederTestCase(TestCase):
                 "children",
                 "children_level_name",
                 "full_name",
-                "path"
-            ]
+                "path",
+            ],
         )
 
         # Test max_level
@@ -47,8 +45,7 @@ class AdministrationSeederTestCase(TestCase):
         # tests filter
         first_child = Administration.objects.filter(parent=national).first()
         response = self.client.get(
-            f"/api/v1/administration/{national.pk}?filter={first_child.pk}",
-            follow=True
+            f"/api/v1/administration/{national.pk}?filter={first_child.pk}", follow=True
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json()["children"]), 1)

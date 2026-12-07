@@ -57,9 +57,7 @@ class WriteGuardTestCase(TenantIsolationTestCase):
             **self.auth(self.a["user"]),
         )
         self.assertEqual(res.status_code, 404)
-        self.assertTrue(
-            SystemUser.objects.filter(id=self.b["user"].id).exists()
-        )
+        self.assertTrue(SystemUser.objects.filter(id=self.b["user"].id).exists())
 
     def test_edit_foreign_organisation_404s(self):
         res = self.client.put(
@@ -99,6 +97,4 @@ class WriteGuardTestCase(TenantIsolationTestCase):
             **self.auth(self.a["user"]),
         )
         self.assertEqual(res.status_code, 400)
-        self.assertFalse(
-            Forms.objects.filter(name="Sneaky Monitoring").exists()
-        )
+        self.assertFalse(Forms.objects.filter(name="Sneaky Monitoring").exists())

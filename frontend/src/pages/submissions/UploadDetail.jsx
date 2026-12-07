@@ -1,16 +1,6 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useRef,
-} from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Table, Tabs, Button, List, Row, Col, Modal } from "antd";
-import {
-  LeftCircleOutlined,
-  DownCircleOutlined,
-  PaperClipOutlined,
-} from "@ant-design/icons";
+import { LeftCircleOutlined, DownCircleOutlined, PaperClipOutlined } from "@ant-design/icons";
 import { api, columnsRawData, store, uiText } from "../../lib";
 import { ApproverDetailTable, PendingAnswers } from "../../components";
 import { useNotification } from "../../util/hooks";
@@ -217,9 +207,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
     });
   };
 
-  const isEditable =
-    (batch.approvers || []).filter((a) => a.status_text === "Rejected").length >
-    0;
+  const isEditable = (batch.approvers || []).filter((a) => a.status_text === "Rejected").length > 0;
 
   return (
     <div id="upload-detail">
@@ -277,17 +265,12 @@ const UploadDetail = ({ record: batch, setReload }) => {
                 prevExpandedKeys.filter((key) => key !== record.id)
               );
             } else {
-              setExpandedRowKeys((prevExpandedKeys) => [
-                ...prevExpandedKeys,
-                record.id,
-              ]);
+              setExpandedRowKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
             }
           },
         })}
         rowClassName={(record) =>
-          `expandable-row ${
-            editedRows[record.id] ? "row-edited" : "row-normal sticky"
-          }`
+          `expandable-row ${editedRows[record.id] ? "row-edited" : "row-normal sticky"}`
         }
         expandRowByClick
       />
@@ -353,10 +336,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                     title={
                       <div style={{ fontSize: "12px" }}>
                         <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                          {getTimeDifferenceText(
-                            item.created,
-                            "YYYY-MM-DD hh:mm a"
-                          )}
+                          {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                         </span>
                       </div>
                     }
@@ -407,11 +387,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                           download={item.file_path}
                           key={`${item.id}-view`}
                         >
-                          <Button
-                            type="link"
-                            icon={<PaperClipOutlined />}
-                            style={{ padding: 0 }}
-                          >
+                          <Button type="link" icon={<PaperClipOutlined />} style={{ padding: 0 }}>
                             {text.viewAttachment}
                           </Button>
                         </a>,
@@ -424,10 +400,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                     <div style={{ fontSize: "12px" }}>
                       {item.user.name}
                       <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                        {getTimeDifferenceText(
-                          item.created,
-                          "YYYY-MM-DD hh:mm a"
-                        )}
+                        {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                       </span>
                     </div>
                   }

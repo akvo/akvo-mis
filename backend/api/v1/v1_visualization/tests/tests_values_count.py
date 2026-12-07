@@ -15,9 +15,7 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
 
         Expected: 2 registration records total.
         """
-        response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.registration.id}"
-        )
+        response = self.client.get(f"{self.BASE_URL}?form_id={self.registration.id}")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertIn("data", data)
@@ -32,8 +30,7 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         Expected: 4 monitoring records (monitoring=all).
         """
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&monitoring=all"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&monitoring=all"
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -176,9 +173,16 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(groups["2025-03"], 1)
         # All other months filled with zero
         for month in [
-            "2025-02", "2025-04", "2025-05", "2025-06",
-            "2025-07", "2025-08", "2025-09", "2025-10",
-            "2025-11", "2025-12",
+            "2025-02",
+            "2025-04",
+            "2025-05",
+            "2025-06",
+            "2025-07",
+            "2025-08",
+            "2025-09",
+            "2025-10",
+            "2025-11",
+            "2025-12",
         ]:
             self.assertEqual(groups[month], 0)
         # Order must be chronological
@@ -225,8 +229,12 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(
             groups_in_order,
             [
-                "2025-01", "2025-02", "2025-03",
-                "2025-04", "2025-05", "2025-06",
+                "2025-01",
+                "2025-02",
+                "2025-03",
+                "2025-04",
+                "2025-05",
+                "2025-06",
             ],
         )
         values = {d["group"]: d["value"] for d in data["data"]}
@@ -239,8 +247,12 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(
             data["labels"],
             [
-                "Jan 2025", "Feb 2025", "Mar 2025",
-                "Apr 2025", "May 2025", "Jun 2025",
+                "Jan 2025",
+                "Feb 2025",
+                "Mar 2025",
+                "Apr 2025",
+                "May 2025",
+                "Jun 2025",
             ],
         )
 
@@ -275,8 +287,12 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(
             groups_in_order,
             [
-                "2025-01-15", "2025-01-16", "2025-01-17",
-                "2025-01-18", "2025-01-19", "2025-01-20",
+                "2025-01-15",
+                "2025-01-16",
+                "2025-01-17",
+                "2025-01-18",
+                "2025-01-19",
+                "2025-01-20",
             ],
         )
         values = {d["group"]: d["value"] for d in data["data"]}
@@ -294,8 +310,7 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         Expected: 4 rows (one per monitoring record), each value=1.
         """
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&group_by=id&monitoring=all"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&group_by=id&monitoring=all"
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -308,8 +323,10 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(
             groups,
             {
-                str(self.mon1a.id), str(self.mon1b.id),
-                str(self.mon2a.id), str(self.mon2b.id),
+                str(self.mon1a.id),
+                str(self.mon1b.id),
+                str(self.mon2a.id),
+                str(self.mon2b.id),
             },
         )
 
@@ -355,8 +372,10 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(
             groups,
             {
-                "2025-01-15", "2025-01-20",
-                "2025-03-10", "2025-03-15",
+                "2025-01-15",
+                "2025-01-20",
+                "2025-03-10",
+                "2025-03-15",
             },
         )
         for row in data["data"]:
@@ -406,8 +425,7 @@ class ValuesCountTestCases(VisualizationValuesTestMixin, APITestCase):
         Expected: 4 distinct monitoring records.
         """
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&sum_by=id&monitoring=all"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&sum_by=id&monitoring=all"
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()

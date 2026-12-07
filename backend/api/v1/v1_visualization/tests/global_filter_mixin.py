@@ -116,71 +116,99 @@ class GlobalFilterTestMixin(ProfileTestHelperMixin):
         self.adm = Administration.objects.filter(level__level=0).first()
 
         self.registration = self._form(
-            self.REG_ID, "Water point registration", FormTypes.registration,
+            self.REG_ID,
+            "Water point registration",
+            FormTypes.registration,
         )
         self.visit_form = self._form(
-            self.VISIT_ID, "Water quality visit", FormTypes.monitoring,
+            self.VISIT_ID,
+            "Water quality visit",
+            FormTypes.monitoring,
             parent=self.registration,
         )
         self.check_form = self._form(
-            self.CHECK_ID, "Quick status check", FormTypes.monitoring,
+            self.CHECK_ID,
+            "Quick status check",
+            FormTypes.monitoring,
             parent=self.registration,
         )
         self.school = self._form(
-            self.SCHOOL_ID, "School registration", FormTypes.registration,
+            self.SCHOOL_ID,
+            "School registration",
+            FormTypes.registration,
         )
 
         self._question(
-            self.registration, self.Q_SOURCE, "water_source",
+            self.registration,
+            self.Q_SOURCE,
+            "water_source",
             "What is the water source?",
-            [(GROUND, "Ground water"), (SURFACE, "Surface water"),
-             (RAIN, "Rainwater")],
+            [(GROUND, "Ground water"), (SURFACE, "Surface water"), (RAIN, "Rainwater")],
         )
         self._question(
-            self.visit_form, self.Q_SAMPLE, "sample_taken",
+            self.visit_form,
+            self.Q_SAMPLE,
+            "sample_taken",
             "Were you able to take a water sample?",
             [(YES, "Yes"), (NO, "No")],
         )
         self._question(
-            self.visit_form, self.Q_HOUSEHOLDS, "households",
+            self.visit_form,
+            self.Q_HOUSEHOLDS,
+            "households",
             "How many households use this water point?",
             type_=QuestionTypes.number,
         )
         self._question(
-            self.visit_form, self.Q_VISIT_DATE, "visit_date",
-            "Date of visit", type_=QuestionTypes.date,
+            self.visit_form,
+            self.Q_VISIT_DATE,
+            "visit_date",
+            "Date of visit",
+            type_=QuestionTypes.date,
         )
         self._question(
-            self.visit_form, self.Q_SOURCE_SEEN, "water_source",
+            self.visit_form,
+            self.Q_SOURCE_SEEN,
+            "water_source",
             "What is the water source?",
-            [(GROUND, "Ground water"), (SURFACE, "Surface water"),
-             (RAIN, "Rainwater")],
+            [(GROUND, "Ground water"), (SURFACE, "Surface water"), (RAIN, "Rainwater")],
         )
         self._question(
-            self.check_form, self.Q_STATUS, "infrastructure_status",
+            self.check_form,
+            self.Q_STATUS,
+            "infrastructure_status",
             "Is the infrastructure operational?",
             [(OPERATIONAL, "Operational"), (BROKEN, "Non-operational")],
         )
         self._question(
-            self.check_form, self.Q_WEATHER, "weather",
+            self.check_form,
+            self.Q_WEATHER,
+            "weather",
             "What is the weather during the check?",
             [(FINE, "Fine"), (RAINY, "Rainy")],
         )
         self._question(
-            self.school, self.Q_TOILET, "has_toilet",
+            self.school,
+            self.Q_TOILET,
+            "has_toilet",
             "Does the school have a toilet?",
             [(YES, "Yes"), (NO, "No")],
         )
 
         water_source = {
-            1: GROUND, 2: GROUND, 3: GROUND, 4: GROUND, 5: GROUND,
-            6: GROUND, 7: SURFACE, 8: RAIN, 9: RAIN,
+            1: GROUND,
+            2: GROUND,
+            3: GROUND,
+            4: GROUND,
+            5: GROUND,
+            6: GROUND,
+            7: SURFACE,
+            8: RAIN,
+            9: RAIN,
         }
         self.site = {}
         for n in range(1, 11):
-            registered = (
-                datetime(2024, 12, 1) if n == 8 else datetime(2025, 1, 1)
-            )
+            registered = datetime(2024, 12, 1) if n == 8 else datetime(2025, 1, 1)
             self.site[n] = self._register(n, registered, water_source.get(n))
 
         for n in range(1, 10):
@@ -210,7 +238,9 @@ class GlobalFilterTestMixin(ProfileTestHelperMixin):
 
     def _question(self, form, pk, name, label, options=(), type_=None):
         group, _ = QuestionGroup.objects.get_or_create(
-            form=form, name=f"group_{form.pk}", defaults={"order": 1},
+            form=form,
+            name=f"group_{form.pk}",
+            defaults={"order": 1},
         )
         question = Questions.objects.create(
             id=pk,
@@ -260,7 +290,8 @@ class GlobalFilterTestMixin(ProfileTestHelperMixin):
         self._answer(visit, self.Q_SAMPLE, options=[sample_taken])
         self._answer(visit, self.Q_HOUSEHOLDS, value=n)
         self._answer(
-            visit, self.Q_VISIT_DATE,
+            visit,
+            self.Q_VISIT_DATE,
             name=visited.strftime("%Y-%m-%dT00:00:00.000Z"),
         )
         return self._stamp(visit, visited)
@@ -334,7 +365,9 @@ class GlobalFilterTestMixin(ProfileTestHelperMixin):
     def sites_on_visit_form(self, **params):
         """Water points a "Water quality visit" chart draws (latest visit)."""
         response = self.values(
-            form_id=self.VISIT_ID, group_by="parent_id", **params,
+            form_id=self.VISIT_ID,
+            group_by="parent_id",
+            **params,
         )
         self.assertEqual(response.status_code, 200, response.content)
         return self.site_numbers(response.json()["labels"])
@@ -348,6 +381,4 @@ class GlobalFilterTestMixin(ProfileTestHelperMixin):
     def by_option(self, response):
         """{option value: count} of an option chart."""
         self.assertEqual(response.status_code, 200, response.content)
-        return {
-            row["group"]: row["value"] for row in response.json()["data"]
-        }
+        return {row["group"]: row["value"] for row in response.json()["data"]}

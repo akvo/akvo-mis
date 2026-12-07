@@ -37,29 +37,25 @@ class UsesSimpleApprovalTestCase(TestCase):
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class SimpleApprovalSubmissionTestCase(
-    TestCase, AssignmentTokenTestHelperMixin
-):
+class SimpleApprovalSubmissionTestCase(TestCase, AssignmentTokenTestHelperMixin):
     """Web and mobile submissions, and batches, with the switch on."""
 
     def setUp(self):
         call_command("administration_seeder", "--test")
         call_command("form_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
-        self.tenant = Tenant.objects.create(
-            subdomain="acme", simple_approval=True
-        )
+        self.tenant = Tenant.objects.create(subdomain="acme", simple_approval=True)
         Administration.objects.update(tenant=self.tenant)
         Forms.objects.update(tenant=self.tenant)
         self.form = Forms.objects.get(pk=1)
         self.village = Administration.objects.get(name="Cawang")
-        self.submitter = self.make_user(
-            "submitter@acme.org", DataAccessTypes.submit
-        )
+        self.submitter = self.make_user("submitter@acme.org", DataAccessTypes.submit)
 
     def make_user(self, email, access):
         user = SystemUser.objects.create(
-            email=email, first_name="Test", last_name="User",
+            email=email,
+            first_name="Test",
+            last_name="User",
             tenant=self.tenant,
         )
         user.set_password("test")
@@ -67,19 +63,17 @@ class SimpleApprovalSubmissionTestCase(
         UserRole.objects.create(
             user=user,
             administration=self.village,
-            role=Role.objects.filter(
-                role_role_access__data_access=access
-            ).first(),
+            role=Role.objects.filter(role_role_access__data_access=access).first(),
         )
         UserForms.objects.create(user=user, form=self.form)
         return user
 
     def post(self, user, url, payload):
         return self.client.post(
-            url, payload, content_type="application/json",
-            HTTP_AUTHORIZATION=(
-                f"Bearer {RefreshToken.for_user(user).access_token}"
-            ),
+            url,
+            payload,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=(f"Bearer {RefreshToken.for_user(user).access_token}"),
         )
 
     def switch(self, on):
@@ -88,7 +82,8 @@ class SimpleApprovalSubmissionTestCase(
 
     def submit_web(self):
         res = self.post(
-            self.submitter, f"/api/v1/form-pending-data/{self.form.id}",
+            self.submitter,
+            f"/api/v1/form-pending-data/{self.form.id}",
             {
                 "data": {
                     "name": "Clinic Tobi",
@@ -167,7 +162,8 @@ class SimpleApprovalSubmissionTestCase(
 
     def create_batch(self, data):
         return self.post(
-            self.submitter, "/api/v1/batch",
+            self.submitter,
+            "/api/v1/batch",
             {"name": "September", "data": [data.id]},
         )
 
@@ -184,16 +180,15 @@ class SimpleApprovalSubmissionTestCase(
         self.assertEqual(self.create_batch(data).status_code, 201)
 
     def test_a_batch_opened_before_switching_on_can_be_approved(self):
-        approver = self.make_user(
-            "approver@acme.org", DataAccessTypes.approve
-        )
+        approver = self.make_user("approver@acme.org", DataAccessTypes.approve)
         self.switch(on=False)
         data = self.submit_web()
         self.assertEqual(self.create_batch(data).status_code, 201)
         self.switch(on=True)
 
         res = self.post(
-            approver, "/api/v1/pending-data/approve",
+            approver,
+            "/api/v1/pending-data/approve",
             {
                 "approval": DataApproval.objects.get(user=approver).id,
                 "status": DataApprovalStatus.approved,

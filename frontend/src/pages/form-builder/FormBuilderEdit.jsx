@@ -5,13 +5,7 @@ import { HistoryOutlined, DownloadOutlined } from "@ant-design/icons";
 import WebformEditor from "akvo-react-form-editor";
 import "akvo-react-form-editor/dist/index.css";
 import { Breadcrumbs } from "../../components";
-import {
-  api,
-  store,
-  uiText,
-  QUESTION_TYPES,
-  buildAdministrationCascade,
-} from "../../lib";
+import { api, store, uiText, QUESTION_TYPES, buildAdministrationCascade } from "../../lib";
 import { useNotification } from "../../util/hooks";
 import { fetchPublishedForms } from "../../util/form";
 import { onAdminHost } from "../../util/tenant";
@@ -104,10 +98,7 @@ const FormBuilderEdit = () => {
 
   const onAutoSave = useCallback(
     async (editorOutput) => {
-      const res = await api.put(
-        `/manage/forms/${formId}?allow_delete=true`,
-        editorOutput
-      );
+      const res = await api.put(`/manage/forms/${formId}?allow_delete=true`, editorOutput);
       setFormLatestVersion(res.data.latest_version);
       setFormVersion(res.data.version);
       setFormStatus(res.data.status);
@@ -171,8 +162,7 @@ const FormBuilderEdit = () => {
         fetchPublishedForms();
       })
       .catch((err) => {
-        const msg =
-          err.response?.data?.message || text.formBuilderUnpublishError;
+        const msg = err.response?.data?.message || text.formBuilderUnpublishError;
         notify({ type: "error", message: msg });
       })
       .finally(() => {
@@ -183,10 +173,7 @@ const FormBuilderEdit = () => {
   const onActivateVersion = async (versionId, versionNumber) => {
     try {
       setActivatingId(versionId);
-      const res = await api.post(
-        `/manage/forms/${formId}/activate/${versionId}`,
-        {}
-      );
+      const res = await api.post(`/manage/forms/${formId}/activate/${versionId}`, {});
       setFormStatus(res.data.status);
       setFormVersion(res.data.version);
       setFormLatestVersion(res.data.latest_version);
@@ -253,8 +240,7 @@ const FormBuilderEdit = () => {
       .get(`/manage/forms/${formId}/export`, { responseType: "blob" })
       .then((res) => {
         const contentDispositionHeader = res.headers["content-disposition"];
-        const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-          ?.filename;
+        const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
         if (!filename) {
           notify({ type: "error", message: text.formBuilderExportError });
           return;
@@ -278,8 +264,7 @@ const FormBuilderEdit = () => {
       .get(`/manage/forms/${formId}/export-xlsform`, { responseType: "blob" })
       .then((res) => {
         const contentDispositionHeader = res.headers["content-disposition"];
-        const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-          ?.filename;
+        const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
         if (!filename) {
           notify({
             type: "error",
@@ -316,8 +301,7 @@ const FormBuilderEdit = () => {
       })
       .then((res) => {
         const contentDispositionHeader = res.headers["content-disposition"];
-        const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-          ?.filename;
+        const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
         if (!filename) {
           notify({
             type: "error",
@@ -357,8 +341,7 @@ const FormBuilderEdit = () => {
   const hasPendingSnapshot = !isTemplate && formLatestVersion > formVersion;
   const showPublish = formStatus === "draft" || hasPendingSnapshot;
   const showUnpublish = formStatus === "published";
-  const hasVersionHistory =
-    !isTemplate && (formStatus === "published" || versions.length > 0);
+  const hasVersionHistory = !isTemplate && (formStatus === "published" || versions.length > 0);
 
   return (
     <div id="form-builder-edit">
@@ -432,10 +415,7 @@ const FormBuilderEdit = () => {
                     okText={text.formBuilderUnpublishButton}
                     cancelText={text.cancelButton}
                   >
-                    <Button
-                      loading={unpublishing}
-                      disabled={saving || publishing}
-                    >
+                    <Button loading={unpublishing} disabled={saving || publishing}>
                       {text.formBuilderUnpublishButton}
                     </Button>
                   </Popconfirm>

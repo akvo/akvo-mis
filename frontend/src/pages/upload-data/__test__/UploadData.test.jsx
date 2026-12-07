@@ -31,8 +31,7 @@ const chooseForm = async (simple_approval) => {
   );
 };
 
-const browse = () =>
-  screen.getByRole("button", { name: "Browse your computer" });
+const browse = () => screen.getByRole("button", { name: "Browse your computer" });
 
 describe("Uploading to a form nobody can approve", () => {
   beforeEach(() => {

@@ -39,14 +39,10 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
     def test_form_data_count_equals_repeat_per_form(self):
         repeat = 5
         output = self.call_command("-r", repeat)
-        for form in Forms.objects.filter(
-            parent__isnull=True
-        ).all():
+        for form in Forms.objects.filter(parent__isnull=True).all():
             total_count = FormData.objects.filter(form=form).count()
             self.assertEqual(total_count, repeat)
-            expected_msg = (
-                f"Created {repeat} data entries for form {form.name}"
-            )
+            expected_msg = f"Created {repeat} data entries for form {form.name}"
             self.assertIn(expected_msg, output)
 
     def test_monitoring_count_equals_per_form(self):
@@ -59,17 +55,15 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
         ).all():
             total_child_form = form.children.count()
             total_monitoring = form.form_form_data.aggregate(
-                total_count=Count('children')
-            )['total_count']
-            self.assertEqual(
-                total_monitoring, repeat * total_child_form * monitoring
-            )
+                total_count=Count("children")
+            )["total_count"]
+            self.assertEqual(total_monitoring, repeat * total_child_form * monitoring)
             self.assertIn(
                 (
                     f"Created {total_monitoring} monitoring data entries "
                     f"for form {form.name}"
                 ),
-                output
+                output,
             )
 
     def test_pending_form_data_half_of_repeat(self):
@@ -78,16 +72,13 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
             "--repeat=%d" % repeat,
             "--approved=false",
         )
-        for form in Forms.objects.filter(
-            parent__isnull=True
-        ).all():
+        for form in Forms.objects.filter(parent__isnull=True).all():
             total_count = form.form_form_data.filter(
                 is_pending=True,
             ).count()
             self.assertEqual(total_count, repeat // 2)
             expected_msg = (
-                f"Created {repeat // 2} pending data entries "
-                f"for form {form.name}"
+                f"Created {repeat // 2} pending data entries for form {form.name}"
             )
             self.assertIn(expected_msg, output)
 
@@ -108,34 +99,31 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
                 if child.submitter:
                     # Each child submitter should have a mobile assignment
                     mobile_assignment_exists = MobileAssignment.objects.filter(
-                        user=form_data.created_by,
-                        name=child.submitter
+                        user=form_data.created_by, name=child.submitter
                     ).exists()
                     self.assertTrue(mobile_assignment_exists)
             # Each FormData should have a valid user
             # User should have a role with submit access
             # for the administration of the FormData
-            self.assertTrue(form_data.created_by.user_user_role.filter(
-                Q(
-                    role__role_role_access__data_access=DataAccessTypes.submit,
-                    administration=form_data.administration
-                ) |
-                Q(
-                    role__role_role_access__data_access=DataAccessTypes.submit,
-                    administration__in=[
-                        admin for admin in
-                        form_data.administration.ancestors.all()
-                    ]
-                )
-            ).exists())
+            self.assertTrue(
+                form_data.created_by.user_user_role.filter(
+                    Q(
+                        role__role_role_access__data_access=DataAccessTypes.submit,
+                        administration=form_data.administration,
+                    )
+                    | Q(
+                        role__role_role_access__data_access=DataAccessTypes.submit,
+                        administration__in=[
+                            admin for admin in form_data.administration.ancestors.all()
+                        ],
+                    )
+                ).exists()
+            )
 
     def test_each_pending_data_should_have_approvers(self):
         # Create form data with repeat count
         repeat = 3
-        self.call_command(
-            "--repeat=%d" % repeat,
-            "--approved=false"
-        )
+        self.call_command("--repeat=%d" % repeat, "--approved=false")
         form_data_entries = FormData.objects.filter(
             is_pending=True,
         ).all()
@@ -153,8 +141,7 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
                 # Each user role should have a
                 # valid administration level and associated role
                 self.assertEqual(
-                    user_role.role.administration_level,
-                    user_role.administration.level
+                    user_role.role.administration_level, user_role.administration.level
                 )
 
     def test_mobile_user_can_submit_data(self):
@@ -162,11 +149,15 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
         repeat = 2
         self.call_command("--repeat=%d" % repeat, approved=False)
         ds = DataAccessTypes.submit
-        user = SystemUser.objects.filter(
-            user_user_role__role__role_role_access__data_access=ds,
-            mobile_assignments__gt=0
-        ).order_by('id').first()
-        mobile_user = user.mobile_assignments.order_by('id').first()
+        user = (
+            SystemUser.objects.filter(
+                user_user_role__role__role_role_access__data_access=ds,
+                mobile_assignments__gt=0,
+            )
+            .order_by("id")
+            .first()
+        )
+        mobile_user = user.mobile_assignments.order_by("id").first()
         self.assertIsNotNone(mobile_user)
         passcode = CustomPasscode().decode(mobile_user.passcode)
         token = self.get_assignment_token(passcode)
@@ -203,38 +194,27 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
     def test_set_answer_data(self):
         # Use form that have dependency questions
         form = Forms.objects.get(pk=3)
-        dep_questions = form.form_questions.filter(
-            dependency__isnull=False
-        ).distinct()
+        dep_questions = form.form_questions.filter(dependency__isnull=False).distinct()
         dep_values = {}
         for question in dep_questions:
             if question.dependency:
                 for d in question.dependency:
                     dep_values[d.get("id")] = d
-        q = form.form_questions.filter(
-            pk=311
-        ).first()
+        q = form.form_questions.filter(pk=311).first()
 
-        data = form.form_form_data.order_by('?').first()
+        data = form.form_form_data.order_by("?").first()
         name, value, option = set_answer_data(
-            data=data,
-            question=q,
-            dep_values=dep_values.get(q.id, None)
+            data=data, question=q, dep_values=dep_values.get(q.id, None)
         )
         self.assertIsNone(name)
         self.assertIsNone(value)
         self.assertIsInstance(option, list)
 
         # Check if dep_values has min value
-        dep_values[312] = {
-            "id": 312,
-            "min": 2
-        }
-        data = form.form_form_data.order_by('?').first()
+        dep_values[312] = {"id": 312, "min": 2}
+        data = form.form_form_data.order_by("?").first()
         name, value, option = set_answer_data(
-            data=data,
-            question=q,
-            dep_values=dep_values[312]
+            data=data, question=q, dep_values=dep_values[312]
         )
         self.assertIsNone(name)
         self.assertIsNone(value)
@@ -243,14 +223,10 @@ class FakeCompleteDataSeederTestCase(TestCase, AssignmentTokenTestHelperMixin):
         # Use form that does not have dependency questions
         form = Forms.objects.get(pk=2)
         dep_values = {}
-        data = form.form_form_data.order_by('?').first()
-        q = form.form_questions.filter(
-            pk=203
-        ).first()
+        data = form.form_form_data.order_by("?").first()
+        q = form.form_questions.filter(pk=203).first()
         name, value, option = set_answer_data(
-            data=data,
-            question=q,
-            dep_values=dep_values.get(q.id, None)
+            data=data, question=q, dep_values=dep_values.get(q.id, None)
         )
         self.assertIsNone(name)
         self.assertIsInstance(value, int)

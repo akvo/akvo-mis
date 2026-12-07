@@ -30,10 +30,14 @@ class DataAnswersTestCase(TestCase):
         )
         self.token = user_response.json().get("token")
         self.call_command(repeat=2, approved=False)
-        self.data = FormData.objects.filter(
-            form__pk=3,
-            is_pending=False,
-        ).order_by("?").first()
+        self.data = (
+            FormData.objects.filter(
+                form__pk=3,
+                is_pending=False,
+            )
+            .order_by("?")
+            .first()
+        )
 
     def test_success_data_answers(self):
         data_id = self.data.id
@@ -45,10 +49,7 @@ class DataAnswersTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertGreater(len(data), 0)
-        self.assertEqual(
-            list(data[0]),
-            ["history", "question", "value", "index"]
-        )
+        self.assertEqual(list(data[0]), ["history", "question", "value", "index"])
 
     def test_error_data_answers(self):
         invalid_data_id = 9999
@@ -60,15 +61,16 @@ class DataAnswersTestCase(TestCase):
         self.assertEqual(response.json()["detail"], "Not found.")
 
     def test_pending_data_answers(self):
-        pending_data = FormData.objects.filter(
-            form__pk=3,
-            is_pending=True,
-        ).order_by("?").first()
-
-        self.assertIsNotNone(
-            pending_data,
-            "No pending data available for testing."
+        pending_data = (
+            FormData.objects.filter(
+                form__pk=3,
+                is_pending=True,
+            )
+            .order_by("?")
+            .first()
         )
+
+        self.assertIsNotNone(pending_data, "No pending data available for testing.")
         pending_data_id = pending_data.id
         response = self.client.get(
             f"/api/v1/data/{pending_data_id}",
@@ -90,7 +92,7 @@ class DataAnswersTestCase(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(
             response.json()["detail"],
-            "You do not have permission to perform this action."
+            "You do not have permission to perform this action.",
         )
 
     def test_data_answers_invalid_put_method(self):
@@ -102,7 +104,7 @@ class DataAnswersTestCase(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(
             response.json()["detail"],
-            "You do not have permission to perform this action."
+            "You do not have permission to perform this action.",
         )
 
     def test_data_answers_invalid_delete_method(self):
@@ -118,6 +120,5 @@ class DataAnswersTestCase(TestCase):
         response = self.client.delete(f"/api/v1/data/{data_id}")
         self.assertEqual(response.status_code, 401)
         self.assertEqual(
-            response.json()["detail"],
-            "Authentication credentials were not provided."
+            response.json()["detail"], "Authentication credentials were not provided."
         )

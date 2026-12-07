@@ -53,11 +53,7 @@ const config = {
               options: [
                 {
                   question: 492490054,
-                  option: [
-                    "Flush / pour flush",
-                    "Pit latrine with slab",
-                    "Twin pit with slab",
-                  ],
+                  option: ["Flush / pour flush", "Pit latrine with slab", "Twin pit with slab"],
                 },
                 {
                   question: 513690062,
@@ -80,11 +76,7 @@ const config = {
               options: [
                 {
                   question: 492490054,
-                  option: [
-                    "Flush / pour flush",
-                    "Pit latrine with slab",
-                    "Twin pit with slab",
-                  ],
+                  option: ["Flush / pour flush", "Pit latrine with slab", "Twin pit with slab"],
                 },
                 {
                   question: 513690062,
@@ -99,11 +91,7 @@ const config = {
               options: [
                 {
                   question: 492490054,
-                  option: [
-                    "Flush / pour flush",
-                    "Pit latrine with slab",
-                    "Twin pit with slab",
-                  ],
+                  option: ["Flush / pour flush", "Pit latrine with slab", "Twin pit with slab"],
                 },
                 {
                   question: 513690062,
@@ -221,10 +209,7 @@ const config = {
               options: [
                 {
                   question: 466680043,
-                  option: [
-                    "No handwashing place in dwelling/yard/plot",
-                    "No permission to see",
-                  ],
+                  option: ["No handwashing place in dwelling/yard/plot", "No permission to see"],
                 },
               ],
             },

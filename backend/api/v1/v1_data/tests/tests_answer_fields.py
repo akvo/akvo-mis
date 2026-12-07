@@ -17,9 +17,7 @@ class AnswerFieldsTestCase(TestCase):
 
     def setUp(self):
         self.form = Forms.objects.create(name="Dispatch Form", version=1)
-        self.group = QuestionGroup.objects.create(
-            form=self.form, name="Group", order=1
-        )
+        self.group = QuestionGroup.objects.create(form=self.form, name="Group", order=1)
 
     def question(self, qtype, **kwargs):
         return Questions.objects.create(
@@ -34,9 +32,7 @@ class AnswerFieldsTestCase(TestCase):
 
     def test_geo_goes_to_options(self):
         q = self.question(QuestionTypes.geo)
-        self.assertEqual(
-            answer_fields(q, [9.03, 38.74]), (None, None, [9.03, 38.74])
-        )
+        self.assertEqual(answer_fields(q, [9.03, 38.74]), (None, None, [9.03, 38.74]))
 
     def test_option_goes_to_options(self):
         q = self.question(QuestionTypes.option)
@@ -44,9 +40,7 @@ class AnswerFieldsTestCase(TestCase):
 
     def test_multiple_option_goes_to_options(self):
         q = self.question(QuestionTypes.multiple_option)
-        self.assertEqual(
-            answer_fields(q, ["a", "b"]), (None, None, ["a", "b"])
-        )
+        self.assertEqual(answer_fields(q, ["a", "b"]), (None, None, ["a", "b"]))
 
     def test_text_goes_to_name(self):
         q = self.question(QuestionTypes.text)
@@ -60,8 +54,10 @@ class AnswerFieldsTestCase(TestCase):
 
     def test_signature_goes_to_name(self):
         q = self.question(QuestionTypes.signature)
-        self.assertEqual(answer_fields(q, "data:image/png;base64,x"),
-                         ("data:image/png;base64,x", None, None))
+        self.assertEqual(
+            answer_fields(q, "data:image/png;base64,x"),
+            ("data:image/png;base64,x", None, None),
+        )
 
     def test_number_goes_to_value(self):
         q = self.question(QuestionTypes.number)

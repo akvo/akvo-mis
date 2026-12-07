@@ -54,12 +54,16 @@ class TransformReportMonitoringTestCase(TransformReportBaseTest):
         )
         # created is auto-set in insertion order, so `latest` is most recent.
         Answers.objects.create(
-            data=older, question=child_question,
-            name="stale-previous-answer", created_by=self.user,
+            data=older,
+            question=child_question,
+            name="stale-previous-answer",
+            created_by=self.user,
         )
         Answers.objects.create(
-            data=latest, question=child_question,
-            name="current-answer", created_by=self.user,
+            data=latest,
+            question=child_question,
+            name="current-answer",
+            created_by=self.user,
         )
 
         # Deterministic contract: the helper yields only the latest
@@ -75,17 +79,16 @@ class TransformReportMonitoringTestCase(TransformReportBaseTest):
         )
 
         all_answers = [
-            ans
-            for group in result
-            for q in group["questions"]
-            for ans in q["answers"]
+            ans for group in result for q in group["questions"] for ans in q["answers"]
         ]
         self.assertIn(
-            "current-answer", all_answers,
+            "current-answer",
+            all_answers,
             "Latest inspection's answer must appear in the report",
         )
         self.assertNotIn(
-            "stale-previous-answer", all_answers,
+            "stale-previous-answer",
+            all_answers,
             "A previous inspection's answer must not leak into the report",
         )
 

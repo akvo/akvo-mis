@@ -116,13 +116,9 @@ class AddEditOrganisationSerializer(
 
     def create(self, validated_data):
         attributes = validated_data.pop("attributes")
-        instance = super(AddEditOrganisationSerializer, self).create(
-            validated_data
-        )
+        instance = super(AddEditOrganisationSerializer, self).create(validated_data)
         for attr in attributes:
-            OrganisationAttribute.objects.create(
-                organisation=instance, type=attr
-            )
+            OrganisationAttribute.objects.create(organisation=instance, type=attr)
         update_sqlite(
             model=Organisation,
             data={
@@ -135,9 +131,9 @@ class AddEditOrganisationSerializer(
 
     def update(self, instance, validated_data):
         attributes = validated_data.pop("attributes")
-        instance: Organisation = super(
-            AddEditOrganisationSerializer, self
-        ).update(instance, validated_data)
+        instance: Organisation = super(AddEditOrganisationSerializer, self).update(
+            instance, validated_data
+        )
         instance.save()
         current_attributes = OrganisationAttribute.objects.filter(
             organisation=instance
@@ -228,10 +224,7 @@ class SetUserPasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs.get("password") != attrs.get("confirm_password"):
             raise ValidationError(
-                {
-                    "confirm_password": "Confirm password and password"
-                    " are not same"
-                }
+                {"confirm_password": "Confirm password and password are not same"}
             )
         return attrs
 
@@ -277,9 +270,7 @@ class ListAdministrationSerializer(serializers.ModelSerializer):
                 .all()
                 .order_by("name")
             )
-        return ListAdministrationChildrenSerializer(
-            instance=children, many=True
-        ).data
+        return ListAdministrationChildrenSerializer(instance=children, many=True).data
 
     @extend_schema_field(OpenApiTypes.STR)
     def get_children_level_name(self, instance: Administration):
@@ -324,9 +315,7 @@ class AddRolesSerializer(serializers.Serializer):
         if user.is_superuser:
             return administration
         if not user:
-            raise ValidationError(
-                "User context is required for role validation"
-            )
+            raise ValidationError("User context is required for role validation")
         invite_u = FeatureAccessTypes.invite_user
         user_role = user.user_user_role.filter(
             role__role_role_feature_access__access=invite_u,
@@ -344,23 +333,17 @@ class AddRolesSerializer(serializers.Serializer):
             f"{ur.administration.path}{ur.administration.id}."
             for ur in user.user_user_role.all()
         ]
-        invalid_children = (
-            administration.level.level > user_adm_level
-            and not any(
-                administration.path.startswith(path) for path in user_adm_paths
-            )
+        invalid_children = administration.level.level > user_adm_level and not any(
+            administration.path.startswith(path) for path in user_adm_paths
         )
         invalid_adm = (
             administration.level.level == user_adm_level
             and administration.id
-            not in user.user_user_role.values_list(
-                "administration__id", flat=True
-            )
+            not in user.user_user_role.values_list("administration__id", flat=True)
         )
         if invalid_children or invalid_adm:
             raise ValidationError(
-                "You do not have permission to add users "
-                "in this administration"
+                "You do not have permission to add users in this administration"
             )
         return administration
 
@@ -369,9 +352,7 @@ class AddRolesSerializer(serializers.Serializer):
         if user.is_superuser:
             return role
         if not user:
-            raise ValidationError(
-                "User context is required for role validation"
-            )
+            raise ValidationError("User context is required for role validation")
         invite_u = FeatureAccessTypes.invite_user
         user_role = user.user_user_role.filter(
             role__role_role_feature_access__access=invite_u,
@@ -433,9 +414,7 @@ def with_monitoring_children(forms):
     return forms + list(children)
 
 
-class AddEditUserSerializer(
-    TenantStampedSerializerMixin, serializers.ModelSerializer
-):
+class AddEditUserSerializer(TenantStampedSerializerMixin, serializers.ModelSerializer):
     organisation = TenantScopedPrimaryKeyRelatedField(
         queryset=Organisation.objects.none(), required=False
     )
@@ -595,9 +574,7 @@ class AddEditUserSerializer(
             if not serializer.is_valid():
                 errors = {}
                 # Process role validation errors
-                if any(
-                    "role" in item for item in serializer.errors.values()
-                ):
+                if any("role" in item for item in serializer.errors.values()):
                     role_errors = []
                     for i, error_item in serializer.errors.items():
                         if "role" in error_item:
@@ -616,10 +593,7 @@ class AddEditUserSerializer(
                         errors["role"] = role_errors
 
                 # Process administration validation errors
-                if any(
-                    "administration" in item
-                    for item in serializer.errors.values()
-                ):
+                if any("administration" in item for item in serializer.errors.values()):
                     admin_errors = []
                     for i, error_item in serializer.errors.items():
                         if "administration" in error_item:
@@ -630,13 +604,10 @@ class AddEditUserSerializer(
                                             roles_data[i]["administration"]
                                         )
                                         admin_errors.append(
-                                            f"Invalid administration ID: "
-                                            f"{invalid_id}"
+                                            f"Invalid administration ID: {invalid_id}"
                                         )
                                     except (IndexError, KeyError):
-                                        admin_errors.append(
-                                            "Invalid administration ID"
-                                        )
+                                        admin_errors.append("Invalid administration ID")
                                 else:
                                     admin_errors.append(str(err))
                     if admin_errors:
@@ -748,9 +719,7 @@ class ListUserSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(UserFormSerializer(many=True))
     def get_forms(self, instance: SystemUser):
-        return UserFormSerializer(
-            instance=instance.user_form.all(), many=True
-        ).data
+        return UserFormSerializer(instance=instance.user_form.all(), many=True).data
 
     @extend_schema_field(OpenApiTypes.INT)
     def get_last_login(self, instance):
@@ -783,18 +752,14 @@ class ListUserRequestSerializer(serializers.Serializer):
     administration = CustomPrimaryKeyRelatedField(
         queryset=Administration.objects.none(), required=False
     )
-    role = CustomPrimaryKeyRelatedField(
-        queryset=Role.objects.none(), required=False
-    )
+    role = CustomPrimaryKeyRelatedField(queryset=Role.objects.none(), required=False)
     pending = CustomBooleanField(default=False)
     descendants = CustomBooleanField(default=True)
     search = CustomCharField(required=False)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.fields.get("administration").queryset = (
-            Administration.objects.all()
-        )
+        self.fields.get("administration").queryset = Administration.objects.all()
         self.fields.get("organisation").queryset = Organisation.objects.all()
         self.fields.get("role").queryset = Role.objects.all()
 
@@ -806,9 +771,7 @@ class UserRoleListSerializer(serializers.ModelSerializer):
     @extend_schema_field(UserAdministrationSerializer)
     def get_administration(self, instance: UserRole):
         if instance.administration:
-            return UserAdministrationSerializer(
-                instance=instance.administration
-            ).data
+            return UserAdministrationSerializer(instance=instance.administration).data
         return None
 
     class Meta:
@@ -908,9 +871,7 @@ class UserSerializer(serializers.ModelSerializer):
             .first()
         )
         if user_role:
-            return UserAdministrationSerializer(
-                instance=user_role.administration
-            ).data
+            return UserAdministrationSerializer(instance=user_role.administration).data
         return None
 
     @extend_schema_field(UserRoleListSerializer(many=True))
@@ -943,9 +904,7 @@ class UserSerializer(serializers.ModelSerializer):
         # the mobile assignment picker until those rows are rewritten.
         if instance.is_superuser:
             return []
-        return UserFormSerializer(
-            instance=instance.user_form.all(), many=True
-        ).data
+        return UserFormSerializer(instance=instance.user_form.all(), many=True).data
 
     @extend_schema_field(OpenApiTypes.INT)
     def get_last_login(self, instance):
@@ -955,9 +914,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(OpenApiTypes.STR)
     def get_passcode(self, instance: SystemUser):
-        mobile_assignment = MobileAssignment.objects.filter(
-            user=instance
-        ).first()
+        mobile_assignment = MobileAssignment.objects.filter(user=instance).first()
         if mobile_assignment:
             passcode = CustomPasscode().decode(mobile_assignment.passcode)
             return passcode
@@ -1043,9 +1000,7 @@ class UserRoleEditSerializer(serializers.ModelSerializer):
     def get_adm_path(self, instance: UserRole):
         if instance.administration.path:
             adm = instance.administration
-            return [int(p) for p in adm.path.split(".") if p.isdigit()] + [
-                adm.id
-            ]
+            return [int(p) for p in adm.path.split(".") if p.isdigit()] + [adm.id]
         return [instance.administration.id]
 
     class Meta:
@@ -1077,18 +1032,14 @@ class UserDetailSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(UserFormSerializer(many=True))
     def get_forms(self, instance: SystemUser):
-        return UserFormSerializer(
-            instance=instance.user_form.all(), many=True
-        ).data
+        return UserFormSerializer(instance=instance.user_form.all(), many=True).data
 
     @extend_schema_field(OpenApiTypes.INT)
     def get_pending_approval(self, instance: SystemUser):
         batch_q = Q(approved=False)
         for ur in instance.user_user_role.all():
             adm = ur.administration
-            path = (
-                adm.path if hasattr(adm, "path") and adm.path else f"{adm.id}."
-            )
+            path = adm.path if hasattr(adm, "path") and adm.path else f"{adm.id}."
             batch_q |= Q(
                 administration__path__startswith=path,
                 approved=False,
@@ -1172,8 +1123,7 @@ class ConfigureSerializer(serializers.Serializer):
     level_0_name = serializers.CharField(max_length=50)
     root_unit_name = serializers.CharField(max_length=255)
     logo = serializers.CharField(
-        max_length=255, required=False, allow_null=True, allow_blank=True,
-        default=None
+        max_length=255, required=False, allow_null=True, allow_blank=True, default=None
     )
     # Optional: when the onboarding wizard drives configure it passes the
     # workspace's organisation name so the first Organisation row is seeded.
@@ -1187,8 +1137,7 @@ class TenantBrandingSerializer(serializers.Serializer):
         max_length=255, required=False, allow_blank=True, default=None
     )
     logo = serializers.CharField(
-        max_length=255, required=False, allow_null=True, allow_blank=True,
-        default=None
+        max_length=255, required=False, allow_null=True, allow_blank=True, default=None
     )
 
 
@@ -1232,9 +1181,7 @@ class RegisterSerializer(serializers.Serializer):
                 "Subdomain may only contain lowercase letters, digits "
                 "and hyphens, and cannot start or end with a hyphen"
             ),
-            "min_length": (
-                "Workspace name must be at least 3 characters"
-            ),
+            "min_length": ("Workspace name must be at least 3 characters"),
         },
     )
     language = serializers.ChoiceField(
@@ -1282,9 +1229,7 @@ class RegisterSerializer(serializers.Serializer):
         if not isinstance(value, dict):
             raise serializers.ValidationError("Must be an object.")
         if len(value) > self.META_MAX_KEYS:
-            raise serializers.ValidationError(
-                f"At most {self.META_MAX_KEYS} keys."
-            )
+            raise serializers.ValidationError(f"At most {self.META_MAX_KEYS} keys.")
         try:
             size = len(json.dumps(value).encode("utf-8"))
         except (TypeError, ValueError):
@@ -1292,9 +1237,7 @@ class RegisterSerializer(serializers.Serializer):
         if size > self.META_MAX_BYTES:
             raise serializers.ValidationError("Too large.")
         template_ids = value.get("template_ids")
-        if template_ids is not None and not self._valid_template_ids(
-            template_ids
-        ):
+        if template_ids is not None and not self._valid_template_ids(template_ids):
             raise serializers.ValidationError(
                 "template_ids must be a list of up to "
                 f"{self.MAX_STARTER_FORMS} positive integers."
@@ -1308,8 +1251,7 @@ class RegisterSerializer(serializers.Serializer):
             isinstance(ids, list)
             and len(ids) <= self.MAX_STARTER_FORMS
             and all(
-                isinstance(i, int) and not isinstance(i, bool) and i > 0
-                for i in ids
+                isinstance(i, int) and not isinstance(i, bool) and i > 0 for i in ids
             )
         )
 
@@ -1321,9 +1263,7 @@ class RegisterSerializer(serializers.Serializer):
         while `self_service_reason` is sign-up's alone, because a
         withheld name is one an operator can still grant.
         """
-        reason = host_collision_reason(value) or self_service_reason(
-            value
-        )
+        reason = host_collision_reason(value) or self_service_reason(value)
         if reason:
             raise serializers.ValidationError(reason)
         return value
@@ -1347,9 +1287,7 @@ class RegisterSerializer(serializers.Serializer):
         request = self.context.get("request")
         reason = turnstile_failure_reason(
             attrs.get("captcha_token"),
-            remote_ip=(
-                BaseThrottle().get_ident(request) if request else None
-            ),
+            remote_ip=(BaseThrottle().get_ident(request) if request else None),
         )
         if reason:
             raise ValidationError({"captcha_token": [reason]})

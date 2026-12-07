@@ -2,7 +2,9 @@ from collections import defaultdict
 
 from django.db import transaction, connection
 from django.db.models import (
-    Q, Subquery, OuterRef,
+    Q,
+    Subquery,
+    OuterRef,
 )
 from datetime import datetime as dt_datetime, timedelta, date
 from rest_framework.exceptions import ValidationError
@@ -27,25 +29,19 @@ def refresh_materialized_data():
         )
         if not cursor.fetchone():
             return
-        cursor.execute(
-            "REFRESH MATERIALIZED VIEW view_data_options;"
-        )
+        cursor.execute("REFRESH MATERIALIZED VIEW view_data_options;")
 
 
 # -- Shared helpers --
 
+
 def apply_administration_filter(queryset, administration_id):
     """Filter queryset by administration hierarchy."""
     try:
-        adm = Administration.objects.get(
-            pk=administration_id
-        )
+        adm = Administration.objects.get(pk=administration_id)
     except Administration.DoesNotExist:
         return queryset.none()
-    adm_path = (
-        f"{adm.path}{adm.id}." if adm.path
-        else f"{adm.id}."
-    )
+    adm_path = f"{adm.path}{adm.id}." if adm.path else f"{adm.id}."
     return queryset.filter(
         Q(administration_id=administration_id)
         | Q(administration__path__startswith=adm_path)
@@ -113,8 +109,7 @@ def resolve_default_administration_id(administration_id, tenant=None):
     root = roots.order_by("id").values_list("id", flat=True).first()
     if root is None:
         raise ValidationError(
-            "No root administration configured; "
-            "administration_id is required."
+            "No root administration configured; administration_id is required."
         )
     return root
 
@@ -167,29 +162,15 @@ def latest_monitoring_subquery(form_id, date_filters=None):
                 )
             if date_filters.get("to_date"):
                 sub = sub.filter(
-                    name__lte=_to_date_upper_bound(
-                        date_filters["to_date"]
-                    ),
+                    name__lte=_to_date_upper_bound(date_filters["to_date"]),
                 )
-            qs = qs.filter(
-                pk__in=Subquery(sub.values("data_id"))
-            )
+            qs = qs.filter(pk__in=Subquery(sub.values("data_id")))
         else:
             if date_filters.get("from_date"):
-                qs = qs.filter(
-                    created__date__gte=(
-                        date_filters["from_date"]
-                    )
-                )
+                qs = qs.filter(created__date__gte=(date_filters["from_date"]))
             if date_filters.get("to_date"):
-                qs = qs.filter(
-                    created__date__lte=(
-                        date_filters["to_date"]
-                    )
-                )
-    return Subquery(
-        qs.order_by("-created").values("id")[:1]
-    )
+                qs = qs.filter(created__date__lte=(date_filters["to_date"]))
+    return Subquery(qs.order_by("-created").values("id")[:1])
 
 
 def parse_criteria_string(value, allowed_types):
@@ -206,14 +187,12 @@ def parse_criteria_string(value, allowed_types):
         parts = item.strip().split(":")
         if len(parts) < 3:
             raise ValueError(
-                f"Invalid criteria format: '{item}'."
-                " Expected type:qid:value"
+                f"Invalid criteria format: '{item}'. Expected type:qid:value"
             )
         ctype = parts[0]
         if ctype not in allowed_types:
             raise ValueError(
-                f"Invalid criteria type: '{ctype}'."
-                f" Options: {sorted(allowed_types)}"
+                f"Invalid criteria type: '{ctype}'. Options: {sorted(allowed_types)}"
             )
         try:
             if ctype in ("option_equals", "option_contains"):
@@ -221,14 +200,9 @@ def parse_criteria_string(value, allowed_types):
                 normalized = [qid, parts[2]]
             elif ctype == "option_in":
                 qid = int(parts[1])
-                values = [
-                    v for v in parts[2].split("|") if v
-                ]
+                values = [v for v in parts[2].split("|") if v]
                 if not values:
-                    raise ValueError(
-                        "option_in requires at least one value:"
-                        f" '{item}'"
-                    )
+                    raise ValueError(f"option_in requires at least one value: '{item}'")
                 normalized = [qid, values]
             elif ctype in ("threshold_gt", "threshold_lt"):
                 qid = int(parts[1])
@@ -244,9 +218,7 @@ def parse_criteria_string(value, allowed_types):
             # Re-raise our own messages; wrap numeric parse failures
             if "criteria" in str(e) or "option_in" in str(e):
                 raise
-            raise ValueError(
-                f"Invalid numeric value in criteria: '{item}'."
-            )
+            raise ValueError(f"Invalid numeric value in criteria: '{item}'.")
         parsed.append({"type": ctype, "parts": normalized})
     return parsed
 
@@ -302,9 +274,7 @@ def narrow_data_ids_by_criteria(data_ids, criteria):
     for criterion in criteria:
         if not matching:
             break
-        ids = set(
-            _criterion_matching_ids(list(matching), criterion)
-        )
+        ids = set(_criterion_matching_ids(list(matching), criterion))
         matching &= ids
     return [i for i in data_ids if i in matching]
 
@@ -321,14 +291,14 @@ def apply_parent_criteria_to_qs(qs, is_latest, parent_criteria):
     if is_latest:
         parent_ids = list(qs.values_list("id", flat=True))
         narrowed = narrow_data_ids_by_criteria(
-            parent_ids, parent_criteria,
+            parent_ids,
+            parent_criteria,
         )
         return qs.filter(id__in=narrowed)
-    parent_ids = list(
-        qs.values_list("parent_id", flat=True).distinct()
-    )
+    parent_ids = list(qs.values_list("parent_id", flat=True).distinct())
     narrowed = narrow_data_ids_by_criteria(
-        parent_ids, parent_criteria,
+        parent_ids,
+        parent_criteria,
     )
     return qs.filter(parent_id__in=narrowed)
 
@@ -359,7 +329,8 @@ def split_criteria_by_form(criteria, form_id, parent_form_id):
     qids = {c["parts"][0] for c in criteria}
     on_form = set(
         Questions.objects.filter(
-            pk__in=qids, form_id=form_id,
+            pk__in=qids,
+            form_id=form_id,
         ).values_list("pk", flat=True)
     )
     on_parent = set()
@@ -402,17 +373,12 @@ def parse_global_criteria(items, form):
     user-facing message.
     """
     if len(items) > MAX_GLOBAL_CRITERIA:
-        raise ValueError(
-            f"at most {MAX_GLOBAL_CRITERIA} values are allowed"
-        )
+        raise ValueError(f"at most {MAX_GLOBAL_CRITERIA} values are allowed")
     values_by_key = defaultdict(list)
     types = {}
     for item in items:
         parts = item.split(":", 3)
-        if (
-            len(parts) < 4 or parts[0] not in GLOBAL_CRITERIA_TYPES
-            or not parts[2]
-        ):
+        if len(parts) < 4 or parts[0] not in GLOBAL_CRITERIA_TYPES or not parts[2]:
             raise ValueError(f"invalid entry: '{item}'")
         # ASCII digits only: "²".isdigit() is true but int("²") fails.
         if not (parts[1].isascii() and parts[1].isdigit()):
@@ -429,8 +395,9 @@ def parse_global_criteria(items, form):
 
     root_id = form.parent_id or form.id
     family_ids = set(
-        Forms.objects.filter(Q(pk=root_id) | Q(parent_id=root_id))
-        .values_list("pk", flat=True)
+        Forms.objects.filter(Q(pk=root_id) | Q(parent_id=root_id)).values_list(
+            "pk", flat=True
+        )
     )
     questions = defaultdict(list)
     for pk, name, form_id in Questions.objects.filter(
@@ -449,16 +416,19 @@ def parse_global_criteria(items, form):
         if not group:
             where = (
                 f"form {form_id} or its monitoring forms"
-                if form_id == root_id else f"form {form_id}"
+                if form_id == root_id
+                else f"form {form_id}"
             )
             raise ValueError(f"no option question '{name}' in {where}")
-        criteria.append({
-            "type": types[(form_id, name)],
-            "form_id": form_id,
-            "name": name,
-            "values": values,
-            "group": group,
-        })
+        criteria.append(
+            {
+                "type": types[(form_id, name)],
+                "form_id": form_id,
+                "name": name,
+                "values": values,
+                "group": group,
+            }
+        )
     return criteria
 
 
@@ -579,7 +549,9 @@ def in_date_range(date_filters, form_ids, date_name):
     if not date_name:
         return by_created
     date_questions = Questions.objects.filter(
-        name=date_name, form_id__in=form_ids, type=QuestionTypes.date,
+        name=date_name,
+        form_id__in=form_ids,
+        type=QuestionTypes.date,
     )
     answers = Answers.objects.filter(question__in=date_questions)
     if date_filters.get("from_date"):
@@ -589,9 +561,8 @@ def in_date_range(date_filters, form_ids, date_name):
             name__lte=_to_date_upper_bound(date_filters["to_date"]),
         )
     forms_with_date = date_questions.values("form_id")
-    return (
-        Q(form_id__in=forms_with_date, pk__in=answers.values("data_id"))
-        | (~Q(form_id__in=forms_with_date) & by_created)
+    return Q(form_id__in=forms_with_date, pk__in=answers.values("data_id")) | (
+        ~Q(form_id__in=forms_with_date) & by_created
     )
 
 
@@ -620,7 +591,10 @@ def registration_in_date_range(date_filters, root_form_id, date_name):
 
 
 def matching_registrations_subqueries(
-    criterion, root_form_id, date_filters, date_name=None,
+    criterion,
+    root_form_id,
+    date_filters,
+    date_name=None,
 ):
     """Lazy querysets of registration ids that match, one per part (D-20).
 
@@ -645,24 +619,19 @@ def matching_registrations_subqueries(
     makes the registration match (D-9).
     """
     group = criterion["group"]
-    registration_qids = [
-        qid for qid, form_id in group if form_id == root_form_id
-    ]
-    monitoring_qids = [
-        qid for qid, form_id in group if form_id != root_form_id
-    ]
+    registration_qids = [qid for qid, form_id in group if form_id == root_form_id]
+    monitoring_qids = [qid for qid, form_id in group if form_id != root_form_id]
 
     def matching(qids):
         return Answers.objects.filter(
-            _any_option(criterion["values"]), question_id__in=qids,
+            _any_option(criterion["values"]),
+            question_id__in=qids,
         )
 
     parts = []
     answered = None
     if monitoring_qids:
-        form_ids = {
-            form_id for _, form_id in group if form_id != root_form_id
-        }
+        form_ids = {form_id for _, form_id in group if form_id != root_form_id}
         answered = FormData.objects.filter(
             in_date_range(date_filters, form_ids, date_name),
             form_id__in=form_ids,
@@ -680,11 +649,13 @@ def matching_registrations_subqueries(
             .distinct("parent_id")
             .values("id")
         )
-        parts.append(FormData.objects.filter(
-            pk__in=latest_answered,
-            parent__isnull=False,
-            id__in=matching(monitoring_qids).values("data_id"),
-        ).values("parent_id"))
+        parts.append(
+            FormData.objects.filter(
+                pk__in=latest_answered,
+                parent__isnull=False,
+                id__in=matching(monitoring_qids).values("data_id"),
+            ).values("parent_id")
+        )
     if registration_qids:
         own = matching(registration_qids).filter(
             data__is_pending=False,
@@ -707,7 +678,8 @@ def date_question_name(date_qid):
         return None
     return (
         Questions.objects_with_deleted.filter(pk=date_qid)
-        .values_list("name", flat=True).first()
+        .values_list("name", flat=True)
+        .first()
     )
 
 
@@ -725,9 +697,12 @@ def resolve_date_question(date_qid, form_id):
         return None, None
     resolved = (
         Questions.objects.filter(
-            form_id=form_id, name=name, type=QuestionTypes.date,
+            form_id=form_id,
+            name=name,
+            type=QuestionTypes.date,
         )
-        .values_list("pk", flat=True).first()
+        .values_list("pk", flat=True)
+        .first()
     )
     return resolved, name
 
@@ -741,7 +716,8 @@ def resolve_request_date_question(params, form_id):
     client sent.
     """
     resolved, name = resolve_date_question(
-        params.get("date_question_id"), form_id,
+        params.get("date_question_id"),
+        form_id,
     )
     return {
         **params,
@@ -776,7 +752,10 @@ def apply_global_filters(qs, column, root_form_id, params):
     passes = []
     for criterion in criteria:
         parts = matching_registrations_subqueries(
-            criterion, root_form_id, date_filters, date_name,
+            criterion,
+            root_form_id,
+            date_filters,
+            date_name,
         )
         if criterion["type"] == "option_not_in" and not match_any:
             # One exclude per part: the plan BE-6 measured.
@@ -786,9 +765,7 @@ def apply_global_filters(qs, column, root_form_id, params):
         matches = Q()
         for part in parts:
             matches |= Q(**{f"{column}__in": part})
-        passes.append(
-            matches if criterion["type"] == "option_in" else ~matches
-        )
+        passes.append(matches if criterion["type"] == "option_in" else ~matches)
     if not passes:
         return qs
     if match_any:
@@ -816,31 +793,35 @@ def get_base_monitoring_qs(form, monitoring_form_id, params):
     date_filters = build_date_filters(params)
 
     is_monitoring = form.parent is not None
-    parent_form = (
-        form.parent if is_monitoring else form
-    )
+    parent_form = form.parent if is_monitoring else form
 
     if is_monitoring and monitoring == "latest":
-        qs = FormData.objects.filter(
-            form=parent_form,
-            parent__isnull=True,
-            is_pending=False,
-        ).annotate(
-            latest_id=latest_monitoring_subquery(
-                monitoring_form_id,
-                date_filters or None,
-            ),
-        ).filter(latest_id__isnull=False)
+        qs = (
+            FormData.objects.filter(
+                form=parent_form,
+                parent__isnull=True,
+                is_pending=False,
+            )
+            .annotate(
+                latest_id=latest_monitoring_subquery(
+                    monitoring_form_id,
+                    date_filters or None,
+                ),
+            )
+            .filter(latest_id__isnull=False)
+        )
 
         if administration_id:
-            qs = apply_administration_filter(
-                qs, administration_id
-            )
+            qs = apply_administration_filter(qs, administration_id)
         qs = apply_criteria_to_monitoring_qs(
-            qs, True, params.get("criteria"),
+            qs,
+            True,
+            params.get("criteria"),
         )
         qs = apply_parent_criteria_to_qs(
-            qs, True, params.get("parent_criteria"),
+            qs,
+            True,
+            params.get("parent_criteria"),
         )
         # Rows are registrations annotated with latest_id (D-3).
         qs = apply_global_filters(qs, "id", parent_form.id, params)
@@ -851,9 +832,7 @@ def get_base_monitoring_qs(form, monitoring_form_id, params):
         is_pending=False,
     )
     if administration_id:
-        qs = apply_administration_filter(
-            qs, administration_id
-        )
+        qs = apply_administration_filter(qs, administration_id)
 
     if date_filters and not is_monitoring:
         # Registration rows: their own date or a monitoring one (D-23).
@@ -861,9 +840,7 @@ def get_base_monitoring_qs(form, monitoring_form_id, params):
             date_name = params["date_question_name"]
         else:
             date_name = date_question_name(date_question_id)
-        qs = qs.filter(
-            registration_in_date_range(date_filters, form.id, date_name)
-        )
+        qs = qs.filter(registration_in_date_range(date_filters, form.id, date_name))
     elif date_filters:
         if date_question_id:
             matching_ids = Answers.objects.filter(
@@ -872,36 +849,35 @@ def get_base_monitoring_qs(form, monitoring_form_id, params):
                 name__isnull=False,
             )
             if from_date:
-                matching_ids = matching_ids.filter(
-                    name__gte=from_date
-                )
+                matching_ids = matching_ids.filter(name__gte=from_date)
             if to_date:
                 matching_ids = matching_ids.filter(
                     name__lte=_to_date_upper_bound(to_date)
                 )
-            qs = qs.filter(
-                id__in=matching_ids.values("data_id")
-            )
+            qs = qs.filter(id__in=matching_ids.values("data_id"))
         else:
             if from_date:
-                qs = qs.filter(
-                    created__date__gte=from_date
-                )
+                qs = qs.filter(created__date__gte=from_date)
             if to_date:
-                qs = qs.filter(
-                    created__date__lte=to_date
-                )
+                qs = qs.filter(created__date__lte=to_date)
 
     qs = apply_criteria_to_monitoring_qs(
-        qs, False, params.get("criteria"),
+        qs,
+        False,
+        params.get("criteria"),
     )
     qs = apply_parent_criteria_to_qs(
-        qs, False, params.get("parent_criteria"),
+        qs,
+        False,
+        params.get("parent_criteria"),
     )
     # Monitoring submissions point at their registration; registration
     # rows are their own (D-3).
     qs = apply_global_filters(
-        qs, "parent_id" if is_monitoring else "id", parent_form.id, params,
+        qs,
+        "parent_id" if is_monitoring else "id",
+        parent_form.id,
+        params,
     )
     return qs, False, date_filters
 
@@ -909,15 +885,13 @@ def get_base_monitoring_qs(form, monitoring_form_id, params):
 def get_monitoring_data_ids(qs, is_latest_mode):
     """Extract monitoring data IDs from queryset."""
     if is_latest_mode:
-        return list(
-            qs.values_list("latest_id", flat=True)
-        )
+        return list(qs.values_list("latest_id", flat=True))
     return list(qs.values_list("id", flat=True))
 
 
 def format_month_label(dt):
     """Format a date/datetime to 'Mon YYYY' label."""
-    if hasattr(dt, 'strftime'):
+    if hasattr(dt, "strftime"):
         return dt.strftime("%b %Y")
     try:
         d = dt_datetime.strptime(str(dt)[:7], "%Y-%m")
@@ -928,14 +902,14 @@ def format_month_label(dt):
 
 def format_month_group(dt):
     """Format to YYYY-MM group key."""
-    if hasattr(dt, 'strftime'):
+    if hasattr(dt, "strftime"):
         return dt.strftime("%Y-%m")
     return str(dt)[:7]
 
 
 def format_date_group(dt):
     """Format to YYYY-MM-DD group key."""
-    if hasattr(dt, 'strftime'):
+    if hasattr(dt, "strftime"):
         return dt.strftime("%Y-%m-%d")
     return str(dt)[:10]
 
@@ -965,11 +939,13 @@ def fill_month_gaps(data, from_date, to_date):
         if key in existing:
             filled.append(existing[key])
         else:
-            filled.append({
-                "value": 0,
-                "label": cursor.strftime("%b %Y"),
-                "group": key,
-            })
+            filled.append(
+                {
+                    "value": 0,
+                    "label": cursor.strftime("%b %Y"),
+                    "group": key,
+                }
+            )
         # advance to first day of next month
         if cursor.month == 12:
             cursor = cursor.replace(year=cursor.year + 1, month=1)
@@ -996,10 +972,12 @@ def fill_date_gaps(data, from_date, to_date):
         if key in existing:
             filled.append(existing[key])
         else:
-            filled.append({
-                "value": 0,
-                "label": key,
-                "group": key,
-            })
+            filled.append(
+                {
+                    "value": 0,
+                    "label": key,
+                    "group": key,
+                }
+            )
         cursor = cursor + timedelta(days=1)
     return filled

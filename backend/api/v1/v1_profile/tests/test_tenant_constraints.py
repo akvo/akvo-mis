@@ -28,9 +28,7 @@ class TenantConstraintsTestCase(TestCase):
         # per-tenant constraint must not apply to them.
         Levels.objects.create(name="", level=0)
         Levels.objects.create(name="", level=0)
-        self.assertEqual(
-            Levels.objects.filter(level=0, tenant__isnull=True).count(), 2
-        )
+        self.assertEqual(Levels.objects.filter(level=0, tenant__isnull=True).count(), 2)
 
     def test_one_root_administration_per_tenant(self):
         level = Levels.objects.create(name="", level=0, tenant=self.acme)
@@ -52,9 +50,7 @@ class TenantConstraintsTestCase(TestCase):
         Administration.objects.create(
             parent=None, level=beta_level, name="b", tenant=self.beta
         )
-        self.assertEqual(
-            Administration.objects.filter(parent__isnull=True).count(), 2
-        )
+        self.assertEqual(Administration.objects.filter(parent__isnull=True).count(), 2)
 
     def test_organisation_name_unique_per_tenant_only(self):
         Organisation.objects.create(name="MoH", tenant=self.acme)

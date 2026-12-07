@@ -34,9 +34,7 @@ class MobileAssignmentApiSyncEmptyPayloadTest(TestCase):
         mobile_user.forms.add(self.form)
 
         self.mobile_user = mobile_user
-        self.code = CustomPasscode().decode(
-            encoded_passcode=self.mobile_user.passcode
-        )
+        self.code = CustomPasscode().decode(encoded_passcode=self.mobile_user.passcode)
         res = self.client.post(
             "/api/v1/device/auth",
             {"code": self.code},
@@ -137,9 +135,7 @@ class MobileAssignmentApiSyncEmptyPayloadTest(TestCase):
         pending_data = FormData.objects.last()
         self.assertTrue(pending_data.id)
 
-        a_109 = Answers.objects.filter(
-            question_id=109, data_id=pending_data.id
-        ).first()
+        a_109 = Answers.objects.filter(question_id=109, data_id=pending_data.id).first()
         self.assertTrue(a_109)
         self.assertEqual(a_109.value, 0)
         total_null_answers = Answers.objects.filter(
@@ -271,9 +267,7 @@ class MobileAssignmentApiSyncEmptyPayloadTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         pending_data = FormData.objects.last()
         self.assertTrue(pending_data.id)
-        a_111 = Answers.objects.filter(
-            question_id=111, data_id=pending_data.id
-        ).first()
+        a_111 = Answers.objects.filter(question_id=111, data_id=pending_data.id).first()
         self.assertFalse(a_111)
         total_null_answers = Answers.objects.filter(
             data=pending_data,
@@ -378,39 +372,17 @@ class MobileAssignmentApiSyncEmptyPayloadTest(TestCase):
         self.assertTrue(pending_data.id)
         self.assertEqual(pending_data.data_answer.count(), 11)
 
-        a_101 = pending_data.data_answer.filter(
-            question_id=101
-        ).first()
-        a_102 = pending_data.data_answer.filter(
-            question_id=102
-        ).first()
-        a_103 = pending_data.data_answer.filter(
-            question_id=103
-        ).first()
-        a_104 = pending_data.data_answer.filter(
-            question_id=104
-        ).first()
-        a_105 = pending_data.data_answer.filter(
-            question_id=105
-        ).first()
-        a_106 = pending_data.data_answer.filter(
-            question_id=106
-        ).first()
-        a_107 = pending_data.data_answer.filter(
-            question_id=107
-        ).first()
-        a_108 = pending_data.data_answer.filter(
-            question_id=108
-        ).first()
-        a_109 = pending_data.data_answer.filter(
-            question_id=109
-        ).first()
-        a_111 = pending_data.data_answer.filter(
-            question_id=111
-        ).first()
-        a_114 = pending_data.data_answer.filter(
-            question_id=114
-        ).first()
+        a_101 = pending_data.data_answer.filter(question_id=101).first()
+        a_102 = pending_data.data_answer.filter(question_id=102).first()
+        a_103 = pending_data.data_answer.filter(question_id=103).first()
+        a_104 = pending_data.data_answer.filter(question_id=104).first()
+        a_105 = pending_data.data_answer.filter(question_id=105).first()
+        a_106 = pending_data.data_answer.filter(question_id=106).first()
+        a_107 = pending_data.data_answer.filter(question_id=107).first()
+        a_108 = pending_data.data_answer.filter(question_id=108).first()
+        a_109 = pending_data.data_answer.filter(question_id=109).first()
+        a_111 = pending_data.data_answer.filter(question_id=111).first()
+        a_114 = pending_data.data_answer.filter(question_id=114).first()
         self.assertEqual(a_101.name, "Jane Doe")
         self.assertEqual(a_102.options, ["female"])
         self.assertEqual(a_103.value, 62723817)

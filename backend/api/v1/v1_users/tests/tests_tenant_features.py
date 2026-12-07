@@ -37,6 +37,4 @@ class TenantFeaturesTestCase(TestCase):
     def test_every_flag_has_a_label(self):
         # generate_config and the console's toggle list both walk
         # FieldStr, so a key without one renders as a blank switch.
-        self.assertIn(
-            FeatureFlags.embedded_dashboard, FeatureFlags.FieldStr
-        )
+        self.assertIn(FeatureFlags.embedded_dashboard, FeatureFlags.FieldStr)

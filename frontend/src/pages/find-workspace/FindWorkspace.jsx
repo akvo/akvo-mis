@@ -36,10 +36,7 @@ const FindWorkspace = () => {
                   label={c.addressLabel}
                   rules={[{ required: true, message: c.addressRequired }]}
                 >
-                  <Input
-                    placeholder={c.addressPlaceholder}
-                    addonAfter={`.${baseDomain()}`}
-                  />
+                  <Input placeholder={c.addressPlaceholder} addonAfter={`.${baseDomain()}`} />
                 </Form.Item>
                 <Form.Item>
                   <Button type="primary" htmlType="submit" shape="round" block>

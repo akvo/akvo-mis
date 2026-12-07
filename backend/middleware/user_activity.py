@@ -13,10 +13,7 @@ class UserActivity(object):
         response = self.get_response(request)
         try:
             # get user detail
-            if (
-                getattr(request, "user", None)
-                and request.user.is_authenticated
-            ):
+            if getattr(request, "user", None) and request.user.is_authenticated:
                 user = SystemUser.objects.filter(pk=request.user.pk).first()
                 if user:
                     # update last login here

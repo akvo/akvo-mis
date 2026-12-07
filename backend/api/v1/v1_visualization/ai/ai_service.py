@@ -67,9 +67,7 @@ class CircuitBreaker:
     bypass the external network and route to heuristics.
     """
 
-    def __init__(
-        self, failure_threshold: int = 3, cooldown_seconds: float = 60.0
-    ):
+    def __init__(self, failure_threshold: int = 3, cooldown_seconds: float = 60.0):
         self.failure_threshold = failure_threshold
         self.cooldown_seconds = cooldown_seconds
         self.failure_count = 0
@@ -142,9 +140,7 @@ def extract_family_metadata(
 
     # Fast indexed aggregates to check actual data presence
     form_submission_counts = dict(
-        FormData.objects.filter(
-            form__in=all_family_forms, deleted_at__isnull=True
-        )
+        FormData.objects.filter(form__in=all_family_forms, deleted_at__isnull=True)
         .values("form_id")
         .annotate(c=Count("id"))
         .values_list("form_id", "c")
@@ -164,10 +160,7 @@ def extract_family_metadata(
         q_map: Dict[int, Dict] = {}
         q_list: List[Dict] = []
         for q in form_obj.form_questions.all():
-            if (
-                q.type not in SUPPORTED_QUESTION_TYPES
-                and q.type != QuestionTypes.geo
-            ):
+            if q.type not in SUPPORTED_QUESTION_TYPES and q.type != QuestionTypes.geo:
                 continue
 
             opts = []
@@ -319,9 +312,7 @@ def _build_default_table_columns(
     ]
     form_qs = sources_map.get(form_id or 0, {})
     # Check date question for latest_date
-    date_qs = [
-        q for q in form_qs.values() if q.get("type") == QuestionTypes.date
-    ]
+    date_qs = [q for q in form_qs.values() if q.get("type") == QuestionTypes.date]
     date_q_id = None
     if date_qs:
         date_q = date_qs[0]
@@ -353,9 +344,7 @@ def _build_default_table_columns(
 
     if len(m_indicators) < 2 and root_form_id and root_form_id in sources_map:
         root_qs = sources_map.get(root_form_id, {})
-        r_indicators = [
-            q for q in root_qs.values() if q.get("type") in indicator_types
-        ]
+        r_indicators = [q for q in root_qs.values() if q.get("type") in indicator_types]
         for rq in r_indicators[:2]:
             columns.append(
                 {
@@ -461,9 +450,7 @@ def validate_and_sanitize_widgets(
             if form_sub_counts is not None and form_id in form_sub_counts:
                 if form_sub_counts[form_id] == 0:
                     is_headline = (
-                        w_type == "kpi"
-                        and q_id is None
-                        and form_id == root_form_id
+                        w_type == "kpi" and q_id is None and form_id == root_form_id
                     )
                     if not is_headline:
                         continue
@@ -486,8 +473,7 @@ def validate_and_sanitize_widgets(
 
         # Categorical option guard: requires option_count > 0
         if q_id and (
-            w_type == "pie"
-            or (w_type == "bar" and config.get("group_by") == "option")
+            w_type == "pie" or (w_type == "bar" and config.get("group_by") == "option")
         ):
             q_info = sources_map.get(form_id or 0, {}).get(q_id or 0, {})
             if q_info.get("type") in (
@@ -527,10 +513,7 @@ def validate_and_sanitize_widgets(
             ):
                 date_qid = None
             if not date_qid:
-                is_date = (
-                    target_form_qs.get(q_id, {}).get("type")
-                    == QuestionTypes.date
-                )
+                is_date = target_form_qs.get(q_id, {}).get("type") == QuestionTypes.date
                 if q_id and is_date:
                     date_qid = q_id
                     q_id = None
@@ -624,9 +607,7 @@ def validate_and_sanitize_widgets(
                             continue
                     elif src == "latest_date":
                         # If question specified, must belong to widget's form
-                        if col_qid and col_qid not in sources_map.get(
-                            form_id or 0, {}
-                        ):
+                        if col_qid and col_qid not in sources_map.get(form_id or 0, {}):
                             continue
                     elif src in ("parent_name", "administration"):
                         col_qid = None
@@ -644,9 +625,7 @@ def validate_and_sanitize_widgets(
                             "key": col_key,
                             "source": src,
                             "question": col_qid,
-                            "label": (
-                                col.get("label") or col_key or "Column"
-                            ),
+                            "label": (col.get("label") or col_key or "Column"),
                         }
                     )
 
@@ -675,9 +654,7 @@ def validate_and_sanitize_widgets(
                     config["x_axis_label"] = q_label
         elif w_type == "line":
             date_qid = config.get("date_question_id")
-            date_label = (
-                target_qs.get(date_qid, {}).get("label") if date_qid else None
-            )
+            date_label = target_qs.get(date_qid, {}).get("label") if date_qid else None
             if not config.get("x_axis_label") and date_label:
                 config["x_axis_label"] = date_label
             if not config.get("y_axis_label") and q_label:
@@ -708,7 +685,8 @@ def validate_and_sanitize_widgets(
             col_span = 12
 
         default_title = (
-            "Section Title" if w_type == "section_title"
+            "Section Title"
+            if w_type == "section_title"
             else f"{w_type.capitalize()} Widget"
         )
         title = str(item.get("title") or default_title).strip()[:255]
@@ -756,12 +734,8 @@ def _verify_widgets_with_engine(
         if not root_form:
             return widgets
 
-        family_forms = user_forms.filter(
-            Q(pk=root_form_id) | Q(parent_id=root_form_id)
-        )
-        user_questions = Questions.objects.for_user(user).filter(
-            form__in=family_forms
-        )
+        family_forms = user_forms.filter(Q(pk=root_form_id) | Q(parent_id=root_form_id))
+        user_questions = Questions.objects.for_user(user).filter(form__in=family_forms)
 
         verified = []
         for idx, w in enumerate(widgets):
@@ -907,8 +881,7 @@ class AISuggestionService:
                     openai_result.get("suggested_name") or f"{r_name} Overview"
                 )[:255]
                 desc = str(
-                    openai_result.get("description")
-                    or f"Overview for {r_name}."
+                    openai_result.get("description") or f"Overview for {r_name}."
                 )
                 return {
                     "suggested_name": s_name,
@@ -923,9 +896,7 @@ class AISuggestionService:
         valid_widgets = validate_and_sanitize_widgets(
             heuristic_res["widgets"], sources_map, has_monitoring, root_form_id
         )
-        valid_widgets = _verify_widgets_with_engine(
-            valid_widgets, root_form_id, user
-        )
+        valid_widgets = _verify_widgets_with_engine(valid_widgets, root_form_id, user)
         heuristic_res["widgets"] = valid_widgets
         heuristic_res["ai_available"] = False
         heuristic_res["provider"] = "heuristics"
@@ -1070,9 +1041,7 @@ class AISuggestionService:
                 valid_suggestions = _verify_widgets_with_engine(
                     valid_suggestions, root_form_id, user
                 )
-                deduped = cls._deduplicate_suggestions(
-                    valid_suggestions, all_existing
-                )
+                deduped = cls._deduplicate_suggestions(valid_suggestions, all_existing)
                 return {
                     "ai_available": True,
                     "provider": "openai",

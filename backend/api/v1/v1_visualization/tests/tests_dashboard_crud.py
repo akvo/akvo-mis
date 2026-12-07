@@ -52,15 +52,13 @@ class DashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
             BASE_URL,
             json.dumps(payload),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     # ── create ──
 
     def test_create_returns_a_draft_with_a_derived_slug(self):
-        res = self.post(
-            {"name": "Water Points Overview", "root_form": self.root.id}
-        )
+        res = self.post({"name": "Water Points Overview", "root_form": self.root.id})
         self.assertEqual(res.status_code, 201)
         body = res.json()
         self.assertEqual(body["slug"], "water-points-overview")
@@ -120,9 +118,7 @@ class DashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_a_duplicate_slug_is_a_409_with_a_usable_suggestion(self):
         self.post({"name": "Water Points", "root_form": self.root.id})
-        res = self.post(
-            {"name": "Water Points", "root_form": self.root.id}
-        )
+        res = self.post({"name": "Water Points", "root_form": self.root.id})
         self.assertEqual(res.status_code, 409)
         suggested = res.json()["suggested_slug"]
         self.assertEqual(suggested, "water-points-2")
@@ -138,15 +134,9 @@ class DashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(retry.json()["slug"], "water-points-2")
 
     def test_a_soft_deleted_dashboard_frees_its_slug(self):
-        first = self.post(
-            {"name": "Water Points", "root_form": self.root.id}
-        ).json()
-        self.client.delete(
-            "{0}/{1}".format(BASE_URL, first["id"]), **self.header
-        )
-        res = self.post(
-            {"name": "Water Points", "root_form": self.root.id}
-        )
+        first = self.post({"name": "Water Points", "root_form": self.root.id}).json()
+        self.client.delete("{0}/{1}".format(BASE_URL, first["id"]), **self.header)
+        res = self.post({"name": "Water Points", "root_form": self.root.id})
         self.assertEqual(res.status_code, 201)
         self.assertEqual(res.json()["slug"], "water-points")
 
@@ -163,22 +153,14 @@ class DashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
         # response would render an empty list, silently.
         self.assertIsInstance(body, list)
         self.assertEqual(len(body), 2)
-        self.assertEqual(
-            sorted(d["name"] for d in body), ["One", "Two"]
-        )
+        self.assertEqual(sorted(d["name"] for d in body), ["One", "Two"])
 
     def test_list_rows_carry_the_widget_stubs_the_thumbnail_needs(self):
-        created = self.post(
-            {"name": "One", "root_form": self.root.id}
-        ).json()
+        created = self.post({"name": "One", "root_form": self.root.id}).json()
         dashboard = Dashboard.objects.get(pk=created["id"])
-        dashboard.widgets.create(
-            order=1, type=1, col_span=6, config={}
-        )
+        dashboard.widgets.create(order=1, type=1, col_span=6, config={})
         res = self.client.get(BASE_URL, **self.header)
-        self.assertEqual(
-            res.json()[0]["widgets"], [{"type": "kpi", "col_span": 6}]
-        )
+        self.assertEqual(res.json()[0]["widgets"], [{"type": "kpi", "col_span": 6}])
 
     def test_list_query_count_does_not_grow_with_dashboard_count(self):
         # Without select_related/prefetch_related, root_form,
@@ -202,17 +184,11 @@ class DashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
         make(3)
         with CaptureQueriesContext(connection) as large:
             self.client.get(BASE_URL, **self.header)
-        self.assertEqual(
-            len(small.captured_queries), len(large.captured_queries)
-        )
+        self.assertEqual(len(small.captured_queries), len(large.captured_queries))
 
     def test_retrieve_returns_the_detail_shape(self):
-        created = self.post(
-            {"name": "One", "root_form": self.root.id}
-        ).json()
-        res = self.client.get(
-            "{0}/{1}".format(BASE_URL, created["id"]), **self.header
-        )
+        created = self.post({"name": "One", "root_form": self.root.id}).json()
+        res = self.client.get("{0}/{1}".format(BASE_URL, created["id"]), **self.header)
         self.assertEqual(res.status_code, 200)
         body = res.json()
         for key in (
@@ -225,27 +201,19 @@ class DashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
             self.assertIn(key, body)
 
     def test_retrieve_of_an_unknown_id_is_404(self):
-        res = self.client.get(
-            "{0}/99999".format(BASE_URL), **self.header
-        )
+        res = self.client.get("{0}/99999".format(BASE_URL), **self.header)
         self.assertEqual(res.status_code, 404)
 
     # ── destroy ──
 
     def test_destroy_soft_deletes(self):
-        created = self.post(
-            {"name": "One", "root_form": self.root.id}
-        ).json()
+        created = self.post({"name": "One", "root_form": self.root.id}).json()
         res = self.client.delete(
             "{0}/{1}".format(BASE_URL, created["id"]), **self.header
         )
         self.assertEqual(res.status_code, 204)
-        self.assertFalse(
-            Dashboard.objects.filter(pk=created["id"]).exists()
-        )
-        self.assertTrue(
-            Dashboard.objects_deleted.filter(pk=created["id"]).exists()
-        )
+        self.assertFalse(Dashboard.objects.filter(pk=created["id"]).exists())
+        self.assertTrue(Dashboard.objects_deleted.filter(pk=created["id"]).exists())
 
 
 @override_settings(USE_TZ=False)
@@ -265,14 +233,12 @@ class DashboardTenantIsolationTestCase(TenantIsolationTestCase):
         url = "{0}/{1}".format(BASE_URL, self.b_dashboard.id)
         header = self.auth(self.a["user"])
         self.assertEqual(self.client.get(url, **header).status_code, 404)
-        self.assertEqual(
-            self.client.delete(url, **header).status_code, 404
-        )
+        self.assertEqual(self.client.delete(url, **header).status_code, 404)
         res = self.client.put(
             url,
             json.dumps({"name": "Mine now", "widgets": []}),
             content_type="application/json",
-            **header
+            **header,
         )
         self.assertEqual(res.status_code, 404)
 
@@ -283,11 +249,9 @@ class DashboardTenantIsolationTestCase(TenantIsolationTestCase):
     def test_creating_on_another_tenants_root_form_is_400(self):
         res = self.client.post(
             BASE_URL,
-            json.dumps(
-                {"name": "Borrowed", "root_form": self.b["form"].id}
-            ),
+            json.dumps({"name": "Borrowed", "root_form": self.b["form"].id}),
             content_type="application/json",
-            **self.auth(self.a["user"])
+            **self.auth(self.a["user"]),
         )
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json()["field"], "root_form")
@@ -304,9 +268,7 @@ class DashboardPermissionTestCase(TestCase):
 
     def setUp(self):
         self.tenant = Tenant.objects.create(subdomain="acme")
-        self.level = Levels.objects.create(
-            name="National", level=0, tenant=self.tenant
-        )
+        self.level = Levels.objects.create(name="National", level=0, tenant=self.tenant)
         self.administration = Administration.objects.create(
             parent=None,
             level=self.level,
@@ -353,9 +315,7 @@ class DashboardPermissionTestCase(TestCase):
         kwargs = dict(auth(self.user))
         if body is not None:
             kwargs["content_type"] = "application/json"
-            return getattr(self.client, method)(
-                url, json.dumps(body), **kwargs
-            )
+            return getattr(self.client, method)(url, json.dumps(body), **kwargs)
         return getattr(self.client, method)(url, **kwargs)
 
     def test_list_needs_a_builder_access_not_view(self):
@@ -370,13 +330,9 @@ class DashboardPermissionTestCase(TestCase):
 
     def test_create_needs_dashboard_create(self):
         body = {"name": "New", "root_form": self.form.id}
-        self.assertEqual(
-            self.call("post", BASE_URL, body).status_code, 403
-        )
+        self.assertEqual(self.call("post", BASE_URL, body).status_code, 403)
         self.grant(FeatureAccessTypes.dashboard_create)
-        self.assertEqual(
-            self.call("post", BASE_URL, body).status_code, 201
-        )
+        self.assertEqual(self.call("post", BASE_URL, body).status_code, 201)
 
     def test_retrieve_needs_a_builder_access_not_view(self):
         # Same contract change as list above: retrieve is a builder
@@ -446,7 +402,7 @@ class DashboardUpdateTestCase(TestCase, ProfileTestHelperMixin):
             self.url,
             json.dumps(payload),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     def body(self, widgets, **overrides):
@@ -478,25 +434,19 @@ class DashboardUpdateTestCase(TestCase, ProfileTestHelperMixin):
         res = self.put(
             self.body(
                 [
-                    self.widget(
-                        id=self.kept.id, order=1, title="Renamed"
-                    ),
+                    self.widget(id=self.kept.id, order=1, title="Renamed"),
                     self.widget(order=2, title="Brand new"),
                 ]
             )
         )
         self.assertEqual(res.status_code, 200)
         titles = list(
-            self.dashboard.widgets.order_by("order").values_list(
-                "title", flat=True
-            )
+            self.dashboard.widgets.order_by("order").values_list("title", flat=True)
         )
         self.assertEqual(titles, ["Renamed", "Brand new"])
         self.kept.refresh_from_db()
         self.assertEqual(self.kept.title, "Renamed")
-        self.assertFalse(
-            self.dashboard.widgets.filter(pk=self.dropped.id).exists()
-        )
+        self.assertFalse(self.dashboard.widgets.filter(pk=self.dropped.id).exists())
 
     def test_put_returns_the_reserialized_detail(self):
         res = self.put(self.body([self.widget(id=self.kept.id)]))
@@ -506,9 +456,7 @@ class DashboardUpdateTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(body["widgets"][0]["type"], "kpi")
 
     def test_put_updates_the_dashboard_metadata(self):
-        res = self.put(
-            self.body([], name="Renamed dashboard", description="Hi")
-        )
+        res = self.put(self.body([], name="Renamed dashboard", description="Hi"))
         self.assertEqual(res.status_code, 200)
         self.dashboard.refresh_from_db()
         self.assertEqual(self.dashboard.name, "Renamed dashboard")
@@ -587,9 +535,7 @@ class DashboardUpdateTestCase(TestCase, ProfileTestHelperMixin):
         other = Dashboard.objects.create(
             name="Other", slug="other", root_form=self.root
         )
-        stolen = other.widgets.create(
-            order=1, type=1, col_span=6, config={}
-        )
+        stolen = other.widgets.create(order=1, type=1, col_span=6, config={})
         res = self.put(self.body([self.widget(id=stolen.id)]))
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json()["field"], "id")
@@ -604,9 +550,7 @@ class DashboardUpdateTestCase(TestCase, ProfileTestHelperMixin):
             type=FormTypes.registration,
             status=FormStatus.published,
         )
-        res = self.put(
-            self.body([self.widget(form=foreign_form.id)])
-        )
+        res = self.put(self.body([self.widget(form=foreign_form.id)]))
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json()["field"], "form")
         # "not found", not "outside the family": the second message
@@ -620,9 +564,9 @@ class DashboardUpdateTestCase(TestCase, ProfileTestHelperMixin):
 # them, so the round-trip assertions below are worth only as much as
 # this fixture puts at risk.
 EMBED_SNIPPET = (
-    "<iframe title=\"Sales\" width=\"800\" height=\"600\" "
-    "src=\"https://app.powerbi.com/view?r=abc&amp;def\" "
-    "frameborder=\"0\" allowFullScreen=\"true\"></iframe>"
+    '<iframe title="Sales" width="800" height="600" '
+    'src="https://app.powerbi.com/view?r=abc&amp;def" '
+    'frameborder="0" allowFullScreen="true"></iframe>'
     "<script src='https://app.powerbi.com/embed.js' "
     "data-report='sales&amp;q1'></script>"
 )
@@ -650,7 +594,7 @@ class EmbedDashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
             BASE_URL,
             json.dumps(payload),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     def put(self, pk, payload):
@@ -658,13 +602,11 @@ class EmbedDashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
             "{0}/{1}".format(BASE_URL, pk),
             json.dumps(payload),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     def create_embed(self, name="Sales", snippet=EMBED_SNIPPET):
-        res = self.post(
-            {"name": name, "kind": "embed", "embed_snippet": snippet}
-        )
+        res = self.post({"name": name, "kind": "embed", "embed_snippet": snippet})
         self.assertEqual(res.status_code, 201, res.content)
         return res.json()
 
@@ -705,16 +647,12 @@ class EmbedDashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
         )
         self.assertEqual(res.status_code, 200, res.content)
         stored = Dashboard.objects.get(pk=body["id"])
-        self.assertEqual(
-            stored.published_config, {"embed_snippet": EMBED_SNIPPET}
-        )
+        self.assertEqual(stored.published_config, {"embed_snippet": EMBED_SNIPPET})
 
     def test_an_edit_after_publish_does_not_change_the_snapshot(self):
         # Spec D-5: content is snapshotted, identity is live.
         body = self.create_embed()
-        self.client.post(
-            "{0}/{1}/publish".format(BASE_URL, body["id"]), **self.header
-        )
+        self.client.post("{0}/{1}/publish".format(BASE_URL, body["id"]), **self.header)
         self.put(
             body["id"],
             {
@@ -724,9 +662,7 @@ class EmbedDashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
             },
         )
         stored = Dashboard.objects.get(pk=body["id"])
-        self.assertEqual(
-            stored.published_config["embed_snippet"], EMBED_SNIPPET
-        )
+        self.assertEqual(stored.published_config["embed_snippet"], EMBED_SNIPPET)
 
     def test_duplicate_copies_kind_and_snippet_as_a_draft(self):
         body = self.create_embed()
@@ -744,20 +680,16 @@ class EmbedDashboardCrudTestCase(TestCase, ProfileTestHelperMixin):
     def test_unpublish_and_visibility_are_unchanged_for_an_embed(self):
         body = self.create_embed()
         pk = body["id"]
-        self.client.post(
-            "{0}/{1}/publish".format(BASE_URL, pk), **self.header
-        )
+        self.client.post("{0}/{1}/publish".format(BASE_URL, pk), **self.header)
         res = self.client.post(
             "{0}/{1}/visibility".format(BASE_URL, pk),
             json.dumps({"is_public": True}),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
         self.assertEqual(res.status_code, 200, res.content)
         self.assertTrue(Dashboard.objects.get(pk=pk).is_public)
-        res = self.client.post(
-            "{0}/{1}/unpublish".format(BASE_URL, pk), **self.header
-        )
+        res = self.client.post("{0}/{1}/unpublish".format(BASE_URL, pk), **self.header)
         self.assertEqual(res.status_code, 200, res.content)
         stored = Dashboard.objects.get(pk=pk)
         self.assertEqual(stored.status, DashboardStatus.draft)

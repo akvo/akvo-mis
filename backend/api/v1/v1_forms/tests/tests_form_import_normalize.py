@@ -82,8 +82,13 @@ class NormalizeFormDefinitionTestCase(TestCase):
                 {
                     "name": "grp1",
                     "questions": [
-                        {"id": 1, "name": "q1", "label": "Q1", "type": "input",
-                         "order": 1}
+                        {
+                            "id": 1,
+                            "name": "q1",
+                            "label": "Q1",
+                            "type": "input",
+                            "order": 1,
+                        }
                     ],
                 }
             ],

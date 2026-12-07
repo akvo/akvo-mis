@@ -61,9 +61,7 @@ describe("ability for an inspection session", () => {
     });
     expect(can.can("read", "form-builder")).toBe(true);
     expect(can.can("read", "downloads")).toBe(true);
-    expect(can.can("manage", "dashboard") || can.can("read", "dashboard")).toBe(
-      true
-    );
+    expect(can.can("manage", "dashboard") || can.can("read", "dashboard")).toBe(true);
   });
 
   // The three gates DashboardList uses, spelled as it spells them. It
@@ -71,15 +69,9 @@ describe("ability for an inspection session", () => {
   // subtracts that one on top of the verbs.
   it("offers no dashboard write control", () => {
     const can = ability(inspecting);
-    expect(
-      can.can("manage", "dashboard") || can.can("create", "dashboard")
-    ).toBe(false);
-    expect(can.can("manage", "dashboard") || can.can("edit", "dashboard")).toBe(
-      false
-    );
-    expect(
-      can.can("manage", "dashboard") || can.can("delete", "dashboard")
-    ).toBe(false);
+    expect(can.can("manage", "dashboard") || can.can("create", "dashboard")).toBe(false);
+    expect(can.can("manage", "dashboard") || can.can("edit", "dashboard")).toBe(false);
+    expect(can.can("manage", "dashboard") || can.can("delete", "dashboard")).toBe(false);
   });
 
   it("leaves an ordinary superadmin alone", () => {
@@ -101,9 +93,7 @@ describe("data onboarding ability", () => {
   });
 
   it("is not implied by form builder roles", () => {
-    const a = ability(
-      userWith({ can_form_builder: true, can_form_create: true })
-    );
+    const a = ability(userWith({ can_form_builder: true, can_form_create: true }));
     expect(a.can("create", "data-onboarding")).toBe(false);
   });
 

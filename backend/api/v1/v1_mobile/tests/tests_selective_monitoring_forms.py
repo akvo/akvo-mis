@@ -35,36 +35,33 @@ class SelectiveMonitoringFormsTestCase(
         self.token = self.get_auth_token(self.user.email)
 
         # Get registration form that has monitoring children
-        self.registration_form = Forms.objects.filter(
-            parent__isnull=True,
-            status=FormStatus.published,
-            children__isnull=False
-        ).distinct().first()
+        self.registration_form = (
+            Forms.objects.filter(
+                parent__isnull=True, status=FormStatus.published, children__isnull=False
+            )
+            .distinct()
+            .first()
+        )
         self.assertIsNotNone(self.registration_form)
 
         # Get monitoring form that is a child of the registration form
         self.monitoring_form = Forms.objects.filter(
-            parent=self.registration_form,
-            status=FormStatus.published
+            parent=self.registration_form, status=FormStatus.published
         ).first()
         self.assertIsNotNone(self.monitoring_form)
 
-        self.administration = Administration.objects.filter(
-            level__level__gt=0
-        ).first()
+        self.administration = Administration.objects.filter(level__level__gt=0).first()
         self.assertIsNotNone(self.administration)
 
         self.assertIsNotNone(
             self.registration_form,
-            "Test requires a published registration form with children"
+            "Test requires a published registration form with children",
         )
         self.assertIsNotNone(
-            self.monitoring_form,
-            "Test requires a published monitoring form"
+            self.monitoring_form, "Test requires a published monitoring form"
         )
         self.assertIsNotNone(
-            self.administration,
-            "Test requires an administration with level > 0"
+            self.administration, "Test requires an administration with level > 0"
         )
 
     def test_create_assignment_with_monitoring_form_without_parent_fails(self):
@@ -298,8 +295,7 @@ class FormsTreeEndpointTestCase(TestCase, ProfileTestHelperMixin):
         """
         # Get a form and mark it as draft
         form = Forms.objects.filter(
-            parent__isnull=True,
-            status=FormStatus.published
+            parent__isnull=True, status=FormStatus.published
         ).first()
         original_status = form.status
         form.status = FormStatus.draft

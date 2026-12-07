@@ -24,6 +24,7 @@ patch the class attribute instead:
 which works because `__init__` only calls `get_rate()` when `rate` is
 falsy.
 """
+
 import hashlib
 
 from django.core.cache import caches
@@ -44,7 +45,6 @@ class _ScopedThrottle(SimpleRateThrottle):
 
 
 class _IPKeyedThrottle(_ScopedThrottle):
-
     def get_cache_key(self, request, view):
         return self.cache_format % {
             "scope": self.scope,
@@ -75,9 +75,7 @@ class _EmailKeyedThrottle(_ScopedThrottle):
         email = data.get("email")
         if not isinstance(email, str) or not email.strip():
             return None
-        digest = hashlib.sha256(
-            email.strip().lower().encode("utf-8")
-        ).hexdigest()
+        digest = hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
         return self.cache_format % {
             "scope": self.scope,
             "ident": digest,

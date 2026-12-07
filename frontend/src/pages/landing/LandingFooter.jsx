@@ -14,14 +14,9 @@ const LandingFooter = () => {
         <span className="font-title text-lg font-bold text-text-primary dark:text-white">
           {brandName()}
         </span>
-        <span className="text-sm text-text-muted dark:text-gray-400">
-          {content.footer.tagline}
-        </span>
+        <span className="text-sm text-text-muted dark:text-gray-400">{content.footer.tagline}</span>
         <div className="flex-1" />
-        <nav
-          aria-label={content.footer.navLabel}
-          className="flex gap-6 text-sm"
-        >
+        <nav aria-label={content.footer.navLabel} className="flex gap-6 text-sm">
           {content.footer.links.map((link) => (
             <a
               key={link.label}

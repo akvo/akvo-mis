@@ -43,10 +43,7 @@ const FormBuilderCreate = () => {
     api
       .get(`/manage/forms/${parentId}`)
       .then((res) => {
-        if (
-          res.data.status !== "published" ||
-          res.data.type !== REGISTRATION_FORM
-        ) {
+        if (res.data.status !== "published" || res.data.type !== REGISTRATION_FORM) {
           setParentError(true);
         } else {
           setParentForm(res.data);
@@ -61,9 +58,7 @@ const FormBuilderCreate = () => {
 
   // On the platform-console host, a new form is a Library template.
   const isTemplate = onAdminHost();
-  const fbBase = isTemplate
-    ? "/admin/form-library"
-    : "/control-center/form-builder";
+  const fbBase = isTemplate ? "/admin/form-library" : "/control-center/form-builder";
 
   const pagePath = isTemplate
     ? [
@@ -104,12 +99,8 @@ const FormBuilderCreate = () => {
       <div className="table-section">
         <div className="table-wrapper">
           <FormEditorBanners
-            infoBannerText={
-              parentForm ? text.formBuilderMonitoringFor(parentForm.name) : null
-            }
-            errorBannerText={
-              parentError ? text.formBuilderParentFormError : null
-            }
+            infoBannerText={parentForm ? text.formBuilderMonitoringFor(parentForm.name) : null}
+            errorBannerText={parentError ? text.formBuilderParentFormError : null}
             text={text}
           />
           <div style={{ marginTop: 16 }}>

@@ -143,9 +143,7 @@ def send_activation_email(user):
             "send_to": [user.email],
             "user": user,
             "tenant": user.tenant,
-            "button_url": (
-                f"{user_web_url(user)}/activate/{signing.dumps(user.pk)}"
-            ),
+            "button_url": (f"{user_web_url(user)}/activate/{signing.dumps(user.pk)}"),
         },
     )
 
@@ -204,9 +202,7 @@ def send_invitation_email(user, invited_by):
             "user": user,
             "tenant": user.tenant,
             "admin": invited_by.name,
-            "button_url": (
-                f"{user_web_url(user)}/login/{signing.dumps(user.pk)}"
-            ),
+            "button_url": (f"{user_web_url(user)}/login/{signing.dumps(user.pk)}"),
         },
     )
 
@@ -355,10 +351,7 @@ def login(request, version):
         and not on_admin_host
     ):
         return Response(
-            {
-                "message": "Sign in at your workspace address, not the main "
-                "site"
-            },
+            {"message": "Sign in at your workspace address, not the main site"},
             status=status.HTTP_400_BAD_REQUEST,
         )
     serializer = LoginSerializer(data=request.data)
@@ -401,10 +394,7 @@ def login(request, version):
         and not (user.is_platform_admin and user.tenant_id is None)
     ):
         return Response(
-            {
-                "message": "Sign in at your workspace address, not the main "
-                "site"
-            },
+            {"message": "Sign in at your workspace address, not the main site"},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -455,8 +445,7 @@ def login(request, version):
         return Response(
             {
                 "message": (
-                    "Please verify your email address to activate your "
-                    "account"
+                    "Please verify your email address to activate your account"
                 ),
                 "unverified": True,
             },
@@ -551,9 +540,7 @@ def register_subdomain(request, version):
     stays authoritative (it closes the TOCTOU race); this only spares the
     visitor a round-trip to discover a taken or reserved name.
     """
-    if not settings.SIGNUP_ENABLED or not is_base_domain(
-        request.get_host()
-    ):
+    if not settings.SIGNUP_ENABLED or not is_base_domain(request.get_host()):
         return Response(
             {"message": "Self-service sign-up is not available here"},
             status=status.HTTP_403_FORBIDDEN,
@@ -592,9 +579,7 @@ def register_subdomain(request, version):
     if reason:
         return Response({"available": False, "reason": reason})
     if Tenant.objects.filter(subdomain=value).exists():
-        return Response(
-            {"available": False, "reason": "That address is taken."}
-        )
+        return Response({"available": False, "reason": "That address is taken."})
     return Response({"available": True, "reason": None})
 
 
@@ -615,9 +600,7 @@ def register_form_library(request, version):
     """
     # ponytail: throttled read, no response cache -- the catalogue is small and
     # the query cheap; add a short-TTL cache only if traffic needs it.
-    if not settings.SIGNUP_ENABLED or not is_base_domain(
-        request.get_host()
-    ):
+    if not settings.SIGNUP_ENABLED or not is_base_domain(request.get_host()):
         return Response(
             {"message": "Self-service sign-up is not available here"},
             status=status.HTTP_403_FORBIDDEN,
@@ -676,16 +659,12 @@ def register(request, version):
     # sign-up is observable from its front page, so there is no secret
     # to keep, and a 404 on a route that exists sends the next debugger
     # hunting for a routing bug.
-    if not settings.SIGNUP_ENABLED or not is_base_domain(
-        request.get_host()
-    ):
+    if not settings.SIGNUP_ENABLED or not is_base_domain(request.get_host()):
         return Response(
             {"message": "Self-service sign-up is not available here"},
             status=status.HTTP_403_FORBIDDEN,
         )
-    serializer = RegisterSerializer(
-        data=request.data, context={"request": request}
-    )
+    serializer = RegisterSerializer(data=request.data, context={"request": request})
     if not serializer.is_valid():
         return Response(
             {
@@ -702,10 +681,9 @@ def register(request, version):
     # the placeholder root the bulk-upload template had to reconcile with.
     try:
         with transaction.atomic():
-            tenant_name = (
-                (validated.get("name") or "").strip()
-                or validated["subdomain"]
-            )
+            tenant_name = (validated.get("name") or "").strip() or validated[
+                "subdomain"
+            ]
             tenant = Tenant.objects.create(
                 subdomain=validated["subdomain"],
                 name=tenant_name,
@@ -818,10 +796,7 @@ def resend_activation(request, version):
     # Always the same 200, whether or not anything was sent, so this cannot
     # be used to work out which addresses are registered.
     return Response(
-        {
-            "message": "If that account needs activating, an email is on its "
-            "way"
-        },
+        {"message": "If that account needs activating, an email is on its way"},
         status=status.HTTP_200_OK,
     )
 
@@ -876,9 +851,7 @@ def configure_project(request, version):
         # is still used if auto-configure fails and the user completes the
         # manual /configure form (which does not send an organisation).
         organisation = (
-            validated.get("organisation")
-            or (user.tenant.meta or {}).get("org")
-            or ""
+            validated.get("organisation") or (user.tenant.meta or {}).get("org") or ""
         )
         if organisation.strip():
             Organisation.objects.get_or_create(
@@ -892,9 +865,7 @@ def configure_project(request, version):
     # failure can never roll back a configured workspace -- the workspace is
     # configured either way; the forms are a best-effort bonus.
     _clone_starter_forms(user)
-    return Response(
-        UserSerializer(instance=user).data, status=status.HTTP_200_OK
-    )
+    return Response(UserSerializer(instance=user).data, status=status.HTTP_200_OK)
 
 
 def _clone_starter_forms(user):
@@ -914,10 +885,7 @@ def _clone_starter_forms(user):
     # filter(pk__in) returns rows in an arbitrary order, so index them and
     # walk `ids`. The library query is the security gate, so unknown,
     # unpublished or cross-tenant ids simply fall out here.
-    by_id = {
-        form.id: form
-        for form in library_registration_qs().filter(pk__in=ids)
-    }
+    by_id = {form.id: form for form in library_registration_qs().filter(pk__in=ids)}
     seen = set()
     for template_id in ids:
         template = by_id.get(template_id)
@@ -931,8 +899,7 @@ def _clone_starter_forms(user):
             clone_family(template, user=user)
         except Exception:
             logger.exception(
-                "LP-004: starter-form clone failed for template %s "
-                "(tenant %s)",
+                "LP-004: starter-form clone failed for template %s (tenant %s)",
                 template.id,
                 user.tenant_id,
             )
@@ -947,9 +914,7 @@ def _clone_starter_forms(user):
 @permission_classes([IsAuthenticated])
 def get_profile(request, version):
     # check user activity
-    user = SystemUser.objects.filter(
-        pk=request.user.pk, deleted_at=None
-    ).first()
+    user = SystemUser.objects.filter(pk=request.user.pk, deleted_at=None).first()
     if not user:
         return Response(
             {"message": "User has been deleted"},
@@ -984,9 +949,7 @@ def verify_invite(request, version, invitation_id):
     try:
         pk = signing.loads(invitation_id)
         user = SystemUser.objects.get(pk=pk, deleted_at=None)
-        return Response(
-            {"name": user.get_full_name()}, status=status.HTTP_200_OK
-        )
+        return Response({"name": user.get_full_name()}, status=status.HTTP_200_OK)
     except BadSignature:
         return Response(
             {"message": "Invalid invite code"},
@@ -1146,9 +1109,7 @@ def add_user(request, version):
     user = serializer.save()
 
     if serializer.validated_data.get("inform_user"):
-        send_email_to_user(
-            type=EmailTypes.user_invite, user=user, request=request
-        )
+        send_email_to_user(type=EmailTypes.user_invite, user=user, request=request)
     return Response(
         {"message": "User added successfully"},
         status=status.HTTP_201_CREATED,
@@ -1235,9 +1196,7 @@ def list_users(request, version):
     if not request.user.is_superuser:
         user_adm_queryset = request.user.user_user_role.filter(
             role__role_role_feature_access__type=FeatureTypes.user_access,
-            role__role_role_feature_access__access=(
-                FeatureAccessTypes.invite_user
-            ),
+            role__role_role_feature_access__access=(FeatureAccessTypes.invite_user),
         ).order_by("administration__level__level")
         if not filter_adm and user_adm_queryset.exists():
             # Handle multiple user roles - collect accessible administrations
@@ -1248,9 +1207,7 @@ def list_users(request, version):
                 all_accessible_adm_ids.add(adm.id)
                 # Add all descendants of this administration
                 filter_path = (
-                    "{0}{1}.".format(adm.path, adm.id)
-                    if adm.path
-                    else f"{adm.id}."
+                    "{0}{1}.".format(adm.path, adm.id) if adm.path else f"{adm.id}."
                 )
                 descendants = Administration.objects.filter(
                     path__startswith=filter_path
@@ -1269,9 +1226,9 @@ def list_users(request, version):
                 else f"{filter_adm.id}."
             )
             filter_descendants = list(
-                Administration.objects.filter(
-                    path__startswith=filter_path
-                ).values_list("id", flat=True)
+                Administration.objects.filter(path__startswith=filter_path).values_list(
+                    "id", flat=True
+                )
             )
             filter_descendants.append(filter_adm.id)
             final_set = set(filter_descendants)
@@ -1279,9 +1236,7 @@ def list_users(request, version):
             # Apply filter by administration IDs
             # Only apply filtering if administration level > 0 (not national)
             if filter_adm.level.level > 0:
-                filter_data["user_user_role__administration_id__in"] = list(
-                    final_set
-                )
+                filter_data["user_user_role__administration_id__in"] = list(final_set)
     if serializer.validated_data.get("trained") is not None:
         trained = (
             True
@@ -1294,9 +1249,7 @@ def list_users(request, version):
         # Use direct filter on role object instead of role_id
         filter_data["user_user_role__role"] = role
     if serializer.validated_data.get("organisation"):
-        filter_data["organisation_id"] = serializer.validated_data.get(
-            "organisation"
-        )
+        filter_data["organisation_id"] = serializer.validated_data.get("organisation")
     if serializer.validated_data.get("pending"):
         filter_data["password__exact"] = ""
         exclude_data.pop("password__exact")
@@ -1319,9 +1272,7 @@ def list_users(request, version):
     # First get unique IDs to avoid duplicates from joins
     # But make sure to include current user's ID
     user_ids = list(
-        queryset.exclude(**exclude_data)
-        .values_list("id", flat=True)
-        .distinct()
+        queryset.exclude(**exclude_data).values_list("id", flat=True).distinct()
     )
 
     # Then query again with the distinct IDs
@@ -1352,9 +1303,7 @@ def get_user_roles(request, version):
     # A role belongs to its level's tenant. Unscoped, this offered every
     # workspace's roles — and without permission_classes DRF's AllowAny
     # default served them to callers with no credential at all.
-    roles = Role.objects.for_user(request.user).order_by(
-        "administration_level__level"
-    )
+    roles = Role.objects.for_user(request.user).order_by("administration_level__level")
     data = RoleOptionSerializer(
         instance=roles,
         many=True,
@@ -1385,9 +1334,7 @@ class UserEditDeleteView(APIView):
         )
 
     @extend_schema(
-        responses={
-            204: OpenApiResponse(description="Deletion with no response")
-        },
+        responses={204: OpenApiResponse(description="Deletion with no response")},
         tags=["User"],
         summary="To delete user",
     )
@@ -1433,9 +1380,7 @@ class UserEditDeleteView(APIView):
 
         # inform user by inform_user payload
         if serializer.validated_data.get("inform_user"):
-            send_email_to_user(
-                type=EmailTypes.user_update, user=user, request=request
-            )
+            send_email_to_user(type=EmailTypes.user_update, user=user, request=request)
         return Response(
             {"message": "User updated successfully"}, status=status.HTTP_200_OK
         )
@@ -1584,9 +1529,7 @@ class OrganisationEditDeleteView(APIView):
         )
 
     @extend_schema(
-        responses={
-            204: OpenApiResponse(description="Deletion with no response")
-        },
+        responses={204: OpenApiResponse(description="Deletion with no response")},
         tags=["Organisation"],
         summary="To delete organisation",
     )
@@ -1678,18 +1621,14 @@ def list_organisation_options(request, version, selected_id=None):
 @api_view(["PUT"])
 @permission_classes([IsAuthenticated])
 def update_profile(request, version):
-    serializer = UpdateProfileSerializer(
-        data=request.data, instance=request.user
-    )
+    serializer = UpdateProfileSerializer(data=request.data, instance=request.user)
     if not serializer.is_valid():
         return Response(
             {"message": validate_serializers_message(serializer.errors)},
             status=status.HTTP_400_BAD_REQUEST,
         )
     user = serializer.save()
-    return Response(
-        UserSerializer(instance=user).data, status=status.HTTP_200_OK
-    )
+    return Response(UserSerializer(instance=user).data, status=status.HTTP_200_OK)
 
 
 @extend_schema(
@@ -1775,12 +1714,7 @@ def update_tenant_simple_approval(request, version):
         )
     if not request.user.is_superuser:
         return Response(
-            {
-                "message": (
-                    "Only workspace administrators can change the approval "
-                    "mode"
-                )
-            },
+            {"message": ("Only workspace administrators can change the approval mode")},
             status=status.HTTP_403_FORBIDDEN,
         )
     serializer = TenantSimpleApprovalSerializer(data=request.data)
@@ -1796,11 +1730,15 @@ def update_tenant_simple_approval(request, version):
         tenant = lock_simple_approval(tenant)
         # The batch workflow has no per-submission "rejected", so switching
         # off now would silently lose those decisions.
-        rejected = 0 if turn_on else FormData.objects.filter(
-            form__tenant=tenant,
-            is_pending=True,
-            review_status=DataApprovalStatus.rejected,
-        ).count()
+        rejected = (
+            0
+            if turn_on
+            else FormData.objects.filter(
+                form__tenant=tenant,
+                is_pending=True,
+                review_status=DataApprovalStatus.rejected,
+            ).count()
+        )
         if not rejected:
             tenant.simple_approval = turn_on
             tenant.save(update_fields=["simple_approval"])

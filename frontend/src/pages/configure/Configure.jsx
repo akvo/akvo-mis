@@ -1,26 +1,9 @@
 import React, { useMemo, useRef, useState } from "react";
 import "../login/style.scss";
-import {
-  Row,
-  Col,
-  Form,
-  Input,
-  Button,
-  Alert,
-  Steps,
-  Tag,
-  Typography,
-  Upload,
-} from "antd";
+import { Row, Col, Form, Input, Button, Alert, Steps, Tag, Typography, Upload } from "antd";
 import { UploadOutlined, LoadingOutlined } from "@ant-design/icons";
 import { Navigate, useNavigate } from "react-router-dom";
-import {
-  api,
-  store,
-  uiText,
-  validateLogoFile,
-  LOGO_ACCEPT_TYPES,
-} from "../../lib";
+import { api, store, uiText, validateLogoFile, LOGO_ACCEPT_TYPES } from "../../lib";
 import { useNotification } from "../../util/hooks";
 import { fetchLevels } from "../../util/level";
 
@@ -156,15 +139,11 @@ const Configure = () => {
       <div id="login">
         <Row className="wrapper" align="middle">
           <Col span={24} className="right-side">
-            <div
-              className="login-form-container wide"
-              style={{ textAlign: "center" }}
-            >
+            <div className="login-form-container wide" style={{ textAlign: "center" }}>
               <div style={{ fontSize: 46, lineHeight: 1 }}>🎉</div>
               <Title level={2}>{text.configureDoneTitle}</Title>
               <Text type="secondary">
-                {text.configureWelcome}, {done.firstName}.{" "}
-                {text.configureReadyWith}{" "}
+                {text.configureWelcome}, {done.firstName}. {text.configureReadyWith}{" "}
                 <strong>
                   {done.level0}: {done.root}
                 </strong>{" "}
@@ -212,20 +191,13 @@ const Configure = () => {
             />
             <h1>{text.configureTitle}</h1>
             <p className="disclaimer">{text.configureSubtitle}</p>
-            <Form
-              form={form}
-              name="configure-form"
-              layout="vertical"
-              onFinish={onFinish}
-            >
+            <Form form={form} name="configure-form" layout="vertical" onFinish={onFinish}>
               <Row gutter={14}>
                 <Col span={12}>
                   <Form.Item
                     name="first_name"
                     label={text.configureFirstName}
-                    rules={[
-                      { required: true, message: text.configureRequired },
-                    ]}
+                    rules={[{ required: true, message: text.configureRequired }]}
                   >
                     <Input placeholder={text.configureFirstNamePlaceholder} />
                   </Form.Item>
@@ -234,9 +206,7 @@ const Configure = () => {
                   <Form.Item
                     name="last_name"
                     label={text.configureLastName}
-                    rules={[
-                      { required: true, message: text.configureRequired },
-                    ]}
+                    rules={[{ required: true, message: text.configureRequired }]}
                   >
                     <Input placeholder={text.configureLastNamePlaceholder} />
                   </Form.Item>
@@ -246,9 +216,7 @@ const Configure = () => {
                 name="level_0_name"
                 label={text.configureTopLevelName}
                 extra={text.configureTopLevelExtra}
-                rules={[
-                  { required: true, message: text.configureTopLevelRequired },
-                ]}
+                rules={[{ required: true, message: text.configureTopLevelRequired }]}
               >
                 <Input placeholder={text.configureTopLevelPlaceholder} />
               </Form.Item>
@@ -256,9 +224,7 @@ const Configure = () => {
                 name="root_unit_name"
                 label={text.configureTopUnitName}
                 extra={text.configureTopUnitExtra}
-                rules={[
-                  { required: true, message: text.configureTopUnitRequired },
-                ]}
+                rules={[{ required: true, message: text.configureTopUnitRequired }]}
               >
                 <Input placeholder={text.configureTopUnitPlaceholder} />
               </Form.Item>
@@ -279,9 +245,7 @@ const Configure = () => {
                 >
                   {logoFileList.length < 1 && (
                     <Button
-                      icon={
-                        uploadingLogo ? <LoadingOutlined /> : <UploadOutlined />
-                      }
+                      icon={uploadingLogo ? <LoadingOutlined /> : <UploadOutlined />}
                       loading={uploadingLogo}
                     >
                       {text.configureUploadLogo}
@@ -317,13 +281,7 @@ const Configure = () => {
               </div>
 
               <Form.Item>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  shape="round"
-                  block
-                  loading={loading}
-                >
+                <Button type="primary" htmlType="submit" shape="round" block loading={loading}>
                   {text.configureFinish}
                 </Button>
               </Form.Item>

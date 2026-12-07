@@ -17,9 +17,7 @@ const Operators = () => {
     api
       .get("admin/operators")
       .then((res) => setDataset(res.data))
-      .catch(() =>
-        notify({ type: "error", message: "Could not load operators" })
-      )
+      .catch(() => notify({ type: "error", message: "Could not load operators" }))
       .finally(() => setLoading(false));
   }, [notify]);
 
@@ -97,10 +95,7 @@ const Operators = () => {
 
   return (
     <div>
-      <Space
-        style={{ width: "100%", justifyContent: "space-between" }}
-        align="end"
-      >
+      <Space style={{ width: "100%", justifyContent: "space-between" }} align="end">
         <h1>{text.consoleOperators}</h1>
         <Button type="primary" shape="round" onClick={() => setInviting(true)}>
           {text.consoleInviteOperator}

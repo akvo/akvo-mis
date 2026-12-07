@@ -28,9 +28,7 @@ class SQLiteTenantIsolationTestCase(TenantIsolationTestCase):
     def make_tenant(self, sub):
         tenant = super().make_tenant(sub)
         Organisation.objects.create(name=f"{sub}-org", tenant=tenant["tenant"])
-        entity = Entity.objects.create(
-            name=f"{sub}-entity", tenant=tenant["tenant"]
-        )
+        entity = Entity.objects.create(name=f"{sub}-entity", tenant=tenant["tenant"])
         EntityData.objects.create(
             name=f"{sub}-school",
             entity=entity,
@@ -83,9 +81,7 @@ class SQLiteTenantIsolationTestCase(TenantIsolationTestCase):
 
     def test_generate_without_tenant_keeps_root_location(self):
         file_name = generate_sqlite(Administration)
-        self.assertEqual(
-            file_name, f"{self.master_data}/test_administrator.sqlite"
-        )
+        self.assertEqual(file_name, f"{self.master_data}/test_administrator.sqlite")
 
     def test_generate_scopes_organisation_by_tenant(self):
         file_name = generate_sqlite(Organisation, tenant=self.a["tenant"])
@@ -98,9 +94,7 @@ class SQLiteTenantIsolationTestCase(TenantIsolationTestCase):
         for sub in ["acme", "beta"]:
             path = f"{self.master_data}/{sub}/test_administrator.sqlite"
             self.assertTrue(os.path.exists(path), f"missing {path}")
-        names = self.read_names(
-            f"{self.master_data}/acme/test_administrator.sqlite"
-        )
+        names = self.read_names(f"{self.master_data}/acme/test_administrator.sqlite")
         self.assertIn("acme", names)
         self.assertNotIn("beta", names)
 

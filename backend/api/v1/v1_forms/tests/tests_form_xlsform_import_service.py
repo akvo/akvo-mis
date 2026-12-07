@@ -233,12 +233,8 @@ class XLSFormImportServiceTestCase(TestCase):
 
         questions = parsed["question_groups"][0]["question"]
         self.assertEqual(questions[0]["type"], "attachment")
-        self.assertEqual(
-            questions[0]["rule"]["allowedFileTypes"], ["pdf", "docx"]
-        )
-        self.assertEqual(
-            questions[1]["rule"]["allowedFileTypes"], ["jpg", "png"]
-        )
+        self.assertEqual(questions[0]["rule"]["allowedFileTypes"], ["pdf", "docx"])
+        self.assertEqual(questions[1]["rule"]["allowedFileTypes"], ["jpg", "png"])
 
     def test_parse_groups(self):
         survey_rows = [
@@ -274,9 +270,7 @@ class XLSFormImportServiceTestCase(TestCase):
 
         self.assertEqual(len(parsed["question_groups"]), 2)
         self.assertEqual(parsed["question_groups"][0]["name"], "g_personal")
-        self.assertEqual(
-            parsed["question_groups"][0]["label"], "Personal Info"
-        )
+        self.assertEqual(parsed["question_groups"][0]["label"], "Personal Info")
         self.assertEqual(len(parsed["question_groups"][0]["question"]), 1)
 
         self.assertEqual(parsed["question_groups"][1]["name"], "g_contact")
@@ -408,10 +402,7 @@ class XLSFormImportServiceTestCase(TestCase):
 
     def test_parse_relevant_selected_multi_or(self):
         name_to_id = {"has_vehicle": 1}
-        expr = (
-            "(selected(${has_vehicle}, 'car') or "
-            "selected(${has_vehicle}, 'bike'))"
-        )
+        expr = "(selected(${has_vehicle}, 'car') or selected(${has_vehicle}, 'bike'))"
         deps, rule, warn = parse_relevant_expression(expr, name_to_id)
 
         self.assertIsNone(warn)
@@ -493,9 +484,7 @@ class XLSFormImportServiceTestCase(TestCase):
         parsed = parse_xlsform(stream)
         errors, warnings = validate_preflight(parsed)
 
-        self.assertTrue(
-            any("No valid questions found" in e["message"] for e in errors)
-        )
+        self.assertTrue(any("No valid questions found" in e["message"] for e in errors))
 
     def test_preflight_error_duplicate_names(self):
         survey_rows = [
@@ -506,9 +495,7 @@ class XLSFormImportServiceTestCase(TestCase):
         parsed = parse_xlsform(stream)
         errors, warnings = validate_preflight(parsed)
 
-        self.assertTrue(
-            any("Duplicate question name" in e["message"] for e in errors)
-        )
+        self.assertTrue(any("Duplicate question name" in e["message"] for e in errors))
 
     def test_build_form_payload(self):
         survey_rows = [
@@ -523,9 +510,7 @@ class XLSFormImportServiceTestCase(TestCase):
         self.assertIsNone(payload_reg["parent_hint"])
 
         # 2. Monitoring with parent_id
-        payload_mon = build_form_payload(
-            parsed, form_type="monitoring", parent_id=42
-        )
+        payload_mon = build_form_payload(parsed, form_type="monitoring", parent_id=42)
         self.assertEqual(payload_mon["type"], FormTypes.monitoring)
         self.assertEqual(payload_mon["parent_hint"], {"id": 42})
 
@@ -697,10 +682,7 @@ class XLSFormImportServiceTestCase(TestCase):
         self.assertEqual(job.status, JobStatus.failed)
         res = json.loads(job.result)
         self.assertTrue(
-            any(
-                "No valid questions found" in err.get("message", "")
-                for err in res
-            )
+            any("No valid questions found" in err.get("message", "") for err in res)
         )
 
     def test_parse_constraint_kobo_patterns(self):
@@ -915,8 +897,7 @@ class XLSFormImportServiceTestCase(TestCase):
         parsed = parse_xlsform(stream)
         self.assertTrue(
             any(
-                "Group 'child_group' has a 'relevant' condition"
-                in w.get("message", "")
+                "Group 'child_group' has a 'relevant' condition" in w.get("message", "")
                 for w in parsed["warnings"]
             )
         )
@@ -1147,9 +1128,7 @@ class XLSFormImportServiceTestCase(TestCase):
         parsed = parse_xlsform(stream)
 
         self.assertEqual(parsed["total_questions"], len(survey_rows))
-        q_map = {
-            q["name"]: q for q in parsed["question_groups"][0]["question"]
-        }
+        q_map = {q["name"]: q for q in parsed["question_groups"][0]["question"]}
 
         self.assertEqual(q_map["q_text"]["type"], "text")
         self.assertEqual(q_map["q_str"]["type"], "text")
@@ -1172,9 +1151,7 @@ class XLSFormImportServiceTestCase(TestCase):
         self.assertEqual(q_map["q_sig2"]["type"], "signature")
 
         self.assertEqual(q_map["q_att"]["type"], "attachment")
-        self.assertEqual(
-            q_map["q_att"]["rule"]["allowedFileTypes"], ["pdf", "docx"]
-        )
+        self.assertEqual(q_map["q_att"]["rule"]["allowedFileTypes"], ["pdf", "docx"])
 
         self.assertEqual(q_map["q_casc"]["type"], "cascade")
         self.assertEqual(q_map["q_casc2"]["type"], "cascade")
@@ -1207,9 +1184,7 @@ class XLSFormImportServiceTestCase(TestCase):
         self.assertEqual(rule, {"min": 0, "max": 100})
         self.assertIsNone(warn)
 
-        rule, warn = _parse_constraint(
-            "0 <= ${macrophytes} <= 100", "macrophytes"
-        )
+        rule, warn = _parse_constraint("0 <= ${macrophytes} <= 100", "macrophytes")
         self.assertEqual(rule, {"min": 0, "max": 100})
         self.assertIsNone(warn)
 
@@ -1264,9 +1239,7 @@ class XLSFormImportServiceTestCase(TestCase):
         self.assertIsNone(warn)
 
         # 4. Spaces and nested parentheses
-        rule, warn = _parse_constraint(
-            "( ( . >= 0 ) ) and ( ( . <= 100 ) )", "q"
-        )
+        rule, warn = _parse_constraint("( ( . >= 0 ) ) and ( ( . <= 100 ) )", "q")
         self.assertEqual(rule, {"min": 0, "max": 100})
         self.assertIsNone(warn)
 
@@ -1307,15 +1280,9 @@ class XLSFormImportServiceTestCase(TestCase):
 
     def test_parse_file_accept_side_conditions(self):
         """Test parsing of MIME/extension strings from body::accept."""
-        self.assertEqual(
-            _parse_file_accept("image/*, .pdf, .docx"), ["pdf", "docx"]
-        )
-        self.assertEqual(
-            _parse_file_accept("IMAGE/*, .PDF, .DOCX"), ["pdf", "docx"]
-        )
-        self.assertEqual(
-            _parse_file_accept("pdf, docx, xlsx"), ["pdf", "docx", "xlsx"]
-        )
+        self.assertEqual(_parse_file_accept("image/*, .pdf, .docx"), ["pdf", "docx"])
+        self.assertEqual(_parse_file_accept("IMAGE/*, .PDF, .DOCX"), ["pdf", "docx"])
+        self.assertEqual(_parse_file_accept("pdf, docx, xlsx"), ["pdf", "docx", "xlsx"])
         self.assertEqual(
             _parse_file_accept(" .pdf , , .jpg  , image/* "), ["pdf", "jpg"]
         )
@@ -1445,10 +1412,7 @@ class XLSFormImportServiceTestCase(TestCase):
         errors, warnings = validate_preflight(parsed)
         self.assertEqual(errors, [])
         self.assertTrue(
-            any(
-                "Repeat group 'species_repeat'" in w["message"]
-                for w in warnings
-            )
+            any("Repeat group 'species_repeat'" in w["message"] for w in warnings)
         )
 
         # Normalize and validate
@@ -1492,8 +1456,7 @@ class XLSFormImportServiceTestCase(TestCase):
 
         # 2. Combined selected options with OR
         deps, rule, warn = parse_relevant_expression(
-            "(selected(${gender}, 'female') or "
-            "selected(${gender}, \"other\"))",
+            "(selected(${gender}, 'female') or selected(${gender}, \"other\"))",
             name_map,
         )
         self.assertEqual(deps, [{"id": 1, "options": ["female", "other"]}])
@@ -1515,15 +1478,11 @@ class XLSFormImportServiceTestCase(TestCase):
         self.assertIsNone(warn)
 
         # 4. Equality & Inequality with single and double quotes
-        deps, rule, warn = parse_relevant_expression(
-            "${status} = 'active'", name_map
-        )
+        deps, rule, warn = parse_relevant_expression("${status} = 'active'", name_map)
         self.assertEqual(deps, [{"id": 3, "equal": "active"}])
         self.assertIsNone(warn)
 
-        deps, rule, warn = parse_relevant_expression(
-            '${status} = "active"', name_map
-        )
+        deps, rule, warn = parse_relevant_expression('${status} = "active"', name_map)
         self.assertEqual(deps, [{"id": 3, "equal": "active"}])
         self.assertIsNone(warn)
 
@@ -1582,9 +1541,7 @@ class XLSFormImportServiceTestCase(TestCase):
                             "id": 2,
                             "name": "respondent_age",
                             "label": "Age",
-                            "type": QuestionTypes.FieldStr[
-                                QuestionTypes.number
-                            ],
+                            "type": QuestionTypes.FieldStr[QuestionTypes.number],
                             "required": True,
                             "rule": {
                                 "min": 18,
@@ -1596,9 +1553,7 @@ class XLSFormImportServiceTestCase(TestCase):
                             "id": 3,
                             "name": "body_temperature",
                             "label": "Temperature (°C)",
-                            "type": QuestionTypes.FieldStr[
-                                QuestionTypes.number
-                            ],
+                            "type": QuestionTypes.FieldStr[QuestionTypes.number],
                             "required": False,
                             "rule": {
                                 "min": 35.0,
@@ -1624,9 +1579,7 @@ class XLSFormImportServiceTestCase(TestCase):
                             "id": 6,
                             "name": "household_type",
                             "label": "Household Type",
-                            "type": QuestionTypes.FieldStr[
-                                QuestionTypes.option
-                            ],
+                            "type": QuestionTypes.FieldStr[QuestionTypes.option],
                             "required": True,
                             "option": [
                                 {"label": "Urban", "value": "urban"},
@@ -1650,39 +1603,29 @@ class XLSFormImportServiceTestCase(TestCase):
                             "id": 8,
                             "name": "admin_region",
                             "label": "Administrative Region",
-                            "type": QuestionTypes.FieldStr[
-                                QuestionTypes.cascade
-                            ],
+                            "type": QuestionTypes.FieldStr[QuestionTypes.cascade],
                             "required": False,
                         },
                         {
                             "id": 9,
                             "name": "national_id_doc",
                             "label": "National ID Document",
-                            "type": QuestionTypes.FieldStr[
-                                QuestionTypes.attachment
-                            ],
+                            "type": QuestionTypes.FieldStr[QuestionTypes.attachment],
                             "required": False,
-                            "rule": {
-                                "allowedFileTypes": ["pdf", "jpg", "png"]
-                            },
+                            "rule": {"allowedFileTypes": ["pdf", "jpg", "png"]},
                         },
                         {
                             "id": 10,
                             "name": "house_photo",
                             "label": "Photo of House",
-                            "type": QuestionTypes.FieldStr[
-                                QuestionTypes.image
-                            ],
+                            "type": QuestionTypes.FieldStr[QuestionTypes.image],
                             "required": False,
                         },
                         {
                             "id": 11,
                             "name": "respondent_signature",
                             "label": "Signature",
-                            "type": QuestionTypes.FieldStr[
-                                QuestionTypes.signature
-                            ],
+                            "type": QuestionTypes.FieldStr[QuestionTypes.signature],
                             "required": True,
                         },
                     ],
@@ -1697,9 +1640,7 @@ class XLSFormImportServiceTestCase(TestCase):
         # 2. Parse workbook with parse_xlsform
         # (cascade expands to 4 admin levels: 10 + 4 = 14)
         parsed = parse_xlsform(stream)
-        self.assertEqual(
-            parsed["form_name"], "Comprehensive Parity Test Form"
-        )
+        self.assertEqual(parsed["form_name"], "Comprehensive Parity Test Form")
         self.assertEqual(parsed["total_questions"], 14)
 
         # 3. Preflight check
@@ -1721,36 +1662,26 @@ class XLSFormImportServiceTestCase(TestCase):
         )
 
         # 6. Verify question types and attributes on imported questions
-        imported_qs = {
-            q["name"]: q for q in norm["question_group"][0]["question"]
-        }
+        imported_qs = {q["name"]: q for q in norm["question_group"][0]["question"]}
         self.assertEqual(imported_qs["respondent_name"]["type"], "text")
         self.assertTrue(imported_qs["respondent_name"]["required"])
 
         self.assertEqual(imported_qs["respondent_age"]["type"], "number")
-        self.assertEqual(
-            imported_qs["respondent_age"]["rule"]["allowDecimal"], False
-        )
+        self.assertEqual(imported_qs["respondent_age"]["rule"]["allowDecimal"], False)
         self.assertEqual(imported_qs["respondent_age"]["rule"]["min"], 18)
         self.assertEqual(imported_qs["respondent_age"]["rule"]["max"], 120)
 
         self.assertEqual(imported_qs["body_temperature"]["type"], "number")
-        self.assertEqual(
-            imported_qs["body_temperature"]["rule"]["allowDecimal"], True
-        )
+        self.assertEqual(imported_qs["body_temperature"]["rule"]["allowDecimal"], True)
         self.assertEqual(imported_qs["body_temperature"]["rule"]["min"], 35.0)
         self.assertEqual(imported_qs["body_temperature"]["rule"]["max"], 43.0)
 
         self.assertEqual(imported_qs["interview_date"]["type"], "date")
         self.assertEqual(imported_qs["location_point"]["type"], "geo")
         self.assertEqual(imported_qs["household_type"]["type"], "option")
-        self.assertEqual(
-            imported_qs["observed_assets"]["type"], "multiple_option"
-        )
+        self.assertEqual(imported_qs["observed_assets"]["type"], "multiple_option")
         cascade_qs = [
-            q
-            for q in norm["question_group"][0]["question"]
-            if q["type"] == "cascade"
+            q for q in norm["question_group"][0]["question"] if q["type"] == "cascade"
         ]
         self.assertTrue(len(cascade_qs) >= 1)
         for cq in cascade_qs:
@@ -1763,9 +1694,7 @@ class XLSFormImportServiceTestCase(TestCase):
             ["pdf", "jpg", "png"],
         )
         self.assertEqual(imported_qs["house_photo"]["type"], "image")
-        self.assertEqual(
-            imported_qs["respondent_signature"]["type"], "signature"
-        )
+        self.assertEqual(imported_qs["respondent_signature"]["type"], "signature")
 
     def test_invalid_language_tag_emits_warning_and_is_excluded(self):
         """Language tags not in locale-codes (e.g. 'ns') must produce a
@@ -1804,6 +1733,7 @@ class XLSFormImportServiceTestCase(TestCase):
         q = parsed["question_groups"][0]["question"][0]
         for trans in q.get("translations") or []:
             self.assertNotEqual(
-                trans.get("language"), "ns",
+                trans.get("language"),
+                "ns",
                 "Translation for invalid lang 'ns' must not be imported",
             )

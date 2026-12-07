@@ -115,9 +115,7 @@ class JobsTenantIsolationTestCase(TenantIsolationTestCase):
             **self.auth(self.a["user"]),
         )
         self.assertEqual(res.status_code, 404)
-        self.assertEqual(
-            Jobs.objects.filter(user=self.a["user"]).count(), 1
-        )
+        self.assertEqual(Jobs.objects.filter(user=self.a["user"]).count(), 1)
 
     def test_download_data_worker_scoped_by_job_user(self):
         # Belt-and-suspenders: even if a foreign form id slipped past

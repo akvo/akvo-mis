@@ -57,13 +57,7 @@ const HeroShowcase = ({ demo }) => {
         aria-label={demo.flipLabel}
         className="absolute right-3 bottom-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white/90 backdrop-blur-sm transition-colors hover:bg-black/60"
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M4 9a8 8 0 0 1 13.7-3.3L20 8M20 3v5h-5M20 15a8 8 0 0 1-13.7 3.3L4 16M4 21v-5h5"
             stroke="currentColor"

@@ -58,9 +58,7 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
     # ---- submitting ------------------------------------------------------
 
     def test_a_submission_is_never_saved_without_its_answers(self):
-        with patch.object(
-            Answers.objects, "bulk_create", side_effect=RuntimeError
-        ):
+        with patch.object(Answers.objects, "bulk_create", side_effect=RuntimeError):
             with self.assertRaises(RuntimeError):
                 self.submit()
         self.assertFalse(FormData.objects.exists())
@@ -86,7 +84,8 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
         data = FormData.objects.get()
         self.assertTrue(data.is_pending)
         res = self.post(
-            self.submitter, "/api/v1/batch",
+            self.submitter,
+            "/api/v1/batch",
             {"name": "Batch", "data": [data.id]},
         )
         self.assertEqual(res.status_code, 201, res.content)
@@ -97,9 +96,7 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
         key = str(uuid4())
         with patch(
             "api.v1.v1_data.serializers.async_task",
-            side_effect=lambda _, data: saved.append(
-                data.data_answer.count()
-            ),
+            side_effect=lambda _, data: saved.append(data.data_answer.count()),
         ):
             for _ in range(2):
                 res = self.submit(submission_key=key)
@@ -114,9 +111,7 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
         for waiting in (True, False):
             with self.subTest(registration_waiting=waiting):
                 parent = self.make_data(is_pending=waiting)
-                res = self.submit(
-                    self.a["monitoring"], uuid=str(parent.uuid)
-                )
+                res = self.submit(self.a["monitoring"], uuid=str(parent.uuid))
                 self.assertEqual(res.status_code, 200, res.content)
                 visit = FormData.objects.get(parent=parent)
                 self.assertEqual(visit.is_pending, waiting)
@@ -156,7 +151,8 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
         for change in ("unpublished", "deleted"):
             with self.subTest(change):
                 form.status = (
-                    FormStatus.draft if change == "unpublished"
+                    FormStatus.draft
+                    if change == "unpublished"
                     else FormStatus.published
                 )
                 form.save()
@@ -177,7 +173,8 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
         record its rows refer to, and a decision must not wait for it.
         """
         return " ".join(
-            q["sql"] for q in context.captured_queries
+            q["sql"]
+            for q in context.captured_queries
             if "FOR NO KEY UPDATE" in q["sql"] and 'FROM "data"' in q["sql"]
         )
 
@@ -192,9 +189,7 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
 
         with CaptureQueriesContext(connection) as context:
             with patch(UNAPPROVABLE, check):
-                res = self.post(
-                    self.approver, APPROVE, {"ids": [edit.id]}
-                )
+                res = self.post(self.approver, APPROVE, {"ids": [edit.id]})
         self.assertEqual(res.json()["updated"], [edit.id])
         self.assertIn(f"({original.id})", seen[0])
 
@@ -230,11 +225,13 @@ class SimpleApprovalGuardsTestCase(SimpleApprovalTestCase):
                 res = self.client.put(
                     f"/api/v1/form-pending-data/{self.a['form'].id}"
                     f"?pending_data_id={data.id}",
-                    [{
-                        "question": self.questions[name].id,
-                        "value": value,
-                        "index": index,
-                    }],
+                    [
+                        {
+                            "question": self.questions[name].id,
+                            "value": value,
+                            "index": index,
+                        }
+                    ],
                     content_type="application/json",
                     **self.auth(self.approver),
                 )

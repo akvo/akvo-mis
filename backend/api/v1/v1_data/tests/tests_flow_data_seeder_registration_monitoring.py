@@ -44,10 +44,7 @@ from utils.seeder_config import SeederConfig
 # Test Constants
 # =============================================================================
 
-FIXTURES_DIR = os.path.join(
-    os.path.dirname(__file__),
-    "fixtures"
-)
+FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
 
 
 # =============================================================================
@@ -85,32 +82,24 @@ class BaseFlowDataSeederTest(TestCase):
             email="test@example.com",
             first_name="Test",
             last_name="User",
-            password="testpass123"
+            password="testpass123",
         )
 
         # Verify forms were created
         self.parent_form = Forms.objects.filter(id=4).first()
         self.child_form = Forms.objects.filter(id=40004).first()
-        self.assertIsNotNone(
-            self.parent_form, "Parent form (ID=4) should be created"
-        )
-        self.assertIsNotNone(
-            self.child_form, "Child form (ID=40004) should be created"
-        )
+        self.assertIsNotNone(self.parent_form, "Parent form (ID=4) should be created")
+        self.assertIsNotNone(self.child_form, "Child form (ID=40004) should be created")
 
         # Get specific administrations for mapping based on fixture data
         # 411 and 412 use "Jakarta|East Jakarta|Kramat Jati"
         # 413 uses "Yogyakarta|Sleman|Seturan"
-        self.admin_jakarta = Administration.objects.filter(
-            name="Kramat Jati").first()
-        self.admin_yogya = Administration.objects.filter(
-            name="Seturan").first()
+        self.admin_jakarta = Administration.objects.filter(name="Kramat Jati").first()
+        self.admin_yogya = Administration.objects.filter(name="Seturan").first()
         self.assertIsNotNone(
             self.admin_jakarta, "Should have Kramat Jati administration"
         )
-        self.assertIsNotNone(
-            self.admin_yogya, "Should have Seturan administration"
-        )
+        self.assertIsNotNone(self.admin_yogya, "Should have Seturan administration")
 
         # Create temporary source directory structure
         self.temp_source_dir = tempfile.mkdtemp()
@@ -132,37 +121,32 @@ class BaseFlowDataSeederTest(TestCase):
     def copy_fixture_files(self):
         """Copy and update fixture files for testing."""
         # Read original fixture files
-        parent_df = pd.read_csv(
-            os.path.join(FIXTURES_DIR, "123_parent_data.csv")
-        )
-        child_df = pd.read_csv(
-            os.path.join(FIXTURES_DIR, "123_child_data.csv")
-        )
+        parent_df = pd.read_csv(os.path.join(FIXTURES_DIR, "123_parent_data.csv"))
+        child_df = pd.read_csv(os.path.join(FIXTURES_DIR, "123_child_data.csv"))
         admin_mapping_df = pd.read_csv(
             os.path.join(FIXTURES_DIR, "administration_mapping.csv")
         )
 
         # Update administration mapping to use actual administration IDs
         # Convert to string first to ensure consistent mapping
-        admin_mapping_df["mis_value"] = admin_mapping_df["mis_value"]\
-            .astype(str)
-        admin_mapping_df["mis_value"] = admin_mapping_df["mis_value"].replace({
-            "111": str(self.admin_jakarta.id),
-            "222": str(self.admin_yogya.id),
-        })
+        admin_mapping_df["mis_value"] = admin_mapping_df["mis_value"].astype(str)
+        admin_mapping_df["mis_value"] = admin_mapping_df["mis_value"].replace(
+            {
+                "111": str(self.admin_jakarta.id),
+                "222": str(self.admin_yogya.id),
+            }
+        )
 
         # Write to temp directory
         parent_df.to_csv(
-            os.path.join(self.output_dir, "123_parent_data.csv"),
-            index=False
+            os.path.join(self.output_dir, "123_parent_data.csv"), index=False
         )
         child_df.to_csv(
-            os.path.join(self.output_dir, "123_child_data.csv"),
-            index=False
+            os.path.join(self.output_dir, "123_child_data.csv"), index=False
         )
         admin_mapping_df.to_csv(
             os.path.join(self.temp_source_dir, "administration_mapping.csv"),
-            index=False
+            index=False,
         )
 
     def tearDown(self):
@@ -174,6 +158,7 @@ class BaseFlowDataSeederTest(TestCase):
     def run_seeder_command(self, limit=None):
         """Helper method to run the seeder command with mocked source dir."""
         from unittest.mock import patch
+
         # Capture temp_source_dir for use in the closure
         temp_dir = self.temp_source_dir
 
@@ -185,21 +170,19 @@ class BaseFlowDataSeederTest(TestCase):
         SeederConfig.__post_init__ = custom_post_init
 
         try:
-            with patch(
-                'api.v1.v1_data.management.commands'
-                '.flow_data_seeder.get_form_by_flow_id'
-            ) as mock_get_form, \
-                 patch(
-                'api.v1.v1_data.management.commands'
-                '.flow_data_seeder.refresh_materialized_data'
+            with (
+                patch(
+                    "api.v1.v1_data.management.commands"
+                    ".flow_data_seeder.get_form_by_flow_id"
+                ) as mock_get_form,
+                patch(
+                    "api.v1.v1_data.management.commands"
+                    ".flow_data_seeder.refresh_materialized_data"
+                ),
             ):
                 mock_get_form.return_value = self.parent_form
                 out = StringIO()
-                args = [
-                    "flow_data_seeder",
-                    "-f", "123",
-                    "--email", "test@example.com"
-                ]
+                args = ["flow_data_seeder", "-f", "123", "--email", "test@example.com"]
                 if limit:
                     args.extend(["--limit", str(limit)])
                 call_command(*args, stdout=out, stderr=StringIO())
@@ -227,14 +210,14 @@ class FixtureDataValidationTestCase(TestCase):
         """Test that parent fixture file exists."""
         self.assertTrue(
             os.path.exists(self.parent_csv),
-            f"Parent fixture file not found: {self.parent_csv}"
+            f"Parent fixture file not found: {self.parent_csv}",
         )
 
     def test_child_fixture_file_exists(self):
         """Test that child fixture file exists."""
         self.assertTrue(
             os.path.exists(self.child_csv),
-            f"Child fixture file not found: {self.child_csv}"
+            f"Child fixture file not found: {self.child_csv}",
         )
 
     def test_child_fixture_has_parent_column(self):
@@ -245,20 +228,15 @@ class FixtureDataValidationTestCase(TestCase):
         self.assertIn(
             "parent",
             df.columns,
-            "Child fixture must have 'parent' column "
-            "for parent-child relationship"
+            "Child fixture must have 'parent' column for parent-child relationship",
         )
 
     def test_parent_fixture_has_expected_datapoints(self):
         """Test that parent fixture contains expected datapoint IDs."""
         df = pd.read_csv(self.parent_csv)
         datapoint_ids = df["datapoint_id"].tolist()
-        self.assertIn(
-            411, datapoint_ids, "Expected datapoint_id 411 in parent data"
-        )
-        self.assertIn(
-            412, datapoint_ids, "Expected datapoint_id 412 in parent data"
-        )
+        self.assertIn(411, datapoint_ids, "Expected datapoint_id 411 in parent data")
+        self.assertIn(412, datapoint_ids, "Expected datapoint_id 412 in parent data")
 
     def test_child_fixture_has_parent_references(self):
         """
@@ -278,7 +256,7 @@ class FixtureDataValidationTestCase(TestCase):
         self.assertEqual(
             len(children_411),
             2,
-            "Expected 2 children for parent datapoint 411 in fixture"
+            "Expected 2 children for parent datapoint 411 in fixture",
         )
 
 
@@ -297,17 +275,13 @@ class ParentChildRelationshipSeedingTestCase(BaseFlowDataSeederTest):
         # Verify parent records were created
         parents = FormData.objects.filter(form=self.parent_form)
         self.assertEqual(
-            parents.count(),
-            3,
-            "Should have created 3 parent FormData records"
+            parents.count(), 3, "Should have created 3 parent FormData records"
         )
 
         # Verify child records were created
         children = FormData.objects.filter(form=self.child_form)
         self.assertEqual(
-            children.count(),
-            3,
-            "Should have created 3 child FormData records"
+            children.count(), 3, "Should have created 3 child FormData records"
         )
 
     def test_child_records_reference_parent_correctly(self):
@@ -316,21 +290,17 @@ class ParentChildRelationshipSeedingTestCase(BaseFlowDataSeederTest):
 
         # Get parent with uuid matching fixture (datapoint 411)
         parent_411 = FormData.objects.filter(
-            form=self.parent_form,
-            uuid="124-abd01-4"
+            form=self.parent_form, uuid="124-abd01-4"
         ).first()
         self.assertIsNotNone(parent_411, "Parent 411 should be created")
 
         # Verify children with parent=411 reference correct parent
         children_of_411 = FormData.objects.filter(
-            form=self.child_form,
-            parent=parent_411
+            form=self.child_form, parent=parent_411
         )
         # From fixture: 2 children (5001, 5002) have parent=411
         self.assertEqual(
-            children_of_411.count(),
-            2,
-            "Parent 411 should have 2 children"
+            children_of_411.count(), 2, "Parent 411 should have 2 children"
         )
 
         # Verify each child has correct parent_id
@@ -338,7 +308,7 @@ class ParentChildRelationshipSeedingTestCase(BaseFlowDataSeederTest):
             self.assertEqual(
                 child.parent_id,
                 parent_411.pk,
-                f"Child {child.id} should have parent_id = {parent_411.pk}"
+                f"Child {child.id} should have parent_id = {parent_411.pk}",
             )
 
     def test_parent_records_have_no_parent_reference(self):
@@ -349,8 +319,7 @@ class ParentChildRelationshipSeedingTestCase(BaseFlowDataSeederTest):
         parents = FormData.objects.filter(form=self.parent_form)
         for parent in parents:
             self.assertIsNone(
-                parent.parent,
-                f"Parent FormData {parent.id} should have no parent"
+                parent.parent, f"Parent FormData {parent.id} should have no parent"
             )
 
     def test_multiple_children_per_parent_via_reverse_relation(self):
@@ -362,16 +331,13 @@ class ParentChildRelationshipSeedingTestCase(BaseFlowDataSeederTest):
 
         # Get parent 411
         parent_411 = FormData.objects.filter(
-            form=self.parent_form,
-            uuid="124-abd01-4"
+            form=self.parent_form, uuid="124-abd01-4"
         ).first()
 
         # Use reverse relationship to count children
         children_count = parent_411.children.count()
         self.assertEqual(
-            children_count,
-            2,
-            "Parent 411 should have 2 children via reverse relation"
+            children_count, 2, "Parent 411 should have 2 children via reverse relation"
         )
 
     def test_geo_values_from_csv_are_stored(self):
@@ -380,16 +346,14 @@ class ParentChildRelationshipSeedingTestCase(BaseFlowDataSeederTest):
 
         # Parent 411 has geo="101.0|0.0"
         parent_411 = FormData.objects.filter(
-            form=self.parent_form,
-            uuid="124-abd01-4"
+            form=self.parent_form, uuid="124-abd01-4"
         ).first()
         self.assertIsNotNone(parent_411)
         self.assertEqual(parent_411.geo, [101.0, 0.0])
 
         # Parent 412 has geo="101.0|1.0"
         parent_412 = FormData.objects.filter(
-            form=self.parent_form,
-            uuid="124-abd01-5"
+            form=self.parent_form, uuid="124-abd01-5"
         ).first()
         self.assertIsNotNone(parent_412)
         self.assertEqual(parent_412.geo, [101.0, 1.0])
@@ -400,7 +364,7 @@ class ParentChildRelationshipSeedingTestCase(BaseFlowDataSeederTest):
         self.assertEqual(
             self.child_form.parent_id,
             self.parent_form.id,
-            "Child form should have parent_form set to parent form"
+            "Child form should have parent_form set to parent form",
         )
 
 
@@ -421,9 +385,7 @@ class LimitWithParentChildRelationshipsTestCase(BaseFlowDataSeederTest):
 
         # Should have 2 parent records
         parents = FormData.objects.filter(form=self.parent_form)
-        self.assertEqual(
-            parents.count(), 2, "Limit should create 2 parent records"
-        )
+        self.assertEqual(parents.count(), 2, "Limit should create 2 parent records")
 
         # Should have children only for the 2 limited parents
         # From fixture:
@@ -431,9 +393,7 @@ class LimitWithParentChildRelationshipsTestCase(BaseFlowDataSeederTest):
         # Total: 2 children
         children = FormData.objects.filter(form=self.child_form)
         self.assertEqual(
-            children.count(),
-            2,
-            "Should only have children for the 2 limited parents"
+            children.count(), 2, "Should only have children for the 2 limited parents"
         )
 
 
@@ -448,14 +408,13 @@ class RevertParentChildRelationshipsTestCase(BaseFlowDataSeederTest):
     def test_revert_removes_both_parent_and_child_records(self):
         """Test that revert removes both parent and child FormData records."""
         from unittest.mock import patch
+
         # First, seed the data
         self.run_seeder_command()
 
         # Verify records were created
-        parent_count_before = FormData.objects.filter(
-            form=self.parent_form).count()
-        child_count_before = FormData.objects.filter(
-            form=self.child_form).count()
+        parent_count_before = FormData.objects.filter(form=self.parent_form).count()
+        child_count_before = FormData.objects.filter(form=self.child_form).count()
         self.assertGreater(parent_count_before, 0)
         self.assertGreater(child_count_before, 0)
 
@@ -469,38 +428,35 @@ class RevertParentChildRelationshipsTestCase(BaseFlowDataSeederTest):
         SeederConfig.__post_init__ = custom_post_init
 
         try:
-            with patch(
-                'api.v1.v1_data.management.commands'
-                '.flow_data_seeder.get_form_by_flow_id'
-            ) as mock_get_form, \
-                 patch(
-                'api.v1.v1_data.management.commands'
-                '.flow_data_seeder.refresh_materialized_data'
+            with (
+                patch(
+                    "api.v1.v1_data.management.commands"
+                    ".flow_data_seeder.get_form_by_flow_id"
+                ) as mock_get_form,
+                patch(
+                    "api.v1.v1_data.management.commands"
+                    ".flow_data_seeder.refresh_materialized_data"
+                ),
             ):
                 mock_get_form.return_value = self.parent_form
                 out = StringIO()
                 call_command(
                     "flow_data_seeder",
-                    "-f", "123",
+                    "-f",
+                    "123",
                     "--revert",
                     stdout=out,
-                    stderr=StringIO()
+                    stderr=StringIO(),
                 )
         finally:
             SeederConfig.__post_init__ = original_post_init
 
         # Verify records were removed
-        parent_count_after = FormData.objects.filter(
-            form=self.parent_form).count()
-        child_count_after = FormData.objects.filter(
-            form=self.child_form).count()
+        parent_count_after = FormData.objects.filter(form=self.parent_form).count()
+        child_count_after = FormData.objects.filter(form=self.child_form).count()
 
-        self.assertEqual(
-            parent_count_after, 0, "All parent records should be removed"
-        )
-        self.assertEqual(
-            child_count_after, 0, "All child records should be removed"
-        )
+        self.assertEqual(parent_count_after, 0, "All parent records should be removed")
+        self.assertEqual(child_count_after, 0, "All child records should be removed")
 
 
 # =============================================================================
@@ -517,20 +473,16 @@ class AdministrationInheritanceTestCase(BaseFlowDataSeederTest):
 
         # Get parent and child records
         parent = FormData.objects.filter(
-            form=self.parent_form,
-            uuid="124-abd01-4"
+            form=self.parent_form, uuid="124-abd01-4"
         ).first()
         self.assertIsNotNone(parent)
 
-        children = FormData.objects.filter(
-            form=self.child_form,
-            parent=parent
-        )
+        children = FormData.objects.filter(form=self.child_form, parent=parent)
 
         # All children should have the same administration_id as parent
         for child in children:
             self.assertEqual(
                 child.administration_id,
                 parent.administration_id,
-                "Child should inherit parent's administration_id"
+                "Child should inherit parent's administration_id",
             )

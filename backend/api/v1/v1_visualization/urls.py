@@ -93,9 +93,7 @@ urlpatterns = [
     ),
     re_path(
         r"^(?P<version>(v1))/manage/dashboards$",
-        DashboardBuilderViewSet.as_view(
-            {"get": "list", "post": "create"}
-        ),
+        DashboardBuilderViewSet.as_view({"get": "list", "post": "create"}),
     ),
     # The embed document, served on EMBED_HOST only. `[^/]+` rather than a
     # character class: a Django signing token carries ":" separators.

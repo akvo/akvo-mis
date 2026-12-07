@@ -1,17 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import "./style.scss";
 import { Link } from "react-router-dom";
-import {
-  Row,
-  Col,
-  Card,
-  Divider,
-  Button,
-  Space,
-  Upload,
-  Result,
-  Alert,
-} from "antd";
+import { Row, Col, Card, Divider, Button, Space, Upload, Result, Alert } from "antd";
 import { FileTextFilled } from "@ant-design/icons";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
 import { useNavigate } from "react-router-dom";
@@ -50,8 +40,7 @@ const UploadAdministrationData = () => {
   const uploadReady = useMemo(() => {
     const rows = levels || [];
     return (
-      rows.some((l) => l.level === 0 && (l.name || "").trim()) &&
-      rows.some((l) => l.level >= 1)
+      rows.some((l) => l.level === 0 && (l.name || "").trim()) && rows.some((l) => l.level >= 1)
     );
   }, [levels]);
 
@@ -187,10 +176,7 @@ const UploadAdministrationData = () => {
       <div className="table-section">
         <div className="table-wrapper">
           {outcome === "done" && (
-            <div
-              style={{ padding: 0, minHeight: "40vh" }}
-              bodystyle={{ padding: 0 }}
-            >
+            <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
               <Result
                 status="success"
                 title={text.administrationUploadSuccessTitle}
@@ -206,9 +192,7 @@ const UploadAdministrationData = () => {
                   </Button>,
                   <Button
                     key="page"
-                    onClick={() =>
-                      navigate("/control-center/master-data/administration")
-                    }
+                    onClick={() => navigate("/control-center/master-data/administration")}
                     shape="round"
                   >
                     {text.backToAdmLabel}
@@ -247,10 +231,7 @@ const UploadAdministrationData = () => {
                   style={{ marginBottom: "1rem" }}
                 />
               )}
-              <Card
-                style={{ padding: 0, minHeight: "40vh" }}
-                bodystyle={{ padding: 0 }}
-              >
+              <Card style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
                 <Space direction="vertical">
                   <Space align="center" size={32}>
                     <img src="/assets/data-upload.svg" />
@@ -264,11 +245,7 @@ const UploadAdministrationData = () => {
                       <p className="ant-upload-text">
                         {uploading ? text.uploading : text.dropFile}
                       </p>
-                      <Button
-                        shape="round"
-                        loading={uploading}
-                        disabled={!uploadReady}
-                      >
+                      <Button shape="round" loading={uploading} disabled={!uploadReady}>
                         {text.browseComputer}
                       </Button>
                     </Dragger>

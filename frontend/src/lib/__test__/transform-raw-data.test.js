@@ -1,8 +1,4 @@
-import {
-  countHiddenAnswers,
-  getChangedAnswers,
-  transformRawData,
-} from "../transformers";
+import { countHiddenAnswers, getChangedAnswers, transformRawData } from "../transformers";
 
 const group = (question, rest = {}) => ({
   id: 1,
@@ -21,11 +17,7 @@ describe("transformRawData", () => {
         { question: 2, index: 2, value: "c" },
       ]
     );
-    expect(groups.map((g) => g.label)).toEqual([
-      "Points #1",
-      "Points #2",
-      "Points #3",
-    ]);
+    expect(groups.map((g) => g.label)).toEqual(["Points #1", "Points #2", "Points #3"]);
     expect(groups[2].question[1].value).toBe("c");
   });
 
@@ -52,9 +44,7 @@ describe("transformRawData", () => {
         { question: 1, index: 1, value: "b" },
       ]
     );
-    expect(
-      groups.map(({ question: [q] }) => [q.id, q.questionId, q.index])
-    ).toEqual([
+    expect(groups.map(({ question: [q] }) => [q.id, q.questionId, q.index])).toEqual([
       [1, 1, 0],
       ["1-1", 1, 1],
     ]);
@@ -103,9 +93,7 @@ describe("transformRawData", () => {
   });
 
   test("shows every answer that belongs to a question of the form", () => {
-    const questionGroups = [
-      group([question(1), question(2, { display_only: true })]),
-    ];
+    const questionGroups = [group([question(1), question(2, { display_only: true })])];
     const answers = [
       { question: 1, index: 0, value: "a" },
       { question: 1, index: 1, value: "left from a repeat" },
@@ -114,9 +102,7 @@ describe("transformRawData", () => {
     const values = transformRawData(questionGroups, answers)
       .flatMap((g) => g.question)
       .map((q) => q.value);
-    expect(values).toEqual(
-      expect.arrayContaining(["a", "left from a repeat", "display only"])
-    );
+    expect(values).toEqual(expect.arrayContaining(["a", "left from a repeat", "display only"]));
     expect(countHiddenAnswers(questionGroups, answers)).toBe(0);
   });
 

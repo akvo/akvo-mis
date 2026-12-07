@@ -45,7 +45,7 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         # Find a role for the submitter
         role = Role.objects.filter(
             role_role_access__data_access=DataAccessTypes.submit,
-            administration_level=self.data.administration.level
+            administration_level=self.data.administration.level,
         ).first()
         # Assign the role to the submitter
         self.submitter.user_user_role.create(
@@ -69,10 +69,7 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         self.data.refresh_from_db()
 
         self.batch = self.data.data_batch_list.batch
-        self.assertIsNotNone(
-            self.batch,
-            "Batch should be created successfully"
-        )
+        self.assertIsNotNone(self.batch, "Batch should be created successfully")
 
         da = DataAccessTypes.approve
         self.approver = SystemUser.objects.filter(
@@ -125,14 +122,14 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(
             len(response_json["batch"][0]["approver"]),
             approvals.count(),
-            "Total approvals should match the number of approvers"
+            "Total approvals should match the number of approvers",
         )
 
         for a in approvals:
             self.assertIn(
                 a.user.get_full_name(),
                 [b["name"] for b in response_json["batch"][0]["approver"]],
-                "Approver email should be in the batch list"
+                "Approver email should be in the batch list",
             )
 
     def test_get_batch_list_by_approved_status(self):
@@ -153,27 +150,33 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(
             len(response_json["batch"]),
             0,
-            "Batch list should be empty for approved status"
+            "Batch list should be empty for approved status",
         )
 
     def test_get_batch_list_by_all_approvers(self):
-        data = FormData.objects.filter(
-            is_pending=True,
-            administration__level__level=4,
-            form__parent__isnull=True,
-        ).exclude(
-            pk=self.data.pk
-        ).first()
+        data = (
+            FormData.objects.filter(
+                is_pending=True,
+                administration__level__level=4,
+                form__parent__isnull=True,
+            )
+            .exclude(pk=self.data.pk)
+            .first()
+        )
 
         parent_adms = data.administration.ancestors.all()
 
         approver_list = []
         for p in parent_adms:
             da = DataAccessTypes.approve
-            approver = SystemUser.objects.filter(
-                user_user_role__administration=p,
-                user_user_role__role__role_role_access__data_access=da,
-            ).order_by("?").first()
+            approver = (
+                SystemUser.objects.filter(
+                    user_user_role__administration=p,
+                    user_user_role__role__role_role_access__data_access=da,
+                )
+                .order_by("?")
+                .first()
+            )
             if not approver:
                 # create a new approver
                 new_approver = self.create_user(
@@ -182,15 +185,19 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
                     administration=p,
                     form=data.form,
                 )
-                approver_list.append({
-                    "level": p.level.level,
-                    "user": new_approver,
-                })
+                approver_list.append(
+                    {
+                        "level": p.level.level,
+                        "user": new_approver,
+                    }
+                )
             else:
-                approver_list.append({
-                    "level": p.level.level,
-                    "user": approver,
-                })
+                approver_list.append(
+                    {
+                        "level": p.level.level,
+                        "user": approver,
+                    }
+                )
 
         # Create a batch with the new data
         submitter = data.created_by
@@ -202,7 +209,7 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         # Find a role for the submitter
         role = Role.objects.filter(
             role_role_access__data_access=DataAccessTypes.submit,
-            administration_level=self.data.administration.level
+            administration_level=self.data.administration.level,
         ).first()
         # Assign the role to the submitter
         submitter.user_user_role.create(
@@ -226,20 +233,12 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         data.refresh_from_db()
 
         # Get batch list by first level approver
-        a1 = list(
-            filter(
-                lambda x: x["level"] == 1,
-                approver_list
-            )
-        )[0]
+        a1 = list(filter(lambda x: x["level"] == 1, approver_list))[0]
         a1 = a1["user"]
         a1.set_password("test")
         a1.save()
 
-        a1_token = self.get_auth_token(
-            a1.email,
-            "test"
-        )
+        a1_token = self.get_auth_token(a1.email, "test")
         a1_res = self.client.get(
             "/api/v1/form-pending-batch",
             content_type="application/json",
@@ -249,26 +248,16 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         a1_json = a1_res.json()
         # a1 waiting for a2 to approve
         self.assertEqual(
-            a1_json["total"],
-            0,
-            "First level approver should not see the batch yet"
+            a1_json["total"], 0, "First level approver should not see the batch yet"
         )
 
         # Get batch list by second level approver
-        a2 = list(
-            filter(
-                lambda x: x["level"] == 2,
-                approver_list
-            )
-        )[0]
+        a2 = list(filter(lambda x: x["level"] == 2, approver_list))[0]
         a2 = a2["user"]
         a2.set_password("test")
         a2.save()
 
-        a2_token = self.get_auth_token(
-            a2.email,
-            "test"
-        )
+        a2_token = self.get_auth_token(a2.email, "test")
         a2_res = self.client.get(
             "/api/v1/form-pending-batch",
             content_type="application/json",
@@ -278,33 +267,18 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
         # a2 waiting for a3 to approve
         a2_json = a2_res.json()
         # Find the batch in the response
-        a2_batch = list(
-            filter(
-                lambda x: x["name"] == "Test Batch 2",
-                a2_json["batch"]
-            )
-        )
+        a2_batch = list(filter(lambda x: x["name"] == "Test Batch 2", a2_json["batch"]))
         self.assertEqual(
-            len(a2_batch),
-            0,
-            "Second level approver should not see the batch yet"
+            len(a2_batch), 0, "Second level approver should not see the batch yet"
         )
 
         # Get batch list by third level approver
-        a3 = list(
-            filter(
-                lambda x: x["level"] == 3,
-                approver_list
-            )
-        )[0]
+        a3 = list(filter(lambda x: x["level"] == 3, approver_list))[0]
         a3 = a3["user"]
         a3.set_password("test")
         a3.save()
 
-        a3_token = self.get_auth_token(
-            a3.email,
-            "test"
-        )
+        a3_token = self.get_auth_token(a3.email, "test")
         a3_res = self.client.get(
             "/api/v1/form-pending-batch",
             content_type="application/json",
@@ -325,7 +299,7 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
                 "approver",
                 "approved",
                 "total_data",
-            ]
+            ],
         )
         self.assertEqual(
             list(a3_json["batch"][0]["approver"][0]),
@@ -336,21 +310,18 @@ class DataBatchListByApproverTestCase(TestCase, ProfileTestHelperMixin):
                 "status",
                 "status_text",
                 "allow_approve",
-            ]
+            ],
         )
 
         a3_batch = list(
-            filter(
-                lambda x: x["name"] == "Test Batch 2",
-                a3_json["batch"]
-            )
+            filter(lambda x: x["name"] == "Test Batch 2", a3_json["batch"])
         )[0]
         self.assertEqual(
             a3.get_full_name(),
             a3_batch["approver"][0]["name"],
-            "3nd approver name should match the batch approver name"
+            "3nd approver name should match the batch approver name",
         )
         self.assertTrue(
             a3_batch["approver"][0]["allow_approve"],
-            "3nd approver should be able to approve the batch"
+            "3nd approver should be able to approve the batch",
         )

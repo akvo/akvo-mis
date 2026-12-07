@@ -75,10 +75,7 @@ const RegistrationForm = (props) => {
 
   return (
     <>
-      <Checkbox.Group
-        options={checkBoxOptions.map((x) => x.name)}
-        value={checkedList}
-      />
+      <Checkbox.Group options={checkBoxOptions.map((x) => x.name)} value={checkedList} />
       <Form
         name="registration-form"
         layout="vertical"
@@ -132,12 +129,7 @@ const RegistrationForm = (props) => {
           <Input.Password placeholder="Confirm Password" />
         </Form.Item>
         <Form.Item>
-          <Button
-            type="primary"
-            htmlType="submit"
-            loading={loading}
-            shape="round"
-          >
+          <Button type="primary" htmlType="submit" loading={loading} shape="round">
             Set New Password
           </Button>
         </Form.Item>

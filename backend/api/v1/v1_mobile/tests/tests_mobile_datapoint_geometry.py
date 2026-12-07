@@ -18,7 +18,12 @@ from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 ADDIS_PLOT = [[9.03, 38.74], [9.04, 38.74], [9.04, 38.75], [9.03, 38.75]]
 
 LIST_ROW_KEYS = [
-    "administration_id", "form_id", "id", "last_updated", "name", "url",
+    "administration_id",
+    "form_id",
+    "id",
+    "last_updated",
+    "name",
+    "url",
 ]
 
 
@@ -28,9 +33,7 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
 
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.child = self.administration.parent_administration.first()
         self.user = self.create_user(
             email="enumerator@test.org",
@@ -58,30 +61,35 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
 
     def make_form(self, name, detect_overlaps):
         form = Forms.objects.create(name=name, version=1)
-        group = QuestionGroup.objects.create(
-            form=form, name="Group", order=1
-        )
-        extra = (
-            {"geoConfig": {"detectOverlaps": True}}
-            if detect_overlaps else None
-        )
+        group = QuestionGroup.objects.create(form=form, name="Group", order=1)
+        extra = {"geoConfig": {"detectOverlaps": True}} if detect_overlaps else None
         form.plot_question = Questions.objects.create(
-            form=form, question_group=group, name="plot",
-            label="Plot boundary", order=1,
-            type=QuestionTypes.geoshape, extra=extra,
+            form=form,
+            question_group=group,
+            name="plot",
+            label="Plot boundary",
+            order=1,
+            type=QuestionTypes.geoshape,
+            extra=extra,
         )
         self.user.user_form.create(form=form)
         return form
 
     def make_datapoint(self, form, name, coordinates, index=0):
         datapoint = FormData.objects.create(
-            name=name, form=form, administration=self.child,
-            created_by=self.user, uuid=f"uuid-{name.lower().replace(' ', '')}",
+            name=name,
+            form=form,
+            administration=self.child,
+            created_by=self.user,
+            uuid=f"uuid-{name.lower().replace(' ', '')}",
         )
         if coordinates is not None:
             Answers.objects.create(
-                data=datapoint, question=form.plot_question,
-                options=coordinates, created_by=self.user, index=index,
+                data=datapoint,
+                question=form.plot_question,
+                options=coordinates,
+                created_by=self.user,
+                index=index,
             )
         return datapoint
 
@@ -102,21 +110,29 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(geometry["question_id"], self.form.plot_question.id)
         self.assertEqual(geometry["index"], 0)
         self.assertNotIn("coordinates", geometry)
-        self.assertEqual(geometry["bbox"], {
-            "min_lat": 9.03, "max_lat": 9.04,
-            "min_lon": 38.74, "max_lon": 38.75,
-        })
         self.assertEqual(
-            geometry["accuracy"], {"max": None, "measured": False}
+            geometry["bbox"],
+            {
+                "min_lat": 9.03,
+                "max_lat": 9.04,
+                "min_lon": 38.74,
+                "max_lon": 38.75,
+            },
         )
+        self.assertEqual(geometry["accuracy"], {"max": None, "measured": False})
 
     def test_bbox_matches_the_polygon(self):
         response = self.get_list(f"?form_id={self.form.id}")
         bbox = response.json()["data"][0]["geometry"][0]["bbox"]
-        self.assertEqual(bbox, {
-            "min_lat": 9.03, "max_lat": 9.04,
-            "min_lon": 38.74, "max_lon": 38.75,
-        })
+        self.assertEqual(
+            bbox,
+            {
+                "min_lat": 9.03,
+                "max_lat": 9.04,
+                "min_lon": 38.74,
+                "max_lon": 38.75,
+            },
+        )
 
     def test_bbox_of_a_polygon_crossing_the_equator(self):
         """Signed latitudes. Naive min/max is right here and abs() is
@@ -125,10 +141,15 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         self.make_datapoint(self.form, "Plot Eq", straddling)
         response = self.get_list(f"?form_id={self.form.id}")
         rows = {r["name"]: r for r in response.json()["data"]}
-        self.assertEqual(rows["Plot Eq"]["geometry"][0]["bbox"], {
-            "min_lat": -0.5, "max_lat": 0.5,
-            "min_lon": 38.74, "max_lon": 38.75,
-        })
+        self.assertEqual(
+            rows["Plot Eq"]["geometry"][0]["bbox"],
+            {
+                "min_lat": -0.5,
+                "max_lat": 0.5,
+                "min_lon": 38.74,
+                "max_lon": 38.75,
+            },
+        )
 
     def test_bbox_of_a_walked_polygon_carrying_accuracy(self):
         """GEO-014: a vertex may have a third element. `zip(*coords)`
@@ -140,10 +161,15 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         response = self.get_list(f"?form_id={self.form.id}")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         rows = {r["name"]: r for r in response.json()["data"]}
-        self.assertEqual(rows["Plot Walked"]["geometry"][0]["bbox"], {
-            "min_lat": 9.03, "max_lat": 9.04,
-            "min_lon": 38.74, "max_lon": 38.75,
-        })
+        self.assertEqual(
+            rows["Plot Walked"]["geometry"][0]["bbox"],
+            {
+                "min_lat": 9.03,
+                "max_lat": 9.04,
+                "min_lon": 38.74,
+                "max_lon": 38.75,
+            },
+        )
 
     def test_accuracy_is_passed_through_to_the_device(self):
         """The candidate polygon's accuracy is the half GEO-007 cannot
@@ -164,10 +190,15 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         self.make_datapoint(self.form, "Plot Half", mixed)
         response = self.get_list(f"?form_id={self.form.id}")
         rows = {r["name"]: r for r in response.json()["data"]}
-        self.assertEqual(rows["Plot Half"]["geometry"][0]["bbox"], {
-            "min_lat": 9.03, "max_lat": 9.04,
-            "min_lon": 38.74, "max_lon": 38.75,
-        })
+        self.assertEqual(
+            rows["Plot Half"]["geometry"][0]["bbox"],
+            {
+                "min_lat": 9.03,
+                "max_lat": 9.04,
+                "min_lon": 38.74,
+                "max_lon": 38.75,
+            },
+        )
 
     def test_no_geometry_key_when_the_flag_is_off(self):
         """The flag-off response keeps exactly today's shape."""
@@ -206,9 +237,7 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(rows["Plot Empty"]["geometry"], [])
 
         self.assertEqual(
-            geometry_answers(
-                [empty.id], [self.form.plot_question.id]
-            ).count(),
+            geometry_answers([empty.id], [self.form.plot_question.id]).count(),
             0,
         )
 
@@ -217,8 +246,11 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         object would silently drop everything past the first."""
         other = [[1.0, 2.0], [1.1, 2.0], [1.1, 2.1]]
         Answers.objects.create(
-            data=self.datapoint, question=self.form.plot_question,
-            options=other, created_by=self.user, index=1,
+            data=self.datapoint,
+            question=self.form.plot_question,
+            options=other,
+            created_by=self.user,
+            index=1,
         )
         response = self.get_list(f"?form_id={self.form.id}")
         geometry = response.json()["data"][0]["geometry"]
@@ -231,9 +263,7 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         Failing open would let the device trust a set nobody promised."""
         for bad in ["true", ["true"], 1, "True"]:
             with self.subTest(value=bad):
-                self.form.plot_question.extra = {
-                    "geoConfig": {"detectOverlaps": bad}
-                }
+                self.form.plot_question.extra = {"geoConfig": {"detectOverlaps": bad}}
                 self.form.plot_question.save()
                 response = self.get_list(f"?form_id={self.form.id}")
                 self.assertNotIn(b"geometry", response.content)
@@ -278,8 +308,11 @@ class MobileDatapointGeometryTestCase(TestCase, ProfileTestHelperMixin):
         device's COUNT(*) and this number describe the same unit."""
         other = [[1.0, 2.0], [1.1, 2.0], [1.1, 2.1]]
         Answers.objects.create(
-            data=self.datapoint, question=self.form.plot_question,
-            options=other, created_by=self.user, index=1,
+            data=self.datapoint,
+            question=self.form.plot_question,
+            options=other,
+            created_by=self.user,
+            index=1,
         )
         response = self.get_list(f"?form_id={self.form.id}")
         self.assertEqual(response.json()["geometry_total"], 2)

@@ -41,7 +41,7 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         self.pdf_file = SimpleUploadedFile(
             name="test_attachment.pdf",
             content="This is a test PDF file content".encode(),
-            content_type="application/pdf"
+            content_type="application/pdf",
         )
 
     def test_success_create_batch_with_attachments(self):
@@ -64,14 +64,12 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         response_json = response.json()
         self.assertEqual(response.status_code, 201)
         self.assertIn("message", response_json)
-        self.assertEqual(
-            response_json["message"], "Batch created successfully"
-        )
+        self.assertEqual(response_json["message"], "Batch created successfully")
         # Verify that a new batch was actually created
         batch_count_after = DataBatch.objects.count()
         self.assertEqual(batch_count_before + 1, batch_count_after)
         # Verify that the DataBatchComments were created correctly
-        latest_batch = DataBatch.objects.latest('id')
+        latest_batch = DataBatch.objects.latest("id")
         self.assertEqual(latest_batch.name, "Test Batch with Attachments")
 
         # Should have 2 comments - from form field and file upload
@@ -87,10 +85,7 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
             comment__startswith="Attachment uploaded:"
         ).first()
         self.assertIsNotNone(file_comment)
-        self.assertTrue(
-            file_comment.file_path,
-            "File path should be saved in comment"
-        )
+        self.assertTrue(file_comment.file_path, "File path should be saved in comment")
         self.assertEqual(file_comment.user, self.submitter)
 
     def test_create_batch_with_attachments_without_data(self):
@@ -111,10 +106,7 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         # Check for specific error message
         response_json = response.json()
         self.assertIn("detail", response_json)
-        self.assertIn(
-            "field_title is required.",
-            response_json["detail"]["data"]
-        )
+        self.assertIn("field_title is required.", response_json["detail"]["data"])
 
     def test_create_batch_with_attachments_invalid_data(self):
         data = {
@@ -136,12 +128,9 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", response_json)
         # The error should be about invalid primary key for FormData
         for err in response_json["detail"]["data"].values():
-            self.assertIn(
-                'Invalid pk "9999" - object does not exist.',
-                err
-            )
+            self.assertIn('Invalid pk "9999" - object does not exist.', err)
 
-    @mock.patch('api.v1.v1_approval.serializers.DataBatchList.objects.create')
+    @mock.patch("api.v1.v1_approval.serializers.DataBatchList.objects.create")
     def test_transaction_rollback_on_data_list_error(self, mock_create):
         # Mock the DataBatchList.objects.create to raise an exception
         mock_create.side_effect = Exception("Error creating data list")
@@ -168,14 +157,14 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", response_json)
         self.assertIn(
             "Failed to create batch data list: Error creating data list",
-            response_json["detail"]
+            response_json["detail"],
         )
 
         # Verify no batch was created (transaction rolled back)
         batch_count_after = DataBatch.objects.count()
         self.assertEqual(batch_count_before, batch_count_after)
 
-    @mock.patch('api.v1.v1_approval.serializers.send_email')
+    @mock.patch("api.v1.v1_approval.serializers.send_email")
     def test_transaction_rollback_on_email_error(self, mock_send_email):
         # Mock the send_email function to raise an exception
         mock_send_email.side_effect = Exception("Email sending failed")
@@ -202,14 +191,14 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", response_json)
         self.assertIn(
             "Failed to send email to approvers: Email sending failed",
-            response_json["detail"]
+            response_json["detail"],
         )
 
         # Verify no batch was created (transaction rolled back)
         batch_count_after = DataBatch.objects.count()
         self.assertEqual(batch_count_before, batch_count_after)
 
-    @mock.patch('utils.storage.upload')
+    @mock.patch("utils.storage.upload")
     def test_transaction_rollback_on_file_upload_error(self, mock_upload):
         # Mock the storage.upload function to raise an exception
         mock_upload.side_effect = Exception("File upload failed")
@@ -236,16 +225,14 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", response_json)
         self.assertIn(
             "Failed to upload file test_attachment.pdf: File upload failed",
-            response_json["detail"]
+            response_json["detail"],
         )
 
         # Verify no batch was created (transaction rolled back)
         batch_count_after = DataBatch.objects.count()
         self.assertEqual(batch_count_before, batch_count_after)
 
-    @mock.patch(
-        'api.v1.v1_approval.serializers.DataBatchComments.objects.create'
-    )
+    @mock.patch("api.v1.v1_approval.serializers.DataBatchComments.objects.create")
     def test_transaction_rollback_on_comment_error(self, mock_create_comment):
         # Mock the DataBatchComments.objects.create to raise an exception
         mock_create_comment.side_effect = Exception("Failed to add comment")
@@ -271,8 +258,7 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         response_json = response.json()
         self.assertIn("detail", response_json)
         self.assertIn(
-            "Failed to add comment: Failed to add comment",
-            response_json["detail"]
+            "Failed to add comment: Failed to add comment", response_json["detail"]
         )
 
         # Verify no batch was created (transaction rolled back)
@@ -303,7 +289,7 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", response_json)
         self.assertIn(
             "All data must belong to the user's administrations.",
-            response_json["detail"]["data"]
+            response_json["detail"]["data"],
         )
 
     def test_create_batch_with_invalid_file_format(self):
@@ -313,7 +299,7 @@ class CreateDataBatchWithAttachmentsTestCase(TestCase, ProfileTestHelperMixin):
         invalid_file = SimpleUploadedFile(
             name="test.exe",
             content=b"invalid executable content",
-            content_type="application/octet-stream"
+            content_type="application/octet-stream",
         )
 
         data = {

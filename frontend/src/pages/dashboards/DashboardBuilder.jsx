@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button, Modal, Spin, message } from "antd";
 import {
@@ -24,11 +18,7 @@ import EmbedEditor from "./EmbedEditor";
 import EmbedFrame from "../../components/dashboard/EmbedFrame";
 import DashboardGrid from "../../components/dashboard/DashboardGrid";
 import DashboardViewFilters from "../../components/dashboard/DashboardViewFilters";
-import {
-  WIDGET_DEFAULTS,
-  defaultMeasure,
-  getDefaultTableColumns,
-} from "./builderConstants";
+import { WIDGET_DEFAULTS, defaultMeasure, getDefaultTableColumns } from "./builderConstants";
 import "./builder.scss";
 import "./viewer.scss";
 
@@ -86,9 +76,7 @@ const DashboardBuilder = () => {
           dashboardApi.get(found.id),
           // /sources answers 400 for an embed — it has no form family
           // (spec D-7) — so an embed must not ask for one.
-          found.kind === "embed"
-            ? Promise.resolve({ data: null })
-            : dashboardApi.sources(found.id),
+          found.kind === "embed" ? Promise.resolve({ data: null }) : dashboardApi.sources(found.id),
         ]);
       })
       .then(([detailRes, sourcesRes]) => {
@@ -137,10 +125,7 @@ const DashboardBuilder = () => {
         config: { ...(defaults.config || {}) },
       };
       if (type === "table" && firstForm) {
-        newWidget.config.columns = getDefaultTableColumns(
-          sources?.forms,
-          firstForm.id
-        );
+        newWidget.config.columns = getDefaultTableColumns(sources?.forms, firstForm.id);
       }
       // Only for a monitoring form. `/sources` leads with the root
       // registration form, so this is usually null — and seeding
@@ -162,15 +147,12 @@ const DashboardBuilder = () => {
     (suggestion) => {
       nextTempId -= 1;
       const defaults = WIDGET_DEFAULTS[suggestion.type] || {};
-      const isFullWidthType =
-        suggestion.type === "table" || suggestion.type === "map";
+      const isFullWidthType = suggestion.type === "table" || suggestion.type === "map";
       const newWidget = {
         id: nextTempId,
         order: widgets.length + 1,
         type: suggestion.type,
-        col_span: isFullWidthType
-          ? 24
-          : suggestion.col_span || defaults.col_span || 24,
+        col_span: isFullWidthType ? 24 : suggestion.col_span || defaults.col_span || 24,
         title: suggestion.title || "",
         color: suggestion.color || defaults.color || null,
         form: suggestion.form || null,
@@ -326,8 +308,7 @@ const DashboardBuilder = () => {
           }
         } else if (err?.response?.status === 403) {
           message.error(
-            text.dashboardForbidden ||
-              "You no longer have permission to perform this action."
+            text.dashboardForbidden || "You no longer have permission to perform this action."
           );
         } else {
           message.error(text.errorSomething || "Something went wrong");
@@ -347,9 +328,7 @@ const DashboardBuilder = () => {
 
     const doPublish = () => {
       setPublishing(true);
-      const saveFirst = dirty
-        ? dashboardApi.update(id, buildPayload())
-        : Promise.resolve();
+      const saveFirst = dirty ? dashboardApi.update(id, buildPayload()) : Promise.resolve();
       saveFirst
         .then(() => dashboardApi.publish(id))
         .then(() => {
@@ -360,8 +339,7 @@ const DashboardBuilder = () => {
         .catch((err) => {
           if (err?.response?.status === 403) {
             message.error(
-              text.dashboardForbidden ||
-                "You no longer have permission to perform this action."
+              text.dashboardForbidden || "You no longer have permission to perform this action."
             );
           } else {
             message.error(text.errorSomething || "Something went wrong");
@@ -375,8 +353,7 @@ const DashboardBuilder = () => {
     if (dashboard?.status === "published") {
       Modal.confirm({
         title: "Re-publish dashboard?",
-        content:
-          "This will update the published version visible to all viewers.",
+        content: "This will update the published version visible to all viewers.",
         okText: "Publish",
         onOk: doPublish,
       });
@@ -403,9 +380,7 @@ const DashboardBuilder = () => {
           .setVisibility(id, nextPublic)
           .then(() => {
             setDashboard((prev) => ({ ...prev, is_public: nextPublic }));
-            message.success(
-              nextPublic ? text.dashboardMadePublic : text.dashboardMadePrivate
-            );
+            message.success(nextPublic ? text.dashboardMadePublic : text.dashboardMadePrivate);
           })
           .catch(() => {
             message.error(text.dashboardForbidden);
@@ -496,9 +471,7 @@ const DashboardBuilder = () => {
   const isEmbed = dashboard?.kind === "embed";
 
   const statusLabel =
-    dashboard.status === "published"
-      ? text.published || "Published"
-      : text.draft || "Draft";
+    dashboard.status === "published" ? text.published || "Published" : text.draft || "Draft";
   const statusClass = dashboard.status === "published" ? "published" : "draft";
 
   return (
@@ -531,16 +504,10 @@ const DashboardBuilder = () => {
             onChange={(e) => handleDashboardChange("name", e.target.value)}
             placeholder="Untitled dashboard"
           />
-          <span
-            className={`builder-status-badge builder-status-badge--${statusClass}`}
-          >
+          <span className={`builder-status-badge builder-status-badge--${statusClass}`}>
             {statusLabel}
           </span>
-          {previewing && (
-            <span className="dashboard-view-badge">
-              {text.dashboardPreview}
-            </span>
-          )}
+          {previewing && <span className="dashboard-view-badge">{text.dashboardPreview}</span>}
         </div>
         <div className="builder-toolbar-right">
           <Button
@@ -579,27 +546,18 @@ const DashboardBuilder = () => {
            Spec D-9 makes Preview the whole mitigation for an embed we
            cannot verify loaded, so an author sizing a vendor report here
            must be looking at the published page's height, not another. */
-        <div
-          className={`dashboard-view-content${
-            isEmbed ? " dashboard-view-content-embed" : ""
-          }`}
-        >
+        <div className={`dashboard-view-content${isEmbed ? " dashboard-view-content-embed" : ""}`}>
           <div className="dashboard-view-header">
             <div className="dashboard-view-header-inner">
               <div className="dashboard-view-title">{dashboard.name}</div>
               {dashboard.description && (
-                <div className="dashboard-view-desc">
-                  {dashboard.description}
-                </div>
+                <div className="dashboard-view-desc">{dashboard.description}</div>
               )}
             </div>
           </div>
 
           {isEmbed ? (
-            <EmbedFrame
-              src={previewEmbedUrl}
-              title={dashboard.name || "Embedded dashboard"}
-            />
+            <EmbedFrame src={previewEmbedUrl} title={dashboard.name || "Embedded dashboard"} />
           ) : (
             <>
               <DashboardViewFilters
@@ -634,10 +592,7 @@ const DashboardBuilder = () => {
             />
           ) : (
             <>
-              <BuilderPalette
-                onAdd={handleAdd}
-                onOpenAiSuggestions={() => setAiDrawerOpen(true)}
-              />
+              <BuilderPalette onAdd={handleAdd} onOpenAiSuggestions={() => setAiDrawerOpen(true)} />
               <BuilderCanvas
                 widgets={widgets}
                 selectedId={selectedId}

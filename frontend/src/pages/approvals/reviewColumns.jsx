@@ -10,12 +10,8 @@ export const reviewColumns = (text) => [
     render: (name, row) => (
       <Space direction="vertical" size={2}>
         <span>{name}</span>
-        {row.parent && (
-          <span style={{ color: "#8c8c8c" }}>{row.parent.name}</span>
-        )}
-        {row.parent?.is_pending && (
-          <Tag color="orange">{text.reviewParentPending}</Tag>
-        )}
+        {row.parent && <span style={{ color: "#8c8c8c" }}>{row.parent.name}</span>}
+        {row.parent?.is_pending && <Tag color="orange">{text.reviewParentPending}</Tag>}
         {row.edit_of && <Tag color="blue">{text.reviewUploadedEdit}</Tag>}
       </Space>
     ),
