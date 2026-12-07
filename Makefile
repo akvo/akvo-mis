@@ -57,6 +57,18 @@ check-backend: deps-backend $(REVIEWDOG)
 	$(RUN) $(AS_ME) $(VENV) backend ruff format --check $(FILES)
 	set -o pipefail; $(RUN) -T $(AS_ME) $(VENV) backend ruff check --exit-zero --output-format=rdjson $(FILES) \
 		| sed -e "s#\"/app/#\"backend/#" -e "s/\"WARNING\"/\"ERROR\"/" | $(RATCHET) -f=rdjson -name=ruff
+# Type check: pyrefly-baseline.json hides old errors and pyrefly fails on any new
+# one, even on a line the PR did not touch, so tee prints them all; reviewdog only
+# comments on added lines. Warnings (deprecations, missing stubs) never fail: left out.
+# CI sets PYREFLY_FLAGS=--error-stale-baseline: a fixed error must leave the baseline.
+# Skipped when FILES is set, as the pre-commit hook does;
+# `make check` and CI still run it.
+ifeq ($(strip $(FILES)),)
+	set -o pipefail; $(RUN) -T $(AS_ME) $(VENV) backend pyrefly check --progress-bar=no \
+		--min-severity=error --output-format=min-text $(PYREFLY_FLAGS) \
+		| sed -E "s#^ *ERROR #ERROR backend/#" | tee /dev/stderr \
+		| $(RATCHET) -name=pyrefly -efm="%tRROR %f:%l:%c-%*[0-9:]: %m"
+endif
 # eslint exits 1 on findings (reviewdog judges those) and 2 when it crashes;
 # pipefail keeps a crash or a prettier failure from passing as "no findings".
 check-frontend check-app: .SHELLFLAGS := -o pipefail -c
