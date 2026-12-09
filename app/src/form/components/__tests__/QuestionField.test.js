@@ -300,7 +300,7 @@ describe('QuestionField component', () => {
       ],
       displayOnly: true,
       fn: {
-        fnString: '() => #5 * #6',
+        fnString: '#price# * #quantity#',
       },
     };
     const example = {
@@ -324,6 +324,11 @@ describe('QuestionField component', () => {
 
     const { result } = renderHook(() => FormState.useState((s) => s.currentValues));
     const values = result.current;
+    // Autofield functions reference other questions by name
+    const questions = [
+      { id: 5, name: 'price' },
+      { id: 6, name: 'quantity' },
+    ];
 
     const { queryByTestId, queryByText, rerender } = render(
       <QuestionField
@@ -332,6 +337,7 @@ describe('QuestionField component', () => {
         onChange={setFieldValue}
         value={values[keyform]}
         validate={fakeValidate}
+        questions={questions}
       />,
     );
 
@@ -351,6 +357,7 @@ describe('QuestionField component', () => {
         onChange={setFieldValue}
         value={result.current[keyform]}
         validate={fakeValidate}
+        questions={questions}
       />,
     );
 

@@ -113,29 +113,28 @@ describe('cascades', () => {
 
     const questionSource = { file: 'file.sqlite', parent_id: 0 };
 
-    const db = SQLite.openDatabase(questionSource.file);
-    const mockSelectSql = jest.fn((query, params, successCallback) => {
-      successCallback(null, { rows: { length: cascadesData.length, _array: cascadesData } });
-    });
-
-    db.transaction.mockImplementation((transactionFunction) => {
-      transactionFunction({
-        executeSql: mockSelectSql,
-      });
-    });
+    const statement = {
+      executeAsync: jest.fn(async () => ({
+        getAllAsync: async () => cascadesData,
+        resetAsync: async () => {},
+      })),
+      finalizeAsync: jest.fn(async () => {}),
+    };
+    const db = {
+      prepareAsync: jest.fn(async () => statement),
+      closeAsync: jest.fn(async () => {}),
+    };
+    SQLite.openDatabaseAsync.mockResolvedValueOnce(db);
 
     const result = await cascades.loadDataSource(questionSource);
 
-    const selectQuery = 'SELECT * FROM nodes;';
-    expect(result.rows).toHaveLength(cascadesData.length);
-    expect(result.rows._array).toEqual(cascadesData);
-    expect(db.transaction).toHaveBeenCalled();
-    expect(mockSelectSql).toHaveBeenCalledWith(
-      selectQuery,
-      [],
-      expect.any(Function),
-      expect.any(Function),
-    );
+    expect(result).toEqual(cascadesData);
+    expect(SQLite.openDatabaseAsync).toHaveBeenCalledWith(questionSource.file, {
+      useNewConnection: true,
+    });
+    expect(db.prepareAsync).toHaveBeenCalledWith('SELECT * FROM nodes');
+    expect(statement.finalizeAsync).toHaveBeenCalled();
+    expect(db.closeAsync).toHaveBeenCalled();
   });
 
   it('should drop all files in SQLITE directoy correctly', async () => {

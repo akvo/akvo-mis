@@ -71,7 +71,7 @@ exports[`SettingsPage renders correctly 1`] = `
         style={
           {
             "alignItems": "center",
-            "flex": 2,
+            "flex": 4,
             "justifyContent": "center",
           }
         }

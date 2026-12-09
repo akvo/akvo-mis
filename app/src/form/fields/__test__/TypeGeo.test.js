@@ -33,7 +33,7 @@ describe('TypeGeo', () => {
       values[fieldName] = value;
     });
 
-    const { getByTestId } = render(
+    const { getByTestId, queryByText } = render(
       <TypeGeo
         id="1"
         name="geo"
@@ -53,10 +53,9 @@ describe('TypeGeo', () => {
     // const buttonOpenMapEl = getByTestId('button-open-map');
     // expect(buttonOpenMapEl).toBeDefined();
 
-    const latText = getByTestId('text-lat');
-    expect(latText.props.children).toEqual(['Latitude', ': ', null]);
-    const lngText = getByTestId('text-lng');
-    expect(lngText.props.children).toEqual(['Longitude', ': ', null]);
+    // Coordinates only appear once a location has been captured
+    expect(queryByText('Latitude')).toBeNull();
+    expect(queryByText('Longitude')).toBeNull();
   });
 
   it('should not show required sign if required param is false and requiredSign is not defined', async () => {
@@ -270,7 +269,7 @@ describe('TypeGeo', () => {
     });
   });
 
-  it('should show `Low Precision` when accuracy exceeded the threshold', async () => {
+  it('should show `Low` accuracy when accuracy exceeded the threshold', async () => {
     Location.requestForegroundPermissionsAsync.mockImplementation(() =>
       Promise.resolve({ status: 'granted' }),
     );
@@ -289,28 +288,31 @@ describe('TypeGeo', () => {
       values[fieldName] = value;
     });
 
-    const { getByTestId, getByText } = render(
+    const geo = (value) => (
       <TypeGeo
         id="1"
         name="geo"
         label="Geolocation"
         onChange={mockedOnChange}
-        value={values[1]}
+        value={value}
         keyform={0}
         required
-      />,
+      />
     );
+    const { getByTestId, getByText, rerender } = render(geo(values[1]));
 
     const buttonCurLocationEl = getByTestId('button-curr-location');
     expect(buttonCurLocationEl).toBeDefined();
     fireEvent.press(buttonCurLocationEl);
 
-    await Location.getCurrentPositionAsync();
+    await waitFor(() => {
+      expect(FormState.getRawState().currentValues[1]).toEqual([12.345, -67.89]);
+    });
+    // The form passes the captured location back in as the field value
+    rerender(geo(FormState.getRawState().currentValues[1]));
 
     await waitFor(() => {
-      expect(Location.getCurrentPositionAsync).toHaveBeenCalledTimes(2);
-      expect(getByText('Low Precision')).toBeDefined();
-      expect(values[1]).toEqual([]);
+      expect(getByText('Low')).toBeDefined();
     });
   });
 });

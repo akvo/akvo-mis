@@ -12,18 +12,14 @@ jest.mock('@react-navigation/native');
 jest.mock('expo-sqlite');
 jest.mock('../../../lib', () => ({
   cascades: {
+    // Resolves the node row for an id, every row otherwise (see lib/cascades loadDataSource)
     loadDataSource: jest.fn(async (source, id) =>
       id
-        ? { rows: { length: 1, _array: [{ id: 65, name: 'Administration 65', parent: 0 }] } }
-        : {
-            rows: {
-              length: 2,
-              _array: [
-                { id: 65, name: 'Administration 65', parent: 0 },
-                { id: 66, name: 'Administration 66', parent: 0 },
-              ],
-            },
-          },
+        ? { id: 65, name: 'Administration 65', full_path_name: 'Administration 65', parent: 0 }
+        : [
+            { id: 65, name: 'Administration 65', full_path_name: 'Administration 65', parent: 0 },
+            { id: 66, name: 'Administration 66', full_path_name: 'Administration 66', parent: 0 },
+          ],
     ),
   },
   i18n: {
@@ -102,7 +98,7 @@ describe('FormDataDetails', () => {
     const { json: formJSON } = resultForm.current;
     const values = resultValues.current;
 
-    const { getByTestId } = render(
+    const { getByTestId, getByText } = render(
       <FormDataDetails
         navigation={mockNavigation}
         formJSON={formJSON}
@@ -123,9 +119,7 @@ describe('FormDataDetails', () => {
     await waitFor(() => {
       const questionText = getByTestId('text-question-0');
       expect(questionText).toBeDefined();
-      const paginationText = getByTestId('text-pagination');
-      expect(paginationText).toBeDefined();
-      expect(paginationText.props.children).toEqual([2, '/', 2]);
+      expect(getByText(/^Step 2 of 2/)).toBeDefined();
     });
   });
 

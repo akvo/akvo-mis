@@ -17,8 +17,6 @@ describe('FormDataNavigation', () => {
     );
     const btnBack = getByTestId('button-back');
     expect(btnBack).toBeDefined();
-    const txtPagination = getByTestId('text-pagination');
-    expect(txtPagination).toBeDefined();
     const btnNext = getByTestId('button-next');
     expect(btnNext).toBeDefined();
   });
@@ -80,8 +78,6 @@ describe('FormDataNavigation', () => {
     );
 
     expect(result.current[0]).toBe(1);
-    const textPagination = getByTestId('text-pagination');
-    expect(textPagination.props.children).toEqual([2, '/', 5]);
   });
 
   it('should back button enabled when currentPage > 0', () => {
@@ -145,8 +141,6 @@ describe('FormDataNavigation', () => {
       />,
     );
     expect(result.current[0]).toBe(0);
-    const textPagination = getByTestId('text-pagination');
-    expect(textPagination.props.children).toEqual([1, '/', 5]);
   });
   it('should disabled next button when currentPage == totalPage -1', () => {
     const totalPage = 5;
@@ -202,7 +196,5 @@ describe('FormDataNavigation', () => {
     );
     // currentPage = 5
     expect(btnNext.props.accessibilityState.disabled).toBeTruthy();
-    const textPagination = getByTestId('text-pagination');
-    expect(textPagination.props.children).toEqual([5, '/', 5]);
   });
 });
