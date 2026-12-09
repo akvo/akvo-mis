@@ -8,8 +8,8 @@ import { FormState, UIState, UserState } from '../../store';
 jest.mock('../../lib/background-task', () => ({}));
 jest.mock('../../database/crud', () => ({
   crudDataPoints: {
-    countFamilyDrafts: jest.fn(),
-    getFamilyDrafts: jest.fn(),
+    countFamilyByStatus: jest.fn(),
+    getFamilyByStatus: jest.fn(),
     getMonitoringStats: jest.fn(),
     selectDataPointsByFormAndSubmitted: jest.fn(),
   },
@@ -30,7 +30,7 @@ const row = (id, extra) => ({
   ...extra,
 });
 
-describe('Submission sections (A19)', () => {
+describe('Submission list (APP-586)', () => {
   beforeEach(() => {
     UIState.update((s) => {
       s.lang = 'en';
@@ -42,7 +42,7 @@ describe('Submission sections (A19)', () => {
       s.form = { id: 1, formId: 100, name: 'Registration', parentId: null };
       s.previousForm = null;
     });
-    crudDataPoints.countFamilyDrafts.mockResolvedValue(0);
+    crudDataPoints.countFamilyByStatus.mockResolvedValue({ draft: 3, pending: 0, synced: 2 });
     // DP 1: downloaded, but monitored in the app later than DP 3 was registered.
     crudDataPoints.getMonitoringStats.mockResolvedValue([
       { uuid: 'u-1', submissionCount: 1, draftCount: 0, lastSubmissionAt: '2026-09-20T08:00:00Z' },
@@ -54,67 +54,42 @@ describe('Submission sections (A19)', () => {
     ]);
   });
 
-  it('splits rows: app-created activity under Latest, newest first; the rest under Earlier', async () => {
-    const { findByTestId, getByTestId, getAllByTestId } = render(
+  it('lists rows latest first by activity: monitoring and app submissions count', async () => {
+    const { findByTestId, getAllByTestId } = render(
       <Submission navigation={navigation} route={{ params: { name: 'Registration' } }} />,
     );
-    expect(await findByTestId('section-header-latest')).toBeTruthy();
+    await findByTestId('submission-item-1');
     expect(getAllByTestId(/^submission-item-/).map((el) => el.props.testID)).toEqual([
       'submission-item-1',
       'submission-item-3',
       'submission-item-2',
     ]);
-    expect(within(getByTestId('section-header-latest')).getByText('2')).toBeTruthy();
-    expect(within(getByTestId('section-header-earlier')).getByText('1')).toBeTruthy();
   });
 
-  it('collapses one section and keeps its header and count', async () => {
-    const { findByTestId, queryByTestId, getByTestId } = render(
+  it('shows family-wide counts on the status chips of a registration list', async () => {
+    const { findByTestId, getByTestId } = render(
       <Submission navigation={navigation} route={{ params: { name: 'Registration' } }} />,
     );
-    fireEvent.press(await findByTestId('section-header-latest'));
-    expect(queryByTestId('submission-item-1')).toBeNull();
-    expect(within(getByTestId('section-header-latest')).getByText('2')).toBeTruthy();
-    expect(getByTestId('submission-item-2')).toBeTruthy();
+    await findByTestId('submission-item-1');
+    expect(within(getByTestId('chip-all')).getByText('All 3')).toBeTruthy();
+    expect(within(getByTestId('chip-draft')).getByText('Draft 3')).toBeTruthy();
+    expect(within(getByTestId('chip-synced')).getByText('Synced 2')).toBeTruthy();
   });
 
-  it('shows Latest alone when every row has app-created activity', async () => {
-    crudDataPoints.getMonitoringStats.mockResolvedValue([]);
-    crudDataPoints.selectDataPointsByFormAndSubmitted.mockResolvedValue([
-      row(3, { locallyCreated: 1, submittedAt: '2026-09-10T08:00:00.000Z' }),
-    ]);
-    const { findByText, queryByText } = render(
-      <Submission navigation={navigation} route={{ params: { name: 'Registration' } }} />,
-    );
-    expect(await findByText('Latest submissions')).toBeTruthy();
-    expect(queryByText('Earlier submissions')).toBeNull();
-  });
-
-  it('shows Earlier alone when nothing was created in the app', async () => {
-    crudDataPoints.getMonitoringStats.mockResolvedValue([]);
-    crudDataPoints.selectDataPointsByFormAndSubmitted.mockResolvedValue([row(1), row(2)]);
-    const { findByText, queryByText } = render(
-      <Submission navigation={navigation} route={{ params: { name: 'Registration' } }} />,
-    );
-    expect(await findByText('Earlier submissions')).toBeTruthy();
-    expect(queryByText('Latest submissions')).toBeNull();
-  });
-
-  it('draws the drafts-only form groups with the same counted, collapsible header', async () => {
-    crudDataPoints.getFamilyDrafts.mockResolvedValue([
+  it('groups the family drafts by form under a labelled header', async () => {
+    crudDataPoints.getFamilyByStatus.mockResolvedValue([
       row(7, { submitted: 0, groupFormId: 100, groupName: 'Registration' }),
       row(8, { submitted: 0, groupFormId: 100, groupName: 'Registration' }),
-      row(9, { submitted: 0, groupFormId: 200, groupName: 'Monitoring' }),
+      row(9, { submitted: 0, groupFormId: 200, groupName: 'Monitoring', groupParentId: 100 }),
     ]);
     const { findByTestId, getByTestId, queryByTestId } = render(
       <Submission navigation={navigation} route={{ params: { name: 'Registration' } }} />,
     );
-    fireEvent.press(await findByTestId('show-drafts-checkbox'));
-    const group = await findByTestId('section-Registration');
-    expect(within(group).getByText('2')).toBeTruthy();
-    expect(within(getByTestId('section-Monitoring')).getByText('1')).toBeTruthy();
-    fireEvent.press(group);
-    expect(queryByTestId('submission-item-7')).toBeNull();
+    fireEvent.press(await findByTestId('chip-draft'));
+    expect(await findByTestId('group-fam-Registration')).toBeTruthy();
+    expect(getByTestId('group-fam-Monitoring')).toBeTruthy();
+    expect(getByTestId('submission-item-7')).toBeTruthy();
     expect(getByTestId('submission-item-9')).toBeTruthy();
+    expect(queryByTestId('submission-item-1')).toBeNull();
   });
 });

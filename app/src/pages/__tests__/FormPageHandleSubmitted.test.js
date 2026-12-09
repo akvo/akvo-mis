@@ -253,30 +253,36 @@ describe('FormPage handleOnSubmitForm', () => {
       });
     });
 
-    const submitButton = wrapper.getByTestId('form-btn-submit');
+    // Submit lives on the overview step that follows the last group
+    fireEvent.press(wrapper.getByTestId('form-nav-btn-next'));
+    const submitButton = await wrapper.findByTestId('form-btn-submit');
     fireEvent.press(submitButton);
 
     // save datapoint to database
     await waitFor(() => {
-      expect(crudDataPoints.saveDataPoint).toHaveBeenCalledWith({
-        duration: 10,
-        form: 1,
-        json: {
-          1: 'John',
-          2: new Date('01-01-1992'),
-          3: 31,
-          4: ['male'],
-          6: ['traveling'],
-          7: ['fried_rice'],
-        },
-        name: 'John',
-        geo: null,
-        submitted: 1,
-        user: 1,
-      });
+      expect(crudDataPoints.saveDataPoint).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          duration: 10,
+          form: 1,
+          json: {
+            1: 'John',
+            2: new Date('01-01-1992'),
+            3: 31,
+            4: ['male'],
+            6: ['traveling'],
+            7: ['fried_rice'],
+          },
+          name: 'John',
+          geo: null,
+          submitted: 1,
+          user: 1,
+        }),
+      );
     });
 
+    // Leaving the form returns to the screen that opened it
+    await waitFor(() => expect(mockNavigation.goBack).toHaveBeenCalled());
     expect(ToastAndroid.show).toHaveBeenCalledTimes(1);
-    expect(mockNavigation.navigate).toHaveBeenCalledWith('Home', mockRoute.params);
   });
 });

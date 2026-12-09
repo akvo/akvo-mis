@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import notification from '../notification';
 
@@ -37,8 +37,8 @@ describe('notificationHandler', () => {
       expect(getExpoPushTokenAsync).toHaveBeenCalled();
     });
 
-    it('should log a warning if push notification permissions are not granted', async () => {
-      const consoleSpy = jest.spyOn(console, 'warn');
+    it('should alert the user if push notification permissions are not granted', async () => {
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
       Platform.OS = 'android';
       const { getPermissionsAsync, requestPermissionsAsync } = Notifications;
       getPermissionsAsync.mockImplementation(() => Promise.resolve({ status: 'denied' }));
@@ -48,10 +48,10 @@ describe('notificationHandler', () => {
 
       expect(getPermissionsAsync).toHaveBeenCalled();
       expect(requestPermissionsAsync).toHaveBeenCalled();
-      await waitFor(() => expect(consoleSpy).toHaveBeenCalledTimes(1));
-      expect(consoleSpy).toHaveBeenCalledWith(
-        '[Notification]Failed to get push token for push notification!',
-      );
+      await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+      expect(alertSpy).toHaveBeenCalledWith('Push Notification Permission', expect.any(String), [
+        { text: 'OK' },
+      ]);
       expect(token).toBeUndefined();
     });
   });

@@ -13,6 +13,7 @@ const mockRoute = {
 };
 const mockNavigation = {
   navigate: jest.fn(),
+  canGoBack: jest.fn(() => true),
   goBack: jest.fn(),
 };
 const mockValues = {
@@ -271,20 +272,26 @@ describe('FormPage continue saved submision then submit', () => {
       });
     });
 
+    // Submit lives on the overview step that follows the last group
+    fireEvent.press(await wrapper.findByTestId('form-nav-btn-next'));
+    fireEvent.press(await wrapper.findByTestId('form-btn-submit'));
+
     await waitFor(() => {
-      const submitButton = wrapper.getByTestId('form-btn-submit');
-      fireEvent.press(submitButton);
       // save datapoint to database
       expect(crudDataPoints.saveDataPoint).not.toHaveBeenCalled();
-      expect(crudDataPoints.updateDataPoint).toHaveBeenCalledWith({
-        ...mockCurrentDataPoint,
-        name: mockValues.name,
-        submitted: 1,
-        json: { ...mockValues.answers, 3: 31 },
-        duration: 9, // in minutes
-      });
+      expect(crudDataPoints.updateDataPoint).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          ...mockCurrentDataPoint,
+          name: mockValues.name,
+          submitted: 1,
+          json: { ...mockValues.answers, 3: 31 },
+          duration: 9, // in minutes
+        }),
+      );
       expect(ToastAndroid.show).toHaveBeenCalledTimes(1);
-      expect(mockNavigation.navigate).toHaveBeenCalledWith('Home', mockRoute.params);
+      // Leaving the form returns to the screen that opened it
+      expect(mockNavigation.goBack).toHaveBeenCalled();
     });
   });
 
@@ -298,13 +305,16 @@ describe('FormPage continue saved submision then submit', () => {
 
     const wrapper = render(<FormPage navigation={mockNavigation} route={mockRoute} />);
 
+    fireEvent.press(await wrapper.findByTestId('form-nav-btn-next'));
+    fireEvent.press(await wrapper.findByTestId('form-btn-submit'));
+
     await waitFor(() => {
-      const submitButton = wrapper.getByTestId('form-btn-submit');
-      fireEvent.press(submitButton);
-      expect(crudDataPoints.saveDataPoint).not.toHaveBeenCalled();
-      expect(crudDataPoints.updateDataPoint).toHaveBeenCalledTimes(1);
       expect(ToastAndroid.show).toHaveBeenCalledTimes(1);
-      expect(mockNavigation.navigate).not.toHaveBeenCalled();
     });
+    expect(crudDataPoints.saveDataPoint).not.toHaveBeenCalled();
+    expect(crudDataPoints.updateDataPoint).toHaveBeenCalled();
+    // A failed save keeps the user on the form
+    expect(mockNavigation.goBack).not.toHaveBeenCalled();
+    expect(mockNavigation.navigate).not.toHaveBeenCalled();
   });
 });

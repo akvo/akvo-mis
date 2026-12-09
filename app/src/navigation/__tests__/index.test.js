@@ -2,18 +2,19 @@ import React from 'react';
 import { render, act } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { BackHandler } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import Navigation from '../index';
 import { AuthState, UIState } from '../../store';
 
-jest.mock('expo-background-fetch', () => ({
-  ...jest.requireActual('expo-background-fetch'),
-  Result: {
-    Failed: 'failed',
-  },
-  BackgroundFetchResult: {
-    NewData: 'new-data',
-  },
-}));
+// The shared bottom-tabs mock lacks createBottomTabNavigator, which the tab bar needs since
+// #503. Nothing below the navigator is rendered, as with the native-stack mock.
+jest.mock('@react-navigation/bottom-tabs', () => {
+  const { createContext } = jest.requireActual('react');
+  return {
+    BottomTabBarHeightContext: createContext(undefined),
+    createBottomTabNavigator: () => ({ Navigator: () => null, Screen: () => null }),
+  };
+});
 
 jest.mock('expo-notifications');
 jest.mock('expo-task-manager');
@@ -30,6 +31,7 @@ describe('Navigation Component', () => {
     remove: jest.fn(),
   }));
   BackHandler.removeEventListener = mockRemoveEventListener;
+  Notifications.addNotificationResponseReceivedListener.mockReturnValue({ remove: jest.fn() });
 
   afterEach(() => {
     jest.clearAllMocks();

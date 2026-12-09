@@ -906,10 +906,11 @@ exports[`FormPage component should render component correctly 1`] = `
                         style={
                           {
                             "alignItems": "center",
-                            "borderRadius": 24,
+                            "borderRadius": 20,
                             "flex": 1,
                             "justifyContent": "center",
                             "opacity": 1,
+                            "paddingHorizontal": 12,
                             "paddingVertical": 10,
                           }
                         }
@@ -920,6 +921,8 @@ exports[`FormPage component should render component correctly 1`] = `
                             [
                               {
                                 "fontSize": 14,
+                                "lineHeight": 18,
+                                "textAlign": "center",
                               },
                               {
                                 "color": "#141414",
@@ -963,10 +966,11 @@ exports[`FormPage component should render component correctly 1`] = `
                         style={
                           {
                             "alignItems": "center",
-                            "borderRadius": 24,
+                            "borderRadius": 20,
                             "flex": 1,
                             "justifyContent": "center",
                             "opacity": 1,
+                            "paddingHorizontal": 12,
                             "paddingVertical": 10,
                           }
                         }
@@ -977,6 +981,8 @@ exports[`FormPage component should render component correctly 1`] = `
                             [
                               {
                                 "fontSize": 14,
+                                "lineHeight": 18,
+                                "textAlign": "center",
                               },
                               {
                                 "color": "#141414",

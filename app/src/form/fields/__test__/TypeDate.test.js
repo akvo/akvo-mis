@@ -54,6 +54,8 @@ describe('TypeDate component', () => {
   test('calls the onChange function with the selected date', () => {
     const initValues = { 1: null };
     const mockOnChange = jest.fn();
+    // Must render before the field: a render() after it leaves the field queries finding nothing
+    const { result } = renderHook(() => FormState.useState((s) => s.currentValues));
     const { getByTestId, rerender } = render(
       <TypeDate
         keyform={1}
@@ -64,7 +66,6 @@ describe('TypeDate component', () => {
         required={false}
       />,
     );
-    const { result } = renderHook(() => FormState.useState((s) => s.currentValues));
 
     const dateField = getByTestId('type-date');
     fireEvent(dateField, 'pressIn');
