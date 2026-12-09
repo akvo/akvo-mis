@@ -778,4 +778,49 @@ describe('TypeCascade', () => {
       expect(datapoint.dpName).toBe('');
     });
   });
+
+  it('names the datapoint by a non-meta administration cascade when no meta field exists', () => {
+    const form = {
+      question_group: [
+        {
+          name: 'general_information',
+          question: [
+            {
+              id: 'location',
+              type: 'cascade',
+              meta: false,
+              source: { file: 'administrator.sqlite', parent_id: [38983] },
+            },
+            { id: 'name', type: 'input', meta: false },
+          ],
+        },
+      ],
+    };
+    const datapoint = generateDataPointName(
+      form,
+      { location: [38984], name: 'ignored (not meta)' },
+      { location: 'Fiji - Central - Suva' },
+    );
+    expect(datapoint.dpName).toBe('Fiji - Central - Suva');
+  });
+
+  it('does not use the administration cascade when its full path is not captured', () => {
+    const form = {
+      question_group: [
+        {
+          name: 'general_information',
+          question: [
+            {
+              id: 'location',
+              type: 'cascade',
+              meta: false,
+              source: { file: 'administrator.sqlite', parent_id: [38983] },
+            },
+          ],
+        },
+      ],
+    };
+    const datapoint = generateDataPointName(form, { location: [38984] }, {});
+    expect(datapoint.dpName).toBe('');
+  });
 });

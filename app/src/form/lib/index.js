@@ -457,7 +457,7 @@ export const generateDataPointName = (forms, currentValues, cascades = {}, datap
         })
         ?.sort((a, b) => a.order - b.order)
     : [];
-  const dpName = dataPointNameValues
+  let dpName = dataPointNameValues
     .filter(
       (d) =>
         ![QUESTION_TYPES.geo, QUESTION_TYPES.geoshape, QUESTION_TYPES.geotrace].includes(d.type) &&
@@ -465,6 +465,23 @@ export const generateDataPointName = (forms, currentValues, cascades = {}, datap
     )
     .map((x) => x.value)
     .join(' - ');
+  // No meta field produced a name: fall back to the answered administration cascade's full
+  // path, so a form whose only identifying answer is its location/administration is still
+  // named by it instead of being blank. cascades[id] holds the full_path_name captured when
+  // the field rendered (every cascade resolves against administrator.sqlite).
+  if (!dpName) {
+    const admQuestion = forms?.question_group
+      ?.flatMap((qg) => qg?.question || [])
+      ?.find(
+        (q) =>
+          q?.type === QUESTION_TYPES.cascade &&
+          q?.source?.file === 'administrator.sqlite' &&
+          cascades?.[q.id],
+      );
+    if (admQuestion) {
+      dpName = cascades[admQuestion.id];
+    }
+  }
   if (datapoint?.geo && typeof datapoint.geo === 'string') {
     if (datapoint.geo.includes('|')) {
       // If geo is already in the format "lat|lng"
