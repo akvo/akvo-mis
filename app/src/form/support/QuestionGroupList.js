@@ -44,11 +44,6 @@ export const countValidRequiredQuestions = async (form, values) => {
       ) {
         return;
       }
-      // Mirror validateGroup: entity questions without a value are skipped
-      // (their options depend on prevAdmAnswer and are not gated at submit).
-      if (question?.extra?.type === 'entity' && values?.[question.id] === undefined) {
-        return;
-      }
       totalRequired += 1;
       groups[groupIndex].required += 1;
       const defaultVal = ['cascade', 'multiple_option', 'option', 'geo'].includes(question?.type)
