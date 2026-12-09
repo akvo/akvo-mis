@@ -587,6 +587,11 @@ const es = {
   consoleFLNewTemplate: "Nueva plantilla",
   consoleFLFromWorkspace: "Seleccionar desde un espacio existente",
   consoleFLFromScratch: "Desde cero (Creador de formularios)",
+  consoleFLFromImport: "Importar desde un archivo",
+  consoleFLImportTitle: "Importar plantilla",
+  consoleFLAssignCategories: "Asignar categorías (opcional)",
+  consoleFLImportUpdateExisting: (name) =>
+    `Coincide con una plantilla existente y la actualizará: ${name}`,
   consoleFLEditButton: "Editar en el creador",
   consoleFLAddMonitoring: "Añadir un formulario de seguimiento",
   consoleFLBack: "Volver a la biblioteca",

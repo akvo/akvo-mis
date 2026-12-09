@@ -46,7 +46,17 @@ const IssueList = ({ issues, type, title }) => {
   );
 };
 
-const ImportFormModal = ({ open, onClose, onImported, text }) => {
+const ImportFormModal = ({
+  open,
+  onClose,
+  onImported,
+  text,
+  // FB-019: Library-template import mode (curator console).
+  asTemplate = false,
+  categories = [],
+  onEdit,
+  title,
+}) => {
   const navigate = useNavigate();
 
   // step: upload | review | importing | done | failed
@@ -62,6 +72,7 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
   const [parentOptions, setParentOptions] = useState([]);
   const [taskId, setTaskId] = useState(null);
   const [importedForm, setImportedForm] = useState(null);
+  const [templateCats, setTemplateCats] = useState([]);
 
   const resetState = useCallback(() => {
     setStep("upload");
@@ -75,6 +86,7 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
     setParentId(null);
     setTaskId(null);
     setImportedForm(null);
+    setTemplateCats([]);
   }, []);
 
   useEffect(() => {
@@ -83,22 +95,32 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
     }
   }, [open, resetState]);
 
-  const searchParentForms = useCallback((search) => {
-    const params = new URLSearchParams({ type: "registration", page: 1 });
-    if (search) {
-      params.set("search", search);
-    }
-    api
-      .get(`/manage/forms?${params.toString()}`)
-      .then((res) => {
-        setParentOptions(
-          (res.data.data || []).map((f) => ({ value: f.id, label: f.name }))
-        );
-      })
-      .catch(() => {
-        setParentOptions([]);
-      });
-  }, []);
+  const searchParentForms = useCallback(
+    (search) => {
+      const params = new URLSearchParams({ page: 1 });
+      if (search) {
+        params.set("search", search);
+      }
+      // A monitoring template's parent must be a published registration
+      // TEMPLATE, which the main form list excludes (FB-018) — source it from
+      // the library endpoint and keep only published roots.
+      const url = asTemplate
+        ? `/manage/forms/library?${params.toString()}`
+        : `/manage/forms?type=registration&${params.toString()}`;
+      api
+        .get(url)
+        .then((res) => {
+          const rows = (res.data.data || []).filter((f) =>
+            asTemplate ? f.status === "published" : true
+          );
+          setParentOptions(rows.map((f) => ({ value: f.id, label: f.name })));
+        })
+        .catch(() => {
+          setParentOptions([]);
+        });
+    },
+    [asTemplate]
+  );
 
   const runPreflight = (selectedFile) => {
     setPreflightLoading(true);
@@ -199,6 +221,9 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
         formData.append("parent_id", parentId);
       }
     }
+    if (asTemplate) {
+      formData.append("as_template", "true");
+    }
 
     setStep("importing");
     api
@@ -261,6 +286,24 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
 
   const parentMissing = preflight?.parent?.required && !parentId;
   const matchExists = preflight?.match?.exists;
+  // A monitoring import attaches to a parent; only a registration root carries
+  // library categories, so the done-step category step is shown for those only.
+  const isMonitoringImport =
+    importFormat === "xlsform"
+      ? formType === "monitoring"
+      : Boolean(preflight?.parent?.required);
+
+  const saveTemplateCategories = (ids) => {
+    setTemplateCats(ids);
+    if (!importedForm?.id) {
+      return;
+    }
+    api
+      .post(`/manage/forms/library/${importedForm.id}/categories`, {
+        category_ids: ids,
+      })
+      .catch(() => {});
+  };
 
   const renderUploadStep = () => (
     <>
@@ -322,7 +365,17 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
         type="warning"
         title={text.formBuilderImportWarningsTitle}
       />
-      {matchExists && (
+      {asTemplate && matchExists && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={text.consoleFLImportUpdateExisting(
+            preflight.match.form?.name
+          )}
+        />
+      )}
+      {!asTemplate && matchExists && (
         <>
           <Alert
             type="info"
@@ -527,31 +580,55 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
   );
 
   const renderDoneStep = () => (
-    <Result
-      status="success"
-      title={text.formBuilderImportSuccess}
-      subTitle={
-        importedForm
-          ? `${importedForm.name || ""} (${importedForm.action || ""})`
-          : null
-      }
-      extra={[
-        importedForm?.id ? (
-          <Button
-            key="editor"
-            type="primary"
-            onClick={() => {
-              navigate(`/control-center/form-builder/${importedForm.id}/edit`);
-            }}
-          >
-            {text.formBuilderImportOpenEditor}
-          </Button>
-        ) : null,
-        <Button key="close" onClick={onClose}>
-          {text.formBuilderImportCloseButton}
-        </Button>,
-      ].filter(Boolean)}
-    />
+    <>
+      <Result
+        status="success"
+        title={text.formBuilderImportSuccess}
+        subTitle={
+          importedForm
+            ? `${importedForm.name || ""} (${importedForm.action || ""})`
+            : null
+        }
+        extra={[
+          importedForm?.id ? (
+            <Button
+              key="editor"
+              type="primary"
+              onClick={() => {
+                if (onEdit) {
+                  onEdit(importedForm.id);
+                } else {
+                  navigate(
+                    `/control-center/form-builder/${importedForm.id}/edit`
+                  );
+                }
+              }}
+            >
+              {text.formBuilderImportOpenEditor}
+            </Button>
+          ) : null,
+          <Button key="close" onClick={onClose}>
+            {text.formBuilderImportCloseButton}
+          </Button>,
+        ].filter(Boolean)}
+      />
+      {asTemplate && !isMonitoringImport && importedForm?.id && (
+        <div style={{ marginTop: 16 }}>
+          <p style={{ marginBottom: 4 }}>
+            <strong>{text.consoleFLAssignCategories}</strong>
+          </p>
+          <Select
+            mode="multiple"
+            allowClear
+            style={{ width: "100%" }}
+            optionFilterProp="label"
+            value={templateCats}
+            onChange={saveTemplateCategories}
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          />
+        </div>
+      )}
+    </>
   );
 
   const renderFailedStep = () => (
@@ -582,7 +659,7 @@ const ImportFormModal = ({ open, onClose, onImported, text }) => {
   return (
     <Modal
       className="import-form-modal"
-      title={text.formBuilderImportModalTitle}
+      title={title || text.formBuilderImportModalTitle}
       open={open}
       onCancel={onClose}
       footer={null}

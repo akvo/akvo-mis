@@ -1658,6 +1658,20 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # FB-019: curator-only import as a Library template. Uses the normal
+        # create_or_update semantics — the file's form id is preserved on first
+        # import and the matching template is updated in place on re-import
+        # (library env-sync); the job tags the registration root
+        # meta.template=true. Gated beyond form_create (which a curator passes)
+        # by IsCurator; the in-body form_edit gate below still guards the
+        # update path (a curator passes it via the FB-018 bypass).
+        as_template = str(request.data.get("as_template", "")).lower() in (
+            "true",
+            "1",
+        )
+        if as_template and not IsCurator().has_permission(request, self):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
         parent_id = request.data.get("parent_id")
         if parent_id:
             try:
@@ -1717,6 +1731,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 "mode": mode,
                 "parent_id": parent_id,
                 "form_id": file_form_id,
+                "as_template": as_template,
             },
         )
         task_id = async_task(
@@ -1793,6 +1808,15 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # FB-019: curator-only import as a Library template. The XLSForm job
+        # already uses create_copy, so only the tag + the gate are new.
+        as_template = str(request.data.get("as_template", "")).lower() in (
+            "true",
+            "1",
+        )
+        if as_template and not IsCurator().has_permission(request, self):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
         # Server-side pre-validation
         try:
             parsed = parse_xlsform(file_obj)
@@ -1826,6 +1850,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 "file": filename,
                 "form_type": form_type,
                 "parent_id": parent_id,
+                "as_template": as_template,
             },
         )
         task_id = async_task(

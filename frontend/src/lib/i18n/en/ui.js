@@ -1368,6 +1368,11 @@ const en = {
   consoleFLNewTemplate: "New template",
   consoleFLFromWorkspace: "Select from an existing workspace",
   consoleFLFromScratch: "From scratch (Form Builder)",
+  consoleFLFromImport: "Import from file",
+  consoleFLImportTitle: "Import template",
+  consoleFLAssignCategories: "Assign categories (optional)",
+  consoleFLImportUpdateExisting: (name) =>
+    `This matches an existing template and will update it: ${name}`,
   consoleFLEditButton: "Edit in Form Builder",
   consoleFLAddMonitoring: "Add monitoring form",
   consoleFLBack: "Back to library",

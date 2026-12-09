@@ -818,6 +818,9 @@ class ImportFormSerializer(serializers.Serializer):
         default="create_or_update",
     )
     parent_id = serializers.IntegerField(required=False)
+    # FB-019: curator-only — import as a tenant-less Library template
+    # (forces create_copy + tags meta.template). Ignored for non-curators.
+    as_template = serializers.BooleanField(required=False, default=False)
 
 
 class XLSFormImportPreflightSerializer(serializers.Serializer):
@@ -831,6 +834,8 @@ class XLSFormImportSerializer(serializers.Serializer):
         default="registration",
     )
     parent_id = serializers.IntegerField(required=False, allow_null=True)
+    # FB-019: curator-only — import as a Library template (see above).
+    as_template = serializers.BooleanField(required=False, default=False)
 
 
 class FormCategorySerializer(serializers.ModelSerializer):
