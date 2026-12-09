@@ -31,16 +31,11 @@ const TypeCascade = ({
   // One anchor per level; only one list is open at a time, so one placement serves all.
   const anchors = useRef([]);
   const { placement, place } = useDropdownPlacement();
-  const prevAdmAnswer = FormState.useState((s) => s.prevAdmAnswer);
   const cascadesValue = FormState.useState((s) => s.cascades?.[id]);
   const activeLang = FormState.useState((s) => s.lang);
   const trans = i18n.text(activeLang);
   const requiredValue = required ? requiredSign : null;
-  const {
-    cascade_parent: cascadeParent,
-    cascade_type: cascadeType,
-    parent_id: parentId,
-  } = source || {};
+  const { parent_id: parentId } = source || {};
   const queryParams = api?.query_params || '';
   // extract max_level from queryParams if present
   const maxLevelMatch = queryParams.match(/max_level=(\d+)/);
@@ -91,15 +86,13 @@ const TypeCascade = ({
       const cascadeName = findSelected?.full_path_name;
       FormState.update((s) => {
         s.cascades = { ...s.cascades, [id]: cascadeName };
-        s.prevAdmAnswer = source?.file === 'administrator.sqlite' ? finalValues : s.prevAdmAnswer;
       });
     }
     setDropdownItems(updatedItems);
   };
 
   const initialDropdowns = useMemo(() => {
-    const parentIDs =
-      cascadeParent === 'administrator.sqlite' ? prevAdmAnswer || [] : parentId || [0];
+    const parentIDs = parentId || [0];
     const nationalAdm = dataSource?.find((ds) => !ds?.parent);
     const defaultAdm = value?.[0] ? dataSource?.find((ds) => ds?.id === value[0]) : null;
 
@@ -147,39 +140,14 @@ const TypeCascade = ({
       });
     }
 
-    // Filter data source based on cascadeType and parentIDs
-    const filterDs = dataSource
-      ?.filter((ds) => {
-        if (cascadeType && ds?.entity) {
-          return ds.entity === cascadeType;
-        }
-        return true;
-      })
-      ?.filter((ds) => {
-        if (cascadeParent) {
-          return parentIDs.includes(ds?.parent);
-        }
-        return (
-          parentIDs.includes(ds?.parent) ||
-          parentIDs.includes(ds?.id) ||
-          value?.includes(ds?.id) ||
-          value?.includes(ds?.parent)
-        );
-      });
-
-    // Handle administrator.sqlite case
-    if (cascadeParent === 'administrator.sqlite') {
-      if (!filterDs?.length) return [];
-
-      const defaultValue = filterDs.find((d) => d?.name === value?.[0] || d?.id === value?.[0])?.id;
-
-      return [
-        {
-          options: filterDs,
-          value: defaultValue || value?.[0] || null,
-        },
-      ];
-    }
+    // Filter data source by parentIDs
+    const filterDs = dataSource?.filter(
+      (ds) =>
+        parentIDs.includes(ds?.parent) ||
+        parentIDs.includes(ds?.id) ||
+        value?.includes(ds?.id) ||
+        value?.includes(ds?.parent),
+    );
 
     // Group by parent and handle national group special case
     const groupedDs = groupBy(filterDs, 'parent');
@@ -214,7 +182,7 @@ const TypeCascade = ({
         value: resolveValue(firstGroupOptions, value?.[0]),
       },
     ];
-  }, [dataSource, cascadeParent, cascadeType, parentId, prevAdmAnswer, value]);
+  }, [dataSource, parentId, value]);
 
   const loadCascadeData = useCallback(async () => {
     if (!isLoaded && source?.file) {
@@ -223,12 +191,6 @@ const TypeCascade = ({
       const rows = await cascades.loadDataSource(source);
       setDataSource(rows);
 
-      // Update entity options if cascadeType is defined
-      if (cascadeType) {
-        FormState.update((s) => {
-          s.entityOptions[id] = rows?.filter((a) => a?.entity === cascadeType);
-        });
-      }
       // Set initial cascade
       if (!cascadesValue && value?.length) {
         const cascadeID = value.slice(-1)?.[0];
@@ -239,23 +201,17 @@ const TypeCascade = ({
         });
       }
     }
-  }, [source, id, value, cascadesValue, cascadeType, isLoaded]);
+  }, [source, id, value, cascadesValue, isLoaded]);
 
   useEffect(() => {
     loadCascadeData();
   }, [loadCascadeData]);
 
   useEffect(() => {
-    if (
-      (dropdownItems.length === 0 && initialDropdowns.length) ||
-      (source?.cascade_parent && prevAdmAnswer)
-    ) {
-      /**
-       * Reset entity cascade options when the prevAdmAnswer changes.
-       */
+    if (dropdownItems.length === 0 && initialDropdowns.length) {
       setDropdownItems(initialDropdowns);
     }
-  }, [dropdownItems, initialDropdowns, dataSource, prevAdmAnswer, id, source]);
+  }, [dropdownItems, initialDropdowns, dataSource, id, source]);
 
   const handleDefaultValue = useCallback(() => {
     if (typeof value?.[0] === 'string' && dropdownItems.length) {

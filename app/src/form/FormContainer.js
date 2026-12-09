@@ -62,7 +62,6 @@ const FormContainer = ({
   const cascades = FormState.useState((s) => s.cascades);
   const activeLang = FormState.useState((s) => s.lang);
   const repeats = FormState.useState((s) => s.repeats);
-  const prevAdmAnswer = FormState.useState((s) => s.prevAdmAnswer);
   const uiLang = UIState.useState((s) => s.lang);
   const trans = i18n.text(uiLang);
   const route = useRoute();
@@ -75,7 +74,6 @@ const FormContainer = ({
     const validateSync =
       group.question
         ?.filter((q) => onFilterDependency(group, vals, q, 0, allQuestions))
-        ?.filter((q) => q?.extra?.type !== 'entity' || vals?.[q?.id] !== undefined)
         ?.map((q) => {
           const defaultVal = [
             'cascade',
@@ -100,7 +98,7 @@ const FormContainer = ({
     });
   }, []);
 
-  const formDefinition = transformForm(forms, currentValues, activeLang, repeats, prevAdmAnswer);
+  const formDefinition = transformForm(forms, currentValues, activeLang, repeats);
   const questionGroupCount = formDefinition?.question_group?.length || 0;
   // A single-group form still gets a review step before submitting.
   const hasOverview = questionGroupCount > 0;

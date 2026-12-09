@@ -377,7 +377,6 @@ const Submission = ({ navigation, route }) => {
   const goToNewForm = () => {
     FormState.update((s) => {
       s.surveyStart = getCurrentTimestamp();
-      s.prevAdmAnswer = null;
     });
     navigation.push('FormPage', { ...route?.params, newSubmission: true });
   };

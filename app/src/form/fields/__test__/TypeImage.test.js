@@ -6,19 +6,6 @@ import * as MediaLibrary from 'expo-media-library';
 import TypeImage from '../TypeImage';
 import { FormState, BuildParamsState } from '../../../store';
 
-jest.mock('react-native/Libraries/PermissionsAndroid/PermissionsAndroid', () => ({
-  PERMISSIONS: {
-    READ_EXTERNAL_STORAGE: 'android.permission.READ_EXTERNAL_STORAGE',
-    CAMERA: 'android.permission.CAMERA',
-  },
-  RESULTS: {
-    GRANTED: 'granted',
-    DENIED: 'denied',
-  },
-  check: jest.fn().mockResolvedValue(true),
-  request: jest.fn().mockResolvedValue('granted'),
-}));
-
 jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(() =>
     Promise.resolve({ assets: [{ uri: 'file://example.jpg', base64: 'dummybase64' }] }),
@@ -143,7 +130,7 @@ describe('TypeImage component', () => {
   });
 
   it('should be cancelable when the image set from the gallery', async () => {
-    ImagePicker.launchImageLibraryAsync.mockImplementation(() =>
+    ImagePicker.launchImageLibraryAsync.mockImplementationOnce(() =>
       Promise.resolve({ canceled: true }),
     );
 
@@ -256,7 +243,7 @@ describe('TypeImage component', () => {
 
   it('should not trigger onChange when camera permission was denied', async () => {
     PermissionsAndroid.check.mockResolvedValueOnce(false);
-    PermissionsAndroid.request.mockImplementation(() =>
+    PermissionsAndroid.request.mockImplementationOnce(() =>
       Promise.resolve(PermissionsAndroid.RESULTS.DENIED),
     );
 
@@ -316,7 +303,7 @@ describe('TypeImage component', () => {
     const buttonUseCamera = getByTestId('btn-use-camera');
     fireEvent.press(buttonUseCamera);
 
-    ImagePicker.launchCameraAsync.mockImplementation(() => Promise.resolve({ canceled: true }));
+    ImagePicker.launchCameraAsync.mockImplementationOnce(() => Promise.resolve({ canceled: true }));
 
     await act(async () => {
       await ImagePicker.launchCameraAsync();
@@ -471,7 +458,9 @@ describe('TypeImage component', () => {
       expect(MediaLibrary.createAssetAsync).not.toHaveBeenCalled();
     });
 
-    it('requests write-only permission and files the asset under the apkName album', async () => {
+    // The port from iwsims asserted write-only (`true`), but the shipped code has always asked
+    // for full media access; `getAlbumAsync` may need read access, so match the code.
+    it('requests media permission and files the asset under the apkName album', async () => {
       act(() => {
         BuildParamsState.update((s) => {
           s.saveToGallery = 1;
@@ -483,7 +472,7 @@ describe('TypeImage component', () => {
       await capturePhoto(getByTestId);
 
       await waitFor(() => {
-        expect(MediaLibrary.requestPermissionsAsync).toHaveBeenCalledWith(true);
+        expect(MediaLibrary.requestPermissionsAsync).toHaveBeenCalledWith();
         expect(MediaLibrary.createAlbumAsync).toHaveBeenCalledWith(
           'AIMS',
           expect.anything(),

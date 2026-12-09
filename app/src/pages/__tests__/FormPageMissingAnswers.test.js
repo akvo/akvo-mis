@@ -6,7 +6,11 @@ import { UserState, FormState } from '../../store';
 
 jest.useFakeTimers();
 jest.mock('../../database/crud/crud-datapoints');
-jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => ({}) }));
+// One stable connection, as on device: a new object per render re-runs effects that depend on it
+jest.mock('expo-sqlite', () => {
+  const db = {};
+  return { useSQLiteContext: () => db };
+});
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }));
 // The lib barrel re-exports background-task, whose expo-task-manager import
 // needs a native module jest-expo cannot provide.

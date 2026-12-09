@@ -5,7 +5,7 @@ import getStyles from '../styles';
 import { FormState } from '../../store';
 import useTheme from '../../lib/theme';
 
-const FieldGroupHeader = ({ description, index, label, repeatable, id }) => {
+const FieldGroupHeader = ({ description, index = 0, label = '', repeatable, id }) => {
   const theme = useTheme();
   const styles = getStyles(theme);
 

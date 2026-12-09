@@ -5,6 +5,9 @@ import { useNavigation } from '@react-navigation/native';
 import GetStartedPage from '../GetStarted';
 import { BuildParamsState } from '../../store';
 
+// The page saves the server URL to the local config table, which jest has no SQLite for
+jest.mock('../../database/crud');
+
 describe('GetStartedPage', () => {
   test('renders correctly', () => {
     act(() => {

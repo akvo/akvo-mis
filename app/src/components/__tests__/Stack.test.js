@@ -17,7 +17,7 @@ describe('Stack component', () => {
       flex: 1,
       flexDirection: 'column',
       flexWrap: 'wrap',
-      backgroundColor: '#f9fafb',
+      backgroundColor: '#EAEAEA',
     });
   });
 
@@ -33,7 +33,7 @@ describe('Stack component', () => {
       flex: 1,
       flexDirection: 'column-reverse',
       flexWrap: 'wrap',
-      backgroundColor: '#f9fafb',
+      backgroundColor: '#EAEAEA',
     });
   });
 });

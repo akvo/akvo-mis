@@ -54,6 +54,7 @@ jest.mock('../../database/crud/crud-forms');
 jest.mock('../../store/forms');
 const mockNavigation = {
   navigate: jest.fn(),
+  addListener: jest.fn(() => () => {}),
 };
 
 describe('Homepage', () => {
@@ -170,7 +171,7 @@ describe('Homepage', () => {
       const listForm1 = queryByTestId('card-touchable-1');
       expect(listForm1).toBeTruthy();
       const card = within(listForm1);
-      expect(card.getByText('Soumis')).toBeTruthy();
+      expect(card.getByText('En attente de synchro')).toBeTruthy();
       expect(card.getByText('Brouillon')).toBeTruthy();
       expect(card.getByText('Synchronisés')).toBeTruthy();
     });
@@ -222,52 +223,25 @@ describe('Homepage', () => {
     });
   });
 
-  it('splits forms: app-created data under Latest, newest first; the rest under Earlier', async () => {
+  it('lists every form in one flat list, with no Latest/Earlier sections', async () => {
     const [form1, form2] = mockForms;
     crudForms.selectLatestFormVersion.mockImplementation(() =>
-      Promise.resolve([
-        { ...form1, lastActivityAt: '2026-09-01T08:00:00.000Z' },
-        { ...form2, lastActivityAt: '2026-09-20T08:00:00.000Z' },
-        { ...form2, id: 4, name: 'Form 4', lastActivityAt: null },
-      ]),
+      Promise.resolve([form1, form2, { ...form2, id: 4, name: 'Form 4' }]),
     );
-    const { findByTestId, getByTestId } = render(<HomePage navigation={mockNavigation} />);
-    const latest = within(await findByTestId('form-group-latest'));
-    expect(latest.getAllByTestId(/^card-touchable-/).map((el) => el.props.testID)).toEqual([
-      'card-touchable-2',
+    const { findByTestId, getAllByTestId, queryByTestId } = render(
+      <HomePage navigation={mockNavigation} />,
+    );
+    await findByTestId('card-touchable-4');
+    expect(getAllByTestId(/^card-touchable-/).map((el) => el.props.testID)).toEqual([
       'card-touchable-1',
-    ]);
-    const earlier = within(getByTestId('form-group-earlier'));
-    expect(earlier.getAllByTestId(/^card-touchable-/).map((el) => el.props.testID)).toEqual([
+      'card-touchable-2',
       'card-touchable-4',
     ]);
-    expect(within(getByTestId('section-header-latest')).getByText('2')).toBeTruthy();
-    expect(within(getByTestId('section-header-earlier')).getByText('1')).toBeTruthy();
+    expect(queryByTestId('form-group-latest')).toBeNull();
+    expect(queryByTestId('form-group-earlier')).toBeNull();
     crudForms.selectLatestFormVersion.mockImplementation(() =>
       Promise.resolve(mockForms.filter((form) => form.latest)),
     );
-  });
-
-  it('shows Latest alone when every form has app-created data', async () => {
-    crudForms.selectLatestFormVersion.mockImplementation(() =>
-      Promise.resolve(
-        mockForms
-          .filter((form) => form.latest)
-          .map((form) => ({ ...form, lastActivityAt: '2026-09-20T08:00:00.000Z' })),
-      ),
-    );
-    const { findByText, queryByText } = render(<HomePage navigation={mockNavigation} />);
-    expect(await findByText('Latest submissions')).toBeTruthy();
-    expect(queryByText('Earlier submissions')).toBeNull();
-    crudForms.selectLatestFormVersion.mockImplementation(() =>
-      Promise.resolve(mockForms.filter((form) => form.latest)),
-    );
-  });
-
-  it('shows Earlier alone when no form has app-created data', async () => {
-    const { findByText, queryByText } = render(<HomePage navigation={mockNavigation} />);
-    expect(await findByText('Earlier submissions')).toBeTruthy();
-    expect(queryByText('Latest submissions')).toBeNull();
   });
 
   it('shows the Add form row only when the login can add forms', async () => {

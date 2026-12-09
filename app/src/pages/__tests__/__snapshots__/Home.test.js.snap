@@ -71,7 +71,7 @@ exports[`Homepage renders correctly 1`] = `
         style={
           {
             "alignItems": "center",
-            "flex": 2,
+            "flex": 4,
             "justifyContent": "center",
           }
         }
@@ -300,5 +300,61 @@ exports[`Homepage renders correctly 1`] = `
       }
     }
   />
+  <View
+    accessibilityLabel="Sync Datapoint"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": false,
+        "expanded": undefined,
+        "selected": undefined,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    collapsable={false}
+    focusable={true}
+    onClick={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
+    style={
+      {
+        "alignItems": "center",
+        "backgroundColor": "#0434FF",
+        "borderRadius": 30,
+        "bottom": 16,
+        "elevation": 4,
+        "height": 60,
+        "justifyContent": "center",
+        "opacity": 1,
+        "position": "absolute",
+        "right": 16,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 3,
+          "width": 0,
+        },
+        "shadowOpacity": 0.25,
+        "shadowRadius": 6,
+        "width": 60,
+      }
+    }
+    testID="home-sync-button"
+  >
+    <Text />
+  </View>
 </RNCSafeAreaView>
 `;

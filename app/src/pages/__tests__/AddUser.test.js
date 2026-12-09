@@ -1,5 +1,4 @@
 import React from 'react';
-import renderer from 'react-test-renderer';
 import { render, renderHook, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { useNavigation } from '@react-navigation/native';
 
@@ -30,8 +29,14 @@ const mockDb = {
 };
 
 describe('AddUserPage', () => {
+  beforeEach(() => {
+    // The page counts existing users on mount; the crud layer returns an array of rows
+    crudUsers.getAllUsers.mockResolvedValue([]);
+  });
+
   test('renders correctly', () => {
-    const tree = renderer.create(<AddUser />).toJSON();
+    // react-test-renderer's create() renders nothing outside act() under React 19
+    const tree = render(<AddUser />).toJSON();
     expect(tree).toMatchSnapshot();
   });
   test('only passcode is required', async () => {
@@ -61,14 +66,15 @@ describe('AddUserPage', () => {
       },
     ];
     /**
-     * mock No passcode available
+     * mock No passcode available: the crud layer returns the matching row, or null
      */
-    crudUsers.checkPasscode.mockImplementation(() => Promise.resolve({ rows: [{ length: 0 }] }));
+    crudUsers.checkPasscode.mockResolvedValue(null);
 
     const { result: navigationRef } = renderHook(() => useNavigation());
     const navigation = navigationRef.current;
-    const { getByTestId } = render(<AddUser navigation={navigation} />);
+    // Must render before the page: a render() after it leaves the page queries detached
     const { result: userStateRef } = renderHook(() => UserState.useState((s) => s));
+    const { getByTestId } = render(<AddUser navigation={navigation} />);
 
     const passcodeEl = getByTestId('input-name');
     expect(passcodeEl).toBeDefined();
@@ -136,6 +142,20 @@ describe('AddUserPage', () => {
     await waitFor(() => {
       expect(navigation.navigate).toHaveBeenCalledWith('Home', { newForms: true });
     });
+  });
+
+  test('rejects a passcode that already belongs to a user', async () => {
+    crudUsers.checkPasscode.mockResolvedValue({ id: 1, name: 'User1', password: 's3crEt' });
+
+    const { result: navigationRef } = renderHook(() => useNavigation());
+    const navigation = navigationRef.current;
+    const { getByTestId, findByText } = render(<AddUser navigation={navigation} />);
+
+    fireEvent.changeText(getByTestId('input-name'), 's3crEt');
+    fireEvent.press(getByTestId('button-save'));
+
+    expect(await findByText('Passcode already exists')).toBeDefined();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('should redirect to list users when click arrow back', () => {
