@@ -218,7 +218,7 @@ describe('FormContainer component on submit', () => {
   it('should show a toast message when the mandatory inputs are still empty', async () => {
     const handleOnSubmit = jest.fn();
     const handleOnShowDialog = jest.fn();
-    const { getByTestId, queryByText } = render(
+    const { getByTestId, findByTestId, queryByText } = render(
       <FormContainer
         forms={exampleTestForm}
         onSubmit={handleOnSubmit}
@@ -227,7 +227,9 @@ describe('FormContainer component on submit', () => {
       />,
     );
 
-    const submitEl = getByTestId('form-btn-submit');
+    // Submit lives on the overview step that follows the last group
+    fireEvent.press(getByTestId('form-nav-btn-next'));
+    const submitEl = await findByTestId('form-btn-submit');
     expect(submitEl).toBeDefined();
     expect(Platform.OS).toEqual('android');
 
@@ -258,7 +260,7 @@ describe('FormContainer component on submit', () => {
     });
     const handleOnSubmit = jest.fn();
     const handleOnShowDialog = jest.fn();
-    const { queryByTestId } = render(
+    const { getByTestId, findByTestId } = render(
       <FormContainer
         forms={exampleTestForm}
         onSubmit={handleOnSubmit}
@@ -266,7 +268,9 @@ describe('FormContainer component on submit', () => {
         isMonitoring={false}
       />,
     );
-    const formSubmitBtn = queryByTestId('form-btn-submit');
+    // Submit lives on the overview step that follows the last group
+    fireEvent.press(getByTestId('form-nav-btn-next'));
+    const formSubmitBtn = await findByTestId('form-btn-submit');
     expect(formSubmitBtn).toBeDefined();
 
     act(() => {
@@ -309,7 +313,7 @@ describe('FormContainer component on submit', () => {
       });
     });
 
-    const { queryByTestId } = render(
+    const { getByTestId, findByTestId } = render(
       <FormContainer
         forms={exampleTestForm}
         onSubmit={handleOnSubmit}
@@ -318,7 +322,9 @@ describe('FormContainer component on submit', () => {
       />,
     );
 
-    const formSubmitBtn = queryByTestId('form-btn-submit');
+    // Submit lives on the overview step that follows the last group
+    fireEvent.press(getByTestId('form-nav-btn-next'));
+    const formSubmitBtn = await findByTestId('form-btn-submit');
     expect(formSubmitBtn).toBeDefined();
     fireEvent.press(formSubmitBtn);
 
@@ -360,7 +366,7 @@ describe('FormContainer component on submit', () => {
         });
       });
 
-      const { queryByTestId } = render(
+      const { getByTestId, findByTestId } = render(
         <FormContainer
           forms={exampleTestForm}
           onSubmit={handleOnSubmit}
@@ -369,7 +375,9 @@ describe('FormContainer component on submit', () => {
         />,
       );
 
-      const formSubmitBtn = queryByTestId('form-btn-submit');
+      // Submit lives on the overview step that follows the last group
+      fireEvent.press(getByTestId('form-nav-btn-next'));
+      const formSubmitBtn = await findByTestId('form-btn-submit');
       expect(formSubmitBtn).toBeDefined();
       fireEvent.press(formSubmitBtn);
 
@@ -408,7 +416,7 @@ describe('FormContainer component on submit', () => {
       });
     });
 
-    const { queryByTestId } = render(
+    const { getByTestId, findByTestId } = render(
       <FormContainer
         forms={exampleTestForm}
         initialValues={modifiedInitialValues}
@@ -417,7 +425,9 @@ describe('FormContainer component on submit', () => {
       />,
     );
 
-    const formSubmitBtn = queryByTestId('form-btn-submit');
+    // Submit lives on the overview step that follows the last group
+    fireEvent.press(getByTestId('form-nav-btn-next'));
+    const formSubmitBtn = await findByTestId('form-btn-submit');
     expect(formSubmitBtn).toBeDefined();
     fireEvent.press(formSubmitBtn);
 

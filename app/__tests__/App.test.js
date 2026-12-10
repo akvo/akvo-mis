@@ -10,7 +10,33 @@ import { crudSessions, crudUsers, crudConfig } from '../src/database/crud';
 
 jest.mock('@react-native-community/netinfo', () => mockRNCNetInfo);
 jest.mock('@react-navigation/native-stack');
-jest.mock('expo-sqlite');
+// The shared bottom-tabs mock lacks createBottomTabNavigator, which the tab bar needs since
+// #503. Nothing below the navigator is rendered, as with the native-stack mock.
+jest.mock('@react-navigation/bottom-tabs', () => {
+  const { createContext } = jest.requireActual('react');
+  return {
+    BottomTabBarHeightContext: createContext(undefined),
+    createBottomTabNavigator: () => ({ Navigator: () => null, Screen: () => null }),
+  };
+});
+// The shared mock predates SQLiteProvider. This one runs onInit against a database already at
+// the latest version, so App skips the migrations and goes straight to config and session.
+jest.mock('expo-sqlite', () => {
+  const { useEffect } = jest.requireActual('react');
+  const mockDb = {
+    execAsync: async () => {},
+    getFirstAsync: async () => ({ user_version: Number.MAX_SAFE_INTEGER }),
+  };
+  return {
+    ...jest.requireActual('../__mocks__/expo-sqlite'),
+    SQLiteProvider: ({ children, onInit }) => {
+      useEffect(() => {
+        onInit(mockDb).catch(() => {});
+      }, [onInit]);
+      return children;
+    },
+  };
+});
 
 jest.mock('../src/database/crud', () => ({
   crudSessions: {

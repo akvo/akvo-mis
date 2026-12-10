@@ -15,7 +15,14 @@ const FieldLabel = ({ keyform, name, tooltip, requiredSign = null }) => {
     <View style={styles.fieldLabelContainer}>
       <View style={styles.fieldLabel}>
         <View style={{ flexDirection: 'row' }}>
-          <Text testID="field-label" style={{ color: theme.text.primary }}>
+          {/* Required marker sits before the label (not after it) so it stays at the start and
+              the label wraps beside it, instead of floating top-right on long labels. */}
+          {requiredSign && (
+            <Text style={styles.fieldRequiredIcon} testID="field-required-icon">
+              {requiredSign}
+            </Text>
+          )}
+          <Text testID="field-label" style={{ color: theme.text.primary, flexShrink: 1 }}>
             {labelText}
             {tooltipText && (
               <Text>
@@ -34,11 +41,6 @@ const FieldLabel = ({ keyform, name, tooltip, requiredSign = null }) => {
         </View>
         <AnimatedTooltip visible={open} content={tooltipText} style={{ width: '100%' }} />
       </View>
-      {requiredSign && (
-        <Text style={styles.fieldRequiredIcon} testID="field-required-icon">
-          {requiredSign}
-        </Text>
-      )}
     </View>
   );
 };

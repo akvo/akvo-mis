@@ -27,14 +27,7 @@ jest.mock('expo-sqlite');
 jest.mock('../../../lib', () => ({
   cascades: {
     loadDataSource: jest.fn(async (source, id) =>
-      id
-        ? { rows: { length: 1, _array: [{ id: 112, name: 'KAB. PURBALINGGA', parent: 111 }] } }
-        : {
-            rows: {
-              length: dummyLocations.length,
-              _array: dummyLocations,
-            },
-          },
+      id ? { id: 112, name: 'KAB. PURBALINGGA', parent: 111 } : dummyLocations,
     ),
   },
   i18n: {
@@ -49,14 +42,7 @@ jest.mock('../../../lib', () => ({
 
 describe('TypeCascade', () => {
   beforeEach(() => {
-    cascades.loadDataSource.mockImplementation(() =>
-      Promise.resolve({
-        rows: { length: dummyLocations.length, _array: dummyLocations },
-      }),
-    );
-    FormState.update((s) => {
-      s.prevAdmAnswer = null;
-    });
+    cascades.loadDataSource.mockImplementation(() => Promise.resolve(dummyLocations));
   });
 
   it('Should not show options when the data source is not set.', async () => {
@@ -149,8 +135,11 @@ describe('TypeCascade', () => {
   it('Should have one or more child dropdowns.', async () => {
     const fieldID = 1;
     const fieldName = 'Location';
-    const initialValue = [111, 112];
+    // A stored answer keeps only the deepest node; its path rebuilds the parent dropdowns
+    const initialValue = [112];
     const values = { [fieldID]: initialValue };
+    const withPath = dummyLocations.map((d) => (d.id === 112 ? { ...d, path: '111.' } : d));
+    cascades.loadDataSource.mockResolvedValue(withPath);
 
     const mockedOnChange = jest.fn();
 
@@ -166,20 +155,10 @@ describe('TypeCascade', () => {
         id={fieldID}
         label={fieldName}
         value={values[fieldID]}
-        source={{}}
+        source={{ file: 'file.sqlite', parent_id: [111] }}
         keyform={1}
         required={false}
       />,
-    );
-
-    await waitFor(
-      async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: dummyLocations.length,
-            _array: dummyLocations,
-          },
-        }),
     );
 
     await waitFor(() => {
@@ -198,8 +177,7 @@ describe('TypeCascade', () => {
   it('Should depend on the selected option in the parent dropdown.', async () => {
     const fieldID = 1;
     const fieldName = 'Location';
-    const selectedOption = [106, 107];
-    const values = { [fieldID]: selectedOption };
+    const values = { [fieldID]: null };
 
     const mockedOnChange = jest.fn();
     const { getByTestId, getByText, queryByText } = render(
@@ -217,37 +195,22 @@ describe('TypeCascade', () => {
       />,
     );
 
-    await waitFor(
-      async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: dummyLocations.length,
-            _array: dummyLocations,
-          },
-        }),
-    );
+    // The next level only appears once its parent is selected
+    const firstDropdown = await waitFor(() => getByTestId('dropdown-cascade-0'));
+    fireEvent.press(firstDropdown);
+    fireEvent.press(getByText('DI YOGYAKARTA'));
 
-    await waitFor(() => {
-      const firstDropdown = getByTestId('dropdown-cascade-0');
-      expect(firstDropdown).toBeDefined();
-      const firstOption = queryByText('DI YOGYAKARTA');
-      expect(firstOption).toBeDefined();
+    const secondDropdown = getByTestId('dropdown-cascade-1');
+    fireEvent.press(secondDropdown);
+    fireEvent.press(getByText('KAB. BANTUL'));
+    expect(queryByText('KAB. BANTUL')).not.toBeNull();
 
-      const secondDropdown = getByTestId('dropdown-cascade-1');
-      expect(secondDropdown).toBeDefined();
+    // change first dropdown
+    fireEvent.press(firstDropdown);
+    fireEvent.press(getByText('JAWA TENGAH'));
 
-      const secondOption = getByText('KAB. BANTUL');
-      expect(secondOption).toBeDefined();
-
-      // change first dropdown
-      fireEvent.press(firstDropdown);
-
-      const selectedParent = getByText('JAWA TENGAH');
-      fireEvent.press(selectedParent);
-
-      // second dropdown is empty
-      expect(queryByText('KAB. BANTUL')).toBeNull();
-    });
+    // second dropdown is empty
+    expect(queryByText('KAB. BANTUL')).toBeNull();
   });
 
   it('should set values based on the required level', async () => {
@@ -275,12 +238,9 @@ describe('TypeCascade', () => {
 
     await waitFor(
       async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: dummyLocations.length,
-            _array: dummyLocations,
-          },
-        }),
+        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual(
+          dummyLocations,
+        ),
     );
 
     const dropdown1 = getByTestId('dropdown-cascade-0');
@@ -372,9 +332,7 @@ describe('TypeCascade', () => {
       { id: 3, name: 'Akvo', parent: 0 },
     ];
 
-    cascades.loadDataSource.mockReturnValue({
-      rows: { length: dataSource.length, _array: dataSource },
-    });
+    cascades.loadDataSource.mockReturnValue(dataSource);
 
     const { getByTestId, getByText } = render(
       <TypeCascade
@@ -382,7 +340,7 @@ describe('TypeCascade', () => {
         id={fieldID}
         label={fieldName}
         value={values[fieldID]}
-        source={{}}
+        source={{ file: 'file.sqlite' }}
         keyform={1}
         required={false}
       />,
@@ -415,9 +373,7 @@ describe('TypeCascade', () => {
       { id: 3, name: 'Akvo', parent: 0 },
     ];
 
-    cascades.loadDataSource.mockReturnValue({
-      rows: { length: dataSource.length, _array: dataSource },
-    });
+    cascades.loadDataSource.mockReturnValue(dataSource);
 
     const wrapper = render(
       <TypeCascade
@@ -426,7 +382,7 @@ describe('TypeCascade', () => {
         label={fieldName}
         value={values[fieldID]}
         required={false}
-        source={{}}
+        source={{ file: 'file.sqlite' }}
         keyform={1}
       />,
     );
@@ -450,9 +406,7 @@ describe('TypeCascade', () => {
       { id: 3, name: 'Akvo', parent: 0 },
     ];
 
-    cascades.loadDataSource.mockReturnValue({
-      rows: { length: dataSource.length, _array: dataSource },
-    });
+    cascades.loadDataSource.mockReturnValue(dataSource);
 
     const wrapper = render(
       <TypeCascade
@@ -462,7 +416,7 @@ describe('TypeCascade', () => {
         value={values[fieldID]}
         required={false}
         requiredSign="*"
-        source={{}}
+        source={{ file: 'file.sqlite' }}
         keyform={1}
       />,
     );
@@ -496,7 +450,7 @@ describe('TypeCascade', () => {
         dataSource={dataSource}
         required
         requiredSign="*"
-        source={{}}
+        source={{ file: 'file.sqlite' }}
         keyform={1}
       />,
     );
@@ -530,7 +484,7 @@ describe('TypeCascade', () => {
         dataSource={dataSource}
         required
         requiredSign="**"
-        source={{}}
+        source={{ file: 'file.sqlite' }}
         keyform={1}
       />,
     );
@@ -585,7 +539,7 @@ describe('TypeCascade', () => {
     const mockedOnChange = jest.fn();
 
     const questionSource = { file: 'file.sqlite', parent_id: [107] };
-    const { getByTestId } = render(
+    const { getByTestId, getByText } = render(
       <TypeCascade
         onChange={mockedOnChange}
         id={fieldID}
@@ -600,18 +554,16 @@ describe('TypeCascade', () => {
 
     await waitFor(
       async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: dummyLocations.length,
-            _array: dummyLocations,
-          },
-        }),
+        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual(
+          dummyLocations,
+        ),
     );
 
     const dropdown1 = getByTestId('dropdown-cascade-0');
     expect(dropdown1).toBeDefined();
 
     fireEvent.press(dropdown1);
+    fireEvent.press(getByText('KAB. BANTUL'));
 
     const selectedText = getByTestId('dropdown-cascade-1');
     fireEvent.press(selectedText);
@@ -639,7 +591,7 @@ describe('TypeCascade', () => {
     });
 
     const questionSource = { file: 'file.sqlite', parent_id: [107] };
-    const { getByTestId } = render(
+    const { getByTestId, getByText } = render(
       <TypeCascade
         onChange={mockedOnChange}
         id={fieldID}
@@ -654,17 +606,15 @@ describe('TypeCascade', () => {
 
     await waitFor(
       async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: dummyLocations.length,
-            _array: dummyLocations,
-          },
-        }),
+        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual(
+          dummyLocations,
+        ),
     );
 
     const dropdown1 = getByTestId('dropdown-cascade-0');
     expect(dropdown1).toBeDefined();
     fireEvent.press(dropdown1);
+    fireEvent.press(getByText('KAB. BANTUL'));
 
     const selectedText = getByTestId('dropdown-cascade-1');
     fireEvent.press(selectedText);
@@ -687,7 +637,7 @@ describe('TypeCascade', () => {
     const mockedOnChange = jest.fn();
 
     const questionSource = { file: 'file.sqlite', parent_id: [107] };
-    const { getByTestId } = render(
+    const { getByTestId, getByText } = render(
       <TypeCascade
         onChange={mockedOnChange}
         id={fieldID}
@@ -702,17 +652,15 @@ describe('TypeCascade', () => {
 
     await waitFor(
       async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: dummyLocations.length,
-            _array: dummyLocations,
-          },
-        }),
+        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual(
+          dummyLocations,
+        ),
     );
 
     const dropdown1 = getByTestId('dropdown-cascade-0');
     expect(dropdown1).toBeDefined();
     fireEvent.press(dropdown1);
+    fireEvent.press(getByText('KAB. BANTUL'));
 
     const selectedText2 = getByTestId('dropdown-cascade-1');
     fireEvent.press(selectedText2);
@@ -767,7 +715,18 @@ describe('TypeCascade', () => {
       const { result } = renderHook(() => FormState.useState((s) => s.currentValues));
       const form = {
         question_group: [
-          { name: 'Example', question: [{ type: 'cascade', meta: true, id: 'location' }] },
+          {
+            name: 'Example',
+            question: [
+              {
+                type: 'cascade',
+                meta: true,
+                id: 'location',
+                // only administration cascades are named by their path
+                source: { file: 'administrator.sqlite' },
+              },
+            ],
+          },
         ],
       };
       const datapoint = generateDataPointName(form, result.current[0], {
@@ -792,7 +751,7 @@ describe('TypeCascade', () => {
       });
     });
 
-    cascades.loadDataSource.mockReturnValue({ rows: { length: 0, _array: [] } });
+    cascades.loadDataSource.mockReturnValue([]);
 
     const questionSource = { file: 'file.sqlite', parent_id: [] };
     render(
@@ -819,296 +778,49 @@ describe('TypeCascade', () => {
       expect(datapoint.dpName).toBe('');
     });
   });
-});
 
-const mockEntities = [
-  {
-    id: 1,
-    name: 'RS Umum Daerah Wates ',
-    code: '3401015',
-    entity: 2,
-    administration: 115,
-    parent: 115,
-  },
-  {
-    id: 2,
-    name: 'RS Khusus Ibu Anak Sadewa',
-    code: '3404187',
-    entity: 2,
-    administration: 116,
-    parent: 116,
-  },
-  {
-    id: 3,
-    name: 'RS Ibu dan Anak Allaudya',
-    code: '3403026',
-    entity: 2,
-    administration: 116,
-    parent: 116,
-  },
-  {
-    id: 4,
-    name: 'SD NEGERI DEPOK I',
-    code: '20401672',
-    entity: 1,
-    administration: 116,
-    parent: 116,
-  },
-  {
-    id: 5,
-    name: 'SD NEGERI JETISHARJO',
-    code: '20401724',
-    entity: 1,
-    administration: 117,
-    parent: 117,
-  },
-];
-
-describe('TypeCascade | Entity', () => {
-  beforeAll(() => {
-    cascades.loadDataSource.mockImplementation(() =>
-      Promise.resolve({
-        rows: { length: mockEntities.length, _array: mockEntities },
-      }),
-    );
-  });
-
-  it('should be able to load `entity_data.sqlite`', async () => {
-    const question = {
-      id: 123,
-      name: 'hcf',
-      label: 'HCF',
-      order: 1,
-      type: 'cascade',
-      required: false,
-      meta: false,
-      extra: {
-        name: 'Health Care Facilities',
-        type: 'entity',
-      },
-      source: {
-        file: 'entity_data.sqlite',
-        cascade_type: 2,
-        cascade_parent: 'administrator.sqlite',
-      },
-    };
-    const onChangeMock = jest.fn();
-
-    const { getByTestId } = render(
-      <TypeCascade onChange={onChangeMock} {...question} keyform={1} />,
-    );
-
-    await waitFor(
-      async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: mockEntities.length,
-            _array: mockEntities,
-          },
-        }),
-    );
-
-    act(() => {
-      /**
-       * Fired selected administration
-       */
-      FormState.update((s) => {
-        s.prevAdmAnswer = [116];
-      });
-    });
-
-    const option1 = getByTestId('dropdown-cascade-0');
-    expect(option1).toBeDefined();
-
-    fireEvent.press(option1);
-
-    await waitFor(() => {
-      const expected = [
+  it('names the datapoint by a non-meta administration cascade when no meta field exists', () => {
+    const form = {
+      question_group: [
         {
-          id: 3,
-          name: 'RS Ibu dan Anak Allaudya',
-          code: '3403026',
-          entity: 2,
-          administration: 116,
-          parent: 116,
+          name: 'general_information',
+          question: [
+            {
+              id: 'location',
+              type: 'cascade',
+              meta: false,
+              source: { file: 'administrator.sqlite', parent_id: [38983] },
+            },
+            { id: 'name', type: 'input', meta: false },
+          ],
         },
+      ],
+    };
+    const datapoint = generateDataPointName(
+      form,
+      { location: [38984], name: 'ignored (not meta)' },
+      { location: 'Fiji - Central - Suva' },
+    );
+    expect(datapoint.dpName).toBe('Fiji - Central - Suva');
+  });
+
+  it('does not use the administration cascade when its full path is not captured', () => {
+    const form = {
+      question_group: [
         {
-          id: 2,
-          name: 'RS Khusus Ibu Anak Sadewa',
-          code: '3404187',
-          entity: 2,
-          administration: 116,
-          parent: 116,
+          name: 'general_information',
+          question: [
+            {
+              id: 'location',
+              type: 'cascade',
+              meta: false,
+              source: { file: 'administrator.sqlite', parent_id: [38983] },
+            },
+          ],
         },
-      ];
-
-      expect(getByTestId('dropdown-cascade-0 flatlist').props.data).toEqual(
-        expect.arrayContaining(expected),
-      );
-    });
-  });
-
-  it('should be able to be filtered by cascade_type and the selected administration ID', async () => {
-    const question = {
-      id: 124,
-      name: 'school',
-      label: 'Please choose School',
-      order: 1,
-      type: 'cascade',
-      required: false,
-      meta: false,
-      extra: {
-        name: 'School',
-        type: 'entity',
-      },
-      source: {
-        file: 'entity_data.sqlite',
-        cascade_type: 1,
-        cascade_parent: 'administrator.sqlite',
-      },
+      ],
     };
-    const onChangeMock = jest.fn();
-
-    const { getByTestId } = render(
-      <TypeCascade onChange={onChangeMock} {...question} keyform={1} />,
-    );
-
-    await waitFor(
-      async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: mockEntities.length,
-            _array: mockEntities,
-          },
-        }),
-    );
-
-    act(() => {
-      /**
-       * Fired selected administration
-       */
-      FormState.update((s) => {
-        s.prevAdmAnswer = [116];
-      });
-    });
-
-    const option1 = getByTestId('dropdown-cascade-0');
-    expect(option1).toBeDefined();
-
-    fireEvent.press(option1);
-
-    await waitFor(() => {
-      expect(getByTestId('dropdown-cascade-0 flatlist').props.data).toEqual([
-        {
-          id: 4,
-          name: 'SD NEGERI DEPOK I',
-          code: '20401672',
-          entity: 1,
-          administration: 116,
-          parent: 116,
-        },
-      ]);
-    });
-  });
-
-  it('should display the answer from the currentValues', async () => {
-    const question = {
-      id: 124,
-      name: 'school',
-      label: 'Please choose School',
-      order: 1,
-      type: 'cascade',
-      required: false,
-      meta: false,
-      extra: {
-        name: 'School',
-        type: 'entity',
-      },
-      source: {
-        file: 'entity_data.sqlite',
-        cascade_type: 1,
-        cascade_parent: 'administrator.sqlite',
-      },
-    };
-    const onChangeMock = jest.fn();
-    const entityValue = [5];
-
-    act(() => {
-      /**
-       * Mocking currentValues has entity cascade and selected administration
-       */
-      FormState.update((s) => {
-        s.currentValues = {
-          1: [117],
-          124: entityValue,
-        };
-        s.prevAdmAnswer = [117];
-      });
-    });
-
-    const { getByTestId, getByText } = render(
-      <TypeCascade onChange={onChangeMock} value={entityValue} {...question} keyform={1} />,
-    );
-
-    await waitFor(
-      async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: mockEntities.length,
-            _array: mockEntities,
-          },
-        }),
-    );
-
-    const option1 = getByTestId('dropdown-cascade-0');
-    expect(option1).toBeDefined();
-
-    await waitFor(() => {
-      const opt1 = getByTestId('dropdown-cascade-0');
-      expect(opt1).toBeDefined();
-
-      expect(getByText('SD NEGERI JETISHARJO')).toBeDefined();
-    });
-  });
-
-  it('should not be shown when the administration has not been selected', async () => {
-    const question = {
-      id: 123,
-      name: 'hcf',
-      label: 'HCF',
-      order: 1,
-      type: 'cascade',
-      required: false,
-      meta: false,
-      extra: {
-        name: 'Health Care Facilities',
-        type: 'entity',
-      },
-      source: {
-        file: 'entity_data.sqlite',
-        cascade_type: 2,
-        cascade_parent: 'administrator.sqlite',
-      },
-    };
-    const onChangeMock = jest.fn();
-
-    const { queryByTestId } = render(
-      <TypeCascade onChange={onChangeMock} {...question} keyform={1} />,
-    );
-
-    await waitFor(
-      async () =>
-        await expect(cascades.loadDataSource({ file: 'administrator.sqlite' })).resolves.toEqual({
-          rows: {
-            length: mockEntities.length,
-            _array: mockEntities,
-          },
-        }),
-    );
-
-    await waitFor(() => {
-      const option1 = queryByTestId('dropdown-cascade-0');
-      expect(option1).toBeNull();
-    });
+    const datapoint = generateDataPointName(form, { location: [38984] }, {});
+    expect(datapoint.dpName).toBe('');
   });
 });

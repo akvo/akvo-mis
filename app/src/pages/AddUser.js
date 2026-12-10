@@ -74,8 +74,8 @@ const AddUser = ({ navigation }) => {
   const submitData = async ({ name }) => {
     setLoading(true);
     try {
-      const { length: exist } = await crudUsers.checkPasscode(db, name);
-      if (exist) {
+      const existingUser = await crudUsers.checkPasscode(db, name);
+      if (existingUser) {
         formRef.current.setErrors({ name: trans.errorUserExist });
         setLoading(false);
       } else {

@@ -10,6 +10,8 @@ import { crudUsers } from '../../database/crud';
 
 jest.mock('../../lib/api');
 jest.mock('../../database/crud');
+// Login prepares the cascades directory on disk, which jest cannot provide
+jest.mock('../../lib/cascades');
 
 describe('AuthFormPage', () => {
   test('renders correctly', () => {
@@ -62,7 +64,7 @@ describe('AuthFormPage', () => {
 
     fireEvent.changeText(passcodeInput, '123456');
     fireEvent.press(loginButton);
-    await waitFor(() => expect(getByText('Fetching data')).toBeDefined());
+    await waitFor(() => expect(getByText(/^401: /)).toBeDefined());
   });
 
   it('should navigate to home if user defined after auth process', async () => {

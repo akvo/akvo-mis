@@ -69,7 +69,7 @@ describe('theme', () => {
     it('has correct navigation colors', () => {
       expect(dark.topNav.bg).toBe('#000000');
       expect(dark.topNav.text).toBe('#FFFFFF');
-      expect(dark.bottomNav.bg).toBe('#1E293B');
+      expect(dark.bottomNav.bg).toBe('#000000');
     });
 
     it('has correct input field colors', () => {
@@ -82,7 +82,7 @@ describe('theme', () => {
 
   describe('light palette', () => {
     it('has correct background colors', () => {
-      expect(light.bg.surfacePrimary).toBe('#EEEEEE');
+      expect(light.bg.surfacePrimary).toBe('#EAEAEA');
       expect(light.bg.surfaceSecondary).toBe('#FFFFFF');
       expect(light.bg.surfaceElevated1).toBe('#FFFFFF');
     });

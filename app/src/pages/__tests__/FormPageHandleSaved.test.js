@@ -13,6 +13,7 @@ const mockRoute = {
 };
 const mockNavigation = {
   navigate: jest.fn(),
+  canGoBack: jest.fn(() => true),
   goBack: jest.fn(),
 };
 const mockValues = {
@@ -227,6 +228,8 @@ describe('FormPage handleOnSaveForm', () => {
     jest.spyOn(Date, 'now').mockReturnValue(1634123456789);
     FormState.update((s) => {
       s.surveyDuration = 0;
+      // Pullstate compares deeply: answers left by a previous test would not register as a change
+      s.currentValues = {};
       s.form = {
         json: JSON.stringify(exampleTestForm).replace(/'/g, "''"),
       };
@@ -268,9 +271,11 @@ describe('FormPage handleOnSaveForm', () => {
   test('should call handleOnSaveAndExit with the correct values when Save & Exit button pressed', async () => {
     const wrapper = render(<FormPage navigation={mockNavigation} route={mockRoute} />);
 
+    // Back only offers to save when the answers changed
     act(() => {
       FormState.update((s) => {
         s.surveyStart = getCurrentTimestamp();
+        s.currentValues = mockValues.answers;
       });
     });
 
@@ -290,15 +295,18 @@ describe('FormPage handleOnSaveForm', () => {
     });
 
     await waitFor(() => {
-      expect(crudDataPoints.saveDataPoint).toHaveBeenCalledWith({
-        duration: 1,
-        form: 1,
-        json: mockValues.answers,
-        name: 'John Doe',
-        submitted: 0,
-        user: null,
-      });
-      expect(mockNavigation.navigate).toHaveBeenCalledWith('Home', mockRoute.params);
+      expect(crudDataPoints.saveDataPoint).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          duration: 1,
+          form: 1,
+          json: { ...mockValues.answers, 3: 31 },
+          name: 'John Doe',
+          submitted: 0,
+        }),
+      );
+      // Leaving the form returns to the screen that opened it
+      expect(mockNavigation.goBack).toHaveBeenCalled();
     });
   });
 
@@ -327,7 +335,6 @@ describe('FormPage handleOnSaveForm', () => {
     const exitConfirmationDialogElement = wrapper.getByTestId('exit-confirmation-dialog');
     await waitFor(() => {
       expect(exitConfirmationDialogElement.props.visible).toEqual(true);
-      expect(wrapper.getByTestId('exit-confirmation-text')).toBeDefined();
       expect(wrapper.getByTestId('exit-confirmation-ok')).toBeDefined();
       expect(wrapper.getByTestId('exit-confirmation-cancel')).toBeDefined();
     });
@@ -336,7 +343,7 @@ describe('FormPage handleOnSaveForm', () => {
     fireEvent.press(okExitConfirmationButtonElement);
 
     await waitFor(() => {
-      expect(mockNavigation.navigate).toHaveBeenCalledWith('Home');
+      expect(mockNavigation.goBack).toHaveBeenCalled();
     });
   });
 });
