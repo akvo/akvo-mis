@@ -27,9 +27,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
             first_name="test",
             last_name="testing",
         )
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.form = Forms.objects.get(pk=4)
         self.passcode = "passcode1234"
         MobileAssignment.objects.create_assignment(
@@ -40,9 +38,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
         self.administration_children = Administration.objects.filter(
             parent=self.administration
         ).all()
-        self.mobile_assignment.administrations.add(
-            *self.administration_children
-        )
+        self.mobile_assignment.administrations.add(*self.administration_children)
         self.image_file = generate_file(filename="test_image.jpg")
         self.document_file = generate_file(filename="test_document.pdf")
 
@@ -59,9 +55,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
             "jpeg",
             "png",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
             f"/api/v1/device/attachments/?{params}",
             {"file": open(self.image_file, "rb")},
@@ -85,9 +79,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
             f"/api/v1/device/attachments/?{params}",
             {"file": open(self.document_file, "rb")},
@@ -112,9 +104,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
             f"/api/v1/device/attachments/?{params}",
             {"file": open(filename, "rb")},
@@ -135,9 +125,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
             f"/api/v1/device/attachments/?{params}",
             {},
@@ -158,9 +146,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
             f"/api/v1/device/attachments/?{params}",
             {"file": open(filename, "rb")},
@@ -176,9 +162,7 @@ class MobileUploadAttachmentTestCase(TestCase, AssignmentTokenTestHelperMixin):
     def test_file_upload_with_no_allowed_file_types(self):
         token = self.get_assignment_token(self.passcode)
 
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in []
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in [])
         response = self.client.post(
             f"/api/v1/device/attachments/?{params}",
             {"file": open(self.document_file, "rb")},

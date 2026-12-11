@@ -24,9 +24,7 @@ const AdvancedFilters = () => {
           ?.map((d) => ({
             name: d.name,
             questions: d.question.filter(
-              (q) =>
-                intersection(q?.attributes || [], attributes).length ===
-                attributes.length
+              (q) => intersection(q?.attributes || [], attributes).length === attributes.length
             ),
           }))
           ?.filter((qg) => qg.questions.length > 0)
@@ -36,9 +34,7 @@ const AdvancedFilters = () => {
 
   const handleChange = (e) => {
     const questionRes = flatten(
-      questionGroups.map((qg) =>
-        qg.question.filter((q) => q.type === QUESTION_TYPES.option)
-      )
+      questionGroups.map((qg) => qg.question.filter((q) => q.type === QUESTION_TYPES.option))
     ).find((q) => q.id === e);
     if (questionRes) {
       setSelectedQuestion(questionRes);
@@ -47,9 +43,7 @@ const AdvancedFilters = () => {
 
   const FilterOptions = useMemo(() => {
     const onOptionsChange = (e) => {
-      const filtered = advancedFilters.filter(
-        (f) => f.id !== selectedQuestion.id
-      );
+      const filtered = advancedFilters.filter((f) => f.id !== selectedQuestion.id);
       const optionRes = flatten(questionGroups.map((qg) => qg.question))
         ?.find((qi) => qi.id === selectedQuestion.id)
         .option.filter((o) => e.includes(o.id));
@@ -65,9 +59,7 @@ const AdvancedFilters = () => {
         ];
       });
     };
-    const selectedFilterOption = advancedFilters.filter(
-      (f) => f.id === selectedQuestion?.id
-    );
+    const selectedFilterOption = advancedFilters.filter((f) => f.id === selectedQuestion?.id);
     if (selectedQuestion) {
       const optionsRes = flatten(questionGroups.map((qg) => qg.question))?.find(
         (qi) => qi.id === selectedQuestion.id
@@ -112,9 +104,7 @@ const AdvancedFilters = () => {
   const activeFilters = useMemo(() => {
     const handleCloseTag = (id, value) => {
       store.update((s) => {
-        s.advancedFilters = s.advancedFilters.filter(
-          (af) => af.id !== id || af.value !== value
-        );
+        s.advancedFilters = s.advancedFilters.filter((af) => af.id !== id || af.value !== value);
       });
     };
     if (advancedFilters.length) {
@@ -155,9 +145,7 @@ const AdvancedFilters = () => {
               placeholder="Search.."
               showSearch
               filterOption={(input, option) =>
-                option.options?.[0]?.children
-                  ?.toLowerCase()
-                  .indexOf(input.toLowerCase()) >= 0
+                option.options?.[0]?.children?.toLowerCase().indexOf(input.toLowerCase()) >= 0
               }
             >
               {optionGroups.map((og, ogI) => (

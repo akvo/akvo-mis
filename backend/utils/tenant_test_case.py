@@ -18,9 +18,7 @@ class TenantIsolationTestCase(TestCase):
     def make_tenant(self, sub):
         tenant = Tenant.objects.create(subdomain=sub)
         level = Levels.objects.create(name="", level=0, tenant=tenant)
-        child_level = Levels.objects.create(
-            name="district", level=1, tenant=tenant
-        )
+        child_level = Levels.objects.create(name="district", level=1, tenant=tenant)
         root = Administration.objects.create(
             parent=None, level=level, name=sub, tenant=tenant
         )
@@ -31,22 +29,28 @@ class TenantIsolationTestCase(TestCase):
             parent=root, level=child_level, name=f"{sub}-d", tenant=tenant
         )
         user = SystemUser.objects.create_superuser(
-            email=f"admin@{sub}.org", password="Secret#Pass123",
-            first_name="A", last_name="A", tenant=tenant,
+            email=f"admin@{sub}.org",
+            password="Secret#Pass123",
+            first_name="A",
+            last_name="A",
+            tenant=tenant,
         )
         form = Forms.objects.create(
             name=f"{sub}-form", tenant=tenant, status=FormStatus.published
         )
         return {
-            "tenant": tenant, "user": user, "form": form,
-            "root": root, "child": child,
-            "level": level, "child_level": child_level,
+            "tenant": tenant,
+            "user": user,
+            "form": form,
+            "root": root,
+            "child": child,
+            "level": level,
+            "child_level": child_level,
         }
 
     def auth(self, user):
         return {
-            "HTTP_AUTHORIZATION":
-                f"Bearer {RefreshToken.for_user(user).access_token}"
+            "HTTP_AUTHORIZATION": f"Bearer {RefreshToken.for_user(user).access_token}"
         }
 
     def setUp(self):

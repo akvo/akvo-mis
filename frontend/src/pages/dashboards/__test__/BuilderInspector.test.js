@@ -125,19 +125,14 @@ describe("clustering is a choice, not the default (#387)", () => {
   });
 
   const switchFor = () =>
-    screen
-      .getByText(SWITCH)
-      .closest(".builder-inspector-switch-row")
-      .querySelector("button");
+    screen.getByText(SWITCH).closest(".builder-inspector-switch-row").querySelector("button");
 
   test("picking a value question leaves clustering off", () => {
     // The path an author actually takes. The heal effect covers widgets
     // saved before map_mode existed; this is the one that runs when
     // somebody builds a map today, and it must land on the default.
     const onWidgetChange = draw(mapWidget(null));
-    fireEvent.mouseDown(
-      screen.getByText("Select a question").closest(".ant-select-selector")
-    );
+    fireEvent.mouseDown(screen.getByText("Select a question").closest(".ant-select-selector"));
     fireEvent.click(screen.getByText("Population"));
     const next = onWidgetChange.mock.calls.at(-1)[0];
     expect(next.config.map_mode).toBe("range");
@@ -232,9 +227,7 @@ describe("clustering is a choice, not the default (#387)", () => {
         ],
       })
     );
-    expect(
-      document.querySelectorAll(".ant-input-number-group-addon")
-    ).toHaveLength(2);
+    expect(document.querySelectorAll(".ant-input-number-group-addon")).toHaveLength(2);
     expect(screen.getByText("≤")).toBeInTheDocument();
     expect(screen.getByText("341 –")).toBeInTheDocument();
   });
@@ -327,11 +320,7 @@ describe("clustering is a choice, not the default (#387)", () => {
     );
     fireEvent.click(screen.getByTitle("Green shades"));
     const next = onWidgetChange.mock.calls.at(-1)[0].config;
-    expect(next.value_ranges.map((b) => b.color)).toEqual([
-      "#c7e9c0",
-      "#a1d99b",
-      "#74c476",
-    ]);
+    expect(next.value_ranges.map((b) => b.color)).toEqual(["#c7e9c0", "#a1d99b", "#74c476"]);
     // The numbers are the author's; a palette change must not move them.
     expect(next.value_ranges.map((b) => b.to)).toEqual([340, 890, null]);
   });
@@ -357,9 +346,7 @@ describe("clustering is a choice, not the default (#387)", () => {
       })
     );
     fireEvent.click(screen.getByTitle("Warm"));
-    const colors = onWidgetChange.mock.calls
-      .at(-1)[0]
-      .config.value_ranges.map((b) => b.color);
+    const colors = onWidgetChange.mock.calls.at(-1)[0].config.value_ranges.map((b) => b.color);
     expect(colors).toHaveLength(6);
     expect(colors.every((c) => c !== "#000")).toBe(true);
   });
@@ -381,9 +368,7 @@ describe("clustering is a choice, not the default (#387)", () => {
       color: `#00000${i}`,
     }));
     five.push({ to: null, color: "#000005" });
-    const onWidgetChange = draw(
-      mapWidget(600202, { map_mode: "range", value_ranges: five })
-    );
+    const onWidgetChange = draw(mapWidget(600202, { map_mode: "range", value_ranges: five }));
     fireEvent.click(screen.getByText("Re-seed from data"));
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     const next = onWidgetChange.mock.calls.at(-1)[0].config.value_ranges;
@@ -397,9 +382,7 @@ describe("clustering is a choice, not the default (#387)", () => {
     });
     const five = [1, 2, 3, 4].map((to) => ({ to, color: "#000" }));
     five.push({ to: null, color: "#111" });
-    const onWidgetChange = draw(
-      mapWidget(600202, { map_mode: "range", value_ranges: five })
-    );
+    const onWidgetChange = draw(mapWidget(600202, { map_mode: "range", value_ranges: five }));
     fireEvent.click(screen.getByText("Re-seed from data"));
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     const next = onWidgetChange.mock.calls.at(-1)[0].config.value_ranges;
@@ -422,9 +405,7 @@ describe("clustering is a choice, not the default (#387)", () => {
         .querySelector("button")
     );
     await waitFor(() =>
-      expect(
-        onWidgetChange.mock.calls.some((c) => c[0].config.value_ranges?.length)
-      ).toBe(true)
+      expect(onWidgetChange.mock.calls.some((c) => c[0].config.value_ranges?.length)).toBe(true)
     );
     const seeded = onWidgetChange.mock.calls
       .map((c) => c[0].config.value_ranges)
@@ -453,9 +434,7 @@ describe("clustering is a choice, not the default (#387)", () => {
     fireEvent.click(switchFor());
 
     await waitFor(() =>
-      expect(
-        onWidgetChange.mock.calls.some((c) => c[0].config.value_ranges?.length)
-      ).toBe(true)
+      expect(onWidgetChange.mock.calls.some((c) => c[0].config.value_ranges?.length)).toBe(true)
     );
     const seeded = onWidgetChange.mock.calls
       .map((c) => c[0].config.value_ranges)
@@ -484,9 +463,7 @@ describe("clustering is a choice, not the default (#387)", () => {
     const onWidgetChange = draw(mapWidget(600202, { map_mode: "quantity" }));
     fireEvent.click(switchFor());
     await waitFor(() =>
-      expect(
-        onWidgetChange.mock.calls.some((c) => c[0].config.value_ranges)
-      ).toBe(true)
+      expect(onWidgetChange.mock.calls.some((c) => c[0].config.value_ranges)).toBe(true)
     );
     const seeded = onWidgetChange.mock.calls
       .map((c) => c[0].config.value_ranges)
@@ -549,9 +526,7 @@ describe("the map question picker", () => {
     // /sources narrows to the four aggregatable types, but a map can
     // neither colour by a date nor size by one.
     draw(mapWidget(null));
-    fireEvent.mouseDown(
-      screen.getByText("Select a question").closest(".ant-select-selector")
-    );
+    fireEvent.mouseDown(screen.getByText("Select a question").closest(".ant-select-selector"));
     expect(screen.getByText("Population")).toBeInTheDocument();
     expect(screen.getByText("Status")).toBeInTheDocument();
     expect(screen.queryByText("Inspected on")).toBeNull();
@@ -562,17 +537,13 @@ describe("criteria rows can be removed", () => {
   test("every criterion offers a named remove control", () => {
     draw(tableWidget());
 
-    expect(
-      screen.getAllByRole("button", { name: /remove condition/i })
-    ).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /remove condition/i })).toHaveLength(2);
   });
 
   test("removing one leaves the others untouched", () => {
     const onWidgetChange = draw(tableWidget());
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: /remove condition/i })[0]
-    );
+    fireEvent.click(screen.getAllByRole("button", { name: /remove condition/i })[0]);
 
     expect(onWidgetChange).toHaveBeenCalledTimes(1);
     const next = onWidgetChange.mock.calls[0][0];
@@ -709,9 +680,7 @@ describe("tableColumnOptions", () => {
   test("both forms are offered, not just the widget's own", () => {
     const opts = tableColumnOptions(FORMS, 6002);
     // Numeric sort: the default is lexicographic, which puts 10106 second.
-    expect(opts.map((o) => o.question).sort((a, b) => a - b)).toEqual([
-      102, 106, 10106,
-    ]);
+    expect(opts.map((o) => o.question).sort((a, b) => a - b)).toEqual([102, 106, 10106]);
   });
 
   test("keys distinguish the two sources so they cannot collide", () => {
@@ -808,9 +777,7 @@ describe("visibility switch", () => {
       />
     );
     expect(screen.getByText(/Publish this dashboard first/i)).toBeVisible();
-    expect(
-      screen.getByRole("switch", { name: /public dashboard/i })
-    ).toBeDisabled();
+    expect(screen.getByRole("switch", { name: /public dashboard/i })).toBeDisabled();
   });
 
   it("reports a flip without touching dashboard state", () => {
@@ -858,9 +825,7 @@ describe("stackByOptions", () => {
   test("nothing can be stacked before a question is picked", () => {
     // stack_by is refused by the values endpoint AND the save
     // validator without a question, so offering it is offering a 400.
-    expect(stackByOptions(QUESTIONS, null, "option")).toEqual([
-      { value: "", label: "None" },
-    ]);
+    expect(stackByOptions(QUESTIONS, null, "option")).toEqual([{ value: "", label: "None" }]);
   });
 
   test("an option question stacks by its own options under any grouping", () => {
@@ -948,18 +913,16 @@ describe("withValidStack", () => {
 
 describe("pruneConfigForForm and the stack question", () => {
   test("drops a stack question the new form does not have", () => {
-    const next = pruneConfigForForm(
-      { stack_by: "option", stack_question: 600204 },
-      [{ id: 600101 }]
-    );
+    const next = pruneConfigForForm({ stack_by: "option", stack_question: 600204 }, [
+      { id: 600101 },
+    ]);
     expect(next.stack_question).toBeNull();
   });
 
   test("keeps one the new form does have", () => {
-    const next = pruneConfigForForm(
-      { stack_by: "option", stack_question: 600204 },
-      [{ id: 600204 }]
-    );
+    const next = pruneConfigForForm({ stack_by: "option", stack_question: 600204 }, [
+      { id: 600204 },
+    ]);
     expect(next.stack_question).toBe(600204);
   });
 });
@@ -986,19 +949,17 @@ describe("cross-form stack choices", () => {
   ];
   const OWN = [{ id: 600203, label: "Status", type: "option" }];
   const values = (choices) =>
-    choices.flatMap((c) =>
-      c.options ? c.options.map((o) => o.value) : c.value
-    );
+    choices.flatMap((c) => (c.options ? c.options.map((o) => o.value) : c.value));
 
   test("another form's questions appear only under parent_id", () => {
     // The join keys on the registration datapoint, which is only a key
     // under that grouping.
-    expect(
-      values(stackByOptions(OWN, 600203, "option", FAMILY, 6002))
-    ).not.toContain("f:6001:600102");
-    expect(
-      values(stackByOptions(OWN, 600203, "parent_id", FAMILY, 6002))
-    ).toContain("f:6001:600102");
+    expect(values(stackByOptions(OWN, 600203, "option", FAMILY, 6002))).not.toContain(
+      "f:6001:600102"
+    );
+    expect(values(stackByOptions(OWN, 600203, "parent_id", FAMILY, 6002))).toContain(
+      "f:6001:600102"
+    );
   });
 
   test("they are grouped by form name", () => {
@@ -1009,9 +970,7 @@ describe("cross-form stack choices", () => {
 
   test("the widget's own form is not offered as a group", () => {
     const choices = stackByOptions(OWN, 600203, "parent_id", FAMILY, 6002);
-    expect(choices.filter((c) => c.options).map((c) => c.label)).toEqual([
-      "Registration",
-    ]);
+    expect(choices.filter((c) => c.options).map((c) => c.label)).toEqual(["Registration"]);
   });
 
   test("non-option questions on other forms are excluded", () => {
@@ -1023,9 +982,7 @@ describe("cross-form stack choices", () => {
     // The join takes one category answer per site, so it would drop
     // everything after the first without a word.
     const multi = [{ id: 600203, label: "Features", type: "multiple_option" }];
-    const vals = values(
-      stackByOptions(multi, 600203, "parent_id", FAMILY, 6002)
-    );
+    const vals = values(stackByOptions(multi, 600203, "parent_id", FAMILY, 6002));
     expect(vals).not.toContain("f:6001:600102");
   });
 });
@@ -1075,10 +1032,9 @@ describe("stackValueOf and stackChangeOf", () => {
   });
 
   test("withValidStack clears a cross-form choice the groups dropped", () => {
-    const next = withValidStack(
-      { stack_by: "option", stack_question: 5, stack_form: 6001 },
-      [{ value: "", label: "None" }]
-    );
+    const next = withValidStack({ stack_by: "option", stack_question: 5, stack_form: 6001 }, [
+      { value: "", label: "None" },
+    ]);
     expect(next.stack_form).toBeNull();
     expect(next.stack_question).toBeNull();
     expect(next.stack_by).toBeNull();
@@ -1119,19 +1075,13 @@ describe("groupByOptions", () => {
     // — which the backend declines to draw. Offering it put two
     // dropdowns reading "Option value" one above the other, meaning
     // different things, and the pairing drew nothing.
-    expect(values(OPTION, { stack_by: "option" })).toEqual([
-      "month",
-      "date",
-      "parent_id",
-    ]);
+    expect(values(OPTION, { stack_by: "option" })).toEqual(["month", "date", "parent_id"]);
   });
 
   test("stacked by ANOTHER question, only the cross-tab", () => {
     // The cross-tab is defined over options and nothing else; the
     // serializer refuses any other grouping alongside a stack question.
-    expect(values(OPTION, { stack_by: "option", stack_question: 9 })).toEqual([
-      "option",
-    ]);
+    expect(values(OPTION, { stack_by: "option", stack_question: 9 })).toEqual(["option"]);
   });
 
   test("a cross-form stack pins the grouping to the site", () => {
@@ -1148,9 +1098,7 @@ describe("groupByOptions", () => {
   });
 
   test("it pins the grouping whatever the measured question is", () => {
-    expect(values(NUMBER, { stack_by: "option", stack_form: 6001 })).toEqual([
-      "parent_id",
-    ]);
+    expect(values(NUMBER, { stack_by: "option", stack_form: 6001 })).toEqual(["parent_id"]);
   });
 
   test("a number question never offers option", () => {
@@ -1160,10 +1108,7 @@ describe("groupByOptions", () => {
   });
 
   test("a number question stacked by site narrows to time", () => {
-    expect(values(NUMBER, { stack_by: "parent_id" })).toEqual([
-      "month",
-      "date",
-    ]);
+    expect(values(NUMBER, { stack_by: "parent_id" })).toEqual(["month", "date"]);
   });
 
   test("no question counts submissions, so option is meaningless", () => {
@@ -1183,18 +1128,13 @@ describe("groupByOptions", () => {
 describe("withValidGroupBy", () => {
   test("keeps a grouping the new question still draws", () => {
     const config = { group_by: "month" };
-    expect(
-      withValidGroupBy(config, groupByOptions({ type: "number" }, {}))
-    ).toBe(config);
+    expect(withValidGroupBy(config, groupByOptions({ type: "number" }, {}))).toBe(config);
   });
 
   test("snaps a stranded grouping to the first that draws", () => {
     // option -> number strands group_by=option, which would draw one
     // "Total" bar instead of erroring.
-    const next = withValidGroupBy(
-      { group_by: "option" },
-      groupByOptions({ type: "number" }, {})
-    );
+    const next = withValidGroupBy({ group_by: "option" }, groupByOptions({ type: "number" }, {}));
     expect(next.group_by).toBe("month");
   });
 
@@ -1218,9 +1158,7 @@ describe("valueQuestionOptions", () => {
   ];
 
   test("offers the form's number questions", () => {
-    const values = valueQuestionOptions(QUESTIONS, QUESTIONS[0]).map(
-      (v) => v.value
-    );
+    const values = valueQuestionOptions(QUESTIONS, QUESTIONS[0]).map((v) => v.value);
     expect(values).toEqual([3, 4]);
   });
 
@@ -1235,9 +1173,7 @@ describe("valueQuestionOptions", () => {
   });
 
   test("carries the type through for the icon", () => {
-    expect(valueQuestionOptions(QUESTIONS, QUESTIONS[0])[0].type).toBe(
-      "number"
-    );
+    expect(valueQuestionOptions(QUESTIONS, QUESTIONS[0])[0].type).toBe("number");
   });
 });
 
@@ -1250,12 +1186,8 @@ describe("repeatAggOptions", () => {
     // A submission selecting three options contributes its full value to
     // each: right for an average, and for a sum it totals three times
     // the money that exists.
-    expect(repeatAggOptions(true, true).map((a) => a.value)).not.toContain(
-      "sum"
-    );
-    expect(repeatAggOptions(true, true).map((a) => a.value)).toContain(
-      "average"
-    );
+    expect(repeatAggOptions(true, true).map((a) => a.value)).not.toContain("sum");
+    expect(repeatAggOptions(true, true).map((a) => a.value)).toContain("average");
   });
 
   test("keeps sum when the chart is not stacked", () => {
@@ -1278,29 +1210,20 @@ describe("breakdownOptions", () => {
     },
     { id: 6002, name: "Monitoring", questions: ALL },
   ];
-  const values = (...args) =>
-    breakdownOptions(...args).map((c) => c.value ?? c.label);
+  const values = (...args) => breakdownOptions(...args).map((c) => c.value ?? c.label);
 
   test("nothing without a question", () => {
     expect(breakdownOptions(null, ALL, FAMILY, 6002)).toEqual([]);
   });
 
   test("an option question offers None, the two times, the site and its siblings", () => {
-    expect(values(OPTION_Q, ALL, [], 6002)).toEqual([
-      "",
-      "month",
-      "date",
-      "parent_id",
-      "q:600207",
-    ]);
+    expect(values(OPTION_Q, ALL, [], 6002)).toEqual(["", "month", "date", "parent_id", "q:600207"]);
   });
 
   // The whole point of the merge: these used to appear only once Group
   // by was already Registration site.
   test("a sibling form's questions are in the same list", () => {
-    const groups = breakdownOptions(OPTION_Q, ALL, FAMILY, 6002).filter(
-      (c) => c.options
-    );
+    const groups = breakdownOptions(OPTION_Q, ALL, FAMILY, 6002).filter((c) => c.options);
     expect(groups).toHaveLength(1);
     expect(groups[0].label).toBe("Registration");
     expect(groups[0].options[0].value).toBe("f:6001:600101");
@@ -1308,19 +1231,13 @@ describe("breakdownOptions", () => {
 
   test("a multi-choice question is offered no cross-form entries", () => {
     // The join takes one answer per site, so it would drop data.
-    expect(
-      breakdownOptions(MULTI_Q, ALL, FAMILY, 6002).some((c) => c.options)
-    ).toBe(false);
+    expect(breakdownOptions(MULTI_Q, ALL, FAMILY, 6002).some((c) => c.options)).toBe(false);
   });
 
   test("a number question offers the times and the site, and no None", () => {
     // No options of its own to fall back to, so an ungrouped number is
     // one bar labelled Total — a KPI, not a bar chart.
-    expect(values(NUMBER_Q, ALL, FAMILY, 6002)).toEqual([
-      "month",
-      "date",
-      "parent_id",
-    ]);
+    expect(values(NUMBER_Q, ALL, FAMILY, 6002)).toEqual(["month", "date", "parent_id"]);
   });
 
   test("the fixed choices carry an icon key and the questions a type", () => {
@@ -1379,15 +1296,11 @@ describe("breakdownValueOf and breakdownChangeOf", () => {
   });
 
   test("an option question keeps its own options as the segments", () => {
-    expect(breakdownChangeOf("month", { id: 1, type: "option" }).stack_by).toBe(
-      "option"
-    );
+    expect(breakdownChangeOf("month", { id: 1, type: "option" }).stack_by).toBe("option");
   });
 
   test("a number question never stacks", () => {
-    expect(
-      breakdownChangeOf("parent_id", { id: 1, type: "number" }).stack_by
-    ).toBeNull();
+    expect(breakdownChangeOf("parent_id", { id: 1, type: "number" }).stack_by).toBeNull();
   });
 });
 
@@ -1396,9 +1309,7 @@ describe("withValidBreakdown", () => {
 
   test("keeps a breakdown the new question still draws", () => {
     const config = { group_by: "month", stack_by: null };
-    expect(
-      withValidBreakdown(config, breakdownOptions(NUMBER_Q, [], [], 6002))
-    ).toBe(config);
+    expect(withValidBreakdown(config, breakdownOptions(NUMBER_Q, [], [], 6002))).toBe(config);
   });
 
   test("snaps None onto the first that draws when the question turns numeric", () => {
@@ -1421,18 +1332,14 @@ describe("valueTypeOptions", () => {
 
   test("a summed value keeps percentage", () => {
     // The bar's own total is a denominator of the same quantity.
-    expect(values({ value_question: 42, repeat_agg: "sum" })).toContain(
-      "percentage"
-    );
+    expect(values({ value_question: 42, repeat_agg: "sum" })).toContain("percentage");
   });
 
   test("every other aggregation drops it", () => {
     // A sum of averages is not a quantity, so nothing is left to divide
     // by but a submission count.
     ["average", "max", "min", "last"].forEach((agg) => {
-      expect(values({ value_question: 42, repeat_agg: agg })).toEqual([
-        "number",
-      ]);
+      expect(values({ value_question: 42, repeat_agg: agg })).toEqual(["number"]);
     });
   });
 
@@ -1443,9 +1350,7 @@ describe("valueTypeOptions", () => {
 
 describe("pruneConfigForForm and the value question", () => {
   test("drops a value question the new form does not have", () => {
-    const next = pruneConfigForForm({ value_question: 600202 }, [
-      { id: 600203 },
-    ]);
+    const next = pruneConfigForForm({ value_question: 600202 }, [{ id: 600203 }]);
     expect(next.value_question).toBeNull();
   });
 });
@@ -1468,29 +1373,27 @@ describe("chart toolbox controls in BuilderInspector (dashboard-level)", () => {
   });
 
   test("does not offer the toolbox switch when any widget is selected", () => {
-    ["bar", "line", "pie", "scatter", "table", "kpi", "section_title"].forEach(
-      (type) => {
-        const { unmount } = render(
-          <BuilderInspector
-            widget={{
-              id: 1,
-              type,
-              title: `My ${type}`,
-              col_span: 12,
-              form: 6002,
-              question: 600203,
-              config: {},
-            }}
-            sources={SOURCES}
-            onWidgetChange={jest.fn()}
-            onDashboardChange={jest.fn()}
-          />
-        );
-        expect(screen.queryByText("Chart toolbox")).not.toBeInTheDocument();
-        expect(screen.queryByText("Show toolbox")).not.toBeInTheDocument();
-        unmount();
-      }
-    );
+    ["bar", "line", "pie", "scatter", "table", "kpi", "section_title"].forEach((type) => {
+      const { unmount } = render(
+        <BuilderInspector
+          widget={{
+            id: 1,
+            type,
+            title: `My ${type}`,
+            col_span: 12,
+            form: 6002,
+            question: 600203,
+            config: {},
+          }}
+          sources={SOURCES}
+          onWidgetChange={jest.fn()}
+          onDashboardChange={jest.fn()}
+        />
+      );
+      expect(screen.queryByText("Chart toolbox")).not.toBeInTheDocument();
+      expect(screen.queryByText("Show toolbox")).not.toBeInTheDocument();
+      unmount();
+    });
   });
 
   test("toggling the toolbox switch updates dashboard default_filters.toolbox", () => {
@@ -1615,12 +1518,8 @@ describe("Axis labels in BuilderInspector", () => {
       }),
       onWidgetChange
     );
-    const orientationSelect = screen
-      .getByText("Vertical")
-      .closest(".ant-select");
-    fireEvent.mouseDown(
-      orientationSelect.querySelector(".ant-select-selector")
-    );
+    const orientationSelect = screen.getByText("Vertical").closest(".ant-select");
+    fireEvent.mouseDown(orientationSelect.querySelector(".ant-select-selector"));
     const option = screen.getByText("Horizontal");
     fireEvent.click(option);
     expect(onWidgetChange).toHaveBeenCalledWith(
@@ -1715,10 +1614,7 @@ describe("VIZ-026: Autofield builderConstants and BuilderInspector integration",
     const optionsForOption = valueQuestionOptions(allQuestions, optionQuestion);
     expect(optionsForOption.map((o) => o.value)).toEqual([9001, 9002, 9003]);
 
-    const optionsForAutofield = valueQuestionOptions(
-      allQuestions,
-      autofieldCategorical
-    );
+    const optionsForAutofield = valueQuestionOptions(allQuestions, autofieldCategorical);
     expect(optionsForAutofield.map((o) => o.value)).toEqual([9001, 9002, 9003]);
 
     const optionsForNumber = valueQuestionOptions(allQuestions, numberQuestion);
@@ -1748,15 +1644,8 @@ describe("VIZ-026: Autofield builderConstants and BuilderInspector integration",
   });
 
   test("breakdownOptions offers own options, times, site, sibling questions and cross-form", () => {
-    const choices = breakdownOptions(
-      autofieldNumeric,
-      allQuestions,
-      mockSources.forms,
-      7001
-    );
-    const values = choices.map((c) =>
-      typeof c.value === "string" ? c.value : c.label
-    );
+    const choices = breakdownOptions(autofieldNumeric, allQuestions, mockSources.forms, 7001);
+    const values = choices.map((c) => (typeof c.value === "string" ? c.value : c.label));
     expect(values).toContain("");
     expect(values).toContain("month");
     expect(values).toContain("date");
@@ -1774,9 +1663,7 @@ describe("VIZ-026: Autofield builderConstants and BuilderInspector integration",
       mockSources.forms,
       7001
     );
-    const values = options.map((o) =>
-      typeof o.value === "string" ? o.value : o.label
-    );
+    const values = options.map((o) => (typeof o.value === "string" ? o.value : o.label));
     expect(values).toContain("");
     expect(values).toContain("option");
     expect(values).toContain("q:9002");
@@ -1811,9 +1698,7 @@ describe("VIZ-026: Autofield builderConstants and BuilderInspector integration",
       />
     );
     expect(screen.getByText(/Scatter\s+settings/i)).toBeInTheDocument();
-    expect(
-      screen.getByText("Y axis (number or autofield)")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Y axis (number or autofield)")).toBeInTheDocument();
   });
 
   test("renders line chart with autofield measure and category", () => {
@@ -1962,9 +1847,7 @@ describe("VIZ-026: Autofield builderConstants and BuilderInspector integration",
       />
     );
     expect(screen.getByText(/Line\s+settings/i)).toBeInTheDocument();
-    expect(
-      screen.getByText("Category (option or autofield)")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Category (option or autofield)")).toBeInTheDocument();
   });
 
   test("prunes autofield value_question, stack_question, and columns when switched to form without them", () => {

@@ -123,8 +123,7 @@ def get_mobile_forms(request, version):
         passcode = CustomPasscode().encode(code)
         mobile_assignment = MobileAssignment.objects.get(passcode=passcode)
         keep_last_synced_at = (
-            request.query_params.get("keep_last_synced_at", "false").lower()
-            == "true"
+            request.query_params.get("keep_last_synced_at", "false").lower() == "true"
         )
         if not keep_last_synced_at:
             mobile_assignment.last_synced_at = None
@@ -147,9 +146,7 @@ def get_mobile_forms(request, version):
 @permission_classes([IsMobileAssignment])
 def get_mobile_form_details(request: Request, version, form_id):
     assignment = cast(MobileAssignmentToken, request.auth).assignment
-    instance = get_object_or_404(
-        Forms.objects.for_user(assignment.user), pk=form_id
-    )
+    instance = get_object_or_404(Forms.objects.for_user(assignment.user), pk=form_id)
     data = WebFormDetailSerializer(
         instance=instance,
         context={
@@ -175,8 +172,7 @@ def sync_pending_form_data(request, version):
         return Response(
             {
                 "message": (
-                    "Draft sync is no longer supported. "
-                    "Submit the form to sync it."
+                    "Draft sync is no longer supported. Submit the form to sync it."
                 )
             },
             status=status.HTTP_400_BAD_REQUEST,
@@ -192,9 +188,7 @@ def sync_pending_form_data(request, version):
             status=status.HTTP_400_BAD_REQUEST,
         )
     user = assignment.user
-    administration = assignment.administrations.order_by(
-        "level__level"
-    ).first()
+    administration = assignment.administrations.order_by("level__level").first()
     if user.user_user_role.exists():
         user_role = user.user_user_role.filter(
             role__role_role_access__data_access=DataAccessTypes.submit
@@ -377,9 +371,7 @@ class UploadAttachmentsView(APIView):
                 name="allowed_file_types",
                 required=False,
                 location=OpenApiParameter.QUERY,
-                description=(
-                    "List of allowed file types for the attachment. "
-                ),
+                description=("List of allowed file types for the attachment. "),
                 type={"type": "array", "items": {"type": "string"}},
                 enum=[
                     "pdf",
@@ -441,7 +433,6 @@ class UploadAttachmentsView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-
             filename = handle_upload(request=request, folder="attachments")
             return Response(
                 {
@@ -465,9 +456,7 @@ class UploadAttachmentsView(APIView):
 def download_apk_file(request, version):
     apk = MobileApk.objects.last()
     if not apk:
-        return Response(
-            {"message": "APK not found."}, status=status.HTTP_404_NOT_FOUND
-        )
+        return Response({"message": "APK not found."}, status=status.HTTP_404_NOT_FOUND)
     file_name = f"{APK_SHORT_NAME}-{apk.apk_version}.apk"
     cache_file_name = os.path.join(apk_path, file_name)
     if os.path.exists(cache_file_name):
@@ -479,9 +468,7 @@ def download_apk_file(request, version):
         # Create the response and set the appropriate headers
         response = HttpResponse(file_content, content_type=content_type)
         response["Content-Length"] = os.path.getsize(cache_file_name)
-        response["Content-Disposition"] = (
-            "attachment; filename=%s" % f"{file_name}"
-        )
+        response["Content-Disposition"] = "attachment; filename=%s" % f"{file_name}"
         return response
     download = requests.get(apk.apk_url)
     if download.status_code != 200:
@@ -499,9 +486,7 @@ def download_apk_file(request, version):
     # Read the file content into a variable
     response = HttpResponse(file_content, content_type=content_type)
     response["Content-Length"] = os.path.getsize(cache_file_name)
-    response["Content-Disposition"] = (
-        "attachment; filename=%s" % f"{file_name}"
-    )
+    response["Content-Disposition"] = "attachment; filename=%s" % f"{file_name}"
     return response
 
 
@@ -553,9 +538,7 @@ def upload_apk_file(request, version):
     file_cache = open(cache_file_name, "wb")
     file_cache.write(download.content)
     file_cache.close()
-    storage.upload(
-        cache_file_name, folder="apk", filename=f"{APK_SHORT_NAME}.apk"
-    )
+    storage.upload(cache_file_name, folder="apk", filename=f"{APK_SHORT_NAME}.apk")
     serializer.save()
     return Response({"message": "ok"}, status=status.HTTP_201_CREATED)
 
@@ -584,9 +567,7 @@ class MobileAssignmentViewSet(ModelViewSet):
                 {"message": validate_serializers_message(serializer.errors)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        self._validated_search = (
-            serializer.validated_data.get("search") or None
-        )
+        self._validated_search = serializer.validated_data.get("search") or None
         return super().list(request, *args, **kwargs)
 
     def get_queryset(self):
@@ -622,9 +603,7 @@ class MobileAssignmentViewSet(ModelViewSet):
             mobile_users |= descendant_users
         qs = mobile_users.order_by("-id").distinct()
         if search:
-            qs = qs.filter(
-                Q(name__icontains=search) | Q(user__email__icontains=search)
-            )
+            qs = qs.filter(Q(name__icontains=search) | Q(user__email__icontains=search))
         return qs
 
 
@@ -708,9 +687,7 @@ def get_forms_tree(request, version):
 # The entry shape is described in help_text rather than as nested
 # inline_serializers. Spelling it out in the schema cost thirty lines to
 # restate what this endpoint's own response already shows.
-class MobileDataPointDownloadListRowSerializer(
-    MobileDataPointDownloadListSerializer
-):
+class MobileDataPointDownloadListRowSerializer(MobileDataPointDownloadListSerializer):
     geometry = serializers.ListField(
         child=serializers.DictField(),
         required=False,
@@ -820,19 +797,17 @@ def get_datapoint_download_list(request, version):
     # Build path query by combining conditions for all administration paths
     path_query = Q()
     for admin in administrations:
-        path_query |= Q(
-            administration__path__startswith=admin["path"]
-        )
+        path_query |= Q(administration__path__startswith=admin["path"])
     # Combine both queries with the form filter. accessible_administration_q
     # intersects the assignment's administrations with the device user's own
     # role access, so an assignment configured with an administration broader
     # than the user's roles (e.g. the national root) cannot hand the device
     # data outside that user's access. Superusers get an empty Q (no extra
     # restriction); the assignment's own scope still applies.
-    queryset = FormData.objects.for_user(assignment.user).filter(
-        accessible_administration_q(assignment.user)
-    ).filter(
-        admin_id_query | (path_query & Q(form_id__in=forms))
+    queryset = (
+        FormData.objects.for_user(assignment.user)
+        .filter(accessible_administration_q(assignment.user))
+        .filter(admin_id_query | (path_query & Q(form_id__in=forms)))
     )
 
     # Geometry rides only on the per-form path. Without form_id the
@@ -840,9 +815,7 @@ def get_datapoint_download_list(request, version):
     # completeness claim would be meaningless there, and leaving that
     # branch untouched is what makes "byte-identical when off" provable
     # rather than argued.
-    geometry_question_ids = (
-        enabled_geoshape_question_ids(find_form) if form_id else []
-    )
+    geometry_question_ids = enabled_geoshape_question_ids(find_form) if form_id else []
     queryset = queryset.filter(
         is_pending=False,
     )
@@ -853,8 +826,7 @@ def get_datapoint_download_list(request, version):
     candidates = queryset
 
     geometry_full = (
-        bool(geometry_question_ids)
-        and request.GET.get("geometry_full") == "true"
+        bool(geometry_question_ids) and request.GET.get("geometry_full") == "true"
     )
     if assignment.last_synced_at and not geometry_full:
         queryset = queryset.filter(
@@ -878,9 +850,7 @@ def get_datapoint_download_list(request, version):
             [row["id"] for row in instance], geometry_question_ids
         )
     response = paginator.get_paginated_response(
-        MobileDataPointDownloadListSerializer(
-            instance, many=True, context=context
-        ).data
+        MobileDataPointDownloadListSerializer(instance, many=True, context=context).data
     )
     if geometry_question_ids:
         # Deliberately from `candidates`, not `queryset`: the cursor-free

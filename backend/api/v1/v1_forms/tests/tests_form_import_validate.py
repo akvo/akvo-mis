@@ -177,56 +177,56 @@ class CascadeApiValidationTestCase(TestCase):
 
     def test_complete_api_config_no_error(self):
         """Complete cascade api (endpoint + list + initial) → no error."""
-        norm = self._norm_with_cascade({
-            "endpoint": "/api/v1/public/administrations",
-            "list": "children",
-            "initial": 1,
-        })
-        self.assertNotIn(
-            "incomplete_cascade_api", self._issue_codes(norm, "error")
+        norm = self._norm_with_cascade(
+            {
+                "endpoint": "/api/v1/public/administrations",
+                "list": "children",
+                "initial": 1,
+            }
         )
+        self.assertNotIn("incomplete_cascade_api", self._issue_codes(norm, "error"))
 
     def test_complete_api_with_optional_max_level_no_error(self):
         """max_level is optional; its presence is fine."""
-        norm = self._norm_with_cascade({
-            "endpoint": "/api/v1/public/administrations",
-            "list": "children",
-            "initial": 1,
-            "max_level": 3,
-        })
-        self.assertNotIn(
-            "incomplete_cascade_api", self._issue_codes(norm, "error")
+        norm = self._norm_with_cascade(
+            {
+                "endpoint": "/api/v1/public/administrations",
+                "list": "children",
+                "initial": 1,
+                "max_level": 3,
+            }
         )
+        self.assertNotIn("incomplete_cascade_api", self._issue_codes(norm, "error"))
 
     def test_missing_initial_is_error(self):
         """Cascade api without 'initial' → blocking error."""
-        norm = self._norm_with_cascade({
-            "endpoint": "/api/v1/public/administrations",
-            "list": "children",
-        })
-        self.assertIn(
-            "incomplete_cascade_api", self._issue_codes(norm, "error")
+        norm = self._norm_with_cascade(
+            {
+                "endpoint": "/api/v1/public/administrations",
+                "list": "children",
+            }
         )
+        self.assertIn("incomplete_cascade_api", self._issue_codes(norm, "error"))
 
     def test_missing_list_is_error(self):
         """Cascade api without 'list' → blocking error."""
-        norm = self._norm_with_cascade({
-            "endpoint": "/api/v1/public/administrations",
-            "initial": 1,
-        })
-        self.assertIn(
-            "incomplete_cascade_api", self._issue_codes(norm, "error")
+        norm = self._norm_with_cascade(
+            {
+                "endpoint": "/api/v1/public/administrations",
+                "initial": 1,
+            }
         )
+        self.assertIn("incomplete_cascade_api", self._issue_codes(norm, "error"))
 
     def test_error_message_names_missing_fields(self):
         """Error message explicitly names both missing required fields."""
-        norm = self._norm_with_cascade({
-            "endpoint": "/api/v1/public/administrations",
-        })
-        issues = validate_form_definition(norm, check_entities=False)
-        err = next(
-            (i for i in issues if i["code"] == "incomplete_cascade_api"), None
+        norm = self._norm_with_cascade(
+            {
+                "endpoint": "/api/v1/public/administrations",
+            }
         )
+        issues = validate_form_definition(norm, check_entities=False)
+        err = next((i for i in issues if i["code"] == "incomplete_cascade_api"), None)
         self.assertIsNotNone(err)
         self.assertEqual(err["level"], "error")
         self.assertIn("initial", err["message"])
@@ -252,9 +252,7 @@ class CascadeApiValidationTestCase(TestCase):
                             "name": "school",
                             "type": "cascade",
                             "order": 1,
-                            "api": {
-                                "endpoint": "/api/v1/entity-data/1/list/"
-                            },
+                            "api": {"endpoint": "/api/v1/entity-data/1/list/"},
                             "extra": {"type": "entity", "name": "School"},
                             "option": [],
                         }
@@ -262,16 +260,12 @@ class CascadeApiValidationTestCase(TestCase):
                 }
             ],
         }
-        self.assertNotIn(
-            "incomplete_cascade_api", self._issue_codes(norm, "error")
-        )
+        self.assertNotIn("incomplete_cascade_api", self._issue_codes(norm, "error"))
 
     def test_cascade_without_api_no_error(self):
         """Cascade question with no api at all → no error."""
         norm = self._norm_with_cascade(None)
-        self.assertNotIn(
-            "incomplete_cascade_api", self._issue_codes(norm, "error")
-        )
+        self.assertNotIn("incomplete_cascade_api", self._issue_codes(norm, "error"))
 
     def test_normalize_preserves_list_and_initial(self):
         """Normalizer must NOT convert api.list → api.result."""

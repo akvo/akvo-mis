@@ -6,13 +6,7 @@ import PropTypes from "prop-types";
 // prefers-reduced-motion by rendering a plain element with no animation.
 const EASE = [0.22, 1, 0.36, 1];
 
-const Reveal = ({
-  children,
-  className = "",
-  delay = 0,
-  y = 24,
-  as = "div",
-}) => {
+const Reveal = ({ children, className = "", delay = 0, y = 24, as = "div" }) => {
   const reduce = useReducedMotion();
 
   if (reduce) {

@@ -80,9 +80,7 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
         self.off_dashboard_question = Questions.objects.create(
             id=600105,
             form=self.root,
-            question_group=Questions.objects.get(
-                pk=600102
-            ).question_group,
+            question_group=Questions.objects.get(pk=600102).question_group,
             order=5,
             label="Off dashboard metric",
             name="off_dashboard_metric",
@@ -137,36 +135,36 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
 
     def escalation(self, **params):
         params.setdefault("dashboard_slug", "water-points")
-        return self.client.get(
-            "/api/v1/visualization/escalation/6001", params
-        )
+        return self.client.get("/api/v1/visualization/escalation/6001", params)
 
     def formula(self, **params):
         params.setdefault("dashboard_slug", "water-points")
         params.setdefault("group_by", "parent_id")
-        return self.client.get(
-            "/api/v1/visualization/values/formula", params
-        )
+        return self.client.get("/api/v1/visualization/values/formula", params)
 
     def geo(self, form_id, **params):
         params.setdefault("dashboard_slug", "water-points")
-        return self.client.get(
-            "/api/v1/maps/geolocation/{0}".format(form_id), params
-        )
+        return self.client.get("/api/v1/maps/geolocation/{0}".format(form_id), params)
 
     def bucket_formula(self, question_id):
-        return json.dumps({
-            "buckets": [{
-                "value": "Yes",
-                "label": "Yes",
-                "all_of": [{
-                    "question_id": question_id,
-                    "op": "option_equals",
-                    "value": "Yes",
-                }],
-            }],
-            "default": {"value": "_no_info", "label": "_no_info"},
-        })
+        return json.dumps(
+            {
+                "buckets": [
+                    {
+                        "value": "Yes",
+                        "label": "Yes",
+                        "all_of": [
+                            {
+                                "question_id": question_id,
+                                "op": "option_equals",
+                                "value": "Yes",
+                            }
+                        ],
+                    }
+                ],
+                "default": {"value": "_no_info", "label": "_no_info"},
+            }
+        )
 
     def test_an_allowed_form_and_question_answer(self):
         res = self.values(form_id=6001, question_id=600102)
@@ -196,9 +194,7 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(res.status_code, 404)
 
     def test_a_date_question_not_on_the_dashboard_is_404(self):
-        res = self.values(
-            form_id=6001, question_id=600102, date_question_id=600199
-        )
+        res = self.values(form_id=6001, question_id=600102, date_question_id=600199)
         self.assertEqual(res.status_code, 404)
 
     def test_no_slug_is_404(self):
@@ -218,23 +214,17 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
         enumerate another workspace's form ids one guess at a time —
         no aggregates leak, but the schema does.
         """
-        res = self.client.get(
-            "/api/v1/visualization/values", {"form_id": 999999}
-        )
+        res = self.client.get("/api/v1/visualization/values", {"form_id": 999999})
         self.assertEqual(res.status_code, 404)
 
     def test_an_allowed_escalation_request_answers(self):
-        res = self.escalation(
-            monitoring_form_id=6002, columns="name:parent_name"
-        )
+        res = self.escalation(monitoring_form_id=6002, columns="name:parent_name")
         self.assertEqual(res.status_code, 200)
 
     def test_an_escalation_monitoring_form_not_on_the_dashboard_is_404(
         self,
     ):
-        res = self.escalation(
-            monitoring_form_id=9999, columns="name:parent_name"
-        )
+        res = self.escalation(monitoring_form_id=9999, columns="name:parent_name")
         self.assertEqual(res.status_code, 404)
 
     def test_an_escalation_column_question_not_on_the_dashboard_is_404(
@@ -269,15 +259,11 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(res.status_code, 404)
 
     def test_formula_with_an_allowed_question(self):
-        res = self.formula(
-            form_id=6001, formula=self.bucket_formula(600102)
-        )
+        res = self.formula(form_id=6001, formula=self.bucket_formula(600102))
         self.assertEqual(res.status_code, 200)
 
     def test_formula_smuggling_a_foreign_question_is_404(self):
-        res = self.formula(
-            form_id=6001, formula=self.bucket_formula(600199)
-        )
+        res = self.formula(form_id=6001, formula=self.bucket_formula(600199))
         self.assertEqual(res.status_code, 404)
 
     def test_formula_on_a_foreign_form_is_404(self):
@@ -299,9 +285,7 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_geolocation_on_a_foreign_form_is_404(self):
         # Same reasoning as test_formula_on_a_foreign_form_is_404.
-        self.assertEqual(
-            self.geo(self.off_dashboard_form.id).status_code, 404
-        )
+        self.assertEqual(self.geo(self.off_dashboard_form.id).status_code, 404)
 
     def test_geolocation_with_a_foreign_monitoring_form_is_404(self):
         # monitoring_form_id only reaches a query filter when
@@ -310,9 +294,7 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
         # thing that can reject it, and a bogus id proves that just
         # as well as a real off-dashboard one. 6002 is on this
         # dashboard's snapshot, so 9999 is used instead.
-        res = self.geo(
-            6001, include_monitoring="true", monitoring_form_id=9999
-        )
+        res = self.geo(6001, include_monitoring="true", monitoring_form_id=9999)
         self.assertEqual(res.status_code, 404)
 
     def test_geolocation_with_no_slug_is_404(self):
@@ -320,9 +302,7 @@ class PublicEndpointAccessTestCase(TestCase, ProfileTestHelperMixin):
         # endpoint has its own view with its own scope check ordered
         # before its serializer (GeolocationListView.get), so it
         # needs its own regression rather than inheriting /values'.
-        res = self.client.get(
-            "/api/v1/maps/geolocation/6001", {}
-        )
+        res = self.client.get("/api/v1/maps/geolocation/6001", {})
         self.assertEqual(res.status_code, 404)
 
     def test_geolocation_with_an_unparseable_monitoring_form_id_is_404(
@@ -395,11 +375,10 @@ class ReadNamespaceTierTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_a_dashboard_holder_sees_both(self):
         from rest_framework_simplejwt.tokens import RefreshToken
+
         token = RefreshToken.for_user(self.owner).access_token
         header = {"HTTP_AUTHORIZATION": "Bearer {0}".format(token)}
-        self.assertEqual(
-            self.slugs(**header), {"public-one", "private-one"}
-        )
+        self.assertEqual(self.slugs(**header), {"public-one", "private-one"})
 
     def test_a_draft_is_never_listed(self):
         self.public.status = DashboardStatus.draft
@@ -414,9 +393,8 @@ class ReadNamespaceTierTestCase(TestCase, ProfileTestHelperMixin):
         # View-only-is-a-consumer semantics this proves did not exist
         # until dashboard_view stopped implying builder access.
         from rest_framework_simplejwt.tokens import RefreshToken
-        plain = self.create_user(
-            email="viz_plain@akvo.org", role_level=self.IS_ADMIN
-        )
+
+        plain = self.create_user(email="viz_plain@akvo.org", role_level=self.IS_ADMIN)
         # create_user() never assigns a tenant either (see the same
         # note on self.owner above) — without this, for_user(plain)
         # filters on tenant IS NULL and matches nothing at all, proving
@@ -507,9 +485,7 @@ class AnonymousHostBoundaryTestCase(TenantIsolationTestCase):
         self.assertEqual(res.json(), [])
 
     def test_bare_base_domain_slug_is_404(self):
-        res = self.client.get(
-            "/api/v1/dashboards/orphan", HTTP_HOST="app.com"
-        )
+        res = self.client.get("/api/v1/dashboards/orphan", HTTP_HOST="app.com")
         self.assertEqual(res.status_code, 404)
 
 
@@ -591,7 +567,9 @@ class CrossTenantIdEscalationTestCase(TenantIsolationTestCase):
         super().setUp()
         for fixture in (self.a, self.b):
             group = QuestionGroup.objects.create(
-                form=fixture["form"], name="Group", order=1,
+                form=fixture["form"],
+                name="Group",
+                order=1,
             )
             fixture["question"] = Questions.objects.create(
                 form=fixture["form"],
@@ -624,7 +602,9 @@ class CrossTenantIdEscalationTestCase(TenantIsolationTestCase):
     def get(self, path, **params):
         params.setdefault("dashboard_slug", "acme-view")
         return self.client.get(
-            path, params, HTTP_HOST="acme.app.com",
+            path,
+            params,
+            HTTP_HOST="acme.app.com",
         )
 
     def test_a_foreign_forms_id_on_values_is_404(self):
@@ -634,7 +614,8 @@ class CrossTenantIdEscalationTestCase(TenantIsolationTestCase):
         # belong to form_id, so pairing B's form with no question is
         # what keeps this a pure form-id probe rather than a 400.
         res = self.get(
-            "/api/v1/visualization/values", form_id=self.b["form"].id,
+            "/api/v1/visualization/values",
+            form_id=self.b["form"].id,
         )
         self.assertEqual(res.status_code, 404)
 
@@ -668,7 +649,8 @@ class CrossTenantIdEscalationTestCase(TenantIsolationTestCase):
         # slug alone -- Beta's own real, published, public slug
         # simply is not a row Acme's host can ever match.
         res = self.client.get(
-            "/api/v1/dashboards/beta-view", HTTP_HOST="acme.app.com",
+            "/api/v1/dashboards/beta-view",
+            HTTP_HOST="acme.app.com",
         )
         self.assertEqual(res.status_code, 404)
 
@@ -706,15 +688,14 @@ class PublicEmbedDashboardTestCase(TestCase, ProfileTestHelperMixin):
             slug="sales",
             kind=DashboardKind.embed,
             root_form=None,
-            embed_snippet="<iframe src='https://app.powerbi.com/view?r=x'>"
-                          "</iframe>",
+            embed_snippet="<iframe src='https://app.powerbi.com/view?r=x'></iframe>",
             tenant=self.user.tenant,
             created_by=self.user,
             status=DashboardStatus.published,
             is_public=True,
             published_config={
                 "embed_snippet": "<iframe src='https://app.powerbi.com/"
-                                 "view?r=x'></iframe>"
+                "view?r=x'></iframe>"
             },
         )
 
@@ -750,20 +731,27 @@ class PublicEmbedDashboardTestCase(TestCase, ProfileTestHelperMixin):
                 # Required by FormulaValuesSerializer, which runs
                 # before check_ids -- same reason as the escalation
                 # case above.
-                "formula": json.dumps({
-                    "buckets": [{
-                        "value": "Yes",
-                        "label": "Yes",
-                        "all_of": [{
-                            "question_id": 600102,
-                            "op": "option_equals",
-                            "value": "Yes",
-                        }],
-                    }],
-                    "default": {
-                        "value": "_no_info", "label": "_no_info",
-                    },
-                }),
+                "formula": json.dumps(
+                    {
+                        "buckets": [
+                            {
+                                "value": "Yes",
+                                "label": "Yes",
+                                "all_of": [
+                                    {
+                                        "question_id": 600102,
+                                        "op": "option_equals",
+                                        "value": "Yes",
+                                    }
+                                ],
+                            }
+                        ],
+                        "default": {
+                            "value": "_no_info",
+                            "label": "_no_info",
+                        },
+                    }
+                ),
             },
         )
         self.assertEqual(res.status_code, 404)

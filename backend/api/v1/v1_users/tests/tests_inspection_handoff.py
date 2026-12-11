@@ -28,7 +28,8 @@ class InspectionHandoffTestCase(TestCase, TenantTestHelperMixin):
     def mint(self):
         return self.client.post(
             f"/api/v1/admin/tenants/{self.acme.tenant.pk}/inspect",
-            HTTP_HOST=ADMIN_HOST, **self.auth,
+            HTTP_HOST=ADMIN_HOST,
+            **self.auth,
         )
 
     def exchange(self, code):
@@ -94,6 +95,7 @@ class InspectionHandoffTestCase(TestCase, TenantTestHelperMixin):
     def test_a_workspace_user_cannot_mint(self):
         response = self.client.post(
             f"/api/v1/admin/tenants/{self.acme.tenant.pk}/inspect",
-            HTTP_HOST=ADMIN_HOST, **self.bearer(self.acme.admin),
+            HTTP_HOST=ADMIN_HOST,
+            **self.bearer(self.acme.admin),
         )
         self.assertEqual(response.status_code, 403)

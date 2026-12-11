@@ -44,9 +44,7 @@ const ApproversTree = () => {
     },
   ];
 
-  const startingLevel = getLevels().find(
-    (l) => l.level === authUser?.administration?.level + 1
-  );
+  const startingLevel = getLevels().find((l) => l.level === authUser?.administration?.level + 1);
 
   useEffect(() => {
     setNodes([
@@ -159,21 +157,11 @@ const ApproversTree = () => {
 
   const renderFormNodes = useMemo(() => {
     return nodes.map((nodeItem, i) => (
-      <Col
-        key={i}
-        span={5}
-        className="tree-col-0"
-        align="center"
-        onScroll={handleFormScroll}
-      >
+      <Col key={i} span={5} className="tree-col-0" align="center" onScroll={handleFormScroll}>
         {nodeItem.children.map((childItem, j) => (
           <div
             className={`tree-block tree-form-block-${childItem.id}
-              ${
-                childItem.id === selectedForm || nodeItem.id === selectedForm
-                  ? "active"
-                  : ""
-              }`}
+              ${childItem.id === selectedForm || nodeItem.id === selectedForm ? "active" : ""}`}
             key={j}
             onClick={() => {
               store.update((s) => {
@@ -244,39 +232,31 @@ const ApproversTree = () => {
               >
                 {adminItem?.children?.map((childItem, l) => {
                   const approvers =
-                    dataset[k]?.children?.find(
-                      (c) => c.administration.id === childItem.id
-                    )?.users || childItem?.users;
+                    dataset[k]?.children?.find((c) => c.administration.id === childItem.id)
+                      ?.users || childItem?.users;
                   const approverName = approvers?.length
                     ? approvers?.length > 1
-                      ? `${approvers[0].first_name} ${
-                          approvers[0].last_name
-                        } and ${approvers.length - 1} more`
+                      ? `${approvers[0].first_name} ${approvers[0].last_name} and ${
+                          approvers.length - 1
+                        } more`
                       : `${approvers[0].first_name} ${approvers[0].last_name}`
                     : text.notAssigned;
-                  const isParent =
-                    administration[k + 1]?.children[0]?.parent ===
-                    childItem?.id;
+                  const isParent = administration[k + 1]?.children[0]?.parent === childItem?.id;
                   const selectedAdministration = filterOption?.slice(-1)?.[0];
-                  const isSelected =
-                    !isParent && selectedAdministration?.id === childItem?.id;
+                  const isSelected = !isParent && selectedAdministration?.id === childItem?.id;
                   const isSelectedLine = isSelected || isParent;
                   return (
                     <div
                       className={`tree-block tree-block-${k + 1}-${childItem.id}
-                      ${
-                        k >= administration.length - 1 || isSelectedLine
-                          ? "active"
-                          : ""
-                      } ${approvers?.length ? "assigned" : ""}
+                      ${k >= administration.length - 1 || isSelectedLine ? "active" : ""} ${
+                        approvers?.length ? "assigned" : ""
+                      }
                     `}
                       key={l}
                       onClick={() => {
                         if (
-                          adminItem.levelName !==
-                            takeRight(getLevels(), 2)[0]?.name &&
-                          administration[k + 1]?.children[0]?.parent !==
-                            childItem.id
+                          adminItem.levelName !== takeRight(getLevels(), 2)[0]?.name &&
+                          administration[k + 1]?.children[0]?.parent !== childItem.id
                         ) {
                           handleClick(childItem.id, k);
                         }
@@ -298,9 +278,7 @@ const ApproversTree = () => {
                       )}
                       <Space direction="vertical">
                         <div>{childItem.name}</div>
-                        <h3 className={approvers?.length ? "" : "not-assigned"}>
-                          {approverName}
-                        </h3>
+                        <h3 className={approvers?.length ? "" : "not-assigned"}>{approverName}</h3>
                       </Space>
                     </div>
                   );
@@ -309,15 +287,7 @@ const ApproversTree = () => {
             )
         )
       : "";
-  }, [
-    administration,
-    dataset,
-    selectedForm,
-    loading,
-    notify,
-    text.notAssigned,
-    filterOption,
-  ]);
+  }, [administration, dataset, selectedForm, loading, notify, text.notAssigned, filterOption]);
 
   const renderFormLine = useMemo(() => {
     return (
@@ -345,11 +315,9 @@ const ApproversTree = () => {
       administration.map((adminItem, m) => (
         <div key={m}>
           {adminItem.children.map((childItem, ci) => {
-            const isParent =
-              administration[m + 1]?.children[0]?.parent === childItem.id;
+            const isParent = administration[m + 1]?.children[0]?.parent === childItem.id;
             const selectedAdministration = filterOption?.slice(-1)?.[0];
-            const isSelected =
-              !isParent && selectedAdministration?.id === childItem?.id;
+            const isSelected = !isParent && selectedAdministration?.id === childItem?.id;
             const isSelectedLine = isSelected || isParent;
             return (
               <div key={ci}>
@@ -363,21 +331,13 @@ const ApproversTree = () => {
                   delay={scroll ? 0 : 1}
                   orientation="h"
                   borderColor={
-                    m >= administration.length - 1 || isSelectedLine
-                      ? "#0058ff"
-                      : "#dedede"
+                    m >= administration.length - 1 || isSelectedLine ? "#0058ff" : "#dedede"
                   }
                   borderStyle={
-                    m >= administration.length - 1 || isSelectedLine
-                      ? "solid"
-                      : "dotted"
+                    m >= administration.length - 1 || isSelectedLine ? "solid" : "dotted"
                   }
-                  borderWidth={
-                    m >= administration.length - 1 || isSelectedLine ? 1 : 1.5
-                  }
-                  zIndex={
-                    m >= administration.length - 1 || isSelectedLine ? 100 : 1
-                  }
+                  borderWidth={m >= administration.length - 1 || isSelectedLine ? 1 : 1.5}
+                  zIndex={m >= administration.length - 1 || isSelectedLine ? 100 : 1}
                 />
                 {isParent && (
                   <SteppedLineTo
@@ -417,19 +377,11 @@ const ApproversTree = () => {
           </Row>
         </div>
         <div className="filters-wrapper">
-          <ApproverFilters
-            loading={false}
-            disabled={isPristine || loading}
-            visible={false}
-          />
+          <ApproverFilters loading={false} disabled={isPristine || loading} visible={false} />
         </div>
         <div className="approvers-tree-wrapper">
           <div style={{ padding: 0, minHeight: "40vh" }}>
-            <Row
-              wrap={false}
-              className={`tree-header ${loading ? "loading" : ""}`}
-              justify="left"
-            >
+            <Row wrap={false} className={`tree-header ${loading ? "loading" : ""}`} justify="left">
               <Col span={5} align="center">
                 {text.questionnaireText}
               </Col>
@@ -439,10 +391,7 @@ const ApproversTree = () => {
                     !!aN?.children?.length && (
                       <Col key={anI} span={5} align="center">
                         {aN.childLevelName}
-                        <div
-                          className="shade"
-                          id={`shade-for-tree-col-${anI + 1}`}
-                        />
+                        <div className="shade" id={`shade-for-tree-col-${anI + 1}`} />
                       </Col>
                     )
                 )}

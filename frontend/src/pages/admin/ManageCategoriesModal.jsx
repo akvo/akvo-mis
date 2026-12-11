@@ -78,12 +78,7 @@ const ManageCategoriesModal = ({ open, text, onClose }) => {
           onChange={(e) => setNewName(e.target.value)}
           onPressEnter={onAdd}
         />
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          loading={adding}
-          onClick={onAdd}
-        >
+        <Button type="primary" icon={<PlusOutlined />} loading={adding} onClick={onAdd}>
           {text.consoleFLCategoryAdd}
         </Button>
       </Space.Compact>

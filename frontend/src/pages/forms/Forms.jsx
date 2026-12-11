@@ -1,10 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-  useMemo,
-  useRef,
-  useCallback,
-} from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Webform } from "akvo-react-form";
 import "akvo-react-form/dist/index.css";
 import "./style.scss";
@@ -148,9 +142,7 @@ const Forms = () => {
         }
 
         const questionId = parseInt(key, 10);
-        const question = nonRepeatableQuestions?.find(
-          (q) => q.id === questionId
-        );
+        const question = nonRepeatableQuestions?.find((q) => q.id === questionId);
         if (!question) {
           return false;
         }
@@ -178,17 +170,12 @@ const Forms = () => {
       })
       .map(([key, val]) => {
         const questionId = parseInt(key, 10);
-        const question = nonRepeatableQuestions.find(
-          (q) => q.id === questionId
-        );
+        const question = nonRepeatableQuestions.find((q) => q.id === questionId);
         return transformValue(question, val, true);
       });
 
     // Process repeatable questions and add them to answers
-    const repeatableAnswers = processRepeatableQuestions(
-      values,
-      repeatableQuestions
-    );
+    const repeatableAnswers = processRepeatableQuestions(values, repeatableQuestions);
 
     // Combine both answer sets
     const allAnswers = [...answers, ...repeatableAnswers];
@@ -198,23 +185,17 @@ const Forms = () => {
       .filter(
         (x) =>
           x.meta &&
-          ![
-            QUESTION_TYPES.geo,
-            QUESTION_TYPES.administration,
-            QUESTION_TYPES.cascade,
-          ].includes(x.type)
+          ![QUESTION_TYPES.geo, QUESTION_TYPES.administration, QUESTION_TYPES.cascade].includes(
+            x.type
+          )
       )
       .map((x) => x.value)
       .flat()
       .join(" - ");
 
-    const geo = allAnswers.find(
-      (x) => x.type === QUESTION_TYPES.geo && x.meta
-    )?.value;
+    const geo = allAnswers.find((x) => x.type === QUESTION_TYPES.geo && x.meta)?.value;
 
-    const administration = allAnswers.find(
-      (x) => x.type === QUESTION_TYPES.administration
-    )?.value;
+    const administration = allAnswers.find((x) => x.type === QUESTION_TYPES.administration)?.value;
 
     const datapointName = datapoint?.name
       ? datapoint.name
@@ -245,9 +226,7 @@ const Forms = () => {
       answer: allAnswers
         .filter((a) => {
           // answer should have value defined
-          return (
-            Object.keys(a).includes("value") && typeof a.value !== "undefined"
-          );
+          return Object.keys(a).includes("value") && typeof a.value !== "undefined";
         })
         .map((x) => pick(x, ["question", "value", "index"])),
     };
@@ -300,12 +279,8 @@ const Forms = () => {
         const parentFormQuestions = allForms
           ?.find((f) => f?.id === apiData?.parent)
           ?.content?.question_group?.flatMap((qg) => qg?.question);
-        const questions = apiData?.question_group?.flatMap(
-          (qg) => qg?.question
-        );
-        const res = await fetch(
-          `${window.location.origin}/datapoints/${uuid}.json`
-        );
+        const questions = apiData?.question_group?.flatMap((qg) => qg?.question);
+        const res = await fetch(`${window.location.origin}/datapoints/${uuid}.json`);
         const { answers: apiAnswers, id: parentId } = await res.json();
         setParentData({ id: parentId, form: apiData?.parent });
         const parentQuestionsMap = parentFormQuestions?.reduce((acc, q) => {
@@ -339,12 +314,7 @@ const Forms = () => {
         );
 
         const cascadePromises = cascadeQuestions.map((q) =>
-          getCascadeAnswerAPI(
-            authUser?.administration?.level,
-            q.id,
-            q.api,
-            answers?.[q.id]
-          )
+          getCascadeAnswerAPI(authUser?.administration?.level, q.id, q.api, answers?.[q.id])
         );
         const cascadeResponses = await Promise.allSettled(cascadePromises);
         const cascadeValues = cascadeResponses
@@ -401,9 +371,7 @@ const Forms = () => {
     if (isEmpty(forms) && formId) {
       api.get(`/form/web/${formId}`).then((res) => {
         const questionGroups = res.data.question_group.map((qg) => {
-          const questions = qg.question
-            .map(normalizeWebformQuestion)
-            .filter((x) => !x?.hidden); // filter out hidden questions
+          const questions = qg.question.map(normalizeWebformQuestion).filter((x) => !x?.hidden); // filter out hidden questions
           return {
             ...qg,
             question: questions,
@@ -426,12 +394,7 @@ const Forms = () => {
       window.localStorage.removeItem("submitted");
       navigate(backURL);
     }
-    if (
-      typeof webformRef?.current === "undefined" &&
-      uuid &&
-      initialValue?.length &&
-      !loading
-    ) {
+    if (typeof webformRef?.current === "undefined" && uuid && initialValue?.length && !loading) {
       setPreload(true);
       setLoading(true);
     }
@@ -448,16 +411,7 @@ const Forms = () => {
         });
       }, 1000);
     }
-  }, [
-    formId,
-    uuid,
-    forms,
-    loading,
-    initialValue,
-    backURL,
-    navigate,
-    fetchInitialMonitoringData,
-  ]);
+  }, [formId, uuid, forms, loading, initialValue, backURL, navigate, fetchInitialMonitoringData]);
 
   const handleOnClearForm = useCallback((preload, initialValue) => {
     if (
@@ -493,10 +447,7 @@ const Forms = () => {
         <Row justify="center" gutter={[16, 16]}>
           <Col span={24} className="webform">
             <Space>
-              <Breadcrumbs
-                pagePath={pagePath}
-                description={text.formDescription}
-              />
+              <Breadcrumbs pagePath={pagePath} description={text.formDescription} />
             </Space>
             <DescriptionPanel description={text.formDescription} />
           </Col>
@@ -531,18 +482,14 @@ const Forms = () => {
               status="success"
               title={text?.formSuccessTitle}
               subTitle={
-                redirectToBatch
-                  ? text?.formSuccessSubTitle
-                  : text?.formSuccessSubTitleForAdmin
+                redirectToBatch ? text?.formSuccessSubTitle : text?.formSuccessSubTitleForAdmin
               }
               extra={[
                 <Button
                   type="primary"
                   key="back-button"
                   onClick={() => {
-                    if (
-                      typeof webformRef?.current?.resetFields === "function"
-                    ) {
+                    if (typeof webformRef?.current?.resetFields === "function") {
                       webformRef.current.resetFields();
                     }
                     setTimeout(() => {

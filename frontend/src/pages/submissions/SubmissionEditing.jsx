@@ -29,9 +29,7 @@ const SubmissionEditing = ({
   if (expanded.loading) {
     return (
       <Space style={{ paddingTop: 18, color: "#9e9e9e" }} size="middle">
-        <Spin
-          indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />}
-        />
+        <Spin indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />} />
         <span>{text.loading}</span>
       </Space>
     );

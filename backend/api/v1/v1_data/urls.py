@@ -31,9 +31,7 @@ urlpatterns = [
         r"^(?P<version>(v1))/pending-data/(?P<pending_data_id>[0-9]+)",
         PendingDataDetailDeleteView.as_view(),
     ),
-    re_path(
-        r"^(?P<version>(v1))/export/form/(?P<form_id>[0-9]+)", export_form_data
-    ),
+    re_path(r"^(?P<version>(v1))/export/form/(?P<form_id>[0-9]+)", export_form_data),
     re_path(r"^(?P<version>(v1))/health/check", health_check),
     re_path(r"^(?P<version>(v1))/config.js", get_config_file),
     re_path(r"^(?P<version>(v1))/email_template", email_template),

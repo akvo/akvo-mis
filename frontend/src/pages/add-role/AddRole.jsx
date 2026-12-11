@@ -1,15 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  Row,
-  Col,
-  Form,
-  Button,
-  Input,
-  Select,
-  Checkbox,
-  message,
-  Space,
-} from "antd";
+import { Row, Col, Form, Button, Input, Select, Checkbox, message, Space } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { ACCESS_LEVELS_LIST, api, store, uiText } from "../../lib";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
@@ -59,9 +49,7 @@ const AddRolePage = () => {
           acc.push({ type, access });
           return acc;
         }, [])
-        .flatMap((r) =>
-          r.access.map((a) => ({ access: a, type: parseInt(r.type, 10) }))
-        );
+        .flatMap((r) => r.access.map((a) => ({ access: a, type: parseInt(r.type, 10) })));
       const payload = {
         name,
         description,
@@ -129,10 +117,7 @@ const AddRolePage = () => {
         <Row justify="space-between">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={text.addRoleDescription(id)}
-              title={panelTitle}
-            />
+            <DescriptionPanel description={text.addRoleDescription(id)} title={panelTitle} />
           </Col>
         </Row>
       </div>
@@ -162,9 +147,7 @@ const AddRolePage = () => {
                 <Form.Item
                   label={text.roleAdmLevel}
                   name="administration_level"
-                  rules={[
-                    { required: true, message: text.roleAdmLevelRequired },
-                  ]}
+                  rules={[{ required: true, message: text.roleAdmLevelRequired }]}
                 >
                   <Select
                     placeholder={text.roleAdmLevelPlaceholder}
@@ -193,11 +176,7 @@ const AddRolePage = () => {
                   </Checkbox.Group>
                 </Form.Item>
                 {window.roleFeatures.map((group) => (
-                  <Form.Item
-                    key={group.id}
-                    label={group.name}
-                    name={`role_features_${group.id}`}
-                  >
+                  <Form.Item key={group.id} label={group.name} name={`role_features_${group.id}`}>
                     <Checkbox.Group>
                       <Space direction="horizontal" size="small">
                         {group.access.map((a) => (

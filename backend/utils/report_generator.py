@@ -17,7 +17,7 @@ def generate_datapoint_report(
     report_data: list,
     file_path: str = "./tmp/inspection_report.docx",
     form_name: str = "EPS Inspection and Water Quality Monitoring",
-    display_names: list = []
+    display_names: list = [],
 ):
     """
     Generates a .docx report with multiple answer columns across multiple
@@ -91,9 +91,7 @@ def generate_datapoint_report(
                     if len(answers) == 1:
                         datapoint_name = str(answers[0])
                     else:
-                        datapoint_name = " & ".join(
-                            str(ans) for ans in answers
-                        )
+                        datapoint_name = " & ".join(str(ans) for ans in answers)
                 break
         if datapoint_name != "N/A":
             break
@@ -155,10 +153,7 @@ def generate_datapoint_report(
             # Calculate the batch for this table
             batch_display_names = display_names[start_idx:end_idx]
             for i in range(1, total_cols):
-                if (
-                    (i - 1) < len(batch_display_names) and
-                    batch_display_names[i - 1]
-                ):
+                if (i - 1) < len(batch_display_names) and batch_display_names[i - 1]:
                     header_row.cells[i].text = batch_display_names[i - 1]
                 else:
                     header_row.cells[i].text = f"Data #{i}"
@@ -175,11 +170,11 @@ def generate_datapoint_report(
             # Set background color for header row
             tc = cell._tc
             tcPr = tc.get_or_add_tcPr()
-            shd = OxmlElement('w:shd')
-            shd.set(qn('w:fill'), 'a8d08d')
+            shd = OxmlElement("w:shd")
+            shd.set(qn("w:fill"), "a8d08d")
             tcPr.append(shd)
         # Set header row as repeating header
-        tbl_header = OxmlElement('w:tblHeader')
+        tbl_header = OxmlElement("w:tblHeader")
         header_row._tr.get_or_add_trPr().append(tbl_header)
 
         # Process each group for this specific table
@@ -193,12 +188,8 @@ def generate_datapoint_report(
                 group_header_row = table.add_row()
                 if len(group_header_row.cells) > 0:
                     merged_cell = group_header_row.cells[0]
-                    for i in range(
-                        1, min(total_cols, len(group_header_row.cells))
-                    ):
-                        merged_cell = merged_cell.merge(
-                            group_header_row.cells[i]
-                        )
+                    for i in range(1, min(total_cols, len(group_header_row.cells))):
+                        merged_cell = merged_cell.merge(group_header_row.cells[i])
                     merged_cell.text = group_name
                     # Make header text bold and larger
                     for paragraph in merged_cell.paragraphs:
@@ -218,11 +209,7 @@ def generate_datapoint_report(
                 ]:
                     # Find longitude answers
                     longitude_data = next(
-                        (
-                            q
-                            for q in questions
-                            if q.get("question", "") == "Longitude"
-                        ),
+                        (q for q in questions if q.get("question", "") == "Longitude"),
                         {},
                     )
                     longitude_answers = longitude_data.get("answers", [])
@@ -232,11 +219,7 @@ def generate_datapoint_report(
                     max_len = max(len(answers), len(longitude_answers))
                     for i in range(max_len):
                         lat = answers[i] if i < len(answers) else ""
-                        lon = (
-                            longitude_answers[i]
-                            if i < len(longitude_answers)
-                            else ""
-                        )
+                        lon = longitude_answers[i] if i < len(longitude_answers) else ""
                         coord_pairs.append(f"{lat}, {lon}")
 
                     # Add coordinate row for this table's batch
@@ -251,15 +234,12 @@ def generate_datapoint_report(
                     for i in range(start_idx, end_idx):
                         col_idx = i - start_idx + 1
                         if i < len(coord_pairs) and col_idx < total_cols:
-                            safe_set_cell_text(
-                                coord_row, col_idx, coord_pairs[i]
-                            )
+                            safe_set_cell_text(coord_row, col_idx, coord_pairs[i])
 
                     # Fill remaining cells with empty content
                     remaining_start = max(
                         1,
-                        min(len(coord_pairs) - start_idx, end_idx - start_idx)
-                        + 1,
+                        min(len(coord_pairs) - start_idx, end_idx - start_idx) + 1,
                     )
                     for col_idx in range(remaining_start, total_cols):
                         safe_set_cell_text(coord_row, col_idx, "")
@@ -270,9 +250,7 @@ def generate_datapoint_report(
                     continue
                 else:
                     # Also check if answers contain image paths
-                    has_images = any(
-                        is_image_path(str(ans)) for ans in answers
-                    )
+                    has_images = any(is_image_path(str(ans)) for ans in answers)
 
                     if has_images:
                         # Always preserve the index of answers for images
@@ -287,9 +265,9 @@ def generate_datapoint_report(
                         for i in range(start_idx, end_idx):
                             col_idx = i - start_idx + 1
                             if (
-                                i < len(answers) and
-                                col_idx < total_cols and
-                                col_idx < len(row.cells)
+                                i < len(answers)
+                                and col_idx < total_cols
+                                and col_idx < len(row.cells)
                             ):
                                 ans = answers[i]
                                 if ans and is_image_path(str(ans)):
@@ -306,8 +284,7 @@ def generate_datapoint_report(
                         # Fill remaining answer columns with empty content
                         remaining_start = max(
                             1,
-                            min(len(answers) - start_idx, end_idx - start_idx)
-                            + 1,
+                            min(len(answers) - start_idx, end_idx - start_idx) + 1,
                         )
                         for col_idx in range(remaining_start, total_cols):
                             safe_set_cell_text(row, col_idx, "")
@@ -321,10 +298,7 @@ def generate_datapoint_report(
                                 for run in paragraph.runs:
                                     run.bold = True
                         else:
-                            print(
-                                f"ERROR: Row has no cells! "
-                                f"Table cols: {total_cols}"
-                            )
+                            print(f"ERROR: Row has no cells! Table cols: {total_cols}")
                             continue
 
                         # Add answers for this table's batch
@@ -336,15 +310,13 @@ def generate_datapoint_report(
                                 safe_set_cell_text(
                                     row,
                                     col_idx,
-                                    "" if answers[i] is None
-                                    else str(answers[i])
+                                    "" if answers[i] is None else str(answers[i]),
                                 )
 
                         # Fill remaining cells with empty content
                         remaining_start = max(
                             1,
-                            min(len(answers) - start_idx, end_idx - start_idx)
-                            + 1,
+                            min(len(answers) - start_idx, end_idx - start_idx) + 1,
                         )
                         for col_idx in range(remaining_start, total_cols):
                             safe_set_cell_text(row, col_idx, "")
@@ -375,9 +347,7 @@ def safe_set_cell_text(row, col_idx, text):
         return False
     except Exception as e:
         # Debug output for troubleshooting
-        cell_count = (
-            len(row.cells) if hasattr(row, "cells") else "no cells attr"
-        )
+        cell_count = len(row.cells) if hasattr(row, "cells") else "no cells attr"
         print(
             f"Error in safe_set_cell_text: col_idx={col_idx}, "
             f"row.cells length={cell_count}, error={e}"
@@ -405,10 +375,7 @@ def get_full_image_path(relative_path):
     if relative_path.startswith("/"):
         relative_path = relative_path[1:]
     # Remove base URL if present
-    if (
-        relative_path.startswith("http://") or
-        relative_path.startswith("https://")
-    ):
+    if relative_path.startswith("http://") or relative_path.startswith("https://"):
         # Extract the path after the domain
         relative_path = relative_path.split("/", 3)[-1]
 
@@ -629,6 +596,4 @@ def add_images_to_cell(
             try:
                 os.unlink(temp_file)
             except Exception as e:
-                logger.warning(
-                    f"Failed to cleanup temporary file {temp_file}: {e}"
-                )
+                logger.warning(f"Failed to cleanup temporary file {temp_file}: {e}")

@@ -4,9 +4,7 @@ from django.test import TestCase
 from django.test.utils import override_settings
 
 from api.v1.v1_users.models import SystemUser
-from api.v1.v1_users.management.commands.fake_user_seeder import (
-    DEFAULT_PASSWORD
-)
+from api.v1.v1_users.management.commands.fake_user_seeder import DEFAULT_PASSWORD
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
@@ -27,9 +25,13 @@ class LoginUserTestCase(TestCase):
 
     def test_login_user(self):
         # Find a user to login
-        user = SystemUser.objects.filter(
-            user_user_role__isnull=False,
-        ).order_by("?").first()
+        user = (
+            SystemUser.objects.filter(
+                user_user_role__isnull=False,
+            )
+            .order_by("?")
+            .first()
+        )
         if not user:
             self.fail("No user found for login test")
         # Prepare user payload for login
@@ -98,9 +100,13 @@ class LoginUserTestCase(TestCase):
 
     def test_login_user_with_wrong_password(self):
         # Find a user to login
-        user = SystemUser.objects.filter(
-            user_user_role__isnull=False,
-        ).order_by("?").first()
+        user = (
+            SystemUser.objects.filter(
+                user_user_role__isnull=False,
+            )
+            .order_by("?")
+            .first()
+        )
         if not user:
             self.fail("No user found for login test")
         # Prepare user payload for login with wrong password
@@ -117,10 +123,7 @@ class LoginUserTestCase(TestCase):
         # Check if login failed
         self.assertEqual(user_response.status_code, 401)
         self.assertIn("message", user_response.json())
-        self.assertEqual(
-            user_response.json()["message"],
-            "Invalid login credentials"
-        )
+        self.assertEqual(user_response.json()["message"], "Invalid login credentials")
 
     def test_login_user_with_non_existent_email(self):
         # Prepare user payload for login with non-existent email
@@ -137,10 +140,7 @@ class LoginUserTestCase(TestCase):
         # Check if login failed
         self.assertEqual(user_response.status_code, 401)
         self.assertIn("message", user_response.json())
-        self.assertEqual(
-            user_response.json()["message"],
-            "Invalid login credentials"
-        )
+        self.assertEqual(user_response.json()["message"], "Invalid login credentials")
 
 
 @override_settings(USE_TZ=False, TESTING=False)

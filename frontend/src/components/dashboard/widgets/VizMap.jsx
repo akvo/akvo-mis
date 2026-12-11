@@ -59,10 +59,7 @@ const VizMap = ({ config, data }) => {
     () => widgetConfig.status_colors || {},
     [widgetConfig.status_colors]
   );
-  const chartColors = useMemo(
-    () => widgetConfig.chart_colors || [],
-    [widgetConfig.chart_colors]
-  );
+  const chartColors = useMemo(() => widgetConfig.chart_colors || [], [widgetConfig.chart_colors]);
   const fallback = chartColors[0] || DEFAULT_COLOR;
 
   const colorForStatus = useMemo(() => {
@@ -70,16 +67,12 @@ const VizMap = ({ config, data }) => {
     const statuses = [...new Set(rows.map((r) => r.status).filter(Boolean))];
     const lookup = {};
     statuses.forEach((s, i) => {
-      lookup[s] =
-        statusColors[s] || chartColors[i % chartColors.length] || fallback;
+      lookup[s] = statusColors[s] || chartColors[i % chartColors.length] || fallback;
     });
     return lookup;
   }, [data, statusColors, chartColors, fallback]);
 
-  const valueRanges = useMemo(
-    () => widgetConfig.value_ranges || [],
-    [widgetConfig.value_ranges]
-  );
+  const valueRanges = useMemo(() => widgetConfig.value_ranges || [], [widgetConfig.value_ranges]);
 
   // When the author has set value_ranges with thresholds, use those
   // directly. Otherwise fall back to auto-computed bins from chartColors.
@@ -140,10 +133,7 @@ const VizMap = ({ config, data }) => {
       // circle that says "no number here" — the coercion belongs there,
       // where it is about drawing, not here, where it would be a claim
       // about the data.
-      value:
-        Number.isFinite(Number(row.value)) && row.value !== null
-          ? Number(row.value)
-          : null,
+      value: Number.isFinite(Number(row.value)) && row.value !== null ? Number(row.value) : null,
       // A range map ignores status entirely — it has none to read, and
       // the band is the whole message. The scale falls back rather than
       // treating a missing answer as zero: on a map of population served,
@@ -160,10 +150,7 @@ const VizMap = ({ config, data }) => {
 
   const mapRef = useRef(null);
 
-  const pos = useMemo(
-    () => geo.boundsFromPoints(points.map((p) => p.point)),
-    [points]
-  );
+  const pos = useMemo(() => geo.boundsFromPoints(points.map((p) => p.point)), [points]);
 
   const fitMap = useCallback(() => {
     const map = mapRef.current?.getMap?.();
@@ -182,10 +169,7 @@ const VizMap = ({ config, data }) => {
   }));
   const uniqueColors = new Set(legendEntries.map((e) => e.color));
   const showCategoryLegend =
-    !isQuantity &&
-    !isRange &&
-    legendEntries.length > 0 &&
-    uniqueColors.size > 1;
+    !isQuantity && !isRange && legendEntries.length > 0 && uniqueColors.size > 1;
 
   const thresholds = useMemo(() => {
     if (!colorScale) {
@@ -196,8 +180,7 @@ const VizMap = ({ config, data }) => {
     }
     return colorScale.thresholds();
   }, [colorScale, hasCustomRanges]);
-  const showGradationLegend =
-    isRange && thresholds.length > 0 && points.length > 0;
+  const showGradationLegend = isRange && thresholds.length > 0 && points.length > 0;
 
   const colorKey =
     Object.values(statusColors).join(",") +
@@ -247,8 +230,7 @@ const VizMap = ({ config, data }) => {
                   {point?.label}
                   <br />
                   <strong>
-                    {point?.value === null ||
-                    typeof point?.value === "undefined"
+                    {point?.value === null || typeof point?.value === "undefined"
                       ? "No value"
                       : Number(point.value).toLocaleString()}
                   </strong>

@@ -44,9 +44,7 @@ class SubmitFormDataSerializer(serializers.ModelSerializer):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.fields.get("administration").queryset = (
-            Administration.objects.all()
-        )
+        self.fields.get("administration").queryset = Administration.objects.all()
 
     class Meta:
         model = FormData
@@ -136,24 +134,15 @@ class SubmitFormDataAnswerSerializer(serializers.ModelSerializer):
 
         if attrs.get("value") == "":
             raise ValidationError(
-                "Value is required for Question:{0}".format(
-                    attrs.get("question").id
-                )
+                "Value is required for Question:{0}".format(attrs.get("question").id)
             )
 
-        if (
-            isinstance(attrs.get("value"), list)
-            and len(attrs.get("value")) == 0
-        ):
+        if isinstance(attrs.get("value"), list) and len(attrs.get("value")) == 0:
             raise ValidationError(
-                "Value is required for Question:{0}".format(
-                    attrs.get("question").id
-                )
+                "Value is required for Question:{0}".format(attrs.get("question").id)
             )
 
-        if not isinstance(attrs.get("value"), list) and attrs.get(
-            "question"
-        ).type in [
+        if not isinstance(attrs.get("value"), list) and attrs.get("question").type in [
             QuestionTypes.geo,
             QuestionTypes.option,
             QuestionTypes.multiple_option,
@@ -163,9 +152,7 @@ class SubmitFormDataAnswerSerializer(serializers.ModelSerializer):
                     attrs.get("question").id
                 )
             )
-        elif not isinstance(attrs.get("value"), str) and attrs.get(
-            "question"
-        ).type in [
+        elif not isinstance(attrs.get("value"), str) and attrs.get("question").type in [
             QuestionTypes.input,
             QuestionTypes.text,
             QuestionTypes.image,
@@ -179,8 +166,7 @@ class SubmitFormDataAnswerSerializer(serializers.ModelSerializer):
                 )
             )
         elif not (
-            isinstance(attrs.get("value"), int)
-            or isinstance(attrs.get("value"), float)
+            isinstance(attrs.get("value"), int) or isinstance(attrs.get("value"), float)
         ) and attrs.get("question").type in [
             QuestionTypes.number,
             QuestionTypes.cascade,
@@ -348,9 +334,7 @@ class ListFormDataRequestSerializer(serializers.Serializer):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.fields.get("administration").queryset = (
-            Administration.objects.all()
-        )
+        self.fields.get("administration").queryset = Administration.objects.all()
 
     def validate(self, attrs):
         date_from = attrs.get("date_from")
@@ -660,8 +644,7 @@ class SubmitPendingFormSerializer(serializers.Serializer):
             return attrs
 
         questions = (
-            form.form_questions
-            .filter(required=True)
+            form.form_questions.filter(required=True)
             .exclude(display_only=True)
             .exclude(disabled=True)
         )
@@ -683,19 +666,14 @@ class SubmitPendingFormSerializer(serializers.Serializer):
                         )
                         for d in q.dependency
                     ]
-                    rule = (
-                        any if (q.dependency_rule or "AND").upper() == "OR"
-                        else all
-                    )
+                    rule = any if (q.dependency_rule or "AND").upper() == "OR" else all
                     if not rule(results):
                         continue
                 if answers.get(q.id, {}).get(index) in EMPTY:
                     missing.append(q.name or str(q.id))
         if missing:
             names = ", ".join(sorted(set(missing)))
-            raise ValidationError(
-                {"answer": [f"Required answers missing: {names}"]}
-            )
+            raise ValidationError({"answer": [f"Required answers missing: {names}"]})
         return attrs
 
     def create(self, validated_data):
@@ -761,9 +739,7 @@ class SubmitPendingFormSerializer(serializers.Serializer):
 
         for answer in validated_data.get("answer"):
             question = answer.get("question")
-            name, value, option = answer_fields(
-                question, answer.get("value")
-            )
+            name, value, option = answer_fields(question, answer.get("value"))
 
             answers.append(
                 Answers(

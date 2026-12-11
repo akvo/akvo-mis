@@ -27,8 +27,4 @@ class Command(BaseCommand):
         img = qrcode.make(url)
         img.save(str(output_path))
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"QR code generated: {output_path}"
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(f"QR code generated: {output_path}"))

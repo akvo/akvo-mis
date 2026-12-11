@@ -32,8 +32,7 @@ class AnswerProcessorTestCase(TestCase):
     def test_process_administration_returns_admin_id(self):
         """Test processing administration-type questions."""
         name, value, options = self.processor.process_administration(
-            row_value="some_value",
-            administration_id=123
+            row_value="some_value", administration_id=123
         )
         self.assertIsNone(name)
         self.assertEqual(value, 123)
@@ -42,8 +41,7 @@ class AnswerProcessorTestCase(TestCase):
     def test_process_administration_without_admin_id(self):
         """Test processing administration without admin_id."""
         name, value, options = self.processor.process_administration(
-            row_value="some_value",
-            administration_id=None
+            row_value="some_value", administration_id=None
         )
         self.assertIsNone(name)
         self.assertIsNone(value)
@@ -67,8 +65,7 @@ class AnswerProcessorTestCase(TestCase):
         """Test processing option-type questions."""
         opt_list = ["option1", "option2", "option3"]
         name, value, options = self.processor.process_option(
-            "option1|option2",
-            opt_list=opt_list
+            "option1|option2", opt_list=opt_list
         )
         self.assertIsNone(name)
         self.assertIsNone(value)
@@ -78,8 +75,7 @@ class AnswerProcessorTestCase(TestCase):
         """Test processing option-type questions with invalid value."""
         opt_list = ["option1", "option2"]
         name, value, options = self.processor.process_option(
-            "invalid_option",
-            opt_list=opt_list
+            "invalid_option", opt_list=opt_list
         )
         self.assertIsNone(name)
         self.assertIsNone(value)
@@ -111,7 +107,7 @@ class AnswerProcessorTestCase(TestCase):
         name, value, options = self.processor.process(
             question_type=QuestionTypes.cascade,
             row_value="some_value",
-            administration_id=123
+            administration_id=123,
         )
         self.assertIsNone(name)
         self.assertEqual(value, 123)
@@ -119,8 +115,7 @@ class AnswerProcessorTestCase(TestCase):
     def test_process_with_question_type_geo(self):
         """Test process method with geo question type."""
         name, value, options = self.processor.process(
-            question_type=QuestionTypes.geo,
-            row_value="1.0|2.0"
+            question_type=QuestionTypes.geo, row_value="1.0|2.0"
         )
         self.assertEqual(options, [1.0, 2.0])
 
@@ -129,23 +124,21 @@ class AnswerProcessorTestCase(TestCase):
         name, value, options = self.processor.process(
             question_type=QuestionTypes.option,
             row_value="option1",
-            opt_list=["option1", "option2"]
+            opt_list=["option1", "option2"],
         )
         self.assertEqual(options, ["option1"])
 
     def test_process_with_question_type_number(self):
         """Test process method with number question type."""
         name, value, options = self.processor.process(
-            question_type=QuestionTypes.number,
-            row_value="42.5"
+            question_type=QuestionTypes.number, row_value="42.5"
         )
         self.assertEqual(value, 42.5)
 
     def test_process_with_unknown_question_type(self):
         """Test process method with unknown question type."""
         name, value, options = self.processor.process(
-            question_type="unknown_type",
-            row_value="test value"
+            question_type="unknown_type", row_value="test value"
         )
         self.assertEqual(name, "test value")
 
@@ -159,31 +152,33 @@ class LoadAdministrationMappingsTestCase(TestCase):
         super().setUp()
         self.config = SeederConfig(flow_form_id=123)
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_administration_mappings_success(self, mock_read_csv):
         """Test successful loading of administration mappings."""
-        csv_data = pd.DataFrame({
-            'flow_datapoint_id': [1, 2, 3],
-            'mis_value': ['adm1', 'adm2', 'adm3'],
-        })
+        csv_data = pd.DataFrame(
+            {
+                "flow_datapoint_id": [1, 2, 3],
+                "mis_value": ["adm1", "adm2", "adm3"],
+            }
+        )
         mock_read_csv.return_value = csv_data
 
         result = load_administration_mappings(self.config)
 
         self.assertEqual(len(result), 3)
-        self.assertEqual(result[1], 'adm1')
-        self.assertEqual(result[2], 'adm2')
-        self.assertEqual(result[3], 'adm3')
+        self.assertEqual(result[1], "adm1")
+        self.assertEqual(result[2], "adm2")
+        self.assertEqual(result[3], "adm3")
 
-    @patch('pandas.read_csv')
-    def test_load_administration_mappings_filters_empty_values(
-        self, mock_read_csv
-    ):
+    @patch("pandas.read_csv")
+    def test_load_administration_mappings_filters_empty_values(self, mock_read_csv):
         """Test that empty and null mis_value are filtered out."""
-        csv_data = pd.DataFrame({
-            'flow_datapoint_id': [1, 2, 3, 4],
-            'mis_value': ['adm1', '', None, 'adm3'],
-        })
+        csv_data = pd.DataFrame(
+            {
+                "flow_datapoint_id": [1, 2, 3, 4],
+                "mis_value": ["adm1", "", None, "adm3"],
+            }
+        )
         mock_read_csv.return_value = csv_data
 
         result = load_administration_mappings(self.config)
@@ -194,10 +189,8 @@ class LoadAdministrationMappingsTestCase(TestCase):
         self.assertNotIn(2, result)
         self.assertNotIn(3, result)
 
-    @patch('pandas.read_csv')
-    def test_load_administration_mappings_file_not_found(
-        self, mock_read_csv
-    ):
+    @patch("pandas.read_csv")
+    def test_load_administration_mappings_file_not_found(self, mock_read_csv):
         """Test handling when file is not found."""
         mock_read_csv.side_effect = FileNotFoundError("File not found")
 
@@ -205,7 +198,7 @@ class LoadAdministrationMappingsTestCase(TestCase):
 
         self.assertEqual(result, {})
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_administration_mappings_empty_file(self, mock_read_csv):
         """Test handling when file is empty."""
         mock_read_csv.side_effect = pd.errors.EmptyDataError("Empty file")
@@ -214,10 +207,8 @@ class LoadAdministrationMappingsTestCase(TestCase):
 
         self.assertEqual(result, {})
 
-    @patch('pandas.read_csv')
-    def test_load_administration_mappings_missing_columns(
-        self, mock_read_csv
-    ):
+    @patch("pandas.read_csv")
+    def test_load_administration_mappings_missing_columns(self, mock_read_csv):
         """Test handling when CSV has missing columns."""
         mock_read_csv.side_effect = KeyError("Missing columns")
 
@@ -299,7 +290,4 @@ class FilePathsTestCase(TestCase):
 
     def test_administration_mapping(self):
         """Test ADMINISTRATION_MAPPING constant."""
-        self.assertEqual(
-            FilePaths.ADMINISTRATION_MAPPING,
-            "administration_mapping.csv"
-        )
+        self.assertEqual(FilePaths.ADMINISTRATION_MAPPING, "administration_mapping.csv")

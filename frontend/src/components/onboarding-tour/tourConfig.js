@@ -30,10 +30,7 @@ export const isUserAdmin = (user) => {
     }
     const roleName = (r.role || "").toLowerCase();
     return (
-      r.can_form_create ||
-      r.can_form_builder ||
-      r.can_invite_user ||
-      roleName.includes("admin")
+      r.can_form_create || r.can_form_builder || r.can_invite_user || roleName.includes("admin")
     );
   });
 };
@@ -174,8 +171,7 @@ export const TOUR_PATHS = Object.freeze({
       fallbackSelector: '[data-tour="sidebar-data"]',
       titleKey: "tourSetupStep3Title",
       descKey: "tourSetupStep3Desc",
-      permission: (ability) =>
-        ability.can("manage", "submissions") || ability.can("read", "data"),
+      permission: (ability) => ability.can("manage", "submissions") || ability.can("read", "data"),
     },
     ...SUPPORT_STEPS,
     {
@@ -270,10 +266,7 @@ export const TOUR_PATHS = Object.freeze({
       ctaRoute: "/control-center/dashboard",
       ctaState: { openCreate: true },
       dynamicCta: (ability) => {
-        if (
-          ability.can("create", "dashboard") ||
-          ability.can("manage", "dashboard")
-        ) {
+        if (ability.can("create", "dashboard") || ability.can("manage", "dashboard")) {
           return {
             ctaLabelKey: "tourExploreFinalBtn",
             ctaRoute: "/control-center/dashboard",

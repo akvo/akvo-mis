@@ -122,15 +122,9 @@ urlpatterns = [
     re_path(r"^(?P<version>(v1))/tenant/branding$", update_tenant_branding),
     re_path(r"^(?P<version>(v1))/register/activate$", activate_account),
     re_path(r"^(?P<version>(v1))/register/configure$", configure_project),
-    re_path(
-        r"^(?P<version>(v1))/register/resend-activation$", resend_activation
-    ),
-    re_path(
-        r"^(?P<version>(v1))/register/subdomain$", register_subdomain
-    ),
-    re_path(
-        r"^(?P<version>(v1))/register/form-library$", register_form_library
-    ),
+    re_path(r"^(?P<version>(v1))/register/resend-activation$", resend_activation),
+    re_path(r"^(?P<version>(v1))/register/subdomain$", register_subdomain),
+    re_path(r"^(?P<version>(v1))/register/form-library$", register_form_library),
     re_path(r"^(?P<version>(v1))/register$", register),
     re_path(r"^(?P<version>(v1))/users", list_users),
     re_path(
@@ -141,9 +135,7 @@ urlpatterns = [
     re_path(r"^(?P<version>(v1))/user/set-password", set_user_password),
     re_path(r"^(?P<version>(v1))/user/roles", get_user_roles),
     re_path(r"^(?P<version>(v1))/user", add_user),
-    re_path(
-        r"^(?P<version>(v1))/invitation/(?P<invitation_id>.*)$", verify_invite
-    ),
+    re_path(r"^(?P<version>(v1))/invitation/(?P<invitation_id>.*)$", verify_invite),
     re_path(
         r"^(?P<version>(v1))/organisations",
         list_organisations,

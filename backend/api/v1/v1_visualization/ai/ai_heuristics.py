@@ -258,9 +258,7 @@ def _create_table_widget(
         )
 
     if len(monitoring_indicators) < 2 and root_questions:
-        root_indicators = _find_questions_by_type(
-            root_questions, indicator_types
-        )
+        root_indicators = _find_questions_by_type(root_questions, indicator_types)
         for rq in root_indicators[:2]:
             columns.append(
                 {
@@ -502,8 +500,7 @@ def generate_starter_heuristics(
                         question_id=m_cat_q["id"],
                         title=f"{m_name} {m_cat_q['label']} Distribution",
                         rationale=(
-                            f"Breakdown of {m_name} records by "
-                            f"{m_cat_q['label']}."
+                            f"Breakdown of {m_name} records by {m_cat_q['label']}."
                         ),
                         col_span=12,
                         measure="current_state",
@@ -557,9 +554,7 @@ def generate_widget_heuristics(
     """Generate 3-5 widget suggestions prioritizing unvisualized questions."""
     existing_types = set(existing_widget_types or [])
     existing_question_ids = set()
-    has_map_widget = (
-        "map" in existing_types or WidgetTypes.map in existing_types
-    )
+    has_map_widget = "map" in existing_types or WidgetTypes.map in existing_types
 
     if existing_widgets and isinstance(existing_widgets, list):
         for w in existing_widgets:
@@ -609,9 +604,7 @@ def generate_widget_heuristics(
         [QuestionTypes.number, QuestionTypes.autofield],
         require_data=True,
     )
-    unvis_numeric = [
-        q for q in numeric_qs if q["id"] not in existing_question_ids
-    ]
+    unvis_numeric = [q for q in numeric_qs if q["id"] not in existing_question_ids]
     if (
         len(unvis_numeric) >= 2
         and "scatter" not in existing_types
@@ -625,9 +618,7 @@ def generate_widget_heuristics(
                 x_question_id=unvis_numeric[0]["id"],
                 y_question_id=unvis_numeric[1]["id"],
                 title=f"{label_x} vs {label_y} Correlation",
-                rationale=(
-                    f"Scatter plot comparing {label_x} against {label_y}."
-                ),
+                rationale=(f"Scatter plot comparing {label_x} against {label_y}."),
                 col_span=12,
                 x_axis_label=label_x,
                 y_axis_label=label_y,
@@ -689,9 +680,7 @@ def generate_widget_heuristics(
             date_qs = _find_questions_by_type(
                 m_questions, [QuestionTypes.date], require_data=True
             )
-            unvis_date = [
-                q for q in date_qs if q["id"] not in existing_question_ids
-            ]
+            unvis_date = [q for q in date_qs if q["id"] not in existing_question_ids]
             if unvis_date and WidgetTypes.line not in existing_types:
                 suggestions.append(
                     _create_line_widget(
@@ -715,9 +704,7 @@ def generate_widget_heuristics(
                     _create_table_widget(
                         form_id=m_id,
                         title=f"{m_name} Status Table",
-                        rationale=(
-                            f"Tabular review for {m_name} status verification."
-                        ),
+                        rationale=(f"Tabular review for {m_name} status verification."),
                         col_span=24,
                         questions=m_questions,
                         root_questions=root_questions,
@@ -751,8 +738,7 @@ def generate_widget_heuristics(
             for w in (existing_widgets or [])
         )
         if not has_total_kpi and not any(
-            s.get("type") == "kpi" and s.get("question") is None
-            for s in suggestions
+            s.get("type") == "kpi" and s.get("question") is None for s in suggestions
         ):
             suggestions.append(
                 _create_kpi_widget(

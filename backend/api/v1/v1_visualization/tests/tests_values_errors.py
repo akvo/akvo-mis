@@ -18,16 +18,13 @@ class ValuesErrorTestCases(VisualizationValuesTestMixin, APITestCase):
 
     def test_invalid_form_id(self):
         """Non-existent form_id — returns 400."""
-        response = self.client.get(
-            f"{self.BASE_URL}?form_id=99999"
-        )
+        response = self.client.get(f"{self.BASE_URL}?form_id=99999")
         self.assertEqual(response.status_code, 400)
 
     def test_invalid_question_id(self):
         """Non-existent question_id — returns 400."""
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&question_id=99999"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&question_id=99999"
         )
         self.assertEqual(response.status_code, 400)
 
@@ -35,9 +32,12 @@ class ValuesErrorTestCases(VisualizationValuesTestMixin, APITestCase):
         """question_id exists but belongs to a different form — returns 400."""
         from api.v1.v1_forms.models import Questions, QuestionGroup
         from api.v1.v1_forms.constants import QuestionTypes
+
         other_form = self.registration
         other_qg = QuestionGroup.objects.create(
-            id=79999, form=other_form, name="other_qg",
+            id=79999,
+            form=other_form,
+            name="other_qg",
         )
         other_q = Questions.objects.create(
             id=7999,
@@ -48,40 +48,35 @@ class ValuesErrorTestCases(VisualizationValuesTestMixin, APITestCase):
             type=QuestionTypes.number,
         )
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            f"&question_id={other_q.id}"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&question_id={other_q.id}"
         )
         self.assertEqual(response.status_code, 400)
 
     def test_unsupported_question_type(self):
         """Text question type is not supported — returns 400."""
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            f"&question_id={self.q_text.id}"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&question_id={self.q_text.id}"
         )
         self.assertEqual(response.status_code, 400)
 
     def test_invalid_group_by(self):
         """Invalid group_by value — returns 400."""
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&group_by=invalid_value"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&group_by=invalid_value"
         )
         self.assertEqual(response.status_code, 400)
 
     def test_invalid_monitoring(self):
         """Invalid monitoring value — returns 400."""
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&monitoring=invalid_value"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&monitoring=invalid_value"
         )
         self.assertEqual(response.status_code, 400)
 
     def test_invalid_value_type(self):
         """Invalid value_type value — returns 400."""
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&value_type=invalid_value"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&value_type=invalid_value"
         )
         self.assertEqual(response.status_code, 400)
 
@@ -173,9 +168,7 @@ class ValuesErrorTestCases(VisualizationValuesTestMixin, APITestCase):
                 f"&group_by={group_by}&stack_by=option"
                 f"&stack_question_id={self.Q_MULTI_ID}"
             )
-            self.assertEqual(
-                response.status_code, 400, f"group_by={group_by}"
-            )
+            self.assertEqual(response.status_code, 400, f"group_by={group_by}")
 
     def test_naming_the_measured_question_is_never_rejected(self):
         """It is the self-stack, not the cross-tab, so no rule applies.
@@ -263,9 +256,7 @@ class ValuesErrorTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertTrue(rows)
         # Shares of one total, so they add up to 100 rather than to the
         # households themselves.
-        self.assertAlmostEqual(
-            sum(row["value"] for row in rows), 100, places=0
-        )
+        self.assertAlmostEqual(sum(row["value"] for row in rows), 100, places=0)
 
     def test_value_question_is_refused_with_include_unanswered(self):
         """The bucket counts SITES; these bars are sums of households.

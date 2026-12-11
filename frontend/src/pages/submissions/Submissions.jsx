@@ -7,13 +7,7 @@ import {
   DownCircleOutlined,
   ExclamationCircleOutlined,
 } from "@ant-design/icons";
-import {
-  api,
-  columnsBatch,
-  store,
-  uiText,
-  columnsPending as defaultPendingCols,
-} from "../../lib";
+import { api, columnsBatch, store, uiText, columnsPending as defaultPendingCols } from "../../lib";
 import { useNotification } from "../../util/hooks";
 import { getForms } from "../../util/form";
 import UploadDetail from "./UploadDetail";
@@ -222,9 +216,7 @@ const Submissions = () => {
     if (val?.parent?.id && val?.parent?.is_pending) {
       ids.push(val.parent.id);
     }
-    let rowIds = selectedRowKeys.includes(id)
-      ? without(selectedRowKeys, id)
-      : uniq(ids);
+    let rowIds = selectedRowKeys.includes(id) ? without(selectedRowKeys, id) : uniq(ids);
     rowIds = rowIds.filter((r) => parseInt(r, 10)); // Remove any falsy values
     setSelectedRowKeys(rowIds);
   };
@@ -304,10 +296,7 @@ const Submissions = () => {
               }}
               tabBarExtraContent={btnBatchSelected}
             >
-              <TabPane
-                tab={text.uploadsTab1}
-                key="pending-submission"
-              ></TabPane>
+              <TabPane tab={text.uploadsTab1} key="pending-submission"></TabPane>
               <TabPane tab={text.uploadsTab2} key="pending-approval"></TabPane>
               <TabPane tab={text.uploadsTab3} key="approved"></TabPane>
             </Tabs>
@@ -339,8 +328,7 @@ const Submissions = () => {
                 total: totalCount,
                 pageSize: 10,
                 showSizeChanger: false,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} users`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} users`,
               }}
               expandedRowKeys={expandedKeys}
               expandable={{
@@ -365,9 +353,7 @@ const Submissions = () => {
                   return expanded ? (
                     <DownCircleOutlined
                       onClick={(e) => {
-                        setExpandedKeys(
-                          expandedKeys.filter((k) => k !== record.id)
-                        );
+                        setExpandedKeys(expandedKeys.filter((k) => k !== record.id));
                         onExpand(record, e);
                       }}
                       style={{ color: "#404797", fontSize: "19px" }}
@@ -391,17 +377,12 @@ const Submissions = () => {
                       prevExpandedKeys.filter((key) => key !== record.id)
                     );
                   } else {
-                    setExpandedKeys((prevExpandedKeys) => [
-                      ...prevExpandedKeys,
-                      record.id,
-                    ]);
+                    setExpandedKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
                   }
                 },
               })}
               rowClassName={(record) => {
-                const rowEdited = editedRecord[record.id]
-                  ? "row-edited"
-                  : "row-normal";
+                const rowEdited = editedRecord[record.id] ? "row-edited" : "row-normal";
                 return `expandable-row ${rowEdited}`;
               }}
               expandRowByClick

@@ -102,9 +102,7 @@ describe("OnboardingTour Component", () => {
     });
 
     expect(store.getRawState().tourOpen).toBe(false);
-    expect(
-      localStorage.getItem("akvo_mis_tour_completed_42_test-workspace")
-    ).toBe("true");
+    expect(localStorage.getItem("akvo_mis_tour_completed_42_test-workspace")).toBe("true");
   });
 
   test("clicking close button [X] on Step 1 dismisses tour", () => {
@@ -144,12 +142,8 @@ describe("OnboardingTour Component", () => {
 
     expect(screen.getByText("Welcome to AIMS")).toBeInTheDocument();
     expect(screen.getByText("Explore data and dashboards")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Set up a data collection")
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Review and approve data")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Set up a data collection")).not.toBeInTheDocument();
+    expect(screen.queryByText("Review and approve data")).not.toBeInTheDocument();
   });
 
   test("advances from Step 1 to Step 2 when clicking 'Show me how' and navigates to /control-center if on another page", () => {
@@ -195,9 +189,7 @@ describe("OnboardingTour Component", () => {
     act(() => {
       fireEvent.click(screen.getByText("Next"));
     });
-    expect(
-      screen.getByText("Get the app to your field team")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Get the app to your field team")).toBeInTheDocument();
 
     // Click Back -> Step 2 (Build a form)
     act(() => {
@@ -231,9 +223,7 @@ describe("OnboardingTour Component", () => {
       </BrowserRouter>
     );
 
-    expect(
-      container.querySelector(".onboarding-tour-spotlight-hole")
-    ).toBeInTheDocument();
+    expect(container.querySelector(".onboarding-tour-spotlight-hole")).toBeInTheDocument();
 
     // Fire resize & scroll
     act(() => {
@@ -275,17 +265,13 @@ describe("OnboardingTour Component", () => {
       fireEvent.click(copyBtn);
     });
 
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      `${window.location.origin}/app`
-    );
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/app`);
   });
 
   test("handles 'Copy app link' action fallback when clipboard API is unavailable or rejects", async () => {
     Object.assign(navigator, {
       clipboard: {
-        writeText: jest
-          .fn()
-          .mockImplementation(() => Promise.reject(new Error("denied"))),
+        writeText: jest.fn().mockImplementation(() => Promise.reject(new Error("denied"))),
       },
     });
     document.execCommand = jest.fn().mockReturnValue(true);
@@ -333,14 +319,9 @@ describe("OnboardingTour Component", () => {
       fireEvent.click(ctaBtn);
     });
 
-    expect(mockNavigate).toHaveBeenCalledWith(
-      "/control-center/form-builder/create",
-      {}
-    );
+    expect(mockNavigate).toHaveBeenCalledWith("/control-center/form-builder/create", {});
     expect(store.getRawState().tourOpen).toBe(false);
-    expect(
-      localStorage.getItem("akvo_mis_tour_completed_42_test-workspace")
-    ).toBe("true");
+    expect(localStorage.getItem("akvo_mis_tour_completed_42_test-workspace")).toBe("true");
   });
 
   test("handles final step primary CTA navigation and dismissal for Path B (Review)", () => {
@@ -510,15 +491,11 @@ describe("OnboardingTour Component", () => {
 
     // Card content is visible even without a spotlight target
     expect(screen.getByText("Get help any time")).toBeInTheDocument();
-    const card = container.querySelector(
-      ".onboarding-tour-card.fallback-center"
-    );
+    const card = container.querySelector(".onboarding-tour-card.fallback-center");
     expect(card).toBeInTheDocument();
 
     // Clicking the fallback backdrop dismisses the tour (not a dead end)
-    const backdrop = container.querySelector(
-      ".onboarding-tour-backdrop.centered"
-    );
+    const backdrop = container.querySelector(".onboarding-tour-backdrop.centered");
     act(() => {
       fireEvent.click(backdrop);
     });
@@ -529,9 +506,7 @@ describe("OnboardingTour Component", () => {
     expect(getStorageKey({ id: 10 }, { subdomain: "acme" })).toBe(
       "akvo_mis_tour_completed_10_acme"
     );
-    expect(getStorageKey(null, null)).toBe(
-      "akvo_mis_tour_completed_guest_default"
-    );
+    expect(getStorageKey(null, null)).toBe("akvo_mis_tour_completed_guest_default");
   });
 
   test("smoothly scrolls down to #panel-submission when entering Step 4 of Setup", () => {

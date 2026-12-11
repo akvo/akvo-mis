@@ -184,9 +184,14 @@ def _ask_valid(instructions, content, profile):
     errors = validate_proposal(proposal, profile)
     if not errors:
         return proposal
-    return _ask_openai(instructions + FIX, {
-        **content, "proposal": proposal, "errors": errors[:20],
-    })
+    return _ask_openai(
+        instructions + FIX,
+        {
+            **content,
+            "proposal": proposal,
+            "errors": errors[:20],
+        },
+    )
 
 
 def _ask_openai(instructions, content):
@@ -202,8 +207,9 @@ def _ask_openai(instructions, content):
     log = settings.DATA_ONBOARDING_LOG_OPENAI
     if log:
         # The system prompt is the INSTRUCTIONS constant: not logged.
-        logger.info("OpenAI request (%s): %s",
-                    settings.DATA_ONBOARDING_OPENAI_MODEL, sent)
+        logger.info(
+            "OpenAI request (%s): %s", settings.DATA_ONBOARDING_OPENAI_MODEL, sent
+        )
     response = client.chat.completions.create(
         model=settings.DATA_ONBOARDING_OPENAI_MODEL,
         messages=[
@@ -213,7 +219,9 @@ def _ask_openai(instructions, content):
         response_format={
             "type": "json_schema",
             "json_schema": {
-                "name": "proposal", "schema": SCHEMA, "strict": True,
+                "name": "proposal",
+                "schema": SCHEMA,
+                "strict": True,
             },
         },
         temperature=0.2,
@@ -221,16 +229,18 @@ def _ask_openai(instructions, content):
     )
     received = response.choices[0].message.content or ""
     if log:
-        logger.info("OpenAI response (%s tokens): %s",
-                    getattr(response.usage, "total_tokens", None), received)
+        logger.info(
+            "OpenAI response (%s tokens): %s",
+            getattr(response.usage, "total_tokens", None),
+            received,
+        )
     try:
         return json.loads(received)
     except ValueError:
         raise OnboardingError("OpenAI did not return a Proposal.")
 
 
-def store_proposal(onboarding, proposal, sheets, what, user,
-                   resolutions=None):
+def store_proposal(onboarding, proposal, sheets, what, user, resolutions=None):
     """Check the Proposal and keep it with its blocked forms (unsaved).
 
     Every draft, revision and edit goes through here, so the checks
@@ -242,15 +252,18 @@ def store_proposal(onboarding, proposal, sheets, what, user,
     errors = validate_proposal(proposal, onboarding.profile)
     if errors:
         raise OnboardingError(
-            f"The {what} did not match the Proposal format: "
-            + "; ".join(errors[:10])
+            f"The {what} did not match the Proposal format: " + "; ".join(errors[:10])
         )
     drop_invented_aliases(proposal, onboarding.profile, onboarding.tenant)
     refusal = check_hierarchy(proposal, onboarding.tenant, user)
     if refusal:
         raise OnboardingError(refusal)
     onboarding.blocked = blocked_forms(
-        proposal, sheets, onboarding.tenant, user, resolutions,
+        proposal,
+        sheets,
+        onboarding.tenant,
+        user,
+        resolutions,
     )
     onboarding.proposal, onboarding.resolutions = proposal, resolutions
 
@@ -273,15 +286,14 @@ def _draft(path, sheets, file_name):
         return profile, xlsform_proposal(path, cells, file_name)
     names = definition_sheets(cells)
     if names:
-        profile = {"definition": "layout", "sheets": [],
-                   "definition_sheets": names}
-        proposal = _ask_valid(DEFINITION_INSTRUCTIONS,
-                              layout_content(cells, names), profile)
+        profile = {"definition": "layout", "sheets": [], "definition_sheets": names}
+        proposal = _ask_valid(
+            DEFINITION_INSTRUCTIONS, layout_content(cells, names), profile
+        )
         rest = [n for n in cells if n not in names]
         if rest and isinstance(proposal.get("notes"), list):
             proposal["notes"].append(
-                "Read as a form definition. Not read: "
-                + ", ".join(rest) + "."
+                "Read as a form definition. Not read: " + ", ".join(rest) + "."
             )
         return profile, proposal
     profile = add_hints(sheets, profile_sheets(sheets))
@@ -294,10 +306,16 @@ def draft_proposal(onboarding_id):
         path = _upload_path(onboarding)
         sheets = read_sheets(path, onboarding.file_name)
         onboarding.profile, proposal = _draft(
-            path, sheets, onboarding.file_name,
+            path,
+            sheets,
+            onboarding.file_name,
         )
         store_proposal(
-            onboarding, proposal, sheets, "draft", onboarding.created_by,
+            onboarding,
+            proposal,
+            sheets,
+            "draft",
+            onboarding.created_by,
         )
         onboarding.status = DataOnboardingStatus.proposed
     except OnboardingError as exc:
@@ -318,13 +336,26 @@ def revise_proposal(onboarding_id, instruction, user_id):
         sheets = read_upload(onboarding)
         # Only the profile and the Proposal: resolutions and the blocked
         # findings hold file values and never go to OpenAI.
-        base = DEFINITION_INSTRUCTIONS \
-            if onboarding.profile.get("definition") else INSTRUCTIONS
-        store_proposal(onboarding, _ask_valid(base + REVISE, {
-            "profile": onboarding.profile,
-            "proposal": onboarding.proposal,
-            "instruction": instruction,
-        }, onboarding.profile), sheets, "revision", user)
+        base = (
+            DEFINITION_INSTRUCTIONS
+            if onboarding.profile.get("definition")
+            else INSTRUCTIONS
+        )
+        store_proposal(
+            onboarding,
+            _ask_valid(
+                base + REVISE,
+                {
+                    "profile": onboarding.profile,
+                    "proposal": onboarding.proposal,
+                    "instruction": instruction,
+                },
+                onboarding.profile,
+            ),
+            sheets,
+            "revision",
+            user,
+        )
     except OnboardingError as exc:
         onboarding.error = str(exc)
     except Exception:
@@ -358,10 +389,13 @@ def apply_onboarding(onboarding_id, user_id, forms=None):
     onboarding = DataOnboarding.objects.get(id=onboarding_id)
     try:
         onboarding.report = apply_proposal(
-            onboarding.proposal, storage.download(onboarding.file),
-            onboarding.file_name, onboarding.tenant,
+            onboarding.proposal,
+            storage.download(onboarding.file),
+            onboarding.file_name,
+            onboarding.tenant,
             SystemUser.objects.get(id=user_id),
-            forms=forms, resolutions=onboarding.resolutions,
+            forms=forms,
+            resolutions=onboarding.resolutions,
         )
         onboarding.status = DataOnboardingStatus.applied
     except OnboardingError as exc:
@@ -412,16 +446,23 @@ def _email_report(onboarding):
             "tenant": onboarding.tenant,
             "file_name": onboarding.file_name,
             "listing": [
-                {"name": f["name"], "value": f["loaded"]}
-                for f in report["forms"]
-            ] + [
-                {"name": "Skipped rows", "value": len(
-                    {(i["sheet"], i["row"]) for i in issues
-                     if i["kind"] == "skipped"}
-                )},
-                {"name": "Dropped answers", "value": sum(
-                    i["kind"] == "warning" for i in issues
-                )},
+                {"name": f["name"], "value": f["loaded"]} for f in report["forms"]
+            ]
+            + [
+                {
+                    "name": "Skipped rows",
+                    "value": len(
+                        {
+                            (i["sheet"], i["row"])
+                            for i in issues
+                            if i["kind"] == "skipped"
+                        }
+                    ),
+                },
+                {
+                    "name": "Dropped answers",
+                    "value": sum(i["kind"] == "warning" for i in issues),
+                },
             ],
             "button": True,
             "button_url": url,

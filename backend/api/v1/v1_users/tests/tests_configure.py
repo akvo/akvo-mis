@@ -28,8 +28,7 @@ class ConfigureProjectTestCase(TestCase):
         with mock.patch("api.v1.v1_users.views.send_email"):
             self.client.post(
                 "/api/v1/register",
-                {"email": email, "password": "Secret#Pass123",
-                 "subdomain": subdomain},
+                {"email": email, "password": "Secret#Pass123", "subdomain": subdomain},
                 content_type="application/json",
             )
         user = SystemUser.objects.get(email=email)
@@ -42,8 +41,10 @@ class ConfigureProjectTestCase(TestCase):
 
     def configure(self, auth, **overrides):
         return self.client.post(
-            "/api/v1/register/configure", {**self.config, **overrides},
-            content_type="application/json", **auth
+            "/api/v1/register/configure",
+            {**self.config, **overrides},
+            content_type="application/json",
+            **auth,
         )
 
     def test_activated_user_starts_unconfigured(self):
@@ -64,9 +65,7 @@ class ConfigureProjectTestCase(TestCase):
 
         level = Levels.objects.get(tenant=user.tenant, level=0)
         self.assertEqual(level.name, "National")
-        root = Administration.objects.get(
-            tenant=user.tenant, parent__isnull=True
-        )
+        root = Administration.objects.get(tenant=user.tenant, parent__isnull=True)
         # Named as entered, not after the subdomain — this is what removes
         # the placeholder root the bulk-upload template had to reconcile.
         self.assertEqual(root.name, "Kenya")
@@ -90,13 +89,12 @@ class ConfigureProjectTestCase(TestCase):
         self.configure(auth)
         res = self.configure(auth, root_unit_name="Uganda")
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(
-            Administration.objects.filter(name="Uganda").count(), 0
-        )
+        self.assertEqual(Administration.objects.filter(name="Uganda").count(), 0)
 
     def test_configure_requires_authentication(self):
         res = self.client.post(
-            "/api/v1/register/configure", self.config,
+            "/api/v1/register/configure",
+            self.config,
             content_type="application/json",
         )
         self.assertEqual(res.status_code, 401)
@@ -113,20 +111,14 @@ class ConfigureProjectTestCase(TestCase):
         # name blacklist, issue #511), and this test's concern is two
         # workspaces configuring independently, not the name either one
         # happens to pick.
-        zeta_user, zeta = self.signup(
-            email="owner@zeta.org", subdomain="zeta"
-        )
+        zeta_user, zeta = self.signup(email="owner@zeta.org", subdomain="zeta")
         self.configure(acme)
         # Configuring one workspace must not mark the other configured.
-        self.assertTrue(
-            self.client.get("/api/v1/profile", **acme).json()["configured"]
-        )
+        self.assertTrue(self.client.get("/api/v1/profile", **acme).json()["configured"])
         self.assertFalse(
             self.client.get("/api/v1/profile", **zeta).json()["configured"]
         )
-        self.assertFalse(
-            Levels.objects.filter(tenant=zeta_user.tenant).exists()
-        )
+        self.assertFalse(Levels.objects.filter(tenant=zeta_user.tenant).exists())
 
     def test_configure_works_on_a_seeded_database(self):
         # administration_seeder inserts levels with explicit ids, which

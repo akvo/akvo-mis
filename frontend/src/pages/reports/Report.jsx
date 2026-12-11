@@ -2,11 +2,7 @@ import React, { useEffect, useMemo } from "react";
 import "./style.scss";
 import { Divider, Button, Row } from "antd";
 import { config, store, queue, uiText } from "../../lib";
-import {
-  VisualisationFilters,
-  DataChart,
-  AdministrationChart,
-} from "../../components";
+import { VisualisationFilters, DataChart, AdministrationChart } from "../../components";
 import { useParams, Link } from "react-router-dom";
 import IFrame from "./IFrame";
 
@@ -80,11 +76,7 @@ const Reports = () => {
                       current={cc}
                     />
                   ) : (
-                    <DataChart
-                      key={`chart-${template.id}-${ccI}`}
-                      index={ccI + 1}
-                      current={cc}
-                    />
+                    <DataChart key={`chart-${template.id}-${ccI}`} index={ccI + 1} current={cc} />
                   )
                 )}
               </div>

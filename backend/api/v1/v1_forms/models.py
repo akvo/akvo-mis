@@ -47,9 +47,7 @@ class Forms(SoftDeletes):
         blank=True,
     )
     languages = models.JSONField(default=None, null=True)
-    default_language = models.CharField(
-        max_length=255, null=True, default=None
-    )
+    default_language = models.CharField(max_length=255, null=True, default=None)
     translations = models.JSONField(default=None, null=True)
     # Points to the snapshot currently used for new data collections.
     # Null while the form is a draft (no published version yet).
@@ -99,6 +97,7 @@ class FormCategory(SoftDeletes):
     IDs rather than a hardcoded enum. Platform-wide (no tenant); curators add
     and rename them at runtime without a migration.
     """
+
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=100, unique=True)
     created = models.DateTimeField(auto_now_add=True, null=True)
@@ -120,9 +119,7 @@ class QuestionGroup(SoftDeletes):
     label = models.TextField(null=True, default=None)
     order = models.BigIntegerField(null=True, default=None)
     repeatable = models.BooleanField(default=False)
-    repeat_text = models.CharField(
-        max_length=255, default=None, null=True
-    )
+    repeat_text = models.CharField(max_length=255, default=None, null=True)
     translations = models.JSONField(default=None, null=True)
 
     def __str__(self):
@@ -163,13 +160,13 @@ class Questions(SoftDeletes):
     dependency = models.JSONField(default=None, null=True)
     dependency_rule = models.CharField(
         max_length=3,
-        choices=[('AND', 'AND'), ('OR', 'OR')],
+        choices=[("AND", "AND"), ("OR", "OR")],
         null=True,
         blank=True,
         help_text=(
-            'Dependency evaluation rule: AND or OR.'
-            ' Defaults to AND in client logic if not specified.'
-        )
+            "Dependency evaluation rule: AND or OR."
+            " Defaults to AND in client logic if not specified."
+        ),
     )
     api = models.JSONField(default=None, null=True)
     extra = models.JSONField(default=None, null=True)
@@ -297,6 +294,7 @@ class FormPublishedVersion(models.Model):
     FormData.published_version references this to enable rendering historical
     submissions against the exact schema used at collection time (FB-002A).
     """
+
     form = models.ForeignKey(
         Forms,
         on_delete=models.CASCADE,

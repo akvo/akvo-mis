@@ -36,19 +36,21 @@ def create_user(
     """
     first_name = fake.first_name()
     last_name = fake.last_name()
-    email = (
-        "{}.{}@test.com").format(
-        re.sub("[^A-Za-z0-9]+", "", first_name.lower()),
-        str(uuid.uuid4())[:4]
+    email = ("{}.{}@test.com").format(
+        re.sub("[^A-Za-z0-9]+", "", first_name.lower()), str(uuid.uuid4())[:4]
     )
     # `...attribute=<int>` compared the related row's primary key, not its
     # type, so this matched only while the attribute sequence happened to
     # start at OrganisationTypes.member -- and returned nothing, leaving
     # every seeded user org-less, once it had moved on.
-    organisation = Organisation.objects.filter(
-        organisation_organisation_attribute__type=OrganisationTypes.member,
-        tenant=tenant,
-    ).order_by("?").first()
+    organisation = (
+        Organisation.objects.filter(
+            organisation_organisation_attribute__type=OrganisationTypes.member,
+            tenant=tenant,
+        )
+        .order_by("?")
+        .first()
+    )
     user = SystemUser.objects.create(
         email=email,
         first_name=first_name,
@@ -68,28 +70,22 @@ def create_user(
     user.save()
 
     role_name = "Approver" if is_approver else "Submitter"
-    role = Role.objects.filter(
-        administration_level=administration.level,
-        tenant=tenant,
-        name="{0} {1}".format(
-            administration.level.name,
-            role_name
+    role = (
+        Role.objects.filter(
+            administration_level=administration.level,
+            tenant=tenant,
+            name="{0} {1}".format(administration.level.name, role_name),
         )
-    ).order_by("?").first()
+        .order_by("?")
+        .first()
+    )
 
     if not is_superuser and role:
-        UserRole.objects.create(
-            user=user,
-            administration=administration,
-            role=role
-        )
+        UserRole.objects.create(user=user, administration=administration, role=role)
 
     forms = Forms.objects.filter(parent__isnull=True, tenant=tenant).all()
     for form in forms:
-        UserForms.objects.get_or_create(
-            user=user,
-            form=form
-        )
+        UserForms.objects.get_or_create(user=user, form=form)
     return user
 
 
@@ -97,21 +93,9 @@ class Command(BaseCommand):
     help = "Generate fake users, optionally for one workspace."
 
     def add_arguments(self, parser):
+        parser.add_argument("-r", "--repeat", nargs="?", const=1, default=5, type=int)
         parser.add_argument(
-            "-r",
-            "--repeat",
-            nargs="?",
-            const=1,
-            default=5,
-            type=int
-        )
-        parser.add_argument(
-            "-t",
-            "--test",
-            nargs="?",
-            const=False,
-            default=False,
-            type=bool
+            "-t", "--test", nargs="?", const=False, default=False, type=bool
         )
         parser.add_argument(
             "--tenant",
@@ -135,9 +119,11 @@ class Command(BaseCommand):
         # --tenant run could hang its users off another workspace's
         # hierarchy entirely.
         total_levels = Levels.objects.filter(tenant=tenant).count() - 1
-        national_adm = Administration.objects.filter(
-            parent__isnull=True, tenant=tenant
-        ).order_by("?").first()
+        national_adm = (
+            Administration.objects.filter(parent__isnull=True, tenant=tenant)
+            .order_by("?")
+            .first()
+        )
         if not national_adm:
             raise CommandError(
                 "No root administration found for the selected workspace."
@@ -148,9 +134,11 @@ class Command(BaseCommand):
                 level = 0
                 parent_adm = national_adm
             if level > 0:
-                administration = Administration.objects.filter(
-                    level__level=level, tenant=tenant
-                ).order_by("?").first()
+                administration = (
+                    Administration.objects.filter(level__level=level, tenant=tenant)
+                    .order_by("?")
+                    .first()
+                )
                 if not parent_adm.path:
                     parent_adm = administration
 
@@ -175,7 +163,5 @@ class Command(BaseCommand):
 
         if not test:
             self.stdout.write(
-                self.style.SUCCESS(
-                    "Successfully created {} users".format(repeat)
-                )
+                self.style.SUCCESS("Successfully created {} users".format(repeat))
             )

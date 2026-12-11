@@ -96,6 +96,7 @@ class EscalationTestCases(VisualizationValuesTestMixin, APITestCase):
         from api.v1.v1_visualization.escalation_functions import (
             handle_escalation,
         )
+
         with self.assertRaises(KeyError) as ctx:
             handle_escalation(
                 self.registration,
@@ -271,9 +272,7 @@ class EscalationTestCases(VisualizationValuesTestMixin, APITestCase):
 
         result = data["results"][0]
         self.assertEqual(result["name"], "Site Alpha")
-        self.assertEqual(
-            result["reg_admin"], self.adm_parent.id
-        )
+        self.assertEqual(result["reg_admin"], self.adm_parent.id)
         self.assertIsNone(result["mon_admin"])
 
     def test_columns_parent_answer_missing_qid(self):

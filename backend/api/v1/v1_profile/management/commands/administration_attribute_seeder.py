@@ -78,9 +78,7 @@ def seed_data(self, repeat: int = 2, test: bool = False, tenant=None):
         "administrations",
     )
     adms = [
-        adm
-        for m in mobile_assignments
-        for adm in [a for a in m.administrations.all()]
+        adm for m in mobile_assignments for adm in [a for a in m.administrations.all()]
     ]
     for adm in adms:
         seed_administration_attribute_value(
@@ -91,9 +89,7 @@ def seed_data(self, repeat: int = 2, test: bool = False, tenant=None):
         # creation order across the whole install, so on a multi-workspace
         # database the highest id was whichever workspace was configured
         # last -- not the deepest tier of this one.
-        last_level = (
-            Levels.objects.filter(tenant=tenant).order_by("-level").first()
-        )
+        last_level = Levels.objects.filter(tenant=tenant).order_by("-level").first()
         if last_level is None:
             return
         randoms = Administration.objects.filter(
@@ -118,9 +114,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "-t", "--test", nargs="?", const=False, default=False, type=bool
         )
-        parser.add_argument(
-            "-r", "--repeat", nargs="?", const=3, default=3, type=int
-        )
+        parser.add_argument("-r", "--repeat", nargs="?", const=3, default=3, type=int)
         parser.add_argument(
             "-c", "--clean", nargs="?", const=1, default=False, type=int
         )
@@ -130,8 +124,7 @@ class Command(BaseCommand):
             default=None,
             type=str,
             help=(
-                "Workspace subdomain to seed into. Omit to seed the "
-                "tenant-less space."
+                "Workspace subdomain to seed into. Omit to seed the tenant-less space."
             ),
         )
 

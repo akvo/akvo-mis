@@ -25,9 +25,7 @@ const ExpandableText = ({ display }) => {
     return display;
   }
   const overCap = display.length > EXPAND_LIMIT;
-  const shown = expanded
-    ? display.slice(0, EXPAND_LIMIT)
-    : display.slice(0, MAX_DISPLAY_CHARS);
+  const shown = expanded ? display.slice(0, EXPAND_LIMIT) : display.slice(0, MAX_DISPLAY_CHARS);
   return (
     <>
       {shown}
@@ -55,8 +53,7 @@ const ReadOnlyCell = ({ record, lastValue = false }) => {
   const [value, setValue] = useState(null);
   const [oldValue, setOldValue] = useState(null);
 
-  const fileExtension =
-    record?.type === QUESTION_TYPES.attachment ? value?.split(".").pop() : null;
+  const fileExtension = record?.type === QUESTION_TYPES.attachment ? value?.split(".").pop() : null;
   const isImageType =
     [QUESTION_TYPES.image, QUESTION_TYPES.signature].includes(record?.type) ||
     (fileExtension && IMAGE_EXTENSIONS.includes(fileExtension));
@@ -64,15 +61,9 @@ const ReadOnlyCell = ({ record, lastValue = false }) => {
   useEffect(() => {
     if (
       record &&
-      (record.newValue ||
-        record.newValue === 0 ||
-        record.value ||
-        record.value === 0)
+      (record.newValue || record.newValue === 0 || record.value || record.value === 0)
     ) {
-      const newValue =
-        record.newValue || record.newValue === 0
-          ? record.newValue
-          : record.value;
+      const newValue = record.newValue || record.newValue === 0 ? record.newValue : record.value;
 
       setValue(
         record.type === QUESTION_TYPES.date
@@ -170,9 +161,7 @@ const ReadOnlyCell = ({ record, lastValue = false }) => {
           ) : isImageType && lastValue && oldValue ? (
             <Image src={oldValue} width={100} />
           ) : lastValue ? (
-            <ExpandableText
-              display={getLastAnswerDisplayValue(record, oldValue)}
-            />
+            <ExpandableText display={getLastAnswerDisplayValue(record, oldValue)} />
           ) : (
             <ExpandableText display={getAnswerDisplayValue(record, value)} />
           )}

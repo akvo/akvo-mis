@@ -36,9 +36,7 @@ class UpdateProfileTestCase(TestCase, ProfileTestHelperMixin):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.data["name"], "UpdatedFirstName UpdatedLastName"
-        )
+        self.assertEqual(response.data["name"], "UpdatedFirstName UpdatedLastName")
         self.assertEqual(response.data["phone_number"], "+1234567890")
         self.assertEqual(response.data["organisation"]["id"], org.id)
         self.assertEqual(response.data["organisation"]["name"], org.name)
@@ -104,6 +102,5 @@ class UpdateProfileTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 401)
         self.assertIn("detail", response.data)
         self.assertEqual(
-            response.data["detail"],
-            "Authentication credentials were not provided."
+            response.data["detail"], "Authentication credentials were not provided."
         )

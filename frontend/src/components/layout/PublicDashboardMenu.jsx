@@ -26,8 +26,7 @@ import dashboardApi from "../../util/dashboardApi";
 // place rather than mirroring it into a class name.
 
 const PublicDashboardMenu = () => {
-  const { language, isLoggedIn, authSettled, dashboardsVersion } =
-    store.useState((s) => s);
+  const { language, isLoggedIn, authSettled, dashboardsVersion } = store.useState((s) => s);
   const text = uiText[language.active];
   const [dashboards, setDashboards] = useState([]);
   const [open, setOpen] = useState(false);

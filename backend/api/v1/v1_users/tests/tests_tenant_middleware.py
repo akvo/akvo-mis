@@ -12,9 +12,7 @@ class TenantMiddlewareTestCase(TestCase, TenantTestHelperMixin):
     is only valid on its own workspace's host."""
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
         self.beta = self.create_tenant("beta", ["Country", "Region"], "Uganda")
 
     def test_host_attaches_the_tenant_to_the_request(self):
@@ -99,9 +97,7 @@ class HostExemptPathTestCase(TestCase, TenantTestHelperMixin):
     CONFIG = "/api/v1/config.js"
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
 
     def test_a_pod_ip_host_can_reach_the_health_check(self):
         response = self.client.get(self.HEALTH, HTTP_HOST="10.4.2.15:8000")
@@ -160,9 +156,7 @@ class DeviceTokenOnTenantHostTestCase(TestCase, TenantTestHelperMixin):
     block is skipped, which is why it went unnoticed."""
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
         self.passcode = "devicepass123"
         MobileAssignment.objects.create_assignment(
             user=self.acme.admin, name="device", passcode=self.passcode
@@ -198,9 +192,7 @@ class SingleHostTestCase(TestCase, TenantTestHelperMixin):
     """
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
 
     def test_testserver_is_never_404(self):
         response = self.client.get(PROFILE)

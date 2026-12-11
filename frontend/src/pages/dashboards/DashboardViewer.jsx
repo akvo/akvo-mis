@@ -54,9 +54,7 @@ const DashboardViewer = () => {
 
   // Marks the shell when the back button is present, so the phone layout
   // only indents the title to clear it for signed-in users.
-  const shellClass = `dashboard-view-shell${
-    isLoggedIn ? " dashboard-view-shell--has-back" : ""
-  }`;
+  const shellClass = `dashboard-view-shell${isLoggedIn ? " dashboard-view-shell--has-back" : ""}`;
 
   const [loading, setLoading] = useState(true);
   const [dashboard, setDashboard] = useState(null);
@@ -172,10 +170,7 @@ const DashboardViewer = () => {
             document, so the capture would be an empty box where the
             report is. The external tool has its own export. */}
         {!isEmbed && (
-          <div
-            className="dashboard-view-header-actions"
-            data-html2canvas-ignore
-          >
+          <div className="dashboard-view-header-actions" data-html2canvas-ignore>
             <Dropdown
               trigger={["click"]}
               placement="bottomRight"
@@ -205,11 +200,7 @@ const DashboardViewer = () => {
       {/* The embed branch needs a flex column to hand the frame the
           height it fills; the modifier keeps that off the widget grid,
           which shares this element. */}
-      <div
-        className={`dashboard-view-content${
-          isEmbed ? " dashboard-view-content-embed" : ""
-        }`}
-      >
+      <div className={`dashboard-view-content${isEmbed ? " dashboard-view-content-embed" : ""}`}>
         {isEmbed ? (
           <>
             {header}

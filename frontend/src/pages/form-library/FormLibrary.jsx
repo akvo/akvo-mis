@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Row,
@@ -20,11 +14,7 @@ import {
   Popconfirm,
   Spin,
 } from "antd";
-import {
-  SearchOutlined,
-  DownloadOutlined,
-  EyeOutlined,
-} from "@ant-design/icons";
+import { SearchOutlined, DownloadOutlined, EyeOutlined } from "@ant-design/icons";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
 import { AbilityContext } from "../../components/can";
 import { api, store, uiText } from "../../lib";
@@ -155,11 +145,7 @@ const FormLibrary = () => {
         okText={text.formLibraryUseButton}
         onConfirm={() => onUse(template)}
       >
-        <Button
-          type="link"
-          icon={<DownloadOutlined />}
-          loading={usingId === template.id}
-        >
+        <Button type="link" icon={<DownloadOutlined />} loading={usingId === template.id}>
           {text.formLibraryUseButton}
         </Button>
       </Popconfirm>
@@ -188,9 +174,7 @@ const FormLibrary = () => {
         >
           <Space direction="vertical" size="small" style={{ width: "100%" }}>
             <div className="form-library-card-tags">
-              {template.imported && (
-                <Tag color="gold">{text.formLibraryAlreadyImported}</Tag>
-              )}
+              {template.imported && <Tag color="gold">{text.formLibraryAlreadyImported}</Tag>}
               {(template.categories || []).length === 0 ? (
                 <Tag>{text.formLibraryUncategorized}</Tag>
               ) : (

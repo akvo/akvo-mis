@@ -42,23 +42,20 @@ const fr = {
   formLibraryPreviewButton: "Aperçu",
   formLibraryUseButton: "Utiliser ce formulaire",
   formLibraryAlreadyImported: "Déjà importé",
-  formLibraryReimportConfirm:
-    "Vous avez déjà importé ce modèle. En importer une autre copie ?",
+  formLibraryReimportConfirm: "Vous avez déjà importé ce modèle. En importer une autre copie ?",
   formLibraryViewOnly: "Lecture seule",
   formLibraryEmptyText: "Aucun modèle disponible",
   formLibraryPreviewTitle: "Aperçu du modèle",
   formLibraryRegistrationTab: "Enregistrement",
   formLibraryMonitoringTab: "Suivi",
-  formLibraryUseSuccess:
-    "Modèle copié dans votre espace de travail en tant que nouveau brouillon.",
+  formLibraryUseSuccess: "Modèle copié dans votre espace de travail en tant que nouveau brouillon.",
   formLibraryUseError: "Échec de l'utilisation de ce modèle",
   menuDashboards: "Tableaux de bord",
   menuSettings: "Paramètres",
 
   // Dashboards
   dashboardListTitle: "Mes tableaux de bord",
-  dashboardListSubtitle:
-    "Créez et gérez vos tableaux de bord de données personnalisés.",
+  dashboardListSubtitle: "Créez et gérez vos tableaux de bord de données personnalisés.",
   dashboardNew: "Nouveau tableau de bord",
   dashboardEmptyTitle: "Aucun tableau de bord pour le moment",
   dashboardEmptyDesc:
@@ -77,8 +74,7 @@ const fr = {
   dashboardNoForms: "Aucun formulaire d'enregistrement publié disponible.",
   dashboardGoFormBuilder:
     "Accédez au Générateur de formulaires pour créer et publier un formulaire.",
-  dashboardForbidden:
-    "Vous n'avez plus l'autorisation d'effectuer cette action.",
+  dashboardForbidden: "Vous n'avez plus l'autorisation d'effectuer cette action.",
   dashboardCreated: "Tableau de bord créé",
   dashboardAiApplyWarning:
     "Tableau de bord créé, mais certains widgets d'IA n'ont pas pu être appliqués.",
@@ -101,8 +97,7 @@ const fr = {
   dashboardWidgetError: "Impossible de charger ce widget",
   dashboardWidgetRetry: "Réessayer",
   dashboardWidgetNoData: "Aucune donnée disponible",
-  dashboardWidgetNoDataFiltered:
-    "Aucune donnée trouvée pour les filtres actuels",
+  dashboardWidgetNoDataFiltered: "Aucune donnée trouvée pour les filtres actuels",
   dashboardWidgetQuestionGone: "La question de ce widget n'existe plus.",
   dashboardWidgetFormGone: "Le formulaire de ce widget n'existe plus.",
 
@@ -126,8 +121,7 @@ const fr = {
   dashboardFiltersMatchAny: "Au moins un filtre",
   dashboardFiltersRemove: "Retirer le filtre",
   dashboardFiltersMore: "autres filtres",
-  dashboardFiltersTooMany:
-    "Trop d'options cochées : {max} au plus en tout. Décochez-en.",
+  dashboardFiltersTooMany: "Trop d'options cochées : {max} au plus en tout. Décochez-en.",
   dashboardFilterQuestions: "Questions de filtre",
   dashboardFilterChoose: "Choisir des questions…",
   dashboardFilterScope: "Réponses de",
@@ -188,8 +182,7 @@ const fr = {
   errorPageNA: "Oups, cette page n'est pas disponible",
   errorAuth: "Vous n'êtes pas autorisé à accéder à cette page",
   errorUnknown: "Une erreur inconnue s'est produite",
-  errorVerifyCreds:
-    "Veuillez vérifier vos identifiants pour la ressource demandée",
+  errorVerifyCreds: "Veuillez vérifier vos identifiants pour la ressource demandée",
   backHome: "Retour à la page d'accueil",
   errorDataLoad: "Impossible de charger les données",
   errorUserLoad: "Échec du chargement des données utilisateur",
@@ -211,8 +204,7 @@ const fr = {
   // Log in / Auth
   loginTitle: "Content de vous revoir",
   loginAccountDetails: "Veuillez saisir les informations de votre compte",
-  loginTroublePrefix:
-    "Vous avez des difficultés à accéder à la plateforme ? Veuillez",
+  loginTroublePrefix: "Vous avez des difficultés à accéder à la plateforme ? Veuillez",
   loginContactLink: "nous contacter",
   userEmail: "Adresse e-mail",
   loginEmailPlaceholder: "E-mail",
@@ -225,8 +217,7 @@ const fr = {
   loginNotActivated: "Ce compte n'a pas encore été activé",
   loginResendActivation: "Renvoyer l'e-mail d'activation",
   contactAdmin: "Veuillez contacter l'administrateur",
-  formAssignmentError:
-    "Vous n'avez aucun formulaire attribué, veuillez contacter l'administrateur",
+  formAssignmentError: "Vous n'avez aucun formulaire attribué, veuillez contacter l'administrateur",
   forgotTitle: "Réinitialiser votre mot de passe",
   forgotDesc:
     "Saisissez l'e-mail associé à votre compte et nous vous enverrons un e-mail avec les instructions pour réinitialiser votre mot de passe",
@@ -259,8 +250,7 @@ const fr = {
   activateContinueSetup: "Continuer la configuration →",
   activateVerifying: "Vérification de votre e-mail…",
   activateCheckInboxTitle: "Consultez votre boîte de réception",
-  activateCheckInboxDesc:
-    "Si ce compte doit encore être activé, un nouveau lien est en route.",
+  activateCheckInboxDesc: "Si ce compte doit encore être activé, un nouveau lien est en route.",
   activateErrorTitle: "Nous n'avons pas pu vérifier votre lien",
   activateErrorDesc:
     "Un problème est survenu lors de la connexion au serveur. Votre lien est probablement valide ; réessayez dans un instant.",
@@ -414,8 +404,7 @@ const fr = {
   formBuilderSetActiveButton: "Définir comme actif",
   formBuilderPublishButton: "Publier",
   formBuilderUnpublishTitle: "Dépublier ce formulaire ?",
-  formBuilderUnpublishDesc:
-    "Le formulaire ne sera plus disponible pour la collecte de données.",
+  formBuilderUnpublishDesc: "Le formulaire ne sera plus disponible pour la collecte de données.",
   formBuilderUnpublishButton: "Dépublier",
   formBuilderStatusPublished: "Publié",
   formBuilderStatusDraft: "Brouillon",
@@ -435,8 +424,7 @@ const fr = {
   formBuilderRestoreButton: "Restaurer",
   formBuilderDeleteButton: "Supprimer définitivement",
   formBuilderPublishConfirmTitle: "Publier ce formulaire ?",
-  formBuilderPublishConfirmDesc:
-    "Il sera disponible pour la collecte de données.",
+  formBuilderPublishConfirmDesc: "Il sera disponible pour la collecte de données.",
   formBuilderArchiveConfirmTitle: "Archiver ce formulaire ?",
   formBuilderRestoreConfirmTitle: "Restaurer ce formulaire ?",
   formBuilderRestoreConfirmDesc:
@@ -526,8 +514,7 @@ const fr = {
   dataOnboardingUseExisting: "Utiliser l'unité existante",
   dataOnboardingAddNew: "Ajouter comme nouvelle unité",
   dataOnboardingChooseParent: "Choisir le parent",
-  dataOnboardingLocationColumns:
-    "Colonnes de localisation, niveau supérieur d'abord",
+  dataOnboardingLocationColumns: "Colonnes de localisation, niveau supérieur d'abord",
   dataOnboardingFirstLevel: "Niveau de la première colonne",
   dataOnboardingLocationColumn: "Colonne de localisation",
   dataOnboardingDropForm: "Retirer ce formulaire",
@@ -535,11 +522,9 @@ const fr = {
   formBuilderImportFormatLabel: "Format",
   formBuilderImportFormatJson: "JSON (Natif)",
   formBuilderImportFormatXlsform: "XLSForm (.xlsx)",
-  formBuilderImportDraggerText:
-    "Cliquez ou glissez un fichier de formulaire ici",
+  formBuilderImportDraggerText: "Cliquez ou glissez un fichier de formulaire ici",
   formBuilderImportInvalidFile: "Seuls les fichiers .json sont pris en charge",
-  formBuilderImportInvalidFileXlsform:
-    "Seuls les fichiers .xlsx ou .xls sont pris en charge",
+  formBuilderImportInvalidFileXlsform: "Seuls les fichiers .xlsx ou .xls sont pris en charge",
   formBuilderImportPreflightError: "Échec de la validation du fichier",
   formBuilderImportErrorsTitle: "Erreurs de validation",
   formBuilderImportWarningsTitle: "Avertissements",
@@ -549,8 +534,7 @@ const fr = {
   formBuilderImportFormTypeLabel: "Type de formulaire",
   formBuilderImportFormTypeRegistration: "Enregistrement",
   formBuilderImportFormTypeMonitoring: "Suivi",
-  formBuilderImportFormTypeRequired:
-    "Veuillez sélectionner un type de formulaire",
+  formBuilderImportFormTypeRequired: "Veuillez sélectionner un type de formulaire",
 
   // Common UI words
   dateFromPlaceholder: "De",
@@ -563,8 +547,7 @@ const fr = {
   consoleOperators: "Opérateurs",
   // FB-018 Form Library console
   consoleFormLibrary: "Bibliothèque de formulaires",
-  consoleFLDescription:
-    "Gérez le catalogue partagé de modèles de formulaires réutilisables.",
+  consoleFLDescription: "Gérez le catalogue partagé de modèles de formulaires réutilisables.",
   consoleFLNameCol: "Modèle",
   consoleFLCategoriesCol: "Catégories",
   consoleFLUsedCol: "Utilisé",
@@ -583,8 +566,7 @@ const fr = {
   consoleFLWorkspacePlaceholder: "Sélectionnez un espace de travail",
   consoleFLWorkspaceRequired: "Veuillez sélectionner un espace de travail",
   consoleFLSourceLabel: "Formulaire source",
-  consoleFLSourcePlaceholder:
-    "Sélectionnez un formulaire d'enregistrement publié",
+  consoleFLSourcePlaceholder: "Sélectionnez un formulaire d'enregistrement publié",
   consoleFLSourceRequired: "Veuillez sélectionner un formulaire source",
   consoleFLCategoriesLabel: "Catégories",
   consoleFLCategoriesPlaceholder: "Attribuez une ou plusieurs catégories",
@@ -658,8 +640,7 @@ const fr = {
     "Que souhaitez-vous faire en premier ? Nous vous guidons en moins d'une minute.",
   tourGoalRecommended: "Recommandé",
   tourGoalSetupTitle: "Mettre en place une collecte de données",
-  tourGoalSetupDesc:
-    "Créez un formulaire et transmettez-le à votre équipe de terrain",
+  tourGoalSetupDesc: "Créez un formulaire et transmettez-le à votre équipe de terrain",
   tourGoalReviewTitle: "Examiner et approuver les données",
   tourGoalReviewDesc: "Vérifiez les soumissions en attente",
   tourGoalExploreTitle: "Explorer les données et les tableaux de bord",
@@ -670,8 +651,7 @@ const fr = {
   tourBtnNext: "Suivant",
   tourStepOf: "ÉTAPE {current} SUR {total}",
   tourCopyAppLink: "Copier le lien de l'application",
-  tourLinkCopied:
-    "Lien de téléchargement de l'application copié dans le presse-papiers",
+  tourLinkCopied: "Lien de téléchargement de l'application copié dans le presse-papiers",
   tourLinkCopyError: "Impossible de copier le lien",
   tourSetupStep1Title: "Créer un formulaire",
   tourSetupStep1Desc:
@@ -715,8 +695,7 @@ const fr = {
   actionColumn: "Action",
   addAdmDesc: (
     <Fragment>
-      Cette page vous permet d&apos;ajouter une administration à la plateforme{" "}
-      {appName}.
+      Cette page vous permet d&apos;ajouter une administration à la plateforme {appName}.
     </Fragment>
   ),
   addAdministration: "Ajouter une administration",
@@ -724,23 +703,18 @@ const fr = {
   addAttachmentDesc: "Ajouter une nouvelle pièce jointe au lot",
   addAttributeDesc: (
     <Fragment>
-      Cette page vous permet d&apos;ajouter un attribut à la plateforme{" "}
-      {appName}.
+      Cette page vous permet d&apos;ajouter un attribut à la plateforme {appName}.
     </Fragment>
   ),
   addAttributes: "Ajouter un attribut",
   addEntity: "Ajouter",
   addEntityData: "Ajouter",
   addEntityDesc: (
-    <Fragment>
-      Cette page vous permet d&apos;ajouter une entité à la plateforme {appName}
-      .
-    </Fragment>
+    <Fragment>Cette page vous permet d&apos;ajouter une entité à la plateforme {appName}.</Fragment>
   ),
   addEntityTypeDesc: (
     <Fragment>
-      Cette page vous permet d&apos;ajouter un type d&apos;entité à la
-      plateforme {appName}.
+      Cette page vous permet d&apos;ajouter un type d&apos;entité à la plateforme {appName}.
     </Fragment>
   ),
   addLevel: "Ajouter un niveau",
@@ -748,25 +722,23 @@ const fr = {
   addOptionButton: "Ajouter une option",
   addOrgDesc: (
     <Fragment>
-      Cette page vous permet d&apos;ajouter des organisations à la plateforme{" "}
-      {appName}.
+      Cette page vous permet d&apos;ajouter des organisations à la plateforme {appName}.
     </Fragment>
   ),
   addRole: "Ajouter un rôle",
   addRoleDescription: (id) => (
     <Fragment>
-      Cette page vous permet d&apos;{id ? "modifier" : "ajouter"} des rôles sur
-      la plateforme {appName} .
+      Cette page vous permet d&apos;{id ? "modifier" : "ajouter"} des rôles sur la plateforme{" "}
+      {appName} .
     </Fragment>
   ),
   addUserDescription: (
     <Fragment>
-      Cette page vous permet d&apos;ajouter des utilisateurs à la plateforme{" "}
-      {appName}. Vous pourrez uniquement ajouter des utilisateurs pour les
-      régions relevant de votre juridiction.
+      Cette page vous permet d&apos;ajouter des utilisateurs à la plateforme {appName}. Vous pourrez
+      uniquement ajouter des utilisateurs pour les régions relevant de votre juridiction.
       <br />
-      Une fois l&apos;utilisateur ajouté, celui-ci sera notifié par e-mail afin
-      de définir son mot de passe et d&apos;accéder à la plateforme
+      Une fois l&apos;utilisateur ajouté, celui-ci sera notifié par e-mail afin de définir son mot
+      de passe et d&apos;accéder à la plateforme
     </Fragment>
   ),
   // Home Page
@@ -783,8 +755,7 @@ const fr = {
   administrationUploadFailedHint:
     "Rien n'a été modifié. Nous vous avons envoyé par e-mail un fichier répertoriant les lignes à corriger.",
   administrationUploadFailedTitle: "Votre fichier n'a pas pu être importé",
-  administrationUploadSuccessTitle:
-    "Les données d'administration ont été importées avec succès",
+  administrationUploadSuccessTitle: "Les données d'administration ont été importées avec succès",
   admLevel: "Niveau d'administration",
   admName: "Nom de l'administration",
   admNameRequired: "Le nom de l'administration est obligatoire",
@@ -813,8 +784,8 @@ const fr = {
     "Veuillez fournir des notes ou des commentaires pour refuser ou approuver la soumission",
   approversDescription: (
     <Fragment>
-      C&apos;est ici que vous pouvez voir les approbateurs de chaque formulaire
-      soumis dans différentes zones administratives :
+      C&apos;est ici que vous pouvez voir les approbateurs de chaque formulaire soumis dans
+      différentes zones administratives :
     </Fragment>
   ),
   // Misc
@@ -908,8 +879,7 @@ const fr = {
     </Fragment>
   ),
   dataUploadTitle: "Importation de données",
-  deleteAttachmentDesc:
-    "Êtes-vous sûr de vouloir supprimer cette pièce jointe ?",
+  deleteAttachmentDesc: "Êtes-vous sûr de vouloir supprimer cette pièce jointe ?",
   deleteAttachmentError: "Impossible de supprimer la pièce jointe",
   deleteAttachmentSuccess: "Pièce jointe supprimée avec succès",
   deleteAttachmentTitle: "Supprimer la pièce jointe",
@@ -919,9 +889,9 @@ const fr = {
   deleteDraftTitle: "Supprimer le brouillon",
   deleteOrganisationDesc: ({ count = 0 }) => (
     <span>
-      Il y a <b>{count} Utilisateurs</b> associés à cette organisation. Veuillez
-      réaffecter ou supprimer ce(s) utilisateur(s) avant de supprimer
-      l&apos;organisation afin d&apos;éviter des résultats inattendus
+      Il y a <b>{count} Utilisateurs</b> associés à cette organisation. Veuillez réaffecter ou
+      supprimer ce(s) utilisateur(s) avant de supprimer l&apos;organisation afin d&apos;éviter des
+      résultats inattendus
     </span>
   ),
   deleteOrganisationTitle: "Vous êtes sur le point de supprimer l'organisation",
@@ -929,8 +899,8 @@ const fr = {
   deleteText: "Supprimer",
   deleteUserDesc: (
     <Fragment>
-      L&apos;utilisateur ne pourra plus accéder à la plateforme {appName} en
-      tant qu&apos;enquêteur/administrateur, etc.
+      L&apos;utilisateur ne pourra plus accéder à la plateforme {appName} en tant
+      qu&apos;enquêteur/administrateur, etc.
     </Fragment>
   ),
   deleteUserHint:
@@ -940,8 +910,7 @@ const fr = {
   downloadAppsLinkText: "ou téléchargez à l'aide des liens ci-dessous :",
   downloadAppsQRText: (
     <Fragment>
-      Téléchargez l&apos;<b>application {apkName}</b> à l&apos;aide des codes QR
-      ci-dessous
+      Téléchargez l&apos;<b>application {apkName}</b> à l&apos;aide des codes QR ci-dessous
     </Fragment>
   ),
   downloadData: "Télécharger les données",
@@ -954,9 +923,9 @@ const fr = {
   draftCreatedByCol: "Créé par",
   draftFormDescription: (
     <p>
-      Veuillez remplir le formulaire web ci-dessous avec les réponses
-      pertinentes. Vous pouvez enregistrer vos réponses et continuer plus tard,
-      ou si vous avez terminé le formulaire, vous pouvez le soumettre.
+      Veuillez remplir le formulaire web ci-dessous avec les réponses pertinentes. Vous pouvez
+      enregistrer vos réponses et continuer plus tard, ou si vous avez terminé le formulaire, vous
+      pouvez le soumettre.
     </p>
   ),
   draftFormPublishConfirmContent:
@@ -970,8 +939,7 @@ const fr = {
   dropFile: "Déposez votre fichier ici",
   editAdmDesc: (
     <Fragment>
-      Cette page vous permet de modifier l&apos;administration de la plateforme{" "}
-      {appName}.
+      Cette page vous permet de modifier l&apos;administration de la plateforme {appName}.
     </Fragment>
   ),
   editAdministration: "Modifier l'administration",
@@ -980,8 +948,7 @@ const fr = {
   editAttachmentDesc: "Remplacer la pièce jointe existante par une nouvelle",
   editAttributeDesc: (
     <Fragment>
-      Cette page vous permet de modifier l&apos;attribut de la plateforme{" "}
-      {appName}.
+      Cette page vous permet de modifier l&apos;attribut de la plateforme {appName}.
     </Fragment>
   ),
   editAttributes: "Modifier l'attribut",
@@ -990,20 +957,17 @@ const fr = {
   editEntityData: "Modifier les données",
   editEntityDesc: (
     <Fragment>
-      Cette page vous permet de modifier l&apos;entité de la plateforme{" "}
-      {appName}.
+      Cette page vous permet de modifier l&apos;entité de la plateforme {appName}.
     </Fragment>
   ),
   editEntityTypeDesc: (
     <Fragment>
-      Cette page vous permet de modifier le type d&apos;entité de la plateforme{" "}
-      {appName}.
+      Cette page vous permet de modifier le type d&apos;entité de la plateforme {appName}.
     </Fragment>
   ),
   editOrgDesc: (
     <Fragment>
-      Cette page vous permet de modifier les organisations de la plateforme{" "}
-      {appName}.
+      Cette page vous permet de modifier les organisations de la plateforme {appName}.
     </Fragment>
   ),
   editProfile: "Modifier le profil",
@@ -1012,10 +976,8 @@ const fr = {
   endOfListLabel: "Fin de la liste",
   EntitiesDataDownload: "Téléchargement des données d'entités",
   EntitiesDataUpload: "Importation des données d'entités",
-  EntitiesDownloadPageHint:
-    "Décochez Prérempli si vous ne voulez qu'un modèle d'importation",
-  entitiesUploadSuccessTitle:
-    "Les données d'entités ont été importées avec succès",
+  EntitiesDownloadPageHint: "Décochez Prérempli si vous ne voulez qu'un modèle d'importation",
+  entitiesUploadSuccessTitle: "Les données d'entités ont été importées avec succès",
   entityIsRequired: "L'entité est obligatoire",
   entityTabTitle: "Entités",
   entityText: "Entité",
@@ -1028,16 +990,15 @@ const fr = {
     "Veuillez examiner et résoudre les dépendances avant de tenter la suppression.",
   errDeleteEntityDataTitle: "Impossible de supprimer les données",
   errDeleteEntityTitle: "Impossible de supprimer l'entité",
-  errorEntityData: (entity) =>
-    `L'administration sélectionnée n'a pas d'entités ${entity}`,
+  errorEntityData: (entity) => `L'administration sélectionnée n'a pas d'entités ${entity}`,
   errorEntityNotExists: (entity) =>
     `Malheureusement, les entités ${entity} ne sont pas encore disponibles. Veuillez contacter l'administrateur pour les ajouter`,
   errorMonitoringRequiresRegistration: (monitoring, registration) =>
     `"${monitoring}" nécessite que son formulaire d'enregistrement parent "${registration}" soit sélectionné`,
   errorURL: (
     <Fragment>
-      Veuillez vérifier à nouveau l&apos;URL ou laissez-nous vous ramener à la
-      page d&apos;accueil de {appName}{" "}
+      Veuillez vérifier à nouveau l&apos;URL ou laissez-nous vous ramener à la page d&apos;accueil
+      de {appName}{" "}
     </Fragment>
   ),
   errSaveEntityDataTitle: "Impossible d'enregistrer les données",
@@ -1051,11 +1012,10 @@ const fr = {
   exportPanelText: (
     <Fragment>
       <p>
-        Cette page affiche votre liste de demandes d&apos;exportation de
-        données.
+        Cette page affiche votre liste de demandes d&apos;exportation de données.
         <br />
-        Pour les exportations déjà générées, veuillez cliquer sur le bouton
-        Télécharger pour télécharger les données.
+        Pour les exportations déjà générées, veuillez cliquer sur le bouton Télécharger pour
+        télécharger les données.
       </p>
     </Fragment>
   ),
@@ -1069,9 +1029,7 @@ const fr = {
   formAccess: "Accès au formulaire",
   formBuilderActivateVersionDesc:
     "Cela remplacera le schéma actif actuel. L'éditeur va se recharger.",
-  formBuilderActivateVersionTitle: (v) => (
-    <Fragment>{`Activer la version ${v} ?`}</Fragment>
-  ),
+  formBuilderActivateVersionTitle: (v) => <Fragment>{`Activer la version ${v} ?`}</Fragment>,
   formBuilderArchiveConfirmDesc: (count) =>
     count > 0
       ? `Il sera retiré de la collecte de données (web et mobile) et ` +
@@ -1083,8 +1041,7 @@ const fr = {
     "Les formulaires comportant des soumissions ne peuvent pas être supprimés — gardez-le archivé ou restaurez-le.",
   formBuilderDescription: (
     <Fragment>
-      C&apos;est ici que vous pouvez créer et gérer vos formulaires. Vous pouvez
-      :
+      C&apos;est ici que vous pouvez créer et gérer vos formulaires. Vous pouvez :
       <ul>
         <li>Créer de nouveaux formulaires avec divers types de questions</li>
         <li>Modifier les formulaires existants avec contrôle de version</li>
@@ -1099,8 +1056,7 @@ const fr = {
   formBuilderImportDraggerHintXlsform: (mb) =>
     `Uniquement les fichiers .xlsx ou .xls, jusqu'à ${mb} Mo`,
   formBuilderImportFailed: "Échec de l'importation",
-  formBuilderImportFileTooLarge: (mb) =>
-    `Le fichier dépasse la limite de ${mb} Mo`,
+  formBuilderImportFileTooLarge: (mb) => `Le fichier dépasse la limite de ${mb} Mo`,
   formBuilderImportInProgress: "Importation du formulaire…",
   formBuilderImportModeCopy: "Importer comme nouvelle copie",
   formBuilderImportModeUpdate: "Mettre à jour le formulaire existant",
@@ -1109,8 +1065,7 @@ const fr = {
     "assurez-vous de mettre à jour le bon formulaire.",
   formBuilderImportOpenEditor: "Ouvrir dans l'éditeur",
   formBuilderImportParentLabel: "Formulaire d'enregistrement parent",
-  formBuilderImportParentPlaceholder:
-    "Sélectionnez un formulaire d'enregistrement",
+  formBuilderImportParentPlaceholder: "Sélectionnez un formulaire d'enregistrement",
   formBuilderImportParentRequired:
     "Un formulaire de suivi nécessite un formulaire d'enregistrement parent.",
   formBuilderImportRetryButton: "Essayer un autre fichier",
@@ -1121,15 +1076,13 @@ const fr = {
     `Un formulaire avec le même ID existe déjà dans cet environnement` +
     (count > 0 ? ` et comporte ${count} soumission(s)` : "") +
     `. La mise à jour modifie sa structure sur place ; les soumissions sont conservées.`,
-  formBuilderImportUpdateTitle: (name) =>
-    `Mettre à jour le formulaire existant "${name}" ?`,
+  formBuilderImportUpdateTitle: (name) => `Mettre à jour le formulaire existant "${name}" ?`,
   formBuilderImportXlsformNoticeDesc: (
     <div style={{ textAlign: "left", fontSize: 13, lineHeight: 1.5 }}>
       <p style={{ margin: "4px 0 8px 0", textAlign: "left" }}>
-        Votre XLSForm a été importé avec succès, mais Kobo et AIMS ne
-        fonctionnent pas de manière identique et une partie de la logique du
-        formulaire peut nécessiter un ajustement manuel pour correspondre
-        pleinement à votre original. Veuillez examiner les avertissements
+        Votre XLSForm a été importé avec succès, mais Kobo et AIMS ne fonctionnent pas de manière
+        identique et une partie de la logique du formulaire peut nécessiter un ajustement manuel
+        pour correspondre pleinement à votre original. Veuillez examiner les avertissements
         ci-dessous et tester le formulaire avant de le publier.
       </p>
       <p
@@ -1153,28 +1106,26 @@ const fr = {
           Champs calculés – les formules peuvent devoir être revérifiées
         </li>
         <li style={{ marginBottom: 4 }}>
-          Comptes de répétition dynamiques – les groupes répétables pilotés par
-          une variable peuvent nécessiter une configuration manuelle
+          Comptes de répétition dynamiques – les groupes répétables pilotés par une variable peuvent
+          nécessiter une configuration manuelle
         </li>
         <li style={{ marginBottom: 4 }}>
-          Pertinence de groupe / logique de saut – la visibilité conditionnelle
-          des groupes doit être revérifiée
+          Pertinence de groupe / logique de saut – la visibilité conditionnelle des groupes doit
+          être revérifiée
         </li>
         <li style={{ marginBottom: 4 }}>
-          Questions de suivi &quot;Autre&quot; – elles ne sont pas converties
-          automatiquement ; ajoutez-les manuellement si nécessaire
+          Questions de suivi &quot;Autre&quot; – elles ne sont pas converties automatiquement ;
+          ajoutez-les manuellement si nécessaire
         </li>
       </ul>
       <p style={{ margin: "8px 0 0 0", textAlign: "left" }}>
-        Nous recommandons de prévisualiser le formulaire complet et de tester
-        une soumission avant sa mise en service.
+        Nous recommandons de prévisualiser le formulaire complet et de tester une soumission avant
+        sa mise en service.
       </p>
     </div>
   ),
-  formBuilderImportXlsformNoticeTitle:
-    "Cette importation nécessite une vérification rapide",
-  formBuilderMonitoringFor: (name) =>
-    `Création du formulaire de suivi pour : ${name}`,
+  formBuilderImportXlsformNoticeTitle: "Cette importation nécessite une vérification rapide",
+  formBuilderMonitoringFor: (name) => `Création du formulaire de suivi pour : ${name}`,
   formBuilderParentFormError:
     "Formulaire parent introuvable ou non publié. Impossible de créer le formulaire de suivi.",
   formBuilderPreviewingBanner: (v) => (
@@ -1193,12 +1144,11 @@ const fr = {
   formColumn: "Formulaire",
   formDescription: (
     <p>
-      Veuillez remplir le formulaire web ci-dessous avec les réponses
-      pertinentes. Vous devrez répondre à toutes les questions obligatoires
-      avant de pouvoir soumettre.
+      Veuillez remplir le formulaire web ci-dessous avec les réponses pertinentes. Vous devrez
+      répondre à toutes les questions obligatoires avant de pouvoir soumettre.
       <br />
-      Une fois que vous avez soumis un formulaire web, n&apos;oubliez pas de
-      l&apos;ajouter dans un lot et de l&apos;envoyer pour approbation.
+      Une fois que vous avez soumis un formulaire web, n&apos;oubliez pas de l&apos;ajouter dans un
+      lot et de l&apos;envoyer pour approbation.
     </p>
   ),
   // Draft Webform
@@ -1234,8 +1184,7 @@ const fr = {
   manageAttributes: "Gérer les attributs",
   manageAttributeText: (
     <Fragment>
-      C&apos;est ici que vous gérez les attributs en fonction de leurs champs.
-      Vous pouvez :
+      C&apos;est ici que vous gérez les attributs en fonction de leurs champs. Vous pouvez :
       <ul>
         <li>Ajouter un nouvel attribut</li>
         <li>Modifier un attribut existant</li>
@@ -1262,8 +1211,7 @@ const fr = {
   manageEntities: "Gérer les entités",
   manageEntitiesText: (
     <Fragment>
-      C&apos;est ici que vous gérez les entités en fonction de leurs champs.
-      Vous pouvez :
+      C&apos;est ici que vous gérez les entités en fonction de leurs champs. Vous pouvez :
       <ul>
         <li>Ajouter une nouvelle entité</li>
         <li>Modifier une entité existante</li>
@@ -1274,8 +1222,8 @@ const fr = {
   manageEntityTypes: "Gérer les types d'entité",
   manageEntityTypesText: (
     <Fragment>
-      C&apos;est ici que vous gérez les types d&apos;entité en fonction de leurs
-      champs. Vous pouvez :
+      C&apos;est ici que vous gérez les types d&apos;entité en fonction de leurs champs. Vous pouvez
+      :
       <ul>
         <li>Ajouter un nouveau type d&apos;entité</li>
         <li>Modifier un type d&apos;entité existant</li>
@@ -1293,8 +1241,8 @@ const fr = {
   manageRolesTitle: "Gérer les rôles",
   manageUserText: (
     <Fragment>
-      C&apos;est ici que vous gérez les utilisateurs en fonction de leurs rôles,
-      régions et accès aux questionnaires . Vous pouvez :
+      C&apos;est ici que vous gérez les utilisateurs en fonction de leurs rôles, régions et accès
+      aux questionnaires . Vous pouvez :
       <ul>
         <li>Ajouter un nouvel utilisateur</li>
         <li>Modifier un utilisateur existant</li>
@@ -1318,14 +1266,14 @@ const fr = {
   mobileNameRequired: "Le nom est obligatoire",
   mobilePanelAddDesc: (
     <Fragment>
-      Cette page vous permet d&apos;ajouter des collecteurs de données mobiles à
-      la plateforme {appName} .
+      Cette page vous permet d&apos;ajouter des collecteurs de données mobiles à la plateforme{" "}
+      {appName} .
     </Fragment>
   ),
   mobilePanelEditDesc: (
     <Fragment>
-      Cette page vous permet de modifier les collecteurs de données mobiles sur
-      la plateforme {appName} .
+      Cette page vous permet de modifier les collecteurs de données mobiles sur la plateforme{" "}
+      {appName} .
     </Fragment>
   ),
   mobilePanelText: (
@@ -1347,8 +1295,8 @@ const fr = {
       C&apos;est ici que vous :
       <ul>
         <li>
-          Obtenez la liste des formulaires qui ont été collectés pour ce point
-          de données (nouveau et mise à jour)
+          Obtenez la liste des formulaires qui ont été collectés pour ce point de données (nouveau
+          et mise à jour)
         </li>
         <li>Modifiez les données de suivi</li>
       </ul>
@@ -1387,20 +1335,15 @@ const fr = {
     <Fragment>
       C&apos;est ici que vous :
       <ul>
-        <li>
-          Consultez les approbations de données en attente de votre approbation{" "}
-        </li>
-        <li>
-          Consultez les approbations en attente de vos approbateurs subordonnés
-        </li>
+        <li>Consultez les approbations de données en attente de votre approbation </li>
+        <li>Consultez les approbations en attente de vos approbateurs subordonnés</li>
         <li>Attribuez des approbateurs subordonnés</li>
       </ul>
     </Fragment>
   ),
   // Upload Data
   passwordCriteriaError: "Critères de mot de passe incorrects",
-  passwordMatchError:
-    "Les deux mots de passe que vous avez saisis ne correspondent pas !",
+  passwordMatchError: "Les deux mots de passe que vous avez saisis ne correspondent pas !",
   // Log in
   passwordRule1: "Caractère minuscule",
   passwordRule2: "Chiffres",
@@ -1479,20 +1422,16 @@ const fr = {
   successEntityDataUpdated: "Données de l'entité mises à jour",
   successUpdatedEntity: "Entité mise à jour",
   successUpdatedOrg: "Organisation mise à jour",
-  templateDownloadAdministrationHint:
-    "Si vous n'avez pas encore de modèle, veuillez ",
-  templateDownloadEntityHint:
-    "Si vous n'avez pas encore de modèle d'entité, veuillez ",
-  templateDownloadHint:
-    "Si vous n'avez pas encore de modèle, veuillez télécharger",
+  templateDownloadAdministrationHint: "Si vous n'avez pas encore de modèle, veuillez ",
+  templateDownloadEntityHint: "Si vous n'avez pas encore de modèle d'entité, veuillez ",
+  templateDownloadHint: "Si vous n'avez pas encore de modèle, veuillez télécharger",
   templateFetchFail: "Impossible de récupérer le modèle",
   totalMonitoring: "Total du suivi",
   tourApprovals: "Placeat impedit iure quaerat neque sit quasi",
   tourApprovers: "Magni provident aliquam harum cupiditate iste",
   tourControlCenter: "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
   tourDataUploads: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
-  tourDataUploadsPanel:
-    "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
+  tourDataUploadsPanel: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
   //downloads
   tourExports: "Velit amet omnis dolores. Ad eveniet ex beatae dolorum",
   tourManageData: "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
@@ -1518,11 +1457,10 @@ const fr = {
   uploadText: "Importer",
   uploadThankyouText: (
     <Fragment>
-      Merci d&apos;avoir importé le fichier de données. Veuillez noter que les
-      données seront validées par le système . Vous serez notifié par e-mail si
-      les données échouent aux tests de validation . Les erreurs de validation à
-      corriger seront également jointes. S&apos;il n&apos;y a aucune erreur de
-      validation , les données seront transmises pour vérification, approbation
+      Merci d&apos;avoir importé le fichier de données. Veuillez noter que les données seront
+      validées par le système . Vous serez notifié par e-mail si les données échouent aux tests de
+      validation . Les erreurs de validation à corriger seront également jointes. S&apos;il n&apos;y
+      a aucune erreur de validation , les données seront transmises pour vérification, approbation
       et certification
     </Fragment>
   ),

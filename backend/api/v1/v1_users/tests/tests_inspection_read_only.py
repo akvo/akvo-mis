@@ -39,11 +39,14 @@ class InspectionReadOnlyMixin(TenantTestHelperMixin):
     def build(self):
         self.acme = self.create_tenant("acme", ["Country"], "Kenya")
         self.operator = SystemUser.objects.create(
-            email="ops@akvo.org", is_platform_admin=True, tenant=None,
+            email="ops@akvo.org",
+            is_platform_admin=True,
+            tenant=None,
             first_name="Ops",
         )
         inspection = TenantInspection.objects.create(
-            operator=self.operator, tenant=self.acme.tenant,
+            operator=self.operator,
+            tenant=self.acme.tenant,
             code_hash="y" * 64,
         )
         token = TenantInspectionToken.for_inspection(inspection)
@@ -78,16 +81,17 @@ class InspectionReadOnlyMixin(TenantTestHelperMixin):
         for method, path, payload in WRITE_CASES:
             with self.subTest(path=path, method=method):
                 response = getattr(self.client, method.lower())(
-                    path, payload, content_type="application/json",
-                    HTTP_HOST="acme.app.com", **self.auth,
+                    path,
+                    payload,
+                    content_type="application/json",
+                    HTTP_HOST="acme.app.com",
+                    **self.auth,
                 )
                 self.assertEqual(response.status_code, 403)
                 self.assertIn(refused_by, response.json())
         for path in MUTATING_GETS:
             with self.subTest(path=path, method="GET"):
-                response = self.client.get(
-                    path, HTTP_HOST="acme.app.com", **self.auth
-                )
+                response = self.client.get(path, HTTP_HOST="acme.app.com", **self.auth)
                 self.assertEqual(response.status_code, 403)
                 self.assertIn(refused_by, response.json())
         with self.subTest(path="/api/v1/upload/images", method="POST"):
@@ -97,7 +101,8 @@ class InspectionReadOnlyMixin(TenantTestHelperMixin):
             response = self.client.post(
                 "/api/v1/upload/images",
                 {"file": BytesIO(b"not-an-image")},
-                HTTP_HOST="acme.app.com", **self.auth,
+                HTTP_HOST="acme.app.com",
+                **self.auth,
             )
             self.assertEqual(response.status_code, 403)
             self.assertIn(refused_by, response.json())
@@ -132,7 +137,8 @@ class InspectionReadOnlyTestCase(TestCase, InspectionReadOnlyMixin):
             "/api/v1/embed/anything",
             {},
             content_type="application/json",
-            HTTP_HOST="acme.app.com", **self.auth,
+            HTTP_HOST="acme.app.com",
+            **self.auth,
         )
         self.assertEqual(response.status_code, 403)
         self.assertIn("message", response.json())
@@ -146,9 +152,7 @@ class InspectionReadOnlyTestCase(TestCase, InspectionReadOnlyMixin):
 
 @override_settings(BASE_DOMAIN="app.com")
 @modify_settings(MIDDLEWARE={"remove": "middleware.tenant.TenantMiddleware"})
-class InspectionReadOnlyWithoutMiddlewareTestCase(
-    TestCase, InspectionReadOnlyMixin
-):
+class InspectionReadOnlyWithoutMiddlewareTestCase(TestCase, InspectionReadOnlyMixin):
     """The authentication guard alone, with the middleware removed.
 
     Testing the two guards only together proves nothing about either,

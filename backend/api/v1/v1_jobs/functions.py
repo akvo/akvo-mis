@@ -7,7 +7,7 @@ def tr(obj):
 
 
 def contain_numbers(input_string):
-    return bool(re.search(r'\d', input_string))
+    return bool(re.search(r"\d", input_string))
 
 
 class HText(str):
@@ -42,10 +42,7 @@ class ValidationText(enum.Enum):
     duplicated_data_id = "--data_id-- is a duplicate data id"
     geo_required = "geolocation is required and cannot be edited later"
     parent_id_required = "parent_id is required for monitoring data"
-    invalid_parent_id = (
-        "--parent_id-- is not a valid registration for this form")
-    invalid_attribute_options = (
-            "invalid attribute options: {}, available options: {}")
+    invalid_parent_id = "--parent_id-- is not a valid registration for this form"
+    invalid_attribute_options = "invalid attribute options: {}, available options: {}"
     administration_empty_row = "Row has no administration names"
-    administration_root_mismatch = (
-            "First column must be the top level name: {}")
+    administration_root_mismatch = "First column must be the top level name: {}"

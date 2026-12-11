@@ -114,8 +114,7 @@ class Command(BaseCommand):
             "--registration",
             action="store_true",
             help=(
-                "Seed registration (parent) data only,"
-                "exclude monitoring (child) data"
+                "Seed registration (parent) data only,exclude monitoring (child) data"
             ),
         )
 
@@ -134,19 +133,18 @@ class Command(BaseCommand):
 
             if options.get("revert"):
                 self._log_info(
-                    f"\n{'='*60}\n"
+                    f"\n{'=' * 60}\n"
                     f"Reverting Flow Data Seeding\n"
                     f"Form ID: {config.flow_form_id}\n"
                 )
                 total_reverted = revert_form_data(form=form)
                 self._log_info(
-                    "Total reverted records"
-                    f"including children: {total_reverted}"
+                    f"Total reverted recordsincluding children: {total_reverted}"
                 )
                 return
 
             self._log_info(
-                f"\n{'='*60}\n"
+                f"\n{'=' * 60}\n"
                 f"Starting Flow Data Seeding\n"
                 f"Form ID: {config.flow_form_id}\n"
             )
@@ -156,9 +154,7 @@ class Command(BaseCommand):
             photo_log = downloader.load_success_log()
             if photo_log:
                 AnswerProcessor.set_photo_url_map(photo_log)
-                self._log_info(
-                    f"Loaded {len(photo_log)} pre-downloaded photo(s)"
-                )
+                self._log_info(f"Loaded {len(photo_log)} pre-downloaded photo(s)")
 
             if registration_only:
                 self._log_info(
@@ -170,12 +166,12 @@ class Command(BaseCommand):
 
             # Add success column (default 'No')
             parent_df = parent_df.copy()
-            parent_df['success'] = 'No'
+            parent_df["success"] = "No"
             for form_id in list(child_data_dict.keys()):
                 df = child_data_dict[form_id]
                 if df is not None and not df.empty:
                     df = df.copy()
-                    df['success'] = 'No'
+                    df["success"] = "No"
                     child_data_dict[form_id] = df
 
             # load administration mappings
@@ -186,11 +182,7 @@ class Command(BaseCommand):
             seeded_parents = form.form_form_data.filter(
                 name__startswith=FLOW_PREFIX,
             ).all()
-            seeded_children = [
-                c
-                for d in seeded_parents
-                for c in d.children.all()
-            ]
+            seeded_children = [c for d in seeded_parents for c in d.children.all()]
 
             # Process data
             total_existing_parent = len(seeded_parents)
@@ -210,18 +202,14 @@ class Command(BaseCommand):
                             child_dp_id = child_row[CsvColumns.DATAPOINT_ID]
                             if parent_dp_id not in parent_children_map:
                                 parent_children_map[parent_dp_id] = []
-                            parent_children_map[parent_dp_id].append(
-                                child_dp_id
-                            )
+                            parent_children_map[parent_dp_id].append(child_dp_id)
 
             # Prepare questions for all child forms
             child_questions_dict = {}
             child_data_groups_dict = {}
 
             if not registration_only and len(child_data_dict) > 0:
-                child_questions_dict = load_questions_for_child_forms(
-                    child_data_dict
-                )
+                child_questions_dict = load_questions_for_child_forms(child_data_dict)
 
                 # Group children by parent datapoint_id for each form
                 # In Akvo Flow, monitoring submissions reference parent via
@@ -244,15 +232,15 @@ class Command(BaseCommand):
                         adm_db_mappings=adm_db_mappings,
                     )
                     if not admin_id:
-                        invalid_answers.append({
-                            "mis_form_id": form.pk,
-                            "mis_question_id": None,
-                            "mis_question_type": "administration",
-                            "flow_data_id": (
-                                parent_row[CsvColumns.DATAPOINT_ID]
-                            ),
-                            "value": parent_row[CsvColumns.ADMINISTRATION],
-                        })
+                        invalid_answers.append(
+                            {
+                                "mis_form_id": form.pk,
+                                "mis_question_id": None,
+                                "mis_question_type": "administration",
+                                "flow_data_id": (parent_row[CsvColumns.DATAPOINT_ID]),
+                                "value": parent_row[CsvColumns.ADMINISTRATION],
+                            }
+                        )
                         continue
 
                     # Create parent answers
@@ -266,18 +254,18 @@ class Command(BaseCommand):
                     if len(p_answers) == 0:
                         continue
 
-                    parent_exists = next(filter(
-                        lambda er: (
-                            er.id == int(
-                                parent_row[CsvColumns.DATAPOINT_ID]
-                            ) or
-                            FLOW_PREFIX + str(
-                                parent_row[CsvColumns.DATAPOINT_ID]
-                            )
-                            in er.name
+                    parent_exists = next(
+                        filter(
+                            lambda er: (
+                                er.id == int(parent_row[CsvColumns.DATAPOINT_ID])
+                                or FLOW_PREFIX
+                                + str(parent_row[CsvColumns.DATAPOINT_ID])
+                                in er.name
+                            ),
+                            seeded_parents,
                         ),
-                        seeded_parents
-                    ), None)
+                        None,
+                    )
                     # Create parent FormData
                     parent_form_data = create_form_data(
                         row=parent_row,
@@ -289,7 +277,7 @@ class Command(BaseCommand):
                     if not parent_form_data:
                         print(
                             "No parent form data created",
-                            parent_row[CsvColumns.DATAPOINT_ID]
+                            parent_row[CsvColumns.DATAPOINT_ID],
                         )
                         continue
 
@@ -308,7 +296,7 @@ class Command(BaseCommand):
                         total_new_parent += 1
 
                     # Mark parent as success
-                    parent_df.at[idx, 'success'] = 'Yes'
+                    parent_df.at[idx, "success"] = "Yes"
 
                     # Process child rows (only if not registration-only mode)
                     if child_data_groups_dict:
@@ -322,24 +310,25 @@ class Command(BaseCommand):
                         )
                         # Count only new records, not updates
                         total_new_child += sum(
-                            1 for r in c_results if r.get('is_new', True)
+                            1 for r in c_results if r.get("is_new", True)
                         )
                         invalid_answers.extend(c_invalid)
 
                         # Mark successful children in respective DataFrames
                         for result in c_results:
-                            child_form_id = result.get('form_id')
+                            child_form_id = result.get("form_id")
                             if child_form_id in child_data_dict:
                                 child_mask = (
                                     child_data_dict[child_form_id][
                                         CsvColumns.DATAPOINT_ID
-                                    ] == result['flow_data_id']
+                                    ]
+                                    == result["flow_data_id"]
                                 )
-                                success_value = 'Yes'
-                                if result.get('is_incomplete', False):
-                                    success_value = 'Partial'
+                                success_value = "Yes"
+                                if result.get("is_incomplete", False):
+                                    success_value = "Partial"
                                 child_data_dict[child_form_id].loc[
-                                    child_mask, 'success'
+                                    child_mask, "success"
                                 ] = success_value
 
                 except Exception as e:
@@ -361,34 +350,21 @@ class Command(BaseCommand):
                     "invalid_values",
                     f"{config.flow_form_id}_invalid_values_data.csv",
                 )
-                invalid_df.to_csv(
-                    invalid_file_path, index=False, encoding="utf-8"
-                )
+                invalid_df.to_csv(invalid_file_path, index=False, encoding="utf-8")
                 self._log_warning(
                     f"Saved {len(invalid_answers)} invalid answers to "
                     f"{invalid_file_path}"
                 )
 
             self._log_success(
-                f"Successfully completed seeding for form "
-                f"{config.flow_form_id}"
+                f"Successfully completed seeding for form {config.flow_form_id}"
             )
             # Statistics
-            self._log_info(
-                f"Total existing registration: {total_existing_parent}"
-            )
-            self._log_info(
-                f"Total new registration: {total_new_parent}"
-            )
-            self._log_info(
-                f"Total existing monitoring: {total_existing_child}"
-            )
-            self._log_info(
-                f"Total new monitoring: {total_new_child}"
-            )
-            self._log_info(
-                f"Total invalid answers encountered: {len(invalid_answers)}"
-            )
+            self._log_info(f"Total existing registration: {total_existing_parent}")
+            self._log_info(f"Total new registration: {total_new_parent}")
+            self._log_info(f"Total existing monitoring: {total_existing_child}")
+            self._log_info(f"Total new monitoring: {total_new_child}")
+            self._log_info(f"Total invalid answers encountered: {len(invalid_answers)}")
 
             # Write back CSVs with success column
             parent_csv_path = os.path.join(
@@ -408,23 +384,19 @@ class Command(BaseCommand):
                             FilePaths.OUTPUT_DIR,
                             f"{config.flow_form_id}_child_data_{form_id}.csv",
                         )
-                        child_df.to_csv(
-                            child_csv_path, index=False, encoding="utf-8"
-                        )
+                        child_df.to_csv(child_csv_path, index=False, encoding="utf-8")
                         self._log_info(f"Updated child CSV: {child_csv_path}")
 
             # Log success summary
-            parent_success = (parent_df['success'] == 'Yes').sum()
+            parent_success = (parent_df["success"] == "Yes").sum()
             parent_total = len(parent_df)
-            self._log_info(
-                f"Parent success: {parent_success}/{parent_total}"
-            )
+            self._log_info(f"Parent success: {parent_success}/{parent_total}")
 
             # Log success summary for each child form
             if not registration_only and len(child_data_dict) > 0:
                 for form_id, child_df in child_data_dict.items():
                     if child_df is not None and not child_df.empty:
-                        child_success = (child_df['success'] == 'Yes').sum()
+                        child_success = (child_df["success"] == "Yes").sum()
                         child_total = len(child_df)
                         self._log_info(
                             f"Child form {form_id} success: "

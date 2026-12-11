@@ -4,11 +4,7 @@ import { Button, Space } from "antd";
 import { Map } from "akvo-charts";
 import { store, geo, config } from "../../lib";
 
-import {
-  ZoomInOutlined,
-  ZoomOutOutlined,
-  FullscreenOutlined,
-} from "@ant-design/icons";
+import { ZoomInOutlined, ZoomOutOutlined, FullscreenOutlined } from "@ant-design/icons";
 import "./style.scss";
 import { buildOffsetCoordinates } from "./overlapUtils";
 
@@ -37,9 +33,7 @@ const MapView = ({ dataset, loading, position }) => {
         return `<span style="background: conic-gradient(${d.values
           .map(
             (v, i) =>
-              `${v.color} ${i * (100 / d.values.length)}% ${
-                (i + 1) * (100 / d.values.length)
-              }%`
+              `${v.color} ${i * (100 / d.values.length)}% ${(i + 1) * (100 / d.values.length)}%`
           )
           .join(", ")})"></span>`;
       }
@@ -93,9 +87,7 @@ const MapView = ({ dataset, loading, position }) => {
     if (lg.current && !loading) {
       lg.current.clearLayers();
 
-      const filteredDataset = dataset.filter(
-        (d) => !d?.hidden && geo.hasValidPoint(d)
-      );
+      const filteredDataset = dataset.filter((d) => !d?.hidden && geo.hasValidPoint(d));
 
       const offsets = buildOffsetCoordinates(filteredDataset);
 
@@ -104,9 +96,7 @@ const MapView = ({ dataset, loading, position }) => {
         const finalCoords = geo.fixCoordinates(offsetCoords);
 
         const hasNumericValue =
-          d?.value !== null &&
-          typeof d?.value !== "undefined" &&
-          !isNaN(d.value);
+          d?.value !== null && typeof d?.value !== "undefined" && !isNaN(d.value);
 
         const popupLink = document.createElement("a");
         popupLink.href = `/control-center/data/${encodeURIComponent(
@@ -119,9 +109,7 @@ const MapView = ({ dataset, loading, position }) => {
 
         const marker = L.marker(finalCoords, {
           icon: L.divIcon({
-            className: `custom-marker ${
-              d?.values?.length > 1 ? "multiple-option" : ""
-            }`,
+            className: `custom-marker ${d?.values?.length > 1 ? "multiple-option" : ""}`,
             iconSize: [32, 32],
             iconAnchor: [16, 16],
             html: renderMarker(d),

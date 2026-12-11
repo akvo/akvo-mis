@@ -19,16 +19,15 @@ class InspectionRevocationTestCase(TestCase, TenantTestHelperMixin):
             email="ops@akvo.org", is_platform_admin=True, tenant=None
         )
         inspection = TenantInspection.objects.create(
-            operator=self.operator, tenant=self.acme.tenant,
+            operator=self.operator,
+            tenant=self.acme.tenant,
             code_hash="z" * 64,
         )
         token = TenantInspectionToken.for_inspection(inspection)
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
 
     def profile(self):
-        return self.client.get(
-            "/api/v1/profile", HTTP_HOST="acme.app.com", **self.auth
-        )
+        return self.client.get("/api/v1/profile", HTTP_HOST="acme.app.com", **self.auth)
 
     def test_works_while_the_operator_holds_the_flag(self):
         self.assertEqual(self.profile().status_code, 200)

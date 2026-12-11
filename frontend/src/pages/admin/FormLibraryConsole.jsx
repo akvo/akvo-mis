@@ -1,18 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Row,
-  Col,
-  Table,
-  Button,
-  Tag,
-  Space,
-  Input,
-  Select,
-  Empty,
-  Dropdown,
-  Modal,
-} from "antd";
+import { Row, Col, Table, Button, Tag, Space, Input, Select, Empty, Dropdown, Modal } from "antd";
 import {
   PlusOutlined,
   SearchOutlined,
@@ -107,9 +95,7 @@ const FormLibraryConsole = () => {
   );
 
   useEffect(() => {
-    setExpandedKeys(
-      templates.filter((t) => (t.monitoring || []).length > 0).map((t) => t.id)
-    );
+    setExpandedKeys(templates.filter((t) => (t.monitoring || []).length > 0).map((t) => t.id));
   }, [templates]);
 
   const onDelete = (id) => {
@@ -199,11 +185,7 @@ const FormLibraryConsole = () => {
   ];
 
   const onNewTemplateClick = (info) => {
-    navigate(
-      info.key === "promote"
-        ? "/admin/form-library/promote"
-        : "/admin/form-library/create"
-    );
+    navigate(info.key === "promote" ? "/admin/form-library/promote" : "/admin/form-library/create");
   };
 
   const columns = [
@@ -216,16 +198,13 @@ const FormLibraryConsole = () => {
           <Space direction="vertical" size={2}>
             <Space>
               <Tag color={isMon ? "blue" : "geekblue"}>
-                {isMon
-                  ? text.formBuilderMonitoringType
-                  : text.formBuilderRegistrationType}
+                {isMon ? text.formBuilderMonitoringType : text.formBuilderRegistrationType}
               </Tag>
               <span style={{ fontWeight: 500 }}>{r.name}</span>
             </Space>
             {!r._isChild && r.source && (
               <div style={{ color: "rgba(0,0,0,0.35)", fontSize: 11 }}>
-                {text.consoleFLPromotedFrom}{" "}
-                {r.source.tenant_name || r.source.tenant_id} ·{" "}
+                {text.consoleFLPromotedFrom} {r.source.tenant_name || r.source.tenant_id} ·{" "}
                 {r.source.promoted_at}
               </div>
             )}
@@ -280,10 +259,7 @@ const FormLibraryConsole = () => {
       key: "actions",
       width: 80,
       render: (_, r) => (
-        <Dropdown
-          trigger={["click"]}
-          menu={{ items: rowMenuItems(r), onClick: onRowMenuClick(r) }}
-        >
+        <Dropdown trigger={["click"]} menu={{ items: rowMenuItems(r), onClick: onRowMenuClick(r) }}>
           <Button size="small" icon={<MoreOutlined />} />
         </Dropdown>
       ),
@@ -295,16 +271,11 @@ const FormLibraryConsole = () => {
       <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
         <Col>
           <h2 style={{ marginBottom: 0 }}>{text.formLibraryTitle}</h2>
-          <p style={{ color: "rgba(0,0,0,0.45)", marginBottom: 0 }}>
-            {text.consoleFLDescription}
-          </p>
+          <p style={{ color: "rgba(0,0,0,0.45)", marginBottom: 0 }}>{text.consoleFLDescription}</p>
         </Col>
         <Col>
           <Space>
-            <Button
-              icon={<TagsOutlined />}
-              onClick={() => setCategoriesOpen(true)}
-            >
+            <Button icon={<TagsOutlined />} onClick={() => setCategoriesOpen(true)}>
               {text.consoleFLManageCategories}
             </Button>
             <Dropdown

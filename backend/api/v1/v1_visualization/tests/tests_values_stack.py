@@ -322,9 +322,7 @@ class ValuesStackTestCases(VisualizationValuesTestMixin, APITestCase):
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class ValuesStackByQuestionTestCases(
-    VisualizationValuesTestMixin, APITestCase
-):
+class ValuesStackByQuestionTestCases(VisualizationValuesTestMixin, APITestCase):
     """stack_by=option + stack_question_id: stacking by ANOTHER question.
 
     Same fixture as above. The two questions in play:
@@ -440,9 +438,7 @@ class ValuesStackByQuestionTestCases(
         self.assertEqual(rows["Active"]["Feature Y"], 100.0)
         self.assertEqual(rows["Active"]["Feature Z"], 50.0)
         # Over 100 on purpose: one submission belongs to several stacks.
-        self.assertEqual(
-            sum(rows["Active"][k] for k in data["stack_labels"]), 200.0
-        )
+        self.assertEqual(sum(rows["Active"][k] for k in data["stack_labels"]), 200.0)
         # And the bar order still follows the counts, not the shares.
         self.assertEqual(
             data["labels"],
@@ -584,9 +580,7 @@ class ValuesStackByQuestionTestCases(
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class PendingParentExclusionTestCases(
-    VisualizationValuesTestMixin, APITestCase
-):
+class PendingParentExclusionTestCases(VisualizationValuesTestMixin, APITestCase):
     """D-3 / S-7: an unapproved registration is not a site.
 
     `measure=current_state` filters its parents itself. The

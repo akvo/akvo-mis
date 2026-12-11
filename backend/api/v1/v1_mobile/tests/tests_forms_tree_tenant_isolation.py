@@ -24,18 +24,14 @@ class FormsTreeTenantIsolationTestCase(TenantIsolationTestCase):
         return tenant
 
     def test_tree_excludes_another_tenants_registration_form(self):
-        res = self.client.get(
-            "/api/v1/forms-tree", **self.auth(self.a["user"])
-        )
+        res = self.client.get("/api/v1/forms-tree", **self.auth(self.a["user"]))
         self.assertEqual(res.status_code, 200)
         names = [f["name"] for f in res.json()]
         self.assertIn("acme-form", names)
         self.assertNotIn("beta-form", names)
 
     def test_tree_excludes_another_tenants_monitoring_child(self):
-        res = self.client.get(
-            "/api/v1/forms-tree", **self.auth(self.a["user"])
-        )
+        res = self.client.get("/api/v1/forms-tree", **self.auth(self.a["user"]))
         self.assertEqual(res.status_code, 200)
         children = [c["name"] for f in res.json() for c in f["children"]]
         self.assertIn("acme-monitoring", children)

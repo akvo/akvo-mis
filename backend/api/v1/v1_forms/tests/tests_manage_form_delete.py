@@ -72,13 +72,11 @@ class ManageFormDeleteTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def _create_form(self):
         res = self.client.post(

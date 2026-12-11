@@ -55,17 +55,13 @@ const toQuery = (params) => {
     if (value === null || typeof value === "undefined") {
       return;
     }
-    (Array.isArray(value) ? value : [value]).forEach((v) =>
-      query.append(key, v)
-    );
+    (Array.isArray(value) ? value : [value]).forEach((v) => query.append(key, v));
   });
   return query.toString();
 };
 
 const sendRequest = (endpoint, params) =>
-  api
-    .get(endpoint, { params, paramsSerializer: toQuery })
-    .then((res) => res.data);
+  api.get(endpoint, { params, paramsSerializer: toQuery }).then((res) => res.data);
 
 /**
  * Generic visualization fetch hook. Endpoint-and-params generic, with a

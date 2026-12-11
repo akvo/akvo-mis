@@ -49,11 +49,7 @@ const EMPTY = {
   match: "all",
 };
 
-const draw = ({
-  questions = [STATUS, SOURCE],
-  value = EMPTY,
-  disabled = false,
-} = {}) => {
+const draw = ({ questions = [STATUS, SOURCE], value = EMPTY, disabled = false } = {}) => {
   const onChange = jest.fn();
   const utils = render(
     <DashboardViewFilters
@@ -72,8 +68,7 @@ const draw = ({
 
 const button = () => screen.getByTestId("question-filters-button");
 const togglePanel = () => fireEvent.click(button());
-const group = (question) =>
-  screen.getByTestId(`question-filter-${question.form}-${question.name}`);
+const group = (question) => screen.getByTestId(`question-filter-${question.form}-${question.name}`);
 const box = (label) => screen.getByLabelText(label);
 const apply = () => screen.getByTestId("question-filters-apply");
 const clearAll = () => screen.getByTestId("question-filters-clear");
@@ -94,13 +89,9 @@ describe("rendering", () => {
     togglePanel();
     expect(within(group(STATUS)).getByText(STATUS.label)).toBeInTheDocument();
     expect(within(group(SOURCE)).getByText(SOURCE.label)).toBeInTheDocument();
-    [
-      "Operational",
-      "Non-operational",
-      "Ground water",
-      "Surface water",
-      "Rainwater",
-    ].forEach((label) => expect(box(label)).not.toBeChecked());
+    ["Operational", "Non-operational", "Ground water", "Surface water", "Rainwater"].forEach(
+      (label) => expect(box(label)).not.toBeChecked()
+    );
   });
 
   test("the panel says what ticking does", () => {
@@ -258,10 +249,7 @@ describe("review fixes", () => {
 
   test("a question without options is left out of the panel", () => {
     const { onChange } = draw({
-      questions: [
-        STATUS,
-        { form: 7002, name: "empty", label: "Empty", options: [] },
-      ],
+      questions: [STATUS, { form: 7002, name: "empty", label: "Empty", options: [] }],
     });
     togglePanel();
     expect(screen.queryByText("Empty")).toBeNull();
@@ -311,9 +299,7 @@ describe("active filters show as chips (ActiveFilterChips)", () => {
     const section = container.querySelector(".dashboard-view-filters-chips");
     expect(section).not.toBeNull();
     expect(
-      container.querySelector(
-        ".dashboard-view-filters-inner .dashboard-view-filters-chips"
-      )
+      container.querySelector(".dashboard-view-filters-inner .dashboard-view-filters-chips")
     ).toBeNull();
   });
 });

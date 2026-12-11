@@ -70,12 +70,7 @@ const ResetForm = () => {
         <Input placeholder={text.loginEmailPlaceholder} />
       </Form.Item>
       <Form.Item style={{ marginTop: 8 }}>
-        <Button
-          type="primary"
-          htmlType="submit"
-          shape="round"
-          loading={loading}
-        >
+        <Button type="primary" htmlType="submit" shape="round" loading={loading}>
           {text.sendInstructions}
         </Button>
       </Form.Item>

@@ -84,23 +84,15 @@ class HostCollisionTestCase(SimpleTestCase):
     """
 
     def test_the_console_host_is_refused(self):
-        self.assertEqual(
-            host_collision_reason("admin"), HOST_RESERVED_MESSAGE
-        )
+        self.assertEqual(host_collision_reason("admin"), HOST_RESERVED_MESSAGE)
 
     @override_settings(EMBED_HOST="https://embed.app.com")
     def test_the_embed_host_is_refused(self):
-        self.assertEqual(
-            host_collision_reason("embed"), HOST_RESERVED_MESSAGE
-        )
+        self.assertEqual(host_collision_reason("embed"), HOST_RESERVED_MESSAGE)
 
     def test_the_community_forum_host_is_refused(self):
-        self.assertEqual(
-            host_collision_reason("community"), HOST_RESERVED_MESSAGE
-        )
-        self.assertEqual(
-            host_collision_reason("Community"), HOST_RESERVED_MESSAGE
-        )
+        self.assertEqual(host_collision_reason("community"), HOST_RESERVED_MESSAGE)
+        self.assertEqual(host_collision_reason("Community"), HOST_RESERVED_MESSAGE)
 
     def test_an_ordinary_name_is_allowed(self):
         self.assertIsNone(host_collision_reason("acme"))
@@ -111,9 +103,7 @@ class ReservedTermsTestCase(SimpleTestCase):
 
     def test_platform_hosts_are_refused(self):
         for name in ("admin", "platform", "api", "www", "console"):
-            self.assertEqual(
-                self_service_reason(name), RESERVED_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), RESERVED_MESSAGE, name)
 
     def test_domain_control_addresses_are_refused(self):
         """RFC 2142 names a CA will mail to validate domain control.
@@ -123,22 +113,16 @@ class ReservedTermsTestCase(SimpleTestCase):
         group is in the list at all.
         """
         for name in ("postmaster", "webmaster", "abuse", "security"):
-            self.assertEqual(
-                self_service_reason(name), RESERVED_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), RESERVED_MESSAGE, name)
 
     def test_environment_and_brand_names_are_refused(self):
         for name in ("staging", "demo", "akvo", "mis", "default"):
-            self.assertEqual(
-                self_service_reason(name), RESERVED_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), RESERVED_MESSAGE, name)
 
     def test_hyphen_spellings_collapse_onto_the_same_term(self):
         # `no-reply` normalises to `noreply`, so the list needs only
         # one spelling of each.
-        self.assertEqual(
-            self_service_reason("no-reply"), RESERVED_MESSAGE
-        )
+        self.assertEqual(self_service_reason("no-reply"), RESERVED_MESSAGE)
 
     def test_a_reserved_term_as_a_prefix_is_allowed(self):
         """Exact match only -- the bare term is what reads as ours."""
@@ -157,9 +141,7 @@ class ReservedTermsTestCase(SimpleTestCase):
         convention that does.
         """
         self.assertIsNone(self_service_reason("health"))
-        self.assertEqual(
-            self_service_reason("healthz"), RESERVED_MESSAGE
-        )
+        self.assertEqual(self_service_reason("healthz"), RESERVED_MESSAGE)
 
     def test_the_public_surface_never_raises(self):
         """Review Focus 5.
@@ -183,17 +165,13 @@ class CountryNamesTestCase(SimpleTestCase):
 
     def test_country_names_are_refused(self):
         for name in ("indonesia", "senegal", "south-sudan", "kenya"):
-            self.assertEqual(
-                self_service_reason(name), COUNTRY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), COUNTRY_MESSAGE, name)
 
     def test_punctuation_and_accents_do_not_help(self):
         # `Côte d'Ivoire` normalises to the same key as either
         # spelling a registrant could type.
         for name in ("cotedivoire", "cote-divoire"):
-            self.assertEqual(
-                self_service_reason(name), COUNTRY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), COUNTRY_MESSAGE, name)
 
     def test_french_country_names_are_refused(self):
         """The form offers French, so the French names count too.
@@ -206,9 +184,7 @@ class CountryNamesTestCase(SimpleTestCase):
                            'LC_MESSAGES')))"
         """
         for name in ("allemagne", "espagne"):
-            self.assertEqual(
-                self_service_reason(name), COUNTRY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), COUNTRY_MESSAGE, name)
 
     def test_colloquial_names_iso_does_not_carry_are_refused(self):
         """The names ISO spells differently, or not at all.
@@ -219,18 +195,28 @@ class CountryNamesTestCase(SimpleTestCase):
         Federation` and `Palestine, State of`.
         """
         for name in (
-            "usa", "uk", "swaziland", "holland", "turkey",
-            "russia", "palestine", "bosnia", "macedonia",
-            "capeverde", "brunei", "easttimor", "vatican",
-            "drcongo", "saudi",
+            "usa",
+            "uk",
+            "swaziland",
+            "holland",
+            "turkey",
+            "russia",
+            "palestine",
+            "bosnia",
+            "macedonia",
+            "capeverde",
+            "brunei",
+            "easttimor",
+            "vatican",
+            "drcongo",
+            "saudi",
             # `coteivoire` with one `r`, as often typed as the `d'`
             # spelling ISO carries.
             "coteivoire",
-            "britain", "greatbritain",
+            "britain",
+            "greatbritain",
         ):
-            self.assertEqual(
-                self_service_reason(name), COUNTRY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), COUNTRY_MESSAGE, name)
 
     def test_the_french_twin_of_every_extra_is_refused(self):
         """The asymmetry the extras set had.
@@ -241,13 +227,17 @@ class CountryNamesTestCase(SimpleTestCase):
         `holland` was not.
         """
         for name in (
-            "russie", "bosnie", "macedoine", "grandebretagne",
-            "angleterre", "ecosse", "paysdegalles", "irlandedunord",
+            "russie",
+            "bosnie",
+            "macedoine",
+            "grandebretagne",
+            "angleterre",
+            "ecosse",
+            "paysdegalles",
+            "irlandedunord",
             "hollande",
         ):
-            self.assertEqual(
-                self_service_reason(name), COUNTRY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), COUNTRY_MESSAGE, name)
 
     def test_the_short_form_of_a_qualified_iso_name_is_refused(self):
         """What the comma and the parenthetical used to hide.
@@ -262,12 +252,14 @@ class CountryNamesTestCase(SimpleTestCase):
         each shape instead of all 26.
         """
         for name in (
-            "korea", "coree", "micronesia", "falklandislands",
-            "virginislands", "holysee",
+            "korea",
+            "coree",
+            "micronesia",
+            "falklandislands",
+            "virginislands",
+            "holysee",
         ):
-            self.assertEqual(
-                self_service_reason(name), COUNTRY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), COUNTRY_MESSAGE, name)
 
     def test_a_country_prefix_is_allowed(self):
         """The point of exact matching.
@@ -312,9 +304,7 @@ class CountryNamesTestCase(SimpleTestCase):
         # change what every sibling test sees.
         module._build_country_names.cache_clear()
         self.addCleanup(module._build_country_names.cache_clear)
-        with mock.patch.object(
-            module.pycountry, "LOCALES_DIR", "/nonexistent"
-        ):
+        with mock.patch.object(module.pycountry, "LOCALES_DIR", "/nonexistent"):
             names = module._build_country_names()
         self.assertIn("indonesia", names)
         self.assertIn("usa", names)
@@ -328,21 +318,15 @@ class ProfanityTestCase(SimpleTestCase):
     """Refused for the words it contains, by two mechanisms."""
 
     def test_a_profane_token_is_refused(self):
-        self.assertEqual(
-            self_service_reason("fuck-acme"), PROFANITY_MESSAGE
-        )
+        self.assertEqual(self_service_reason("fuck-acme"), PROFANITY_MESSAGE)
 
     def test_a_run_together_spelling_is_refused(self):
         """What the token check alone cannot see."""
-        self.assertEqual(
-            self_service_reason("fuckacme"), PROFANITY_MESSAGE
-        )
+        self.assertEqual(self_service_reason("fuckacme"), PROFANITY_MESSAGE)
 
     def test_a_digit_separated_spelling_is_refused(self):
         # `_tokens` splits on digit runs for exactly this.
-        self.assertEqual(
-            self_service_reason("acme2fuck"), PROFANITY_MESSAGE
-        )
+        self.assertEqual(self_service_reason("acme2fuck"), PROFANITY_MESSAGE)
 
     def test_a_leetspeak_variant_is_refused(self):
         """Generated by the library, not enumerated by us.
@@ -350,9 +334,7 @@ class ProfanityTestCase(SimpleTestCase):
         `v` is the substitute better_profanity's own character map
         offers for `u`.
         """
-        self.assertEqual(
-            self_service_reason("fvck-acme"), PROFANITY_MESSAGE
-        )
+        self.assertEqual(self_service_reason("fvck-acme"), PROFANITY_MESSAGE)
 
     def test_a_digit_substituted_spelling_is_refused(self):
         """The library's variants, finally reaching the library.
@@ -376,9 +358,7 @@ class ProfanityTestCase(SimpleTestCase):
             "n1ggadata",
             "sh1tco",
         ):
-            self.assertEqual(
-                self_service_reason(name), PROFANITY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), PROFANITY_MESSAGE, name)
 
     def test_the_hyphen_split_evasion_is_a_deliberate_loss(self):
         """Stated as a test because it is a decision, not a gap.
@@ -392,12 +372,8 @@ class ProfanityTestCase(SimpleTestCase):
         self.assertIsNone(self_service_reason("fu-ck-acme"))
 
     def test_french_profanity_is_refused(self):
-        self.assertEqual(
-            self_service_reason("putain-mis"), PROFANITY_MESSAGE
-        )
-        self.assertEqual(
-            self_service_reason("salopemis"), PROFANITY_MESSAGE
-        )
+        self.assertEqual(self_service_reason("putain-mis"), PROFANITY_MESSAGE)
+        self.assertEqual(self_service_reason("salopemis"), PROFANITY_MESSAGE)
 
     def test_the_names_qa_claimed_are_refused(self):
         """Claimed on the test deployment before this was fixed.
@@ -420,9 +396,7 @@ class ProfanityTestCase(SimpleTestCase):
             "douchebags",
             "douchey",
         ):
-            self.assertEqual(
-                self_service_reason(name), PROFANITY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), PROFANITY_MESSAGE, name)
 
     def test_a_phrase_is_refused_hyphenated_or_run_together(self):
         """A subdomain has no spaces, so a phrase never reached the
@@ -437,15 +411,11 @@ class ProfanityTestCase(SimpleTestCase):
             "2-girls-1-cup",
             "strip-clubs",
         ):
-            self.assertEqual(
-                self_service_reason(name), PROFANITY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), PROFANITY_MESSAGE, name)
 
     def test_a_plural_is_refused_when_its_singular_is(self):
         for name in ("sluts", "whores", "asses", "bitches", "pussies"):
-            self.assertEqual(
-                self_service_reason(name), PROFANITY_MESSAGE, name
-            )
+            self.assertEqual(self_service_reason(name), PROFANITY_MESSAGE, name)
 
     def test_accented_french_entries_match_their_stripped_form(self):
         """Review Focus 1, second half.
@@ -454,9 +424,7 @@ class ProfanityTestCase(SimpleTestCase):
         the loader strips accents. Without that, every accented French
         entry is inert.
         """
-        self.assertEqual(
-            self_service_reason("pede-data"), PROFANITY_MESSAGE
-        )
+        self.assertEqual(self_service_reason("pede-data"), PROFANITY_MESSAGE)
 
     def test_the_loader_reads_utf8_and_strips_accents(self):
         """Review Focus 1, first half.
@@ -503,9 +471,7 @@ class ProfanityTestCase(SimpleTestCase):
                 "# nothing but comments and blank lines\n\n",
                 encoding="utf-8",
             )
-            with mock.patch.object(
-                module, "_WORDLIST_PATHS", (empty_wordlist,)
-            ):
+            with mock.patch.object(module, "_WORDLIST_PATHS", (empty_wordlist,)):
                 with self.assertRaises(RuntimeError):
                     module._load_profanity_words()
 
@@ -691,17 +657,11 @@ class RuleOrderTestCase(SimpleTestCase):
     def test_reserved_beats_country(self):
         import utils.workspace_name as module
 
-        with mock.patch.object(
-            module, "RESERVED_TERMS", frozenset({"kenya"})
-        ):
-            self.assertEqual(
-                self_service_reason("kenya"), RESERVED_MESSAGE
-            )
+        with mock.patch.object(module, "RESERVED_TERMS", frozenset({"kenya"})):
+            self.assertEqual(self_service_reason("kenya"), RESERVED_MESSAGE)
 
     def test_country_beats_profanity(self):
         import utils.workspace_name as module
 
         with mock.patch.object(module, "HARD_BLOCKED", ("kenya",)):
-            self.assertEqual(
-                self_service_reason("kenya"), COUNTRY_MESSAGE
-            )
+            self.assertEqual(self_service_reason("kenya"), COUNTRY_MESSAGE)

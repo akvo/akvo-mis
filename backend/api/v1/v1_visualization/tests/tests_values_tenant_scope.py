@@ -4,7 +4,10 @@ from rest_framework.test import APIClient
 from api.v1.v1_data.models import Answers, FormData
 from api.v1.v1_forms.constants import FormStatus, QuestionTypes
 from api.v1.v1_forms.models import (
-    Forms, QuestionGroup, QuestionOptions, Questions,
+    Forms,
+    QuestionGroup,
+    QuestionOptions,
+    Questions,
 )
 from api.v1.v1_profile.models import Administration, Levels
 from api.v1.v1_users.models import SystemUser, Tenant
@@ -85,20 +88,19 @@ class ValuesTenantScopeTestCase(TenantIsolationTestCase):
                 ],
             },
         )
-        fixture.update({
-            "reg_form": form,
-            "question": question,
-            "datapoint": datapoint,
-            "dashboard": dashboard,
-        })
+        fixture.update(
+            {
+                "reg_form": form,
+                "question": question,
+                "datapoint": datapoint,
+                "dashboard": dashboard,
+            }
+        )
         return fixture
 
     def counts(self, response):
         self.assertEqual(response.status_code, 200)
-        return {
-            row["group"]: row["value"]
-            for row in response.json()["data"]
-        }
+        return {row["group"]: row["value"] for row in response.json()["data"]}
 
     def values_params(self, fixture):
         return {
@@ -180,9 +182,7 @@ class ValuesTenantScopeTestCase(TenantIsolationTestCase):
             },
             **self.auth(self.b["user"]),
         )
-        self.assertEqual(
-            self.counts(response), {"borehole": 1, "well": 0}
-        )
+        self.assertEqual(self.counts(response), {"borehole": 1, "well": 0})
 
     def test_foreign_administration_id_narrows_to_nothing(self):
         """Another workspace's administration id cannot widen the read.
@@ -204,9 +204,7 @@ class ValuesTenantScopeTestCase(TenantIsolationTestCase):
             },
             **self.auth(self.a["user"]),
         )
-        self.assertEqual(
-            self.counts(response), {"borehole": 0, "well": 0}
-        )
+        self.assertEqual(self.counts(response), {"borehole": 0, "well": 0})
 
     def test_tenant_without_a_root_administration_is_rejected(self):
         """No root to fall back to is a 400, not another tenant's root.
@@ -216,17 +214,23 @@ class ValuesTenantScopeTestCase(TenantIsolationTestCase):
         """
         tenant = Tenant.objects.create(subdomain="rootless")
         user = SystemUser.objects.create_superuser(
-            email="admin@rootless.org", password="Secret#Pass123",
-            first_name="R", last_name="R", tenant=tenant,
+            email="admin@rootless.org",
+            password="Secret#Pass123",
+            first_name="R",
+            last_name="R",
+            tenant=tenant,
         )
         level = Levels.objects.create(name="", level=0, tenant=tenant)
         # A hierarchy that starts below the root: no parent IS NULL row.
         Administration.objects.create(
-            parent=self.a["root"], level=level,
-            name="orphan", tenant=tenant,
+            parent=self.a["root"],
+            level=level,
+            name="orphan",
+            tenant=tenant,
         )
         form = Forms.objects.create(
-            name="rootless-form", tenant=tenant,
+            name="rootless-form",
+            tenant=tenant,
             status=FormStatus.published,
         )
         response = APIClient().get(

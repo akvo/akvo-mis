@@ -48,10 +48,7 @@ describe("polygonArea", () => {
   });
 
   test("is unaffected by winding direction", () => {
-    expect(polygonArea([...triangle].reverse())).toBeCloseTo(
-      polygonArea(triangle),
-      5
-    );
+    expect(polygonArea([...triangle].reverse())).toBeCloseTo(polygonArea(triangle), 5);
   });
 
   /**

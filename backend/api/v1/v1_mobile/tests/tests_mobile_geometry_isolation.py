@@ -15,9 +15,7 @@ ADDIS_PLOT = [[9.03, 38.74], [9.04, 38.74], [9.04, 38.75], [9.03, 38.75]]
 # beta's coordinates, a substring or list-membership check on this
 # constant fails loudly, where a second ADDIS_PLOT-shaped polygon could
 # leak silently and still pass an assertion that only looks at counts.
-TOKYO_PLOT = [
-    [35.65, 139.83], [35.66, 139.83], [35.66, 139.84], [35.65, 139.84]
-]
+TOKYO_PLOT = [[35.65, 139.83], [35.66, 139.83], [35.66, 139.84], [35.65, 139.84]]
 TENANT_PLOTS = {"acme": ADDIS_PLOT, "beta": TOKYO_PLOT}
 
 
@@ -42,24 +40,29 @@ class GeometryTenantIsolationTestCase(TenantIsolationTestCase):
 
     def make_tenant(self, sub):
         tenant = super().make_tenant(sub)
-        group = QuestionGroup.objects.create(
-            form=tenant["form"], name="Group", order=1
-        )
+        group = QuestionGroup.objects.create(form=tenant["form"], name="Group", order=1)
         tenant["question"] = Questions.objects.create(
-            form=tenant["form"], question_group=group, name="plot",
-            label="Plot boundary", order=1,
+            form=tenant["form"],
+            question_group=group,
+            name="plot",
+            label="Plot boundary",
+            order=1,
             type=QuestionTypes.geoshape,
             extra={"geoConfig": {"detectOverlaps": True}},
         )
         plot = TENANT_PLOTS[sub]
         datapoint = FormData.objects.create(
-            name=f"{sub}-plot", form=tenant["form"],
-            administration=tenant["child"], created_by=tenant["user"],
+            name=f"{sub}-plot",
+            form=tenant["form"],
+            administration=tenant["child"],
+            created_by=tenant["user"],
             uuid=f"uuid-{sub}",
         )
         Answers.objects.create(
-            data=datapoint, question=tenant["question"],
-            options=plot, created_by=tenant["user"],
+            data=datapoint,
+            question=tenant["question"],
+            options=plot,
+            created_by=tenant["user"],
         )
         tenant["datapoint"] = datapoint
         # Beta gets a second polygon so the fixture is asymmetric.
@@ -71,13 +74,17 @@ class GeometryTenantIsolationTestCase(TenantIsolationTestCase):
         # does not match either expectation.
         if sub == "beta":
             second = FormData.objects.create(
-                name=f"{sub}-plot-2", form=tenant["form"],
-                administration=tenant["child"], created_by=tenant["user"],
+                name=f"{sub}-plot-2",
+                form=tenant["form"],
+                administration=tenant["child"],
+                created_by=tenant["user"],
                 uuid=f"uuid-{sub}-2",
             )
             Answers.objects.create(
-                data=second, question=tenant["question"],
-                options=plot, created_by=tenant["user"],
+                data=second,
+                question=tenant["question"],
+                options=plot,
+                created_by=tenant["user"],
             )
         assignment = MobileAssignment.objects.create_assignment(
             user=tenant["user"], name=f"{sub}-device"
@@ -97,19 +104,13 @@ class GeometryTenantIsolationTestCase(TenantIsolationTestCase):
         )
 
     def test_a_device_cannot_request_another_tenants_form(self):
-        response = self.device_list(
-            self.a, f"?form_id={self.b['form'].id}"
-        )
+        response = self.device_list(self.a, f"?form_id={self.b['form'].id}")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_geometry_total_counts_only_this_tenants_candidates(self):
         """Acme has one polygon, beta has two. Counts must not match."""
-        response_a = self.device_list(
-            self.a, f"?form_id={self.a['form'].id}"
-        )
-        response_b = self.device_list(
-            self.b, f"?form_id={self.b['form'].id}"
-        )
+        response_a = self.device_list(self.a, f"?form_id={self.a['form'].id}")
+        response_b = self.device_list(self.b, f"?form_id={self.b['form'].id}")
         self.assertEqual(response_a.json()["geometry_total"], 1)
         self.assertEqual(response_b.json()["geometry_total"], 2)
 
@@ -121,25 +122,28 @@ class GeometryTenantIsolationTestCase(TenantIsolationTestCase):
         self.assertEqual(len(rows[0]["geometry"]), 1)
         # GEO-006 dropped coordinates; bbox is the tenant-specific fingerprint.
         acme_bbox = rows[0]["geometry"][0]["bbox"]
-        self.assertEqual(acme_bbox, {
-            "min_lat": 9.03, "max_lat": 9.04,
-            "min_lon": 38.74, "max_lon": 38.75,
-        })
+        self.assertEqual(
+            acme_bbox,
+            {
+                "min_lat": 9.03,
+                "max_lat": 9.04,
+                "min_lon": 38.74,
+                "max_lon": 38.75,
+            },
+        )
         tokyo_bbox = {
-            "min_lat": 35.65, "max_lat": 35.66,
-            "min_lon": 139.83, "max_lon": 139.84,
+            "min_lat": 35.65,
+            "max_lat": 35.66,
+            "min_lon": 139.83,
+            "max_lon": 139.84,
         }
         self.assertNotEqual(acme_bbox, tokyo_bbox)
         self.assertNotIn(b"beta", response.content)
 
-        response_b = self.device_list(
-            self.b, f"?form_id={self.b['form'].id}"
-        )
+        response_b = self.device_list(self.b, f"?form_id={self.b['form'].id}")
         rows_b = response_b.json()["data"]
         self.assertEqual(len(rows_b), 2)
-        beta_bboxes = [
-            entry["bbox"] for row in rows_b for entry in row["geometry"]
-        ]
+        beta_bboxes = [entry["bbox"] for row in rows_b for entry in row["geometry"]]
         self.assertEqual(beta_bboxes, [tokyo_bbox, tokyo_bbox])
         self.assertNotIn(acme_bbox, beta_bboxes)
         self.assertNotIn(b"acme", response_b.content)
@@ -156,31 +160,38 @@ class GeometryAssignmentScopingTestCase(TenantIsolationTestCase):
     def setUp(self):
         super().setUp()
         tenant = self.a
-        group = QuestionGroup.objects.create(
-            form=tenant["form"], name="Group", order=1
-        )
+        group = QuestionGroup.objects.create(form=tenant["form"], name="Group", order=1)
         self.question = Questions.objects.create(
-            form=tenant["form"], question_group=group, name="plot",
-            label="Plot boundary", order=1,
+            form=tenant["form"],
+            question_group=group,
+            name="plot",
+            label="Plot boundary",
+            order=1,
             type=QuestionTypes.geoshape,
             extra={"geoConfig": {"detectOverlaps": True}},
         )
         self.other_child = Administration.objects.create(
-            parent=tenant["root"], level=tenant["child_level"],
-            name="acme-d2", tenant=tenant["tenant"],
+            parent=tenant["root"],
+            level=tenant["child_level"],
+            name="acme-d2",
+            tenant=tenant["tenant"],
         )
         for administration, name in (
             (tenant["child"], "mine"),
             (self.other_child, "theirs"),
         ):
             datapoint = FormData.objects.create(
-                name=name, form=tenant["form"],
-                administration=administration, created_by=tenant["user"],
+                name=name,
+                form=tenant["form"],
+                administration=administration,
+                created_by=tenant["user"],
                 uuid=f"uuid-{name}",
             )
             Answers.objects.create(
-                data=datapoint, question=self.question,
-                options=ADDIS_PLOT, created_by=tenant["user"],
+                data=datapoint,
+                question=self.question,
+                options=ADDIS_PLOT,
+                created_by=tenant["user"],
             )
         self.assignment = MobileAssignment.objects.create_assignment(
             user=tenant["user"], name="acme-device"

@@ -1,21 +1,5 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  Modal,
-  Form,
-  Input,
-  Select,
-  Radio,
-  Switch,
-  Tag,
-  Spin,
-  message,
-} from "antd";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Modal, Form, Input, Select, Radio, Switch, Tag, Spin, message } from "antd";
 import { ThunderboltOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { store, uiText } from "../../lib";
@@ -59,10 +43,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
   const text = useMemo(() => uiText[activeLang], [activeLang]);
 
   const registrationForms = useMemo(
-    () =>
-      (allForms || []).filter(
-        (f) => !f.content?.parent && f.content?.published !== false
-      ),
+    () => (allForms || []).filter((f) => !f.content?.parent && f.content?.published !== false),
     [allForms]
   );
 
@@ -71,8 +52,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
       return [];
     }
     return (allForms || []).filter(
-      (f) =>
-        f.content?.parent === watchedRootForm && f.content?.published !== false
+      (f) => f.content?.parent === watchedRootForm && f.content?.published !== false
     );
   }, [allForms, watchedRootForm]);
 
@@ -136,8 +116,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
           );
         } else if (err?.response?.status === 403) {
           message.error(
-            text.dashboardForbidden ||
-              "You no longer have permission to perform this action."
+            text.dashboardForbidden || "You no longer have permission to perform this action."
           );
         } else {
           message.error(text.errorSomething || "Something went wrong");
@@ -240,9 +219,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
     if (submitting) {
       if (watchedAutoAi) {
         if (!aiAvailable) {
-          return (
-            text.dashboardGeneratingStarter || "Generating starter dashboard..."
-          );
+          return text.dashboardGeneratingStarter || "Generating starter dashboard...";
         }
         return text.dashboardGeneratingAi || "Generating with AI...";
       }
@@ -275,15 +252,11 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
             <Radio.Group>
               <Radio value="widgets">
                 {text.dashboardKindWidgets}
-                <div className="dashboards-modal-hint">
-                  {text.dashboardKindWidgetsHint}
-                </div>
+                <div className="dashboards-modal-hint">{text.dashboardKindWidgetsHint}</div>
               </Radio>
               <Radio value="embed">
                 {text.dashboardKindEmbed}
-                <div className="dashboards-modal-hint">
-                  {text.dashboardKindEmbedHint}
-                </div>
+                <div className="dashboards-modal-hint">{text.dashboardKindEmbedHint}</div>
               </Radio>
             </Radio.Group>
           </Form.Item>
@@ -294,8 +267,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
           rules={[
             {
               required: true,
-              message:
-                text.dashboardNameRequired || "Please enter a dashboard name",
+              message: text.dashboardNameRequired || "Please enter a dashboard name",
             },
           ]}
         >
@@ -305,17 +277,10 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
           <Form.Item
             name="embed_snippet"
             label={text.dashboardEmbedLabel}
-            extra={
-              <span className="dashboards-modal-subhint">
-                {text.dashboardEmbedHint}
-              </span>
-            }
+            extra={<span className="dashboards-modal-subhint">{text.dashboardEmbedHint}</span>}
             rules={[{ required: true, message: text.dashboardEmbedRequired }]}
           >
-            <Input.TextArea
-              rows={5}
-              placeholder={text.dashboardEmbedPlaceholder}
-            />
+            <Input.TextArea rows={5} placeholder={text.dashboardEmbedPlaceholder} />
           </Form.Item>
         ) : (
           <Form.Item
@@ -332,17 +297,13 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
             rules={[
               {
                 required: true,
-                message:
-                  text.dashboardFormRequired ||
-                  "Please select a registration form",
+                message: text.dashboardFormRequired || "Please select a registration form",
               },
             ]}
           >
             {registrationForms.length > 0 ? (
               <Select
-                placeholder={
-                  text.dashboardFormPlaceholder || "Select a registration form"
-                }
+                placeholder={text.dashboardFormPlaceholder || "Select a registration form"}
                 showSearch
                 optionFilterProp="children"
               >
@@ -354,10 +315,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
               </Select>
             ) : (
               <div className="dashboards-no-forms">
-                <p>
-                  {text.dashboardNoForms ||
-                    "No published registration forms available."}
-                </p>
+                <p>{text.dashboardNoForms || "No published registration forms available."}</p>
                 <p>
                   <Link to="/control-center/form-builder">
                     {text.dashboardGoFormBuilder ||
@@ -419,8 +377,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
                 }}
               >
                 <ThunderboltOutlined style={{ color: "#1890ff" }} />
-                {text.dashboardAiStarterToggle ||
-                  "Auto-generate starter dashboard with AI"}
+                {text.dashboardAiStarterToggle || "Auto-generate starter dashboard with AI"}
               </span>
               <Form.Item
                 name="auto_generate_ai"
@@ -468,8 +425,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
                           marginBottom: 2,
                         }}
                       >
-                        {text.dashboardAiNoticeTitle ||
-                          "Built-in System Template Engine"}
+                        {text.dashboardAiNoticeTitle || "Built-in System Template Engine"}
                       </strong>
                       {text.dashboardAiUnavailableNotice ||
                         "AI service is currently not configured. Starter dashboards will be generated using the built-in system template engine based on your form questions."}
@@ -493,10 +449,7 @@ const CreateDashboardModal = ({ visible, onCancel, onCreate }) => {
                     </div>
                     <Form.Item
                       name="user_intent"
-                      label={
-                        text.dashboardAiIntentLabel ||
-                        "Dashboard Goal & Questions (Optional)"
-                      }
+                      label={text.dashboardAiIntentLabel || "Dashboard Goal & Questions (Optional)"}
                       extra={
                         <span className="dashboards-modal-subhint">
                           {text.dashboardAiIntentHint ||

@@ -9,6 +9,7 @@ order, aliases) are the checks' input, never their result.
 Findings hold names from the file, so they are stored beside the
 Proposal, never in it: the Proposal goes back to OpenAI.
 """
+
 import re
 
 from api.v1.v1_data_onboarding.places import (
@@ -35,8 +36,8 @@ class _Context:
         self.scope = user_scope(user)
         # The default manager leaves archived forms out: they never clash.
         self.form_names = {
-            fold(n) for n in
-            Forms.objects.filter(tenant=tenant).values_list("name", flat=True)
+            fold(n)
+            for n in Forms.objects.filter(tenant=tenant).values_list("name", flat=True)
         }
         # {depth: {folded name: number of parents}}, {parent key: names}
         self.by_depth, self.children = {}, {}
@@ -49,8 +50,9 @@ class _Context:
     def rows(self, spec):
         columns = spec["administration_columns"]
         return {
-            cells for cells in self.sheets[spec["sheet"]][columns]
-            .itertuples(index=False) if all(c is not None for c in cells)
+            cells
+            for cells in self.sheets[spec["sheet"]][columns].itertuples(index=False)
+            if all(c is not None for c in cells)
         }
 
     def paths(self, spec):
@@ -78,11 +80,14 @@ def _cause(kind, reason, **extra):
 
 
 def _no_location(form, spec, ctx):
-    if form["type"] == "registration" and spec and \
-            not spec["administration_columns"]:
-        return [_cause("no_location",
-                       "The sheet has no location column, so its records"
-                       " cannot be placed in the administration tree.")]
+    if form["type"] == "registration" and spec and not spec["administration_columns"]:
+        return [
+            _cause(
+                "no_location",
+                "The sheet has no location column, so its records"
+                " cannot be placed in the administration tree.",
+            )
+        ]
     return []
 
 
@@ -93,23 +98,27 @@ def _level_mapping(form, spec, ctx):
     start = ctx.places.start(spec)
     causes = []
     if start - 1 + len(columns) > ctx.depth:
-        causes.append(_cause(
-            "level_mapping",
-            f"There are {len(columns)} location columns but only"
-            f" {ctx.depth - start + 1} levels below the root"
-            f"{'' if start == 1 else ' from the first column down'}.",
-        ))
+        causes.append(
+            _cause(
+                "level_mapping",
+                f"There are {len(columns)} location columns but only"
+                f" {ctx.depth - start + 1} levels below the root"
+                f"{'' if start == 1 else ' from the first column down'}.",
+            )
+        )
     paths = ctx.paths(spec)
     for i, column in enumerate(columns):
         found = ctx.depths_of({p[i] for p in paths})
         if found and start + i not in found:
-            causes.append(_cause(
-                "level_mapping",
-                f"Column '{column}' is read as level"
-                f" {ctx.level_name(start + i)}, but its names are units of"
-                f" level {ctx.level_name(min(found))}.",
-                column=column,
-            ))
+            causes.append(
+                _cause(
+                    "level_mapping",
+                    f"Column '{column}' is read as level"
+                    f" {ctx.level_name(start + i)}, but its names are units of"
+                    f" level {ctx.level_name(min(found))}.",
+                    column=column,
+                )
+            )
     return causes
 
 
@@ -129,20 +138,30 @@ def _shared_name(form, spec, ctx):
         found = ctx.places.named.get((depth, fold(name)), [])
         chosen = ctx.places.parents.get(fold(name))
         if len(found) > 1 and chosen not in {u.parent_id for _, u in found}:
-            units.append({"name": name, "parents": [
-                {"id": u.parent_id, "name": " › ".join(
-                    ctx.index[k[:i]].name for i in range(1, len(k))
-                )}
-                for k, u in found
-            ]})
+            units.append(
+                {
+                    "name": name,
+                    "parents": [
+                        {
+                            "id": u.parent_id,
+                            "name": " › ".join(
+                                ctx.index[k[:i]].name for i in range(1, len(k))
+                            ),
+                        }
+                        for k, u in found
+                    ],
+                }
+            )
     if not units:
         return []
-    return [_cause(
-        "shared_name",
-        f"Some names in column '{spec['administration_columns'][0]}' exist"
-        " under several parents, and no column gives the parent.",
-        units=units,
-    )]
+    return [
+        _cause(
+            "shared_name",
+            f"Some names in column '{spec['administration_columns'][0]}' exist"
+            " under several parents, and no column gives the parent.",
+            units=units,
+        )
+    ]
 
 
 def _squash(name):
@@ -154,9 +173,7 @@ def _distance(a, b):
     for i, ca in enumerate(a, 1):
         prev, row[0] = row[0], i
         for j, cb in enumerate(b, 1):
-            prev, row[j] = row[j], min(
-                row[j] + 1, row[j - 1] + 1, prev + (ca != cb)
-            )
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (ca != cb))
     return row[-1]
 
 
@@ -183,36 +200,42 @@ def _near_match(form, spec, ctx):
         )
         if depth is None or depth > ctx.depth:
             continue
-        if not in_scope(ctx.index[key[:depth - 1]], ctx.scope):
+        if not in_scope(ctx.index[key[: depth - 1]], ctx.scope):
             continue  # outside the subtree: skipped, not ambiguous
         name = path[depth - 1]
         confirmed = ctx.places.new_units
-        for sibling in ctx.children.get(key[:depth - 1], []):
-            if _near(name, sibling) and \
-                    (fold(name), fold(sibling)) not in confirmed:
+        for sibling in ctx.children.get(key[: depth - 1], []):
+            if _near(name, sibling) and (fold(name), fold(sibling)) not in confirmed:
                 matches.add((name, sibling))
     if not matches:
         return []
-    return [_cause(
-        "near_match",
-        "Some new units are spelled like existing units, and would"
-        " duplicate them.",
-        units=[{"name": n, "match": m} for n, m in sorted(matches)],
-    )]
+    return [
+        _cause(
+            "near_match",
+            "Some new units are spelled like existing units, and would duplicate them.",
+            units=[{"name": n, "match": m} for n, m in sorted(matches)],
+        )
+    ]
 
 
 def _name_clash(form, spec, ctx):
     if fold(form["name"]) not in ctx.form_names:
         return []
-    return [_cause(
-        "name_clash",
-        f"An active form is already named '{form['name']}'. Rename this"
-        " form, or archive the old one.",
-    )]
+    return [
+        _cause(
+            "name_clash",
+            f"An active form is already named '{form['name']}'. Rename this"
+            " form, or archive the old one.",
+        )
+    ]
 
 
 CHECKS = [
-    _level_mapping, _shared_name, _near_match, _no_location, _name_clash,
+    _level_mapping,
+    _shared_name,
+    _near_match,
+    _no_location,
+    _name_clash,
 ]
 
 
@@ -228,10 +251,14 @@ def blocked_forms(proposal, sheets, tenant, user, resolutions=None):
             blocked[form["key"]] = causes
     for form in proposal["forms"]:
         if form["parent"] in blocked:
-            blocked.setdefault(form["key"], []).append(_cause(
-                "parent_blocked", "Its registration form is blocked.",
-            ))
+            blocked.setdefault(form["key"], []).append(
+                _cause(
+                    "parent_blocked",
+                    "Its registration form is blocked.",
+                )
+            )
     return [
         {"form": f["key"], "name": f["name"], "causes": blocked[f["key"]]}
-        for f in proposal["forms"] if f["key"] in blocked
+        for f in proposal["forms"]
+        if f["key"] in blocked
     ]

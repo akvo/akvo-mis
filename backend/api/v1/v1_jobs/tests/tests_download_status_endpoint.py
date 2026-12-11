@@ -19,20 +19,17 @@ class DownloadStatusAPITestCase(TestCase, ProfileTestHelperMixin):
         call_command("form_seeder", "--test", 1)
 
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            level__level=1
-        ).order_by("?").first()
+        self.administration = (
+            Administration.objects.filter(level__level=1).order_by("?").first()
+        )
         self.user = self.create_user(
             email="admin@akvo.org",
             password="Test105*",
             role_level=self.IS_ADMIN,
             administration=self.administration,
-            form=self.form
+            form=self.form,
         )
-        self.token = self.get_auth_token(
-            email=self.user.email,
-            password="Test105*"
-        )
+        self.token = self.get_auth_token(email=self.user.email, password="Test105*")
         # Create a new job
         self.job = Jobs.objects.create(
             type=JobTypes.download,
@@ -57,16 +54,10 @@ class DownloadStatusAPITestCase(TestCase, ProfileTestHelperMixin):
         self.url = f"/api/v1/download/status/{task_id}"
 
     def test_get_download_status(self):
-        response = self.client.get(
-            self.url,
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
-        )
+        response = self.client.get(self.url, HTTP_AUTHORIZATION=f"Bearer {self.token}")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("status", response.data)
 
     def test_get_download_status_with_invalid_token(self):
-        response = self.client.get(
-            self.url,
-            HTTP_AUTHORIZATION="Bearer invalid_token"
-        )
+        response = self.client.get(self.url, HTTP_AUTHORIZATION="Bearer invalid_token")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

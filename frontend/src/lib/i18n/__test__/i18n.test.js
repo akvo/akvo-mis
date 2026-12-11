@@ -54,15 +54,11 @@ describe("i18n", () => {
 
   it("returns the requested locale's copy, falling back to en", () => {
     expect(getContent("landing", "es").hero.badge).toBe("Gratis para siempre");
-    expect(getContent("landing", "fr").hero.badge).toBe(
-      "Gratuit pour toujours"
-    );
+    expect(getContent("landing", "fr").hero.badge).toBe("Gratuit pour toujours");
     // unknown locale falls back to English
     expect(getContent("landing", "de").hero.badge).toBe("Free forever");
     // register namespace resolves too
-    expect(getContent("register", "es").submit).toBe(
-      "Crear espacio de trabajo"
-    );
+    expect(getContent("register", "es").submit).toBe("Crear espacio de trabajo");
   });
 
   it("substitutes {brand} from appConfig.name", () => {

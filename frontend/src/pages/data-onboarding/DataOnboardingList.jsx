@@ -47,9 +47,7 @@ const DataOnboardingList = () => {
                 title: text.dataOnboardingFile,
                 dataIndex: "file_name",
                 render: (name, r) => (
-                  <Link to={`/control-center/data-onboarding/${r.id}`}>
-                    {name}
-                  </Link>
+                  <Link to={`/control-center/data-onboarding/${r.id}`}>{name}</Link>
                 ),
               },
               {

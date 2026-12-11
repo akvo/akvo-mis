@@ -77,9 +77,7 @@ class Tenant(models.Model):
     # The primary workspace language, set during registration.
     language = models.CharField(max_length=10, default="en")
     # Relative path to the workspace logo (e.g. /images/logo-xxx.png)
-    logo = models.CharField(
-        max_length=255, null=True, blank=True, default=None
-    )
+    logo = models.CharField(max_length=255, null=True, blank=True, default=None)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -217,9 +215,7 @@ class TenantInspection(models.Model):
         """Record the visit and return the code, which is the only time
         it exists in the clear."""
         code = secrets.token_urlsafe(32)
-        cls.objects.create(
-            operator=operator, tenant=tenant, code_hash=cls.digest(code)
-        )
+        cls.objects.create(operator=operator, tenant=tenant, code_hash=cls.digest(code))
         return code
 
     class Meta:

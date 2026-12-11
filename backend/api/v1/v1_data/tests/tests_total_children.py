@@ -73,12 +73,8 @@ class TotalChildrenTestCase(TestCase, ProfileTestHelperMixin):
     def test_total_children_counts_approved_children_only(self):
         """Test that total_children only counts approved children."""
         # Create approved children
-        self._create_child_data(
-            self.parent_data, is_pending=False
-        )
-        self._create_child_data(
-            self.parent_data, is_pending=False
-        )
+        self._create_child_data(self.parent_data, is_pending=False)
+        self._create_child_data(self.parent_data, is_pending=False)
 
         response = self.client.get(
             f"/api/v1/form-data/{self.form.id}",
@@ -88,12 +84,7 @@ class TotalChildrenTestCase(TestCase, ProfileTestHelperMixin):
         data = response.json()
 
         parent_item = next(
-            (
-                item
-                for item in data["data"]
-                if item["id"] == self.parent_data.id
-            ),
-            None
+            (item for item in data["data"] if item["id"] == self.parent_data.id), None
         )
         self.assertIsNotNone(parent_item)
         self.assertGreaterEqual(parent_item["total_children"], 2)
@@ -101,12 +92,8 @@ class TotalChildrenTestCase(TestCase, ProfileTestHelperMixin):
     def test_total_children_excludes_pending_children(self):
         """Test that total_children excludes pending children."""
         # Create one approved and one pending child
-        self._create_child_data(
-            self.parent_data, is_pending=False
-        )
-        self._create_child_data(
-            self.parent_data, is_pending=True
-        )
+        self._create_child_data(self.parent_data, is_pending=False)
+        self._create_child_data(self.parent_data, is_pending=True)
 
         response = self.client.get(
             f"/api/v1/form-data/{self.form.id}",
@@ -116,12 +103,7 @@ class TotalChildrenTestCase(TestCase, ProfileTestHelperMixin):
         data = response.json()
 
         parent_item = next(
-            (
-                item
-                for item in data["data"]
-                if item["id"] == self.parent_data.id
-            ),
-            None
+            (item for item in data["data"] if item["id"] == self.parent_data.id), None
         )
         self.assertIsNotNone(parent_item)
         # Should only count the approved child, not the pending one
@@ -130,9 +112,7 @@ class TotalChildrenTestCase(TestCase, ProfileTestHelperMixin):
     def test_total_children_zero_when_no_approved_children(self):
         """Test that total_children is 0 when no approved children exist."""
         # Create only pending children
-        self._create_child_data(
-            self.parent_data, is_pending=True
-        )
+        self._create_child_data(self.parent_data, is_pending=True)
 
         response = self.client.get(
             f"/api/v1/form-data/{self.form.id}",
@@ -142,12 +122,7 @@ class TotalChildrenTestCase(TestCase, ProfileTestHelperMixin):
         data = response.json()
 
         parent_item = next(
-            (
-                item
-                for item in data["data"]
-                if item["id"] == self.parent_data.id
-            ),
-            None
+            (item for item in data["data"] if item["id"] == self.parent_data.id), None
         )
         self.assertIsNotNone(parent_item)
         self.assertEqual(parent_item["total_children"], 0)
@@ -200,10 +175,7 @@ class TotalChildrenParentFilterTestCase(TestCase, ProfileTestHelperMixin):
     def test_parent_filter_total_children_field_present(self):
         """Test total_children present when filtering by parent."""
         response = self.client.get(
-            (
-                f"/api/v1/form-data/{self.child_form.id}"
-                f"?parent={self.parent_data.uuid}"
-            ),
+            (f"/api/v1/form-data/{self.child_form.id}?parent={self.parent_data.uuid}"),
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 200)

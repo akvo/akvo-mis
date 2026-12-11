@@ -51,8 +51,12 @@ def _units(onboarding, user):
     except OnboardingError:
         return None  # the upload is gone
     return planned_units(
-        onboarding.proposal, sheets, onboarding.tenant, user,
-        onboarding.blocked or [], onboarding.resolutions,
+        onboarding.proposal,
+        sheets,
+        onboarding.tenant,
+        user,
+        onboarding.blocked or [],
+        onboarding.resolutions,
     )
 
 
@@ -79,16 +83,19 @@ def _over_cap(tenant):
     onboardings = DataOnboarding.objects.filter(tenant=tenant)
     used = onboardings.filter(created__gte=since).count() + sum(
         t >= stamp
-        for revised in onboardings.filter(updated__gte=since)
-        .values_list("revised", flat=True)
+        for revised in onboardings.filter(updated__gte=since).values_list(
+            "revised", flat=True
+        )
         for t in revised
     )
     cap = settings.DATA_ONBOARDING_DAILY_CAP
     if used < cap:
         return None
     return Response(
-        {"message": f"This workspace has used its {cap} Proposals and"
-                    " revisions for the last 24 hours. Try again later."},
+        {
+            "message": f"This workspace has used its {cap} Proposals and"
+            " revisions for the last 24 hours. Try again later."
+        },
         status=status.HTTP_429_TOO_MANY_REQUESTS,
     )
 
@@ -115,13 +122,9 @@ def _create(request):
             tmp.flush()
             check_rows(read_sheets(tmp.name, file_obj.name))
             filename = f"{uuid4().hex}.{ext}"
-            storage.upload(
-                file=tmp.name, folder="data_onboarding", filename=filename
-            )
+            storage.upload(file=tmp.name, folder="data_onboarding", filename=filename)
     except OnboardingError as exc:
-        return Response(
-            {"message": str(exc)}, status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"message": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     onboarding = DataOnboarding.objects.create(
         tenant=request.user.tenant,
         created_by=request.user,
@@ -133,9 +136,7 @@ def _create(request):
         onboarding.id,
         hook="api.v1.v1_data_onboarding.tasks.draft_proposal_result",
     )
-    return Response(
-        _detail(onboarding, request.user), status=status.HTTP_201_CREATED
-    )
+    return Response(_detail(onboarding, request.user), status=status.HTTP_201_CREATED)
 
 
 @extend_schema(
@@ -149,27 +150,28 @@ def data_onboarding_list(request, version):
         return _create(request)
     # shortcut: unpaginated; drafts are capped per tenant per day, so the
     # history stays small. Paginate if it grows past a few hundred rows.
-    return Response([
-        {
-            "id": o.id,
-            "status": DataOnboardingStatus.FieldStr[o.status],
-            "file_name": o.file_name,
-            "created": o.created,
-            "updated": o.updated,
-            "created_by": o.created_by.get_full_name(),
-        }
-        for o in DataOnboarding.objects.for_user(request.user)
-        .select_related("created_by").order_by("-created", "-id")
-    ])
+    return Response(
+        [
+            {
+                "id": o.id,
+                "status": DataOnboardingStatus.FieldStr[o.status],
+                "file_name": o.file_name,
+                "created": o.created,
+                "updated": o.updated,
+                "created_by": o.created_by.get_full_name(),
+            }
+            for o in DataOnboarding.objects.for_user(request.user)
+            .select_related("created_by")
+            .order_by("-created", "-id")
+        ]
+    )
 
 
 @extend_schema(tags=["Data Onboarding"], summary="Get a Data Onboarding")
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, DataOnboardingAccess])
 def data_onboarding_detail(request, version, pk):
-    onboarding = get_object_or_404(
-        DataOnboarding.objects.for_user(request.user), pk=pk
-    )
+    onboarding = get_object_or_404(DataOnboarding.objects.for_user(request.user), pk=pk)
     return Response(_detail(onboarding, request.user))
 
 
@@ -180,16 +182,16 @@ def _chosen_forms(onboarding, chosen):
     ready = [f["key"] for f in forms if f["key"] not in blocked]
     if chosen is None:
         chosen = ready
-    if not isinstance(chosen, list) or \
-            not all(isinstance(k, str) and k in ready for k in chosen):
+    if not isinstance(chosen, list) or not all(
+        isinstance(k, str) and k in ready for k in chosen
+    ):
         return None, "Only unblocked forms of this Proposal can be applied."
     if not chosen:
         return None, "There is no unblocked form to apply."
     for f in forms:
         if f["key"] in chosen and f["parent"] and f["parent"] not in chosen:
             return None, (
-                f"Form '{f['name']}' needs its registration form applied"
-                " with it."
+                f"Form '{f['name']}' needs its registration form applied with it."
             )
     return chosen, None
 
@@ -206,19 +208,19 @@ def data_onboarding_apply(request, version, pk):
         if not onboarding.file:
             error = FILE_DELETED
         if error:
-            return Response(
-                {"message": error}, status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"message": error}, status=status.HTTP_400_BAD_REQUEST)
         onboarding.status = DataOnboardingStatus.applying
         onboarding.save()
-        transaction.on_commit(lambda: async_task(
-            "api.v1.v1_data_onboarding.tasks.apply_onboarding",
-            onboarding.id,
-            request.user.id,
-            forms=forms,
-            timeout=APPLY_TIMEOUT,
-            hook="api.v1.v1_data_onboarding.tasks.apply_onboarding_result",
-        ))
+        transaction.on_commit(
+            lambda: async_task(
+                "api.v1.v1_data_onboarding.tasks.apply_onboarding",
+                onboarding.id,
+                request.user.id,
+                forms=forms,
+                timeout=APPLY_TIMEOUT,
+                hook="api.v1.v1_data_onboarding.tasks.apply_onboarding_result",
+            )
+        )
     return Response(_detail(onboarding, request.user))
 
 
@@ -250,16 +252,23 @@ def data_onboarding_edits(request, version, pk):
         try:
             if not op:
                 raise OnboardingError("Unknown edit.")
-            op(proposal, onboarding.profile, request.data, resolutions,
-               onboarding.blocked or [])
+            op(
+                proposal,
+                onboarding.profile,
+                request.data,
+                resolutions,
+                onboarding.blocked or [],
+            )
             store_proposal(
-                onboarding, proposal, read_upload(onboarding), "edit",
-                request.user, resolutions,
+                onboarding,
+                proposal,
+                read_upload(onboarding),
+                "edit",
+                request.user,
+                resolutions,
             )
         except OnboardingError as exc:
-            return Response(
-                {"message": str(exc)}, status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"message": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         onboarding.error = None
         onboarding.save()
     return Response(_detail(onboarding, request.user))
@@ -273,8 +282,11 @@ def data_onboarding_edits(request, version, pk):
 @permission_classes([IsAuthenticated, DataOnboardingAccess])
 def data_onboarding_revise(request, version, pk):
     instruction = request.data.get("instruction")
-    if not isinstance(instruction, str) or not instruction.strip() \
-            or len(instruction) > 2000:
+    if (
+        not isinstance(instruction, str)
+        or not instruction.strip()
+        or len(instruction) > 2000
+    ):
         return Response(
             {"message": "Type an instruction of up to 2,000 characters."},
             status=status.HTTP_400_BAD_REQUEST,
@@ -287,29 +299,25 @@ def data_onboarding_revise(request, version, pk):
         # Revising shows as drafting; the previous Proposal stays.
         onboarding.status = DataOnboardingStatus.drafting
         onboarding.error = None
-        onboarding.revised = onboarding.revised + [
-            timezone.now().isoformat()
-        ]
+        onboarding.revised = onboarding.revised + [timezone.now().isoformat()]
         onboarding.save()
-        transaction.on_commit(lambda: async_task(
-            "api.v1.v1_data_onboarding.tasks.revise_proposal",
-            onboarding.id,
-            instruction.strip(),
-            request.user.id,
-            hook="api.v1.v1_data_onboarding.tasks.revise_proposal_result",
-        ))
+        transaction.on_commit(
+            lambda: async_task(
+                "api.v1.v1_data_onboarding.tasks.revise_proposal",
+                onboarding.id,
+                instruction.strip(),
+                request.user.id,
+                hook="api.v1.v1_data_onboarding.tasks.revise_proposal_result",
+            )
+        )
     return Response(_detail(onboarding, request.user))
 
 
-@extend_schema(
-    tags=["Data Onboarding"], summary="Download the Onboarding Report"
-)
+@extend_schema(tags=["Data Onboarding"], summary="Download the Onboarding Report")
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, DataOnboardingAccess])
 def data_onboarding_report(request, version, pk):
-    onboarding = get_object_or_404(
-        DataOnboarding.objects.for_user(request.user), pk=pk
-    )
+    onboarding = get_object_or_404(DataOnboarding.objects.for_user(request.user), pk=pk)
     report = onboarding.report
     if not report:
         raise Http404
@@ -322,11 +330,15 @@ def data_onboarding_report(request, version, pk):
     ws.append([])
     ws.append(["Sheet", "Row", "Question", "Outcome", "Reason"])
     for issue in report["issues"]:
-        ws.append([
-            issue["sheet"], issue["row"], issue["question"],
-            "Row skipped" if issue["kind"] == "skipped" else "Answer dropped",
-            issue["reason"],
-        ])
+        ws.append(
+            [
+                issue["sheet"],
+                issue["row"],
+                issue["question"],
+                "Row skipped" if issue["kind"] == "skipped" else "Answer dropped",
+                issue["reason"],
+            ]
+        )
     buf = io.BytesIO()
     wb.save(buf)
     resp = HttpResponse(

@@ -16,11 +16,7 @@ const Layout = ({ children, className = "", ...props }) => {
 };
 
 Layout.propTypes = {
-  children: PropTypes.oneOfType([
-    PropTypes.string,
-    PropTypes.element,
-    PropTypes.node,
-  ]).isRequired,
+  children: PropTypes.oneOfType([PropTypes.string, PropTypes.element, PropTypes.node]).isRequired,
   className: PropTypes.string,
 };
 

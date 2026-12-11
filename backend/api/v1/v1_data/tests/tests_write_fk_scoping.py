@@ -23,13 +23,17 @@ class WriteFkScopingTestCase(TenantIsolationTestCase):
         res = self.client.post(
             "/api/v1/user",
             {
-                "first_name": "X", "last_name": "Y",
+                "first_name": "X",
+                "last_name": "Y",
                 "email": "x@acme.org",
-                "roles": [{
-                    "role": self.b["role"].id,
-                    "administration": self.a["root"].id,
-                }],
-                "forms": [], "trained": False,
+                "roles": [
+                    {
+                        "role": self.b["role"].id,
+                        "administration": self.a["root"].id,
+                    }
+                ],
+                "forms": [],
+                "trained": False,
             },
             content_type="application/json",
             **self.auth(self.a["user"]),
@@ -40,13 +44,17 @@ class WriteFkScopingTestCase(TenantIsolationTestCase):
         res = self.client.post(
             "/api/v1/user",
             {
-                "first_name": "X", "last_name": "Y",
+                "first_name": "X",
+                "last_name": "Y",
                 "email": "x2@acme.org",
-                "roles": [{
-                    "role": self.a["role"].id,
-                    "administration": self.b["root"].id,
-                }],
-                "forms": [], "trained": False,
+                "roles": [
+                    {
+                        "role": self.a["role"].id,
+                        "administration": self.b["root"].id,
+                    }
+                ],
+                "forms": [],
+                "trained": False,
             },
             content_type="application/json",
             **self.auth(self.a["user"]),
@@ -66,9 +74,7 @@ class WriteFkScopingTestCase(TenantIsolationTestCase):
             **self.auth(self.a["user"]),
         )
         self.assertEqual(res.status_code, 400)
-        self.assertFalse(
-            Administration.objects.filter(name="Sneaky").exists()
-        )
+        self.assertFalse(Administration.objects.filter(name="Sneaky").exists())
 
     def test_form_data_submission_rejects_foreign_administration(self):
         res = self.client.post(

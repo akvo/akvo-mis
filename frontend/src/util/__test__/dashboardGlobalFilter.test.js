@@ -13,9 +13,7 @@ describe("serializeGlobalCriteria", () => {
   });
 
   test("two water sources: one entry each, sorted", () => {
-    expect(
-      serializeGlobalCriteria({ [SOURCE]: ["surface_water", "ground_water"] })
-    ).toEqual([
+    expect(serializeGlobalCriteria({ [SOURCE]: ["surface_water", "ground_water"] })).toEqual([
       "option_in:7001:water_source:ground_water",
       "option_in:7001:water_source:surface_water",
     ]);
@@ -38,17 +36,15 @@ describe("serializeGlobalCriteria", () => {
   });
 
   test("a value with `:`, `,` and `|` is passed through untouched", () => {
-    expect(
-      serializeGlobalCriteria({ [STATUS]: ["pump:_broken,_leaking|pipe"] })
-    ).toEqual([
+    expect(serializeGlobalCriteria({ [STATUS]: ["pump:_broken,_leaking|pipe"] })).toEqual([
       "option_in:7003:infrastructure_status:pump:_broken,_leaking|pipe",
     ]);
   });
 
   test("a question with nothing ticked is left out", () => {
-    expect(
-      serializeGlobalCriteria({ [SOURCE]: [], [STATUS]: ["operational"] })
-    ).toEqual(["option_in:7003:infrastructure_status:operational"]);
+    expect(serializeGlobalCriteria({ [SOURCE]: [], [STATUS]: ["operational"] })).toEqual([
+      "option_in:7003:infrastructure_status:operational",
+    ]);
   });
 
   test("no selection is null, so compact() drops the parameter", () => {

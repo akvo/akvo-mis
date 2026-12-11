@@ -8,10 +8,9 @@ class FeedbackTestCase(TestCase):
         payload = {
             "name": "Test Feedback",
             "email": "admin@akvo.org",
-            "message": "This is message."
+            "message": "This is message.",
         }
         feedback = self.client.post(
-            '/api/v1/feedback',
-            payload,
-            content_type='application/json')
+            "/api/v1/feedback", payload, content_type="application/json"
+        )
         self.assertEqual(feedback.status_code, 200)

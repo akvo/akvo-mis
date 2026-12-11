@@ -1,10 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { Row, Col, Button, Divider, Table, Space, Input } from "antd";
-import {
-  DownCircleOutlined,
-  PlusOutlined,
-  LeftCircleOutlined,
-} from "@ant-design/icons";
+import { DownCircleOutlined, PlusOutlined, LeftCircleOutlined } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
 import debounce from "lodash/debounce";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
@@ -58,8 +54,7 @@ const MobileAssignment = () => {
     {
       title: "#",
       key: "index",
-      render: (row, record, index) =>
-        index + 1 /* eslint-disable no-unused-vars */,
+      render: (row, record, index) => index + 1 /* eslint-disable no-unused-vars */,
     },
     {
       title: "Name",
@@ -71,18 +66,14 @@ const MobileAssignment = () => {
       dataIndex: "administrations",
       key: "administrations",
       render: (record, row) => {
-        const displayedItems = expandedRows[row.id]
-          ? record
-          : record?.slice(0, 4);
+        const displayedItems = expandedRows[row.id] ? record : record?.slice(0, 4);
 
         return (
           <>
             {displayedItems?.map((r) => r?.name || r?.label)?.join(" , ")}
             {record?.length > 4 && (
               <a onClick={() => handleMoreLinkClick(row.id)}>
-                {expandedRows[row.id]
-                  ? ` - Less`
-                  : ` + ${record?.slice(4).length} More`}
+                {expandedRows[row.id] ? ` - Less` : ` + ${record?.slice(4).length} More`}
               </a>
             )}
           </>
@@ -170,10 +161,7 @@ const MobileAssignment = () => {
         <Row justify="space-between" align="bottom">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={descriptionData}
-              title={text.mobilePanelTitle}
-            />
+            <DescriptionPanel description={descriptionData} title={text.mobilePanelTitle} />
           </Col>
         </Row>
       </div>
@@ -207,11 +195,7 @@ const MobileAssignment = () => {
               <Can I="manage" a="mobile">
                 <Space>
                   <Link to="/control-center/mobile-assignment/add">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      shape="round"
-                    >
+                    <Button icon={<PlusOutlined />} type="primary" shape="round">
                       {text.mobileButtonAdd}
                     </Button>
                   </Link>
@@ -222,10 +206,7 @@ const MobileAssignment = () => {
           <Divider />
 
           {/* Table start here */}
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               dataSource={dataset}
@@ -236,14 +217,11 @@ const MobileAssignment = () => {
                 current: currentPage,
                 total: totalCount,
                 pageSize: 10,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} users`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} users`,
               }}
               rowKey="id"
               expandable={{
-                expandedRowRender: (record) => (
-                  <DetailAssignment record={record} />
-                ),
+                expandedRowRender: (record) => <DetailAssignment record={record} />,
                 expandIcon: ({ expanded, onExpand, record }) =>
                   expanded ? (
                     <DownCircleOutlined

@@ -7,6 +7,7 @@ five-workspace install created roles in four workspaces nobody named. The
 rows were valid (Role.save() derives `tenant` from the level), which is why
 nothing raised and the leak was visible only in the log.
 """
+
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -32,9 +33,7 @@ class RolesSeederMixin:
         ]
 
     def roles_of(self, tenant):
-        return set(
-            Role.objects.filter(tenant=tenant).values_list("name", flat=True)
-        )
+        return set(Role.objects.filter(tenant=tenant).values_list("name", flat=True))
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
@@ -112,9 +111,7 @@ class DefaultRolesSeederTenantScopeTest(RolesSeederMixin, TestCase):
         call_command("default_roles_seeder", "--tenant", "acme")
 
         for role in Role.objects.all():
-            self.assertEqual(
-                role.tenant_id, role.administration_level.tenant_id
-            )
+            self.assertEqual(role.tenant_id, role.administration_level.tenant_id)
 
     def test_output_names_the_workspace(self):
         out = self.call_and_capture("--tenant", "acme")
@@ -138,9 +135,7 @@ class DefaultRolesSeederAccessTest(RolesSeederMixin, TestCase):
 
     def access_of(self, name):
         role = Role.objects.get(name=name)
-        return set(
-            role.role_role_access.values_list("data_access", flat=True)
-        )
+        return set(role.role_role_access.values_list("data_access", flat=True))
 
     def test_admin_role_has_full_data_access(self):
         self.assertEqual(
@@ -155,9 +150,7 @@ class DefaultRolesSeederAccessTest(RolesSeederMixin, TestCase):
 
     def test_admin_role_has_user_and_form_builder_features(self):
         role = Role.objects.get(name="National Admin")
-        features = set(
-            role.role_role_feature_access.values_list("type", "access")
-        )
+        features = set(role.role_role_feature_access.values_list("type", "access"))
         self.assertIn(
             (FeatureTypes.user_access, FeatureAccessTypes.invite_user),
             features,

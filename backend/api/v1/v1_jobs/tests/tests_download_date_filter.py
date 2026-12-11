@@ -91,12 +91,8 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
 
         self.form = Forms.objects.get(pk=1)
         self.child_form = self.form.children.first()
-        self.child_form_ids = list(
-            self.form.children.values_list("id", flat=True)
-        )
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.child_form_ids = list(self.form.children.values_list("id", flat=True))
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
 
         # Set known dates on test data for predictable filtering
         now = timezone.now()
@@ -107,13 +103,9 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
 
         # Get parent form data and set different created dates
         parents = list(
-            self.form.form_form_data.filter(
-                is_pending=False
-            ).order_by("id").all()
+            self.form.form_form_data.filter(is_pending=False).order_by("id").all()
         )
-        self.assertTrue(
-            len(parents) >= 2, "Need at least 2 parent records"
-        )
+        self.assertTrue(len(parents) >= 2, "Need at least 2 parent records")
         self.parent_old = parents[0]
         self.parent_recent = parents[1]
 
@@ -126,15 +118,9 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
         )
 
         # Set children dates
-        old_children = list(
-            self.parent_old.children.filter(
-                is_pending=False
-            ).all()
-        )
+        old_children = list(self.parent_old.children.filter(is_pending=False).all())
         recent_children = list(
-            self.parent_recent.children.filter(
-                is_pending=False
-            ).all()
+            self.parent_recent.children.filter(is_pending=False).all()
         )
 
         # Old parent's children: set to yesterday (in range)
@@ -145,9 +131,7 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
 
         # Recent parent's children: set to today
         for child in recent_children:
-            FormData.objects.filter(pk=child.pk).update(
-                created=timezone.now()
-            )
+            FormData.objects.filter(pk=child.pk).update(created=timezone.now())
 
         # Refresh from DB
         self.parent_old.refresh_from_db()
@@ -160,9 +144,7 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
             download_type=DataDownloadTypes.recent,
             child_form_ids=self.child_form_ids,
         )
-        parents = self.form.form_form_data.filter(
-            is_pending=False
-        )
+        parents = self.form.form_form_data.filter(is_pending=False)
         self.assertEqual(len(result), parents.count())
 
     def test_download_with_date_from_only(self):
@@ -175,8 +157,9 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
         )
         for item in result:
             self.assertNotEqual(
-                item["id"], self.parent_old.id,
-                "Old parent should be excluded by date_from"
+                item["id"],
+                self.parent_old.id,
+                "Old parent should be excluded by date_from",
             )
 
     def test_download_with_date_to_only(self):
@@ -189,8 +172,9 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
         )
         for item in result:
             self.assertNotEqual(
-                item["id"], self.parent_recent.id,
-                "Recent parent should be excluded by date_to"
+                item["id"],
+                self.parent_recent.id,
+                "Recent parent should be excluded by date_to",
             )
 
     def test_download_with_date_range(self):
@@ -221,8 +205,9 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
         )
         result_ids = [item["id"] for item in result]
         self.assertIn(
-            self.parent_recent.id, result_ids,
-            "Data on boundary date should be included"
+            self.parent_recent.id,
+            result_ids,
+            "Data on boundary date should be included",
         )
 
     def test_child_date_triggers_parent_inclusion(self):
@@ -231,24 +216,22 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
         # but its children were set to yesterday (in range)
         # Get actual child form IDs from existing children
         actual_child_form_ids = list(
-            self.parent_old.children.filter(
-                is_pending=False
-            ).values_list("form_id", flat=True).distinct()
+            self.parent_old.children.filter(is_pending=False)
+            .values_list("form_id", flat=True)
+            .distinct()
         )
         self.assertTrue(
             len(actual_child_form_ids) > 0,
-            "parent_old must have children for this test"
+            "parent_old must have children for this test",
         )
         # Verify children dates were set correctly
-        children = self.parent_old.children.filter(
-            is_pending=False
-        )
+        children = self.parent_old.children.filter(is_pending=False)
         for child in children:
             child.refresh_from_db()
             self.assertTrue(
                 child.created.date() >= self.three_days_ago,
                 f"Child {child.id} created={child.created.date()} "
-                f"should be >= {self.three_days_ago}"
+                f"should be >= {self.three_days_ago}",
             )
         result = download_data(
             form=self.form,
@@ -261,22 +244,20 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
         # in to_data_frame. Check by datapoint_name instead.
         result_names = [item["datapoint_name"] for item in result]
         self.assertIn(
-            self.parent_old.name, result_names,
-            "Parent should be included when its children "
-            "are in date range"
+            self.parent_old.name,
+            result_names,
+            "Parent should be included when its children are in date range",
         )
 
     def test_out_of_range_children_excluded(self):
         """Children created outside range not in output."""
         actual_child_form_ids = list(
-            self.parent_old.children.filter(
-                is_pending=False
-            ).values_list("form_id", flat=True).distinct()
+            self.parent_old.children.filter(is_pending=False)
+            .values_list("form_id", flat=True)
+            .distinct()
         )
         # Set old parent's children to 5 days ago (out of range)
-        for child in self.parent_old.children.filter(
-            is_pending=False
-        ).all():
+        for child in self.parent_old.children.filter(is_pending=False).all():
             FormData.objects.filter(pk=child.pk).update(
                 created=timezone.now() - timedelta(days=5)
             )
@@ -291,9 +272,10 @@ class DownloadDateFilterTestCase(TestCase, ProfileTestHelperMixin):
         # parent_old should NOT be included now
         # (out of range itself, no in-range children)
         self.assertNotIn(
-            self.parent_old.id, result_ids,
+            self.parent_old.id,
+            result_ids,
             "Parent with no in-range children and itself "
-            "out of range should be excluded"
+            "out of range should be excluded",
         )
 
     def test_download_with_date_range_and_administration(self):
@@ -385,12 +367,8 @@ class DownloadDateFilterAPITestCase(TestCase, ProfileTestHelperMixin):
             content_type="application/json",
         )
         self.call_command("-r", 2, "--test", True)
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
-        self.token = self.get_auth_token(
-            email="admin@akvo.org", password="Test105*"
-        )
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
+        self.token = self.get_auth_token(email="admin@akvo.org", password="Test105*")
 
     def test_invalid_date_range_returns_400(self):
         """date_from > date_to should return 400."""
@@ -403,6 +381,4 @@ class DownloadDateFilterAPITestCase(TestCase, ProfileTestHelperMixin):
             },
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
-        self.assertEqual(
-            response.status_code, status.HTTP_400_BAD_REQUEST
-        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

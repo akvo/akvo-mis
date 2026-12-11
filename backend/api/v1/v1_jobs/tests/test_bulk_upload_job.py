@@ -32,9 +32,7 @@ class BulkUploadJobTestCase(TestCase, TenantTestHelperMixin):
     """
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
 
     def _auth(self):
         return self.bearer(self.acme.admin)
@@ -46,9 +44,11 @@ class BulkUploadJobTestCase(TestCase, TenantTestHelperMixin):
         )
 
     def _run_handler(self, filename, job):
-        with patch("api.v1.v1_jobs.job.storage.download"), patch(
-            "api.v1.v1_jobs.job.send_email"
-        ), patch("api.v1.v1_jobs.job.generate_sqlite"):
+        with (
+            patch("api.v1.v1_jobs.job.storage.download"),
+            patch("api.v1.v1_jobs.job.send_email"),
+            patch("api.v1.v1_jobs.job.generate_sqlite"),
+        ):
             handle_administrations_bulk_upload(
                 filename, self.acme.admin.id, timezone.now(), job.id
             )
@@ -66,12 +66,11 @@ class BulkUploadJobTestCase(TestCase, TenantTestHelperMixin):
     def test_the_upload_records_a_pending_job(self):
         self._write_file("posted.xlsx", [(None, "Nairobi")])
         with open("./tmp/posted.xlsx", "rb") as upload:
-            with patch(
-                "api.v1.v1_jobs.views.async_task", return_value="task-1"
-            ), patch("api.v1.v1_jobs.views.storage.upload"):
-                res = self.client.post(
-                    UPLOAD_URL, {"file": upload}, **self._auth()
-                )
+            with (
+                patch("api.v1.v1_jobs.views.async_task", return_value="task-1"),
+                patch("api.v1.v1_jobs.views.storage.upload"),
+            ):
+                res = self.client.post(UPLOAD_URL, {"file": upload}, **self._auth())
         self.assertEqual(res.status_code, 200)
 
         job = Jobs.objects.get(type=JobTypes.seed_administration_data)
@@ -100,25 +99,20 @@ class BulkUploadJobTestCase(TestCase, TenantTestHelperMixin):
         # holding the hierarchy from before the upload.
         self._write_file("sync.xlsx", [(None, "Nairobi")])
         job = self._pending_job()
-        self.addCleanup(
-            shutil.rmtree, f"{MASTER_DATA}/acme", ignore_errors=True
-        )
-        with patch("api.v1.v1_jobs.job.storage.download"), patch(
-            "api.v1.v1_jobs.job.send_email"
+        self.addCleanup(shutil.rmtree, f"{MASTER_DATA}/acme", ignore_errors=True)
+        with (
+            patch("api.v1.v1_jobs.job.storage.download"),
+            patch("api.v1.v1_jobs.job.send_email"),
         ):
             handle_administrations_bulk_upload(
                 "sync.xlsx", self.acme.admin.id, timezone.now(), job.id
             )
 
-        path = sqlite_path(
-            Administration, tenant=self.acme.tenant, test=True
-        )
+        path = sqlite_path(Administration, tenant=self.acme.tenant, test=True)
         self.assertTrue(os.path.exists(path), f"missing {path}")
         conn = sqlite3.connect(path)
         try:
-            names = list(
-                pd.read_sql_query("SELECT * FROM nodes", conn)["name"]
-            )
+            names = list(pd.read_sql_query("SELECT * FROM nodes", conn)["name"])
         finally:
             conn.close()
         self.assertIn("Nairobi", names)
@@ -142,9 +136,7 @@ class BulkUploadJobTestCase(TestCase, TenantTestHelperMixin):
         # forgotten: it returns before the validator is ever consulted.
         os.makedirs("./tmp", exist_ok=True)
         writer = pd.ExcelWriter("./tmp/nosheet.xlsx", engine="xlsxwriter")
-        pd.DataFrame({"a": [1]}).to_excel(
-            writer, sheet_name="other", index=False
-        )
+        pd.DataFrame({"a": [1]}).to_excel(writer, sheet_name="other", index=False)
         writer.close()
 
         job = self._run_handler("nosheet.xlsx", self._pending_job())
@@ -153,8 +145,6 @@ class BulkUploadJobTestCase(TestCase, TenantTestHelperMixin):
     def test_the_status_endpoint_reports_the_job(self):
         job = self._pending_job()
         Jobs.objects.filter(pk=job.pk).update(task_id="task-9")
-        res = self.client.get(
-            "/api/v1/download/status/task-9", **self._auth()
-        )
+        res = self.client.get("/api/v1/download/status/task-9", **self._auth())
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["status"], "pending")

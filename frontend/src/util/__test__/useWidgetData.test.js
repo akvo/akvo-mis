@@ -60,12 +60,9 @@ const run = (w, filters = NO_FILTERS) =>
   mount(() => useWidgetData(w, filters, { rootFormId: ROOT }));
 
 const callFor = (urlFragment) =>
-  axios.mock.calls
-    .map((c) => c[0])
-    .find((c) => c.url && c.url.includes(urlFragment));
+  axios.mock.calls.map((c) => c[0]).find((c) => c.url && c.url.includes(urlFragment));
 
-const settle = async (probe) =>
-  waitFor(() => expect(probe.latest().loading).toBe(false));
+const settle = async (probe) => waitFor(() => expect(probe.latest().loading).toBe(false));
 
 beforeEach(() => {
   axios.mockReset();
@@ -178,9 +175,7 @@ describe("endpoint selection", () => {
     // latest monitoring child" query.
     expect(call.url).toBe(`visualization/escalation/${ROOT}`);
     expect(call.params.monitoring_form_id).toBe(MONITORING);
-    expect(call.params.criteria).toBe(
-      `option_equals:${QUESTION}:issue,threshold_gt:600205:5`
-    );
+    expect(call.params.criteria).toBe(`option_equals:${QUESTION}:issue,threshold_gt:600205:5`);
     expect(call.params.columns).toBe(
       `site:parent_name,location:administration,status:answer:${QUESTION},checked:latest_date:600206`
     );
@@ -216,9 +211,7 @@ describe("endpoint selection", () => {
   });
 
   test("a broken widget issues no request", async () => {
-    const probe = run(
-      widget({ is_broken: true, broken_reason: "question_deleted" })
-    );
+    const probe = run(widget({ is_broken: true, broken_reason: "question_deleted" }));
     await settle(probe);
     expect(axios).not.toHaveBeenCalled();
   });
@@ -291,16 +284,10 @@ describe("dashboard_slug", () => {
     // All four request builders, proven by endpoint rather than by count:
     // values (bar), escalation (table), geolocation and formula (the map's
     // two requests, geo points plus buildStatusRequest's status join).
-    expect(calls.some((c) => c.url.includes("visualization/values"))).toBe(
-      true
-    );
-    expect(calls.some((c) => c.url.includes("visualization/escalation"))).toBe(
-      true
-    );
+    expect(calls.some((c) => c.url.includes("visualization/values"))).toBe(true);
+    expect(calls.some((c) => c.url.includes("visualization/escalation"))).toBe(true);
     expect(calls.some((c) => c.url.includes("maps/geolocation"))).toBe(true);
-    expect(
-      calls.some((c) => c.url.includes("visualization/values/formula"))
-    ).toBe(true);
+    expect(calls.some((c) => c.url.includes("visualization/values/formula"))).toBe(true);
     calls.forEach((call) => {
       expect(call.params.dashboard_slug).toBe("water-points");
     });
@@ -315,9 +302,7 @@ describe("entries the backend would reject are dropped, not sent", () => {
         type: "table",
         question: null,
         config: {
-          criteria: [
-            { type: "option_equals", question: QUESTION, value: "issue" },
-          ],
+          criteria: [{ type: "option_equals", question: QUESTION, value: "issue" }],
           columns: [
             { key: "site", source: "parent_name" },
             // What the inspector's "Last submission" checkbox actually
@@ -352,9 +337,7 @@ describe("entries the backend would reject are dropped, not sent", () => {
     );
     await settle(probe);
 
-    expect(axios.mock.calls[0][0].params.criteria).toBe(
-      `option_equals:${QUESTION}:issue`
-    );
+    expect(axios.mock.calls[0][0].params.criteria).toBe(`option_equals:${QUESTION}:issue`);
   });
 
   test("a table whose every column is unusable issues no request", async () => {
@@ -363,9 +346,7 @@ describe("entries the backend would reject are dropped, not sent", () => {
         type: "table",
         question: null,
         config: {
-          criteria: [
-            { type: "option_equals", question: QUESTION, value: "issue" },
-          ],
+          criteria: [{ type: "option_equals", question: QUESTION, value: "issue" }],
           columns: [{ key: "latest_date", source: "latest_date" }],
         },
       })
@@ -433,10 +414,7 @@ describe("filter merge", () => {
     // Its own date question used to overwrite the dashboard's, so a line
     // filtered by a different date than every other widget.
     axios.mockResolvedValue({ data: { data: [], labels: [] } });
-    const probe = run(
-      widget({ type: "line", config: { date_question_id: 600299 } }),
-      ALL_FILTERS
-    );
+    const probe = run(widget({ type: "line", config: { date_question_id: 600299 } }), ALL_FILTERS);
     await settle(probe);
 
     const { params } = axios.mock.calls[0][0];
@@ -461,9 +439,7 @@ describe("filter merge", () => {
         type: "table",
         question: null,
         config: {
-          criteria: [
-            { type: "option_equals", question: QUESTION, value: "issue" },
-          ],
+          criteria: [{ type: "option_equals", question: QUESTION, value: "issue" }],
           columns: [{ key: "site", source: "parent_name" }],
         },
       }),
@@ -502,10 +478,7 @@ describe("filter merge", () => {
 
   test("a map on the root form sends neither monitoring parameter", async () => {
     axios.mockResolvedValue({ data: [] });
-    const probe = run(
-      widget({ type: "map", form: ROOT, config: {} }),
-      ALL_FILTERS
-    );
+    const probe = run(widget({ type: "map", form: ROOT, config: {} }), ALL_FILTERS);
     await settle(probe);
 
     const { params } = callFor("maps/geolocation");
@@ -517,9 +490,7 @@ describe("filter merge", () => {
     axios.mockResolvedValue({ data: { data: [], labels: [] } });
     const w = widget();
 
-    const probe = mount(() =>
-      useWidgetData(w, NO_FILTERS, { rootFormId: ROOT })
-    );
+    const probe = mount(() => useWidgetData(w, NO_FILTERS, { rootFormId: ROOT }));
     await settle(probe);
     expect(axios).toHaveBeenCalledTimes(1);
 
@@ -568,16 +539,12 @@ describe("map status lookup", () => {
       {
         value: "operational",
         label: "operational",
-        all_of: [
-          { question_id: QUESTION, op: "option_equals", value: "operational" },
-        ],
+        all_of: [{ question_id: QUESTION, op: "option_equals", value: "operational" }],
       },
       {
         value: "issue",
         label: "issue",
-        all_of: [
-          { question_id: QUESTION, op: "option_equals", value: "issue" },
-        ],
+        all_of: [{ question_id: QUESTION, op: "option_equals", value: "issue" }],
       },
     ]);
     expect(formula.default).toEqual({ value: "_no_info", label: "_no_info" });
@@ -629,9 +596,7 @@ describe("map quantity lookup", () => {
   // `callFor("visualization/values")` would also match
   // `.../values/formula`, so the plain endpoint needs an anchored match.
   const valuesCall = () =>
-    axios.mock.calls
-      .map((c) => c[0])
-      .find((c) => c.url && /visualization\/values$/.test(c.url));
+    axios.mock.calls.map((c) => c[0]).find((c) => c.url && /visualization\/values$/.test(c.url));
 
   const mockBoth = (points, values) => {
     axios.mockImplementation((cfg) => {
@@ -702,9 +667,7 @@ describe("map quantity lookup", () => {
     // The bands are useless without the values to put in them — the
     // request is about needing the number, not about clustering.
     mockBoth([], []);
-    const probe = run(
-      quantityWidget({ config: { map_mode: "range", value_ranges: [] } })
-    );
+    const probe = run(quantityWidget({ config: { map_mode: "range", value_ranges: [] } }));
     await settle(probe);
 
     const call = valuesCall();
@@ -721,9 +684,7 @@ describe("map quantity lookup", () => {
     // `status` has been there since the status join; `value` must not
     // appear at all, so a category map's points keep the exact shape
     // they had before #382.
-    expect(probe.latest().data).toEqual([
-      { id: 1, name: "Nadi", geo: [1, 2], status: null },
-    ]);
+    expect(probe.latest().data).toEqual([{ id: 1, name: "Nadi", geo: [1, 2], status: null }]);
   });
 
   test("quantity mode with no form asks for nothing", async () => {
@@ -739,9 +700,7 @@ describe("map quantity lookup", () => {
 
   test("quantity mode with no question asks for nothing", async () => {
     axios.mockResolvedValue({ data: [] });
-    const probe = run(
-      quantityWidget({ question: null, config: { map_mode: "quantity" } })
-    );
+    const probe = run(quantityWidget({ question: null, config: { map_mode: "quantity" } }));
     await settle(probe);
 
     expect(valuesCall()).toBeUndefined();
@@ -946,9 +905,7 @@ describe("normalization", () => {
       })
     );
     await settle(probe);
-    expect(probe.latest().data).toEqual([
-      { label: "Nadi", Operational: 12, Issue: 0 },
-    ]);
+    expect(probe.latest().data).toEqual([{ label: "Nadi", Operational: 12, Issue: 0 }]);
   });
 
   test("table unwraps results and reports the page total", async () => {
@@ -963,9 +920,7 @@ describe("normalization", () => {
         type: "table",
         question: null,
         config: {
-          criteria: [
-            { type: "option_equals", question: QUESTION, value: "issue" },
-          ],
+          criteria: [{ type: "option_equals", question: QUESTION, value: "issue" }],
           columns: [{ key: "site", source: "parent_name" }],
         },
       })
@@ -1123,9 +1078,7 @@ describe("stack_question", () => {
       })
     );
     await settle(probe);
-    expect(axios.mock.calls[0][0].params).not.toHaveProperty(
-      "stack_question_id"
-    );
+    expect(axios.mock.calls[0][0].params).not.toHaveProperty("stack_question_id");
   });
 
   test("stack colours reach renderWidget when every option has one", async () => {
@@ -1240,8 +1193,7 @@ describe("cross-form stacking", () => {
     colors: ["#1f77b4", "#ff7f0e"],
   };
 
-  const bySeriesForm = (config) =>
-    String(config.params?.form_id) === "6001" ? SERIES : CATEGORY;
+  const bySeriesForm = (config) => (String(config.params?.form_id) === "6001" ? SERIES : CATEGORY);
 
   test("no stack_form means one request, as before", async () => {
     axios.mockResolvedValue({ data: { data: [], labels: [] } });
@@ -1270,9 +1222,7 @@ describe("cross-form stacking", () => {
   });
 
   test("a cross-form widget issues exactly two values calls", async () => {
-    axios.mockImplementation((config) =>
-      Promise.resolve({ data: bySeriesForm(config) })
-    );
+    axios.mockImplementation((config) => Promise.resolve({ data: bySeriesForm(config) }));
     const probe = run(crossWidget());
     await settle(probe);
     expect(axios.mock.calls).toHaveLength(2);
@@ -1283,9 +1233,7 @@ describe("cross-form stacking", () => {
     // twice over: not on form_id, and stack_question_id requires
     // group_by=option while a cross-form chart is pinned to parent_id.
     // Asserting only the call COUNT missed this entirely.
-    axios.mockImplementation((config) =>
-      Promise.resolve({ data: bySeriesForm(config) })
-    );
+    axios.mockImplementation((config) => Promise.resolve({ data: bySeriesForm(config) }));
     const probe = run(crossWidget());
     await settle(probe);
     const primary = axios.mock.calls
@@ -1314,9 +1262,7 @@ describe("cross-form stacking", () => {
   test("the series call pins group_by and stack_by", async () => {
     // Not the author's to choose: the join keys on the registration
     // datapoint, which is only a key under parent_id.
-    axios.mockImplementation((config) =>
-      Promise.resolve({ data: bySeriesForm(config) })
-    );
+    axios.mockImplementation((config) => Promise.resolve({ data: bySeriesForm(config) }));
     const probe = run(crossWidget());
     await settle(probe);
     const series = axios.mock.calls
@@ -1330,9 +1276,7 @@ describe("cross-form stacking", () => {
   test("the series call carries the dashboard filters", async () => {
     // Otherwise the bars and the segments describe different populations,
     // which reads as a data bug rather than a configuration one.
-    axios.mockImplementation((config) =>
-      Promise.resolve({ data: bySeriesForm(config) })
-    );
+    axios.mockImplementation((config) => Promise.resolve({ data: bySeriesForm(config) }));
     const probe = run(crossWidget(), {
       from_date: "2025-01-01",
       to_date: "2025-06-30",
@@ -1350,18 +1294,14 @@ describe("cross-form stacking", () => {
   test("the join runs before the projection", async () => {
     // The projection drops `group`, the join key. Reversed, the join
     // matches nothing and the chart renders empty with no error anywhere.
-    axios.mockImplementation((config) =>
-      Promise.resolve({ data: bySeriesForm(config) })
-    );
+    axios.mockImplementation((config) => Promise.resolve({ data: bySeriesForm(config) }));
     const probe = run(crossWidget());
     await settle(probe);
     expect(probe.latest().data).toEqual([{ label: "Surface", WAF: 0, MRD: 1 }]);
   });
 
   test("the legend describes the series question, not the bars", async () => {
-    axios.mockImplementation((config) =>
-      Promise.resolve({ data: bySeriesForm(config) })
-    );
+    axios.mockImplementation((config) => Promise.resolve({ data: bySeriesForm(config) }));
     const probe = run(crossWidget());
     await settle(probe);
     expect(probe.latest().renderWidget.config.stackMapping).toEqual({
@@ -1456,8 +1396,6 @@ describe("value question", () => {
       })
     );
     await settle(probe);
-    expect(axios.mock.calls[0][0].params).not.toHaveProperty(
-      "value_question_id"
-    );
+    expect(axios.mock.calls[0][0].params).not.toHaveProperty("value_question_id");
   });
 });

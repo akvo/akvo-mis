@@ -9,11 +9,7 @@ import AdvancedFilters from "./AdvancedFilters";
 // import { Button } from "antd";
 // import { Link } from "react-router-dom";
 
-const VisualisationFilters = ({
-  persist = false,
-  hidden = false,
-  showFormOptions = true,
-}) => {
+const VisualisationFilters = ({ persist = false, hidden = false, showFormOptions = true }) => {
   return hidden ? (
     <>
       {showFormOptions && <FormDropdown title={true} hidden={true} />}

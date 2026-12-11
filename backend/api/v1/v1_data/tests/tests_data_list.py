@@ -18,9 +18,7 @@ def administration_label(administration):
     these assertions used to encode.
     """
     ancestors = list(administration.ancestors or [])
-    return " - ".join(
-        [a.name for a in ancestors[1:]] + [administration.name]
-    )
+    return " - ".join([a.name for a in ancestors[1:]] + [administration.name])
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
@@ -74,10 +72,7 @@ class FormDataListTestCase(TestCase, ProfileTestHelperMixin):
         data = response.json()
         self.assertGreater(data["total"], 0)
         self.assertIn(
-            administration_label(adm),
-            [
-                item["administration"] for item in data["data"]
-            ]
+            administration_label(adm), [item["administration"] for item in data["data"]]
         )
 
     def test_form_data_list_filter_by_parent(self):
@@ -381,8 +376,7 @@ class AdministrationLabelTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_hyphenated_names_survive_intact(self):
         response = self.client.get(
-            f"/api/v1/form-data/{self.form.id}"
-            f"?administration={self.district.id}",
+            f"/api/v1/form-data/{self.form.id}?administration={self.district.id}",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 200)
@@ -391,8 +385,7 @@ class AdministrationLabelTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_label_has_no_stray_whitespace(self):
         response = self.client.get(
-            f"/api/v1/form-data/{self.form.id}"
-            f"?administration={self.district.id}",
+            f"/api/v1/form-data/{self.form.id}?administration={self.district.id}",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         for label in [r["administration"] for r in response.json()["data"]]:
@@ -403,8 +396,7 @@ class AdministrationLabelTestCase(TestCase, ProfileTestHelperMixin):
         # The list is already scoped to one workspace, so the country
         # adds nothing to every row.
         response = self.client.get(
-            f"/api/v1/form-data/{self.form.id}"
-            f"?administration={self.district.id}",
+            f"/api/v1/form-data/{self.form.id}?administration={self.district.id}",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         root = Administration.objects.filter(parent__isnull=True).first()

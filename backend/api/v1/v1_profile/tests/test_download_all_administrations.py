@@ -17,7 +17,7 @@ class DownloadAllAdmTestCase(TestCase, ProfileTestHelperMixin):
     def setUp(self) -> None:
         super().setUp()
         call_command("administration_seeder", "--test")
-        self.user = self.create_user('test@akvo.org', self.IS_ADMIN)
+        self.user = self.create_user("test@akvo.org", self.IS_ADMIN)
 
     def call_command(self, *args, **kwargs):
         out = StringIO()

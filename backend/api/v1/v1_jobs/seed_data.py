@@ -90,17 +90,17 @@ def resolve_column_question(header, form_id):
         return question, 0
     base, _, suffix = header.rpartition("_")
     if base and suffix.isdigit():
-        question = Questions.objects.filter(
-            name=base, form_id=form_id
-        ).first()
-        if question and question.question_group_id \
-                and question.question_group.repeatable:
+        question = Questions.objects.filter(name=base, form_id=form_id).first()
+        if (
+            question
+            and question.question_group_id
+            and question.question_group.repeatable
+        ):
             return question, max(int(suffix) - 1, 0)
     return None, 0
 
 
-def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
-                    tenant_id=None):
+def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id, tenant_id=None):
     # check if prev submission exist
     prev_form_data = None
     if data_id:
@@ -212,14 +212,10 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
             answer.name = aw
             if q.extra and q.extra.get("type") == "entity" and administration:
                 entity_adm = Administration.objects.get(pk=administration)
-                entity = Entity.objects.filter(
-                    name=q.extra.get("name")
-                ).first()
+                entity = Entity.objects.filter(name=q.extra.get("name")).first()
                 if not entity:
                     entity = Entity.objects.create(name=q.extra.get("name"))
-                entity_data = EntityData.objects.filter(
-                    entity=entity, name=aw
-                ).first()
+                entity_data = EntityData.objects.filter(entity=entity, name=aw).first()
                 if not entity_data and adm:
                     EntityData.objects.create(
                         name=aw, entity=entity, administration=entity_adm
@@ -272,7 +268,7 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
         "answerlist": answerlist,
         "name": name,
         "answer_history_list": answer_history_list,
-        "uuid": data_uuid
+        "uuid": data_uuid,
     }
     return res
 
@@ -322,7 +318,8 @@ def save_data(
     # (data_id set); validation already guarantees it is valid for new rows.
     raw_parent_id = dp.get("parent_id")
     parent_id = (
-        None if raw_parent_id is None or pd.isnull(raw_parent_id)
+        None
+        if raw_parent_id is None or pd.isnull(raw_parent_id)
         else int(raw_parent_id)
     )
     parent = None
@@ -335,9 +332,7 @@ def save_data(
         # non-superadmin edit path that sibling would become the new row's
         # parent. parent__isnull=True pins it to the registration (JOB-580
         # review).
-        parent = FormData.objects.filter(
-            uuid=data_uuid, parent__isnull=True
-        ).first()
+        parent = FormData.objects.filter(uuid=data_uuid, parent__isnull=True).first()
     if is_child_form and parent is not None:
         # A monitoring child always sits at its registration parent's place,
         # and the child sheet carries no administration/geo — so inherit both
@@ -361,9 +356,12 @@ def save_data(
     # form_tenant_id above): a bare parent__isnull root .first() could pick
     # another tenant's root and reject every row for a superadmin outside the
     # first tenant (JOB-580).
-    user_adm = Administration.objects.filter(
-        parent__isnull=True, tenant_id=form_tenant_id
-    ).first() or Administration.objects.filter(parent__isnull=True).first()
+    user_adm = (
+        Administration.objects.filter(
+            parent__isnull=True, tenant_id=form_tenant_id
+        ).first()
+        or Administration.objects.filter(parent__isnull=True).first()
+    )
     if not user.is_superuser and user.user_user_role.exists():
         # Get the administration from the user's role
         user_role = user.user_user_role.filter(
@@ -448,7 +446,7 @@ def seed_excel_data(job: Jobs, test: bool = False):
     is_super_admin = job.user.is_superuser
     file = f"./tmp/{job.info.get('file')}"
     if test:
-        file = job.info.get('file')
+        file = job.info.get("file")
     df = pd.read_excel(file, sheet_name="data")
     if "id" in list(df):
         df = df.rename(columns={"id": "data_id"})

@@ -63,12 +63,9 @@ const resolveAll = (overrides = {}) => {
 };
 
 const renderGrid = (widgets, filters = {}) =>
-  render(
-    <DashboardGrid widgets={widgets} filters={filters} rootFormId={ROOT} />
-  );
+  render(<DashboardGrid widgets={widgets} filters={filters} rootFormId={ROOT} />);
 
-const cellFor = (title) =>
-  document.querySelector(`[data-widget-title="${title}"]`);
+const cellFor = (title) => document.querySelector(`[data-widget-title="${title}"]`);
 
 beforeEach(() => {
   useWidgetData.mockReset();
@@ -77,10 +74,7 @@ beforeEach(() => {
 
 describe("layout", () => {
   test("col_span reaches the cell, defaulting to full width", () => {
-    renderGrid([
-      w({ title: "Half" }),
-      w({ id: 2, title: "Default", col_span: null }),
-    ]);
+    renderGrid([w({ title: "Half" }), w({ id: 2, title: "Default", col_span: null })]);
     expect(cellFor("Half")).toHaveStyle("grid-column: span 12");
     expect(cellFor("Default")).toHaveStyle("grid-column: span 24");
   });
@@ -104,9 +98,7 @@ describe("mockup chrome", () => {
     ["section_title", false],
   ])("a %s widget renders a card header: %s", (type, expected) => {
     renderGrid([w({ type, title: "Titled" })]);
-    const header = cellFor("Titled").querySelector(
-      ".dashboard-view-cell-header"
-    );
+    const header = cellFor("Titled").querySelector(".dashboard-view-cell-header");
     expect(Boolean(header)).toBe(expected);
   });
 
@@ -164,13 +156,9 @@ describe("mockup chrome", () => {
 
 describe("the four per-widget states", () => {
   test("loading renders a skeleton in the cell", () => {
-    useWidgetData.mockImplementation(() =>
-      state({ loading: true, data: null })
-    );
+    useWidgetData.mockImplementation(() => state({ loading: true, data: null }));
     renderGrid([w({ title: "Loading one" })]);
-    expect(
-      cellFor("Loading one").querySelector(".ant-skeleton")
-    ).toBeInTheDocument();
+    expect(cellFor("Loading one").querySelector(".ant-skeleton")).toBeInTheDocument();
   });
 
   test("error renders a message and a working retry", () => {
@@ -186,16 +174,12 @@ describe("the four per-widget states", () => {
   });
 
   test("a broken widget shows the question placeholder", () => {
-    renderGrid([
-      w({ title: "Stale", is_broken: true, broken_reason: "question_deleted" }),
-    ]);
+    renderGrid([w({ title: "Stale", is_broken: true, broken_reason: "question_deleted" })]);
     expect(screen.getByText(/question no longer exists/i)).toBeInTheDocument();
   });
 
   test("broken_reason form_deleted blames the form, not the question", () => {
-    renderGrid([
-      w({ title: "Stale", is_broken: true, broken_reason: "form_deleted" }),
-    ]);
+    renderGrid([w({ title: "Stale", is_broken: true, broken_reason: "form_deleted" })]);
     expect(screen.getByText(/form no longer exists/i)).toBeInTheDocument();
   });
 
@@ -222,13 +206,11 @@ describe("isolation", () => {
     ];
     renderGrid(widgets);
 
-    ["One", "Two", "Three", "Four", "Five"].forEach((t) =>
-      expect(cellFor(t)).toBeInTheDocument()
-    );
+    ["One", "Two", "Three", "Four", "Five"].forEach((t) => expect(cellFor(t)).toBeInTheDocument());
     // The broken one keeps its position and its title.
-    expect(
-      cellFor("Three").querySelector(".dashboard-view-cell-header")
-    ).toHaveTextContent("Three");
+    expect(cellFor("Three").querySelector(".dashboard-view-cell-header")).toHaveTextContent(
+      "Three"
+    );
     expect(screen.getByText(/question no longer exists/i)).toBeInTheDocument();
     expect(screen.getByTestId("chart-pie")).toBeInTheDocument();
     expect(screen.getByTestId("chart-line")).toBeInTheDocument();
@@ -309,9 +291,7 @@ describe("isolation", () => {
     renderGrid([w({ id: 1, type: "bar", title: "Empty Bar" })], {
       from_date: "2026-01-01",
     });
-    expect(
-      screen.getByText("No data found for current filters")
-    ).toBeInTheDocument();
+    expect(screen.getByText("No data found for current filters")).toBeInTheDocument();
   });
 });
 
@@ -325,11 +305,7 @@ describe("filters", () => {
 
     useWidgetData.mockClear();
     rerender(
-      <DashboardGrid
-        widgets={widgets}
-        filters={{ administration_id: 42 }}
-        rootFormId={ROOT}
-      />
+      <DashboardGrid widgets={widgets} filters={{ administration_id: 42 }} rootFormId={ROOT} />
     );
 
     const kpiCall = useWidgetData.mock.calls.find((c) => c[0].type === "kpi");

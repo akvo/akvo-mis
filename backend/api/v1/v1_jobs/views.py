@@ -125,13 +125,9 @@ def download_generate(request, version):
         )
     administration = serializer.validated_data.get("administration_id")
     child_forms = [
-        child.id
-        for child in serializer.validated_data.get("child_form_ids", [])
+        child.id for child in serializer.validated_data.get("child_form_ids", [])
     ]
-    selection_ids = [
-        fd.id
-        for fd in serializer.validated_data.get("selection_ids", [])
-    ]
+    selection_ids = [fd.id for fd in serializer.validated_data.get("selection_ids", [])]
     cmd_args = [
         "job_download",
         serializer.validated_data.get("form_id").id,
@@ -179,9 +175,7 @@ def download_generate(request, version):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def download_status(request, version, task_id):
-    job = get_object_or_404(
-        Jobs.objects.filter(user=request.user), task_id=task_id
-    )
+    job = get_object_or_404(Jobs.objects.filter(user=request.user), task_id=task_id)
     return Response(
         {"status": JobStatus.FieldStr.get(job.status)},
         status=status.HTTP_200_OK,
@@ -204,26 +198,22 @@ def download_status(request, version, task_id):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def download_file(request, version, file_name):
-    job = get_object_or_404(
-        Jobs.objects.filter(user=request.user), result=file_name
-    )
+    job = get_object_or_404(Jobs.objects.filter(user=request.user), result=file_name)
     type = request.GET.get("type") if request.GET.get("type") else "download"
     url = f"{type}/{job.result}"
     filepath = storage.download(url)
     filename = job.result
     zip_file = open(filepath, "rb")
     # Set content type based on file extension
-    if filename.endswith('.zip'):
+    if filename.endswith(".zip"):
         content_type = "application/zip"
-    elif filename.endswith('.docx'):
+    elif filename.endswith(".docx"):
         content_type = (
-            "application/vnd.openxmlformats-officedocument"
-            ".wordprocessingml.document"
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         )
     else:
         content_type = (
-            "application/vnd.openxmlformats-officedocument"
-            ".spreadsheetml.sheet"
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
     response = HttpResponse(FileWrapper(zip_file), content_type=content_type)
     response["Content-Disposition"] = 'attachment; filename="%s"' % filename
@@ -261,9 +251,7 @@ def download_list(request, version):
     ]
     if request.GET.get("type"):
         job_types = [getattr(JobTypes, request.GET.get("type"))]
-    queryset = request.user.user_jobs.filter(type__in=job_types).order_by(
-        "-created"
-    )
+    queryset = request.user.user_jobs.filter(type__in=job_types).order_by("-created")
     paginator = PageNumberPagination()
     paginator.page_size = 5
     try:
@@ -290,9 +278,7 @@ def download_list(request, version):
 @parser_classes([MultiPartParser])
 @permission_classes([IsAuthenticated])
 def upload_excel(request, form_id, version):
-    form = get_object_or_404(
-        Forms.objects.for_user(request.user), pk=form_id
-    )
+    form = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
     serializer = UploadExcelSerializer(data=request.data)
     if not serializer.is_valid():
         return Response(
@@ -308,19 +294,16 @@ def upload_excel(request, form_id, version):
     file_path = fs.path(file)
     # filename format: form_name--user_name-<4_digit_autogerated>
     uuid = "_".join(str(uuid4()).split("-")[:-1])
-    user_name = "{0}_{1}".format(
-        request.user.first_name, request.user.last_name
-    )
+    user_name = "{0}_{1}".format(request.user.first_name, request.user.last_name)
     form_name = re.sub(r"[\W_]+", "_", form.name)
     filename = f"{form_name}-{user_name}-{uuid}.xlsx"
     storage.upload(file=file_path, filename=filename, folder="upload")
-    adm = Administration.objects.for_user(request.user).filter(
-        parent__isnull=True
-    ).first()
-    if (
-        not request.user.is_superuser and
-        request.user.user_user_role.count()
-    ):
+    adm = (
+        Administration.objects.for_user(request.user)
+        .filter(parent__isnull=True)
+        .first()
+    )
+    if not request.user.is_superuser and request.user.user_user_role.count():
         adm = request.user.user_user_role.first().administration
     job = Jobs.objects.create(
         type=JobTypes.validate_data,
@@ -397,7 +380,7 @@ def upload_bulk_administrators(request, version):
         timezone.now(),
         job_id=job.id,
         task_name="administrator_bulk_upload",
-        hook=("api.v1.v1_jobs.job." "handle_master_data_bulk_upload_failure"),
+        hook=("api.v1.v1_jobs.job.handle_master_data_bulk_upload_failure"),
     )
     # An UPDATE of this one column rather than job.save(): the worker may
     # already have set the status, and saving a model loaded before the
@@ -451,7 +434,7 @@ def upload_bulk_entities(request, version):
         request.user.id,
         timezone.now(),
         task_name="entities_bulk_upload",
-        hook=("api.v1.v1_jobs.job." "handle_master_data_bulk_upload_failure"),
+        hook=("api.v1.v1_jobs.job.handle_master_data_bulk_upload_failure"),
     )
     return Response(
         {
@@ -512,8 +495,7 @@ def download_data_report(request, version):
     # Convert datapoints to list of IDs if provided
     selection_ids = [dp.id for dp in datapoints] if datapoints else []
     child_forms = [
-        child.id
-        for child in serializer.validated_data.get("child_form_ids", [])
+        child.id for child in serializer.validated_data.get("child_form_ids", [])
     ]
     result = call_command(
         "job_data_report",

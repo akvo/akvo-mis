@@ -62,8 +62,9 @@ class LevelSerializer(serializers.ModelSerializer):
         read_only_fields = ["level"]
 
 
-class AdministrationAttributeSerializer(TenantStampedSerializerMixin,
-                                        serializers.ModelSerializer):
+class AdministrationAttributeSerializer(
+    TenantStampedSerializerMixin, serializers.ModelSerializer
+):
     class Meta:
         model = AdministrationAttribute
         fields = ["id", "name", "type", "options"]
@@ -158,10 +159,7 @@ class AdministrationAttributeValueSerializer(serializers.ModelSerializer):
 
     def _present_value(self, data: Dict, type: str):
         value = data.get("value", {}).get("value", None)
-        if (
-            value is None
-            and type == AdministrationAttribute.Type.MULTIPLE_OPTION
-        ):
+        if value is None and type == AdministrationAttribute.Type.MULTIPLE_OPTION:
             return []
         if value is None and type == AdministrationAttribute.Type.AGGREGATE:
             return {}
@@ -174,14 +172,13 @@ def validate_parent(obj: Administration):
     # tenant and raises MultipleObjectsReturned as soon as a second
     # tenant exists.
     sub_level = obj.level.level + 1
-    if not Levels.objects.filter(
-        level=sub_level, tenant=obj.tenant
-    ).exists():
+    if not Levels.objects.filter(level=sub_level, tenant=obj.tenant).exists():
         raise serializers.ValidationError("Invalid parent level")
 
 
-class AdministrationSerializer(TenantStampedSerializerMixin,
-                               serializers.ModelSerializer):
+class AdministrationSerializer(
+    TenantStampedSerializerMixin, serializers.ModelSerializer
+):
     parent = RelatedAdministrationField(
         queryset=Administration.objects.all(), validators=[validate_parent]
     )  # type: ignore
@@ -189,9 +186,7 @@ class AdministrationSerializer(TenantStampedSerializerMixin,
     children = RelatedAdministrationField(
         source="parent_administration", read_only=True, many=True
     )
-    attributes = AdministrationAttributeValueSerializer(
-        many=True, required=False
-    )
+    attributes = AdministrationAttributeValueSerializer(many=True, required=False)
 
     class Meta:
         model = Administration
@@ -243,38 +238,29 @@ class AdministrationSerializer(TenantStampedSerializerMixin,
         instance = super().update(instance, validated_data)
 
         adm_parent = validated_data.get("parent")
-        if (adm_parent and str(adm_parent.id) not in instance.path):
+        if adm_parent and str(adm_parent.id) not in instance.path:
             old_path = instance.path
-            new_path = "{0}{1}.".format(
-                adm_parent.path,
-                adm_parent.id
-            )
+            new_path = "{0}{1}.".format(adm_parent.path, adm_parent.id)
             instance.path = new_path
             instance.save()
 
             old_path_length = len(old_path)
-            Administration.objects.filter(
-                path__startswith=old_path
-            ).update(
+            Administration.objects.filter(path__startswith=old_path).update(
                 path=Concat(
                     Value(new_path),
                     Substr(
-                        F('path'),
+                        F("path"),
                         old_path_length + 1,
-                        Length(F('path')) - old_path_length
-                    )
+                        Length(F("path")) - old_path_length,
+                    ),
                 )
             )
         for it in attributes:
             attribute = it.pop("attribute")
             data = dict(attribute=attribute)
-            target, created = instance.attributes.get_or_create(
-                **data, defaults=it
-            )
+            target, created = instance.attributes.get_or_create(**data, defaults=it)
             if not created:
-                AdministrationAttributeValue.objects.filter(
-                    id=target.id
-                ).update(**it)
+                AdministrationAttributeValue.objects.filter(id=target.id).update(**it)
         update_sqlite(
             model=Administration,
             data={
@@ -314,8 +300,7 @@ class AdministrationSerializer(TenantStampedSerializerMixin,
         validated_data.update({"level": sublevel})
 
 
-class EntitySerializer(TenantStampedSerializerMixin,
-                       serializers.ModelSerializer):
+class EntitySerializer(TenantStampedSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Entity
         fields = ["id", "name"]
@@ -333,9 +318,7 @@ class RelatedEntityField(serializers.PrimaryKeyRelatedField):
 
 
 class EntityDataSerializer(serializers.ModelSerializer):
-    administration = RelatedAdministrationField(
-        queryset=Administration.objects.all()
-    )
+    administration = RelatedAdministrationField(queryset=Administration.objects.all())
     entity = RelatedEntityField(queryset=Entity.objects.all())
 
     class Meta:
@@ -377,9 +360,7 @@ class EntityDataSerializer(serializers.ModelSerializer):
 
 class DownloadAdministrationRequestSerializer(serializers.Serializer):
     level = CustomPrimaryKeyRelatedField(queryset=Levels.objects.none())
-    administration = RelatedAdministrationField(
-        queryset=Administration.objects.all()
-    )
+    administration = RelatedAdministrationField(queryset=Administration.objects.all())
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -404,9 +385,7 @@ class DownloadEntityDataRequestSerializer(serializers.Serializer):
         ]
         queryset = Entity.objects.filter(pk__in=entity_ids)
         if queryset.count() != len(entity_ids):
-            raise serializers.ValidationError(
-                "One or more entity IDs are invalid."
-            )
+            raise serializers.ValidationError("One or more entity IDs are invalid.")
         return entity_ids
 
     def to_representation(self, instance):
@@ -546,16 +525,14 @@ class RoleDetailSerializer(serializers.ModelSerializer):
 
     def get_total_users(self, obj: Role):
         # Use distinct to count unique users
-        return obj.role_user_role.values('user').distinct().count()
+        return obj.role_user_role.values("user").distinct().count()
 
     def get_role_access(self, obj: Role):
         return [
             {
                 "id": access.id,
                 "data_access": access.data_access,
-                "data_access_name": (
-                    DataAccessTypes.FieldStr[access.data_access]
-                ),
+                "data_access_name": (DataAccessTypes.FieldStr[access.data_access]),
             }
             for access in obj.role_role_access.all()
         ]

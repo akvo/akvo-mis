@@ -13,29 +13,19 @@ import { appliedItems } from "./ActiveFilterChips";
 // dashboardExport's `showExportOnly` in the copy it draws. Nothing
 // active, nothing rendered: an unfiltered export has no filter line.
 
-const ExportFilterSummary = ({
-  questions,
-  value,
-  administrationName,
-  text,
-}) => {
-  const groups = appliedItems(questions, value.selections).reduce(
-    (acc, item) => {
-      const group = acc.find((g) => g.question === item.question);
-      if (group) {
-        group.labels.push(item.label);
-      } else {
-        acc.push({ question: item.question, labels: [item.label] });
-      }
-      return acc;
-    },
-    []
-  );
+const ExportFilterSummary = ({ questions, value, administrationName, text }) => {
+  const groups = appliedItems(questions, value.selections).reduce((acc, item) => {
+    const group = acc.find((g) => g.question === item.question);
+    if (group) {
+      group.labels.push(item.label);
+    } else {
+      acc.push({ question: item.question, labels: [item.label] });
+    }
+    return acc;
+  }, []);
   const parts = [
     (value.from_date || value.to_date) &&
-      `${text.dashboardFilterPeriod}: ${value.from_date || "…"} – ${
-        value.to_date || "…"
-      }`,
+      `${text.dashboardFilterPeriod}: ${value.from_date || "…"} – ${value.to_date || "…"}`,
     value.administration_id &&
       administrationName &&
       `${text.dashboardFilterLocation}: ${administrationName}`,

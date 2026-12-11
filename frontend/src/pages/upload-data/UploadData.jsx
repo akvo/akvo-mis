@@ -1,17 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import "./style.scss";
-import {
-  Row,
-  Col,
-  Card,
-  Divider,
-  Checkbox,
-  Button,
-  Space,
-  Select,
-  Upload,
-  Result,
-} from "antd";
+import { Row, Col, Card, Divider, Checkbox, Button, Space, Select, Upload, Result } from "antd";
 import { FileTextFilled } from "@ant-design/icons";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
 import { AdministrationDropdown } from "../../components";
@@ -62,9 +51,7 @@ const UploadData = () => {
   const exportGenerate = () => {
     const adm_id = takeRight(administration, 1)[0]?.id;
     api
-      .get(
-        `download/generate?form_id=${formId}&type=recent&administration_id=${adm_id}`
-      )
+      .get(`download/generate?form_id=${formId}&type=recent&administration_id=${adm_id}`)
       .then(() => {
         notify({
           type: "success",
@@ -82,10 +69,7 @@ const UploadData = () => {
       });
   };
 
-  const selectedForm = useMemo(
-    () => forms.find((f) => f.id === formId),
-    [forms, formId]
-  );
+  const selectedForm = useMemo(() => forms.find((f) => f.id === formId), [forms, formId]);
   // Monitoring (child) forms inherit administration from their registration
   // parent, so no administration selection is required to upload.
   const isMonitoring = Boolean(selectedForm?.content?.parent);
@@ -175,8 +159,7 @@ const UploadData = () => {
         .get(`export/form/${formId}`, { responseType: "blob" })
         .then((res) => {
           const contentDispositionHeader = res.headers["content-disposition"];
-          const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-            ?.filename;
+          const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
           if (filename) {
             const url = window.URL.createObjectURL(new Blob([res.data]));
             const link = document.createElement("a");
@@ -210,20 +193,14 @@ const UploadData = () => {
         <Row justify="space-between">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={text.dataUploadText}
-              title={text.dataUploadTitle}
-            />
+            <DescriptionPanel description={text.dataUploadText} title={text.dataUploadTitle} />
           </Col>
         </Row>
       </div>
       <div className="table-section">
         <div className="table-wrapper">
           {!loading && showSuccess && (
-            <div
-              style={{ padding: 0, minHeight: "40vh" }}
-              bodystyle={{ padding: 0 }}
-            >
+            <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
               <Result
                 status="success"
                 title={text?.formSuccessTitle}
@@ -238,11 +215,7 @@ const UploadData = () => {
                   >
                     {text.uploadAnotherFileLabel}
                   </Button>,
-                  <Button
-                    key="page"
-                    onClick={() => navigate("/control-center")}
-                    shape="round"
-                  >
+                  <Button key="page" onClick={() => navigate("/control-center")} shape="round">
                     {text.backToCenterLabel}
                   </Button>,
                 ]}
@@ -262,10 +235,7 @@ const UploadData = () => {
                   {text.updateExisting}
                 </Checkbox>
               </Row>
-              <Card
-                style={{ padding: 0, minHeight: "40vh" }}
-                bodystyle={{ padding: 0 }}
-              >
+              <Card style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
                 <Space align="center" size={32}>
                   <img src="/assets/data-download.svg" />
                   <p>{text.templateDownloadHint}</p>
@@ -313,17 +283,9 @@ const UploadData = () => {
                       <FileTextFilled style={{ color: "#707070" }} />
                     </p>
                     <p className="ant-upload-text">
-                      {formId
-                        ? uploading
-                          ? text.uploading
-                          : text.dropFile
-                        : text.selectForm}
+                      {formId ? (uploading ? text.uploading : text.dropFile) : text.selectForm}
                     </p>
-                    <Button
-                      disabled={!allowBulkUpload}
-                      shape="round"
-                      loading={uploading}
-                    >
+                    <Button disabled={!allowBulkUpload} shape="round" loading={uploading}>
                       {text.browseComputer}
                     </Button>
                   </Dragger>

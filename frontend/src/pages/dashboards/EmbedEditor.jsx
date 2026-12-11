@@ -26,10 +26,7 @@ const EmbedEditor = ({
       <div className="builder-embed-editor-inner">
         <Form layout="vertical">
           <Form.Item label={text.dashboardNameLabel}>
-            <Input
-              value={name || ""}
-              onChange={(e) => onDashboardChange("name", e.target.value)}
-            />
+            <Input value={name || ""} onChange={(e) => onDashboardChange("name", e.target.value)} />
           </Form.Item>
           <Form.Item label="Description">
             <Input.TextArea
@@ -38,17 +35,12 @@ const EmbedEditor = ({
               onChange={(e) => onDashboardChange("description", e.target.value)}
             />
           </Form.Item>
-          <Form.Item
-            label={text.dashboardEmbedLabel}
-            extra={text.dashboardEmbedHint}
-          >
+          <Form.Item label={text.dashboardEmbedLabel} extra={text.dashboardEmbedHint}>
             <Input.TextArea
               rows={8}
               value={snippet || ""}
               placeholder={text.dashboardEmbedPlaceholder}
-              onChange={(e) =>
-                onDashboardChange("embed_snippet", e.target.value)
-              }
+              onChange={(e) => onDashboardChange("embed_snippet", e.target.value)}
             />
           </Form.Item>
         </Form>

@@ -20,15 +20,10 @@ const VizScatter = ({ config, data, filters }) => {
     if (chartData.length === 0) {
       return null;
     }
-    const toolboxConfig =
-      config?.toolbox || widgetConfig.toolbox || widgetConfig;
+    const toolboxConfig = config?.toolbox || widgetConfig.toolbox || widgetConfig;
     const toolbox = buildToolboxConfig(toolboxConfig, "scatter", config?.title);
-    const isTopToolbox = Boolean(
-      toolbox?.show && typeof toolbox?.top !== "undefined"
-    );
-    const isBottomToolbox = Boolean(
-      toolbox?.show && typeof toolbox?.bottom !== "undefined"
-    );
+    const isTopToolbox = Boolean(toolbox?.show && typeof toolbox?.top !== "undefined");
+    const isBottomToolbox = Boolean(toolbox?.show && typeof toolbox?.bottom !== "undefined");
     return {
       color: colors,
       tooltip: {
@@ -74,11 +69,7 @@ const VizScatter = ({ config, data, filters }) => {
   const { boxRef } = useEChartsOption(option);
 
   if (chartData.length === 0) {
-    return (
-      <div style={{ padding: 16, color: "#999", textAlign: "center" }}>
-        {emptyMessage}
-      </div>
-    );
+    return <div style={{ padding: 16, color: "#999", textAlign: "center" }}>{emptyMessage}</div>;
   }
 
   return (

@@ -6,28 +6,22 @@ export const transformRawData = (questionGroups = [], answers = []) => {
     .map((qg) => {
       if (qg?.repeatable) {
         const requiredQuestion = qg.question.find((q) => q.required);
-        const totalRepeat =
-          answers.filter((d) => d.question === requiredQuestion?.id)?.length ||
-          1;
+        const totalRepeat = answers.filter((d) => d.question === requiredQuestion?.id)?.length || 1;
         return Array.from({ length: totalRepeat }, (_, i) => ({
           ...qg,
           id: `${qg.id}-${i}`,
           label: `${qg.label} #${i + 1}`,
           question: qg.question.map((q) => {
-            const findValue = answers.find(
-              (d) => d.question === q.id && d.index === i
-            )?.value;
+            const findValue = answers.find((d) => d.question === q.id && d.index === i)?.value;
             const findOldValue = answers.find(
               (d) => d.question === q.id && d.index === i
             )?.last_value;
             const historyValue =
-              answers.find((d) => d.question === q.id && d.index === i)
-                ?.history || false;
+              answers.find((d) => d.question === q.id && d.index === i)?.history || false;
             return {
               ...q,
               value: findValue || findValue === 0 ? findValue : null,
-              lastValue:
-                findOldValue || findOldValue === 0 ? findOldValue : null,
+              lastValue: findOldValue || findOldValue === 0 ? findOldValue : null,
               history: historyValue,
             };
           }),
@@ -38,16 +32,12 @@ export const transformRawData = (questionGroups = [], answers = []) => {
           ...qg,
           question: qg.question.map((q) => {
             const findValue = answers.find((d) => d.question === q.id)?.value;
-            const findOldValue = answers.find(
-              (d) => d.question === q.id
-            )?.last_value;
-            const historyValue =
-              answers.find((d) => d.question === q.id)?.history || false;
+            const findOldValue = answers.find((d) => d.question === q.id)?.last_value;
+            const historyValue = answers.find((d) => d.question === q.id)?.history || false;
             return {
               ...q,
               value: findValue || findValue === 0 ? findValue : null,
-              lastValue:
-                findOldValue || findOldValue === 0 ? findOldValue : null,
+              lastValue: findOldValue || findOldValue === 0 ? findOldValue : null,
               history: historyValue,
             };
           }),
@@ -70,8 +60,7 @@ export const transformValue = (question, value, forApi = false, index = 0) => {
       transformedValue = Array.isArray(value) ? value : [value];
     } else {
       // For UI display - extract first value from array if it exists
-      transformedValue =
-        Array.isArray(value) && value.length ? value[0] : value;
+      transformedValue = Array.isArray(value) && value.length ? value[0] : value;
     }
   }
 
@@ -137,12 +126,7 @@ export const transformValue = (question, value, forApi = false, index = 0) => {
 /**
  * Process repeatable question groups by creating instances based on response data
  */
-export const processRepeatableGroup = (
-  qg,
-  responseData,
-  validateDependency,
-  QUESTION_TYPES
-) => {
+export const processRepeatableGroup = (qg, responseData, validateDependency, QUESTION_TYPES) => {
   const transformedGroups = [];
 
   // Find how many instances of each question exist
@@ -166,8 +150,7 @@ export const processRepeatableGroup = (
       .filter((q) => {
         if (q?.dependency) {
           const isValid = q.dependency.some((d) => {
-            const value = responseData.filter((r) => r.question === d.id)?.[i]
-              ?.value;
+            const value = responseData.filter((r) => r.question === d.id)?.[i]?.value;
             return validateDependency(d, value);
           });
           return isValid;

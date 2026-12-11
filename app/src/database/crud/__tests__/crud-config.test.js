@@ -30,7 +30,12 @@ describe('getConfig', () => {
   it('returns the stored config', async () => {
     await crudConfig.addConfig(db, { serverURL: 'URL', lang: 'en', authenticationCode: 'abc' });
     const result = await crudConfig.getConfig(db);
-    expect(result).toMatchObject({ id: 1, serverURL: 'URL', lang: 'en', authenticationCode: 'abc' });
+    expect(result).toMatchObject({
+      id: 1,
+      serverURL: 'URL',
+      lang: 'en',
+      authenticationCode: 'abc',
+    });
   });
 });
 

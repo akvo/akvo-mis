@@ -41,9 +41,7 @@ urlpatterns = [
         mark_sync_complete,
     ),
     re_path(
-        r"^(?P<version>(v1))/device/sync",
-        sync_pending_form_data,
-        name="device-sync"
+        r"^(?P<version>(v1))/device/sync", sync_pending_form_data, name="device-sync"
     ),
     re_path(
         r"^(?P<version>(v1))/device/sqlite/(?P<file_name>.*)$",

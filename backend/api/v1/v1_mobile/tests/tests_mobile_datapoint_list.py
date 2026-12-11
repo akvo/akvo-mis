@@ -18,9 +18,7 @@ class MobileDataPointDownloadListTestCase(TestCase, ProfileTestHelperMixin):
         call_command("form_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
 
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.forms = Forms.objects.filter(parent__isnull=True).all()
         self.user = self.create_user(
             email="test@test.org",
@@ -38,9 +36,7 @@ class MobileDataPointDownloadListTestCase(TestCase, ProfileTestHelperMixin):
             user=self.user, name="test", passcode=self.passcode
         )
         self.adm_children = self.administration.parent_administration.all()
-        self.mobile_assignment.administrations.add(
-            *self.adm_children
-        )
+        self.mobile_assignment.administrations.add(*self.adm_children)
         self.mobile_assignment = MobileAssignment.objects.get(user=self.user)
         self.mobile_assignment.forms.add(*self.forms)
         self.form_data = FormData.objects.create(
@@ -99,9 +95,7 @@ class MobileDataPointDownloadListTestCase(TestCase, ProfileTestHelperMixin):
         # Remove current administration mobile assignment
         self.mobile_assignment.administrations.clear()
         # Add national administration
-        self.mobile_assignment.administrations.add(
-            self.administration
-        )
+        self.mobile_assignment.administrations.add(self.administration)
         self.mobile_assignment.save()
         code = {"code": self.passcode}
         response = self.client.post(
@@ -155,9 +149,7 @@ class MobileDataPointDownloadListTestCase(TestCase, ProfileTestHelperMixin):
         # Add last level administration
         adm = self.adm_children.first()
         adm_children = adm.parent_administration.first()
-        self.mobile_assignment.administrations.add(
-            adm_children
-        )
+        self.mobile_assignment.administrations.add(adm_children)
         self.mobile_assignment.save()
         code = {"code": self.passcode}
         response = self.client.post(
@@ -492,6 +484,4 @@ class MobileDataPointDownloadListTestCase(TestCase, ProfileTestHelperMixin):
             "/api/v1/device/sync-complete",
             content_type="application/json",
         )
-        self.assertEqual(
-            response.status_code, status.HTTP_401_UNAUTHORIZED
-        )
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

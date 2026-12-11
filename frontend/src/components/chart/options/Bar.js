@@ -17,14 +17,7 @@ import sortBy from "lodash/sortBy";
 import isEmpty from "lodash/isEmpty";
 import sumBy from "lodash/sumBy";
 
-const Bar = (
-  data,
-  chartTitle,
-  excelFile,
-  extra = {},
-  horizontal = false,
-  grid = {}
-) => {
+const Bar = (data, chartTitle, excelFile, extra = {}, horizontal = false, grid = {}) => {
   if (isEmpty(data) || !data) {
     return NoData;
   }
@@ -114,9 +107,7 @@ const Bar = (
         interval: 0,
         ...TextStyle,
         color: "#4b4b4e",
-        formatter: horizontal
-          ? AxisShortLabelFormatter?.formatter
-          : AxisLabelFormatter?.formatter,
+        formatter: horizontal ? AxisShortLabelFormatter?.formatter : AxisLabelFormatter?.formatter,
       },
       axisTick: {
         alignWithLabel: true,

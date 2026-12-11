@@ -76,56 +76,56 @@ class Command(BaseCommand):
                 [
                     config_file,
                     "var appConfig=",
-                    json.dumps({
-                        "name": APP_NAME,
-                        "shortName": APP_SHORT_NAME,
-                        "apkName": APK_NAME,
-                        # Empty on a single-host deployment, which is how
-                        # the frontend knows not to split itself into
-                        # base-domain and workspace contexts at all.
-                        # tenant-info answers 204 in both cases, so the
-                        # app cannot tell them apart without this.
-                        "baseDomain": BASE_DOMAIN,
-                        # Which label the console answers on. The
-                        # frontend cannot read a Django setting, and it
-                        # has to know: every host-aware branch compares
-                        # against this. Stale config.js falls back to
-                        # "admin" on the frontend side.
-                        "adminSubdomain": ADMIN_SUBDOMAIN,
-                        # Asana "Log an Issue" form. Empty hides the
-                        # sidebar item; the community URL is derived on
-                        # the frontend from the host, so only this one
-                        # needs to travel through config.
-                        "issueReportUrl": ISSUE_REPORT_URL,
-                        "matomoUrl": MATOMO_URL,
-                        "matomoSiteId": (
-                            str(MATOMO_SITE_ID) if MATOMO_SITE_ID else ""
-                        ),
-                        "matomoDimTenant": (
-                            str(MATOMO_DIM_TENANT)
-                            if MATOMO_DIM_TENANT
-                            else "1"
-                        ),
-                        "matomoDimSubdomain": (
-                            str(MATOMO_DIM_SUBDOMAIN)
-                            if MATOMO_DIM_SUBDOMAIN
-                            else "2"
-                        ),
-                        # Public by design: Turnstile's site key is
-                        # meant to be in the page. Empty means no
-                        # captcha, and the widget is not rendered at
-                        # all. Note this file is cached by nginx for a
-                        # day, which is why the secret must be set only
-                        # after the key has had time to propagate.
-                        #
-                        # Read off `settings` at call time rather than
-                        # imported from mis.settings like its
-                        # neighbours above: a module-level import binds
-                        # the value when this module is first imported,
-                        # which no override_settings can reach, so the
-                        # test for this line could only ever see "".
-                        "turnstileSiteKey": settings.TURNSTILE_SITE_KEY,
-                    }),
+                    json.dumps(
+                        {
+                            "name": APP_NAME,
+                            "shortName": APP_SHORT_NAME,
+                            "apkName": APK_NAME,
+                            # Empty on a single-host deployment, which is how
+                            # the frontend knows not to split itself into
+                            # base-domain and workspace contexts at all.
+                            # tenant-info answers 204 in both cases, so the
+                            # app cannot tell them apart without this.
+                            "baseDomain": BASE_DOMAIN,
+                            # Which label the console answers on. The
+                            # frontend cannot read a Django setting, and it
+                            # has to know: every host-aware branch compares
+                            # against this. Stale config.js falls back to
+                            # "admin" on the frontend side.
+                            "adminSubdomain": ADMIN_SUBDOMAIN,
+                            # Asana "Log an Issue" form. Empty hides the
+                            # sidebar item; the community URL is derived on
+                            # the frontend from the host, so only this one
+                            # needs to travel through config.
+                            "issueReportUrl": ISSUE_REPORT_URL,
+                            "matomoUrl": MATOMO_URL,
+                            "matomoSiteId": (
+                                str(MATOMO_SITE_ID) if MATOMO_SITE_ID else ""
+                            ),
+                            "matomoDimTenant": (
+                                str(MATOMO_DIM_TENANT) if MATOMO_DIM_TENANT else "1"
+                            ),
+                            "matomoDimSubdomain": (
+                                str(MATOMO_DIM_SUBDOMAIN)
+                                if MATOMO_DIM_SUBDOMAIN
+                                else "2"
+                            ),
+                            # Public by design: Turnstile's site key is
+                            # meant to be in the page. Empty means no
+                            # captcha, and the widget is not rendered at
+                            # all. Note this file is cached by nginx for a
+                            # day, which is why the secret must be set only
+                            # after the key has had time to propagate.
+                            #
+                            # Read off `settings` at call time rather than
+                            # imported from mis.settings like its
+                            # neighbours above: a module-level import binds
+                            # the value when this module is first imported,
+                            # which no override_settings can reach, so the
+                            # test for this line could only ever see "".
+                            "turnstileSiteKey": settings.TURNSTILE_SITE_KEY,
+                        }
+                    ),
                     ";",
                     "var roleFeatures=",
                     json.dumps(role_features),

@@ -24,7 +24,8 @@ class AdminUsersTestCase(TestCase, TenantTestHelperMixin):
     def test_lists_only_that_workspaces_users(self):
         response = self.client.get(
             f"/api/v1/admin/tenants/{self.acme.tenant.pk}/users",
-            HTTP_HOST=ADMIN_HOST, **self.auth,
+            HTTP_HOST=ADMIN_HOST,
+            **self.auth,
         )
         self.assertEqual(response.status_code, 200)
         emails = [row["email"] for row in response.json()]
@@ -35,14 +36,16 @@ class AdminUsersTestCase(TestCase, TenantTestHelperMixin):
         pk = self.acme.admin.pk
         response = self.client.post(
             f"/api/v1/admin/users/{pk}/deactivate",
-            HTTP_HOST=ADMIN_HOST, **self.auth,
+            HTTP_HOST=ADMIN_HOST,
+            **self.auth,
         )
         self.assertEqual(response.status_code, 200)
         self.acme.admin.refresh_from_db()
         self.assertFalse(self.acme.admin.is_active)
         self.client.post(
             f"/api/v1/admin/users/{pk}/activate",
-            HTTP_HOST=ADMIN_HOST, **self.auth,
+            HTTP_HOST=ADMIN_HOST,
+            **self.auth,
         )
         self.acme.admin.refresh_from_db()
         self.assertTrue(self.acme.admin.is_active)
@@ -53,13 +56,15 @@ class AdminUsersTestCase(TestCase, TenantTestHelperMixin):
         # a way to lock every operator out of the console.
         response = self.client.post(
             f"/api/v1/admin/users/{self.operator.pk}/deactivate",
-            HTTP_HOST=ADMIN_HOST, **self.auth,
+            HTTP_HOST=ADMIN_HOST,
+            **self.auth,
         )
         self.assertEqual(response.status_code, 404)
 
     def test_a_workspace_user_is_refused(self):
         response = self.client.get(
             f"/api/v1/admin/tenants/{self.acme.tenant.pk}/users",
-            HTTP_HOST=ADMIN_HOST, **self.bearer(self.acme.admin),
+            HTTP_HOST=ADMIN_HOST,
+            **self.bearer(self.acme.admin),
         )
         self.assertEqual(response.status_code, 403)

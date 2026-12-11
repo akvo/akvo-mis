@@ -12,10 +12,7 @@ const renderAt = (token) =>
       <Routes>
         <Route path="/activate/:token" element={<Activate />} />
         <Route path="/configure" element={<div>configure reached</div>} />
-        <Route
-          path="/control-center"
-          element={<div>control center reached</div>}
-        />
+        <Route path="/control-center" element={<div>control center reached</div>} />
       </Routes>
     </MemoryRouter>
   );
@@ -77,16 +74,12 @@ describe("Activate", () => {
     });
     renderAt("good-token");
 
-    expect(
-      await screen.findByText(/control center reached/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/control center reached/i)).toBeInTheDocument();
 
     // The country the visitor typed (meta.place) is what becomes the tenant's
     // root administration unit, sent here as root_unit_name under a generic
     // "Country" level-0 label the admin can rename later.
-    const configureCall = axios.mock.calls.find(
-      ([cfg]) => cfg.url === "register/configure"
-    );
+    const configureCall = axios.mock.calls.find(([cfg]) => cfg.url === "register/configure");
     expect(configureCall).toBeTruthy();
     expect(configureCall[0].data).toMatchObject({
       level_0_name: "Country",
@@ -110,8 +103,6 @@ describe("Activate", () => {
     axios.mockRejectedValue(new Error("Network Error"));
     renderAt("good-token");
     expect(await screen.findByText(/could not check your link/i)).toBeVisible();
-    expect(
-      screen.queryByText(/This link has expired/i)
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/This link has expired/i)).not.toBeInTheDocument();
   });
 });

@@ -130,9 +130,7 @@ class SeederConfig:
     def __post_init__(self):
         if self.source_dir is None:
             default_source_dir = os.path.join(STORAGE_PATH, "akvo-flow")
-            self.source_dir = getattr(
-                settings, "FLOW_SOURCE_DIR", default_source_dir
-            )
+            self.source_dir = getattr(settings, "FLOW_SOURCE_DIR", default_source_dir)
 
 
 # =============================================================================
@@ -150,15 +148,11 @@ def validate_configuration(config: SeederConfig):
         ConfigurationError: If configuration is invalid
     """
     if not os.path.exists(config.source_dir):
-        raise ConfigurationError(
-            f"FLOW_SOURCE_DIR does not exist: {config.source_dir}"
-        )
+        raise ConfigurationError(f"FLOW_SOURCE_DIR does not exist: {config.source_dir}")
 
     output_dir = os.path.join(config.source_dir, FilePaths.OUTPUT_DIR)
     if not os.path.exists(output_dir):
-        raise ConfigurationError(
-            f"Output directory does not exist: {output_dir}"
-        )
+        raise ConfigurationError(f"Output directory does not exist: {output_dir}")
 
 
 def validate_and_prepare_config(options: dict) -> SeederConfig:
@@ -189,9 +183,7 @@ def validate_and_prepare_config(options: dict) -> SeederConfig:
 
     # Validate email for non-revert operations
     if not email and not revert:
-        raise ValidationError(
-            "Email argument is required when not reverting"
-        )
+        raise ValidationError("Email argument is required when not reverting")
 
     # Get user
     user = get_user(email) if email else None
@@ -239,9 +231,7 @@ def get_form_by_flow_id(flow_form_id: int) -> Forms:
         "2490944": 1749621221728,
     }
     if str(flow_form_id) not in flow_ids:
-        raise ValidationError(
-            f"Flow form ID {flow_form_id} not mapped to any form"
-        )
+        raise ValidationError(f"Flow form ID {flow_form_id} not mapped to any form")
     form_id = flow_ids[str(flow_form_id)]
     form = Forms.objects.filter(id=form_id).first()
     if not form:

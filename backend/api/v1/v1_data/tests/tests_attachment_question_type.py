@@ -16,11 +16,7 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
         call_command("administration_seeder", "--test")
         call_command("form_seeder", "--test")
         self.form = Forms.objects.get(pk=4)
-        adm = (
-            Administration.objects
-            .filter(parent__isnull=False)
-            .order_by("?").first()
-        )
+        adm = Administration.objects.filter(parent__isnull=False).order_by("?").first()
         adm_name = re.sub("[^A-Za-z0-9]+", "", adm.name.lower())
         user = self.create_user(
             email="{0}.123@test.com".format(adm_name),
@@ -30,7 +26,7 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
         t = RefreshToken.for_user(user)
         token = t.access_token
         self.adm = adm
-        self.headers = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+        self.headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
 
     def test_new_submission_created_successfully(self):
         form_id = self.form.id
@@ -40,31 +36,23 @@ class AddNewDataTestCase(TestCase, ProfileTestHelperMixin):
                 "administration": self.adm.id,
                 "geo": [7.2088, 126.8456],
             },
-            "answer": [{
-                "question": 442,
-                "value": "John Doe"
-            }, {
-                "question": 443,
-                "value": "/images/screenshoot_2023-10-02_11-23-45.png"
-            }, {
-                "question": 444,
-                "value": "/attachments/my_work.pdf"
-            }, {
-                "question": 445,
-                "value": "/attachments/application.pdf"
-            }, {
-                "question": 446,
-                "value": self.adm.id
-            }, {
-                "question": 551,
-                "value": "data:base64,signature123"
-            }]
+            "answer": [
+                {"question": 442, "value": "John Doe"},
+                {
+                    "question": 443,
+                    "value": "/images/screenshoot_2023-10-02_11-23-45.png",
+                },
+                {"question": 444, "value": "/attachments/my_work.pdf"},
+                {"question": 445, "value": "/attachments/application.pdf"},
+                {"question": 446, "value": self.adm.id},
+                {"question": 551, "value": "data:base64,signature123"},
+            ],
         }
         data = self.client.post(
-            f'/api/v1/form-pending-data/{form_id}',
+            f"/api/v1/form-pending-data/{form_id}",
             payload,
-            content_type='application/json',
-            **self.headers
+            content_type="application/json",
+            **self.headers,
         )
         self.assertEqual(data.status_code, 200)
         data = data.json()

@@ -20,9 +20,7 @@ from utils.tenant_scoped_model import TenantManager
 # When this is set (see administration_column_cache) those lookups are
 # computed once per pk; outside that scope it stays None and nothing caches,
 # so ordinary reads keep their live behaviour.
-_admin_column_cache = contextvars.ContextVar(
-    "admin_column_cache", default=None
-)
+_admin_column_cache = contextvars.ContextVar("admin_column_cache", default=None)
 
 
 @contextmanager
@@ -41,6 +39,7 @@ def with_administration_column_cache(fn):
     def wrapper(*args, **kwargs):
         with administration_column_cache():
             return fn(*args, **kwargs)
+
     return wrapper
 
 
@@ -104,9 +103,9 @@ class Administration(models.Model):
     def ancestors(self):
         if self.path:
             ids = self.path.split(".")[:-1]
-            administrations = Administration.objects.filter(
-                id__in=ids
-            ).order_by("level__level")
+            administrations = Administration.objects.filter(id__in=ids).order_by(
+                "level__level"
+            )
             return administrations
         return None
 
@@ -170,9 +169,7 @@ class AdministrationAttribute(models.Model):
         AGGREGATE = "aggregate", "Aggregate"
 
     name = models.TextField()
-    type = models.CharField(
-        max_length=25, choices=Type.choices, default=Type.VALUE
-    )
+    type = models.CharField(max_length=25, choices=Type.choices, default=Type.VALUE)
     options = ArrayField(
         models.CharField(max_length=255, null=True), default=list, blank=True
     )
@@ -188,9 +185,7 @@ class AdministrationAttributeValue(models.Model):
     administration = models.ForeignKey(
         to=Administration, on_delete=models.CASCADE, related_name="attributes"
     )
-    attribute = models.ForeignKey(
-        to=AdministrationAttribute, on_delete=models.CASCADE
-    )
+    attribute = models.ForeignKey(to=AdministrationAttribute, on_delete=models.CASCADE)
     value = models.JSONField(default=dict)
 
     class Meta:
@@ -271,9 +266,7 @@ class RoleAccess(models.Model):
     )
 
     def __str__(self):
-        return (
-            f"{self.role.name} - {DataAccessTypes.FieldStr[self.data_access]}"
-        )
+        return f"{self.role.name} - {DataAccessTypes.FieldStr[self.data_access]}"
 
     class Meta:
         unique_together = ("role", "data_access")
@@ -282,8 +275,7 @@ class RoleAccess(models.Model):
 
 class RoleFeatureAccess(models.Model):
     role = models.ForeignKey(
-        to=Role, on_delete=models.CASCADE,
-        related_name="role_role_feature_access"
+        to=Role, on_delete=models.CASCADE, related_name="role_role_feature_access"
     )
     type = models.IntegerField(
         choices=FeatureTypes.FieldStr.items(),
@@ -307,9 +299,7 @@ class UserRole(models.Model):
     TENANT_PATH = "user__tenant"
     objects = TenantManager()
     user = models.ForeignKey(
-        to=SystemUser,
-        on_delete=models.CASCADE,
-        related_name="user_user_role"
+        to=SystemUser, on_delete=models.CASCADE, related_name="user_user_role"
     )
     role = models.ForeignKey(
         to=Role, on_delete=models.CASCADE, related_name="role_user_role"
@@ -372,8 +362,7 @@ class UserRole(models.Model):
 
     def can_form_publish(self):
         return self.role.role_role_feature_access.filter(
-            type=FeatureTypes.form_builder,
-            access=FeatureAccessTypes.form_publish
+            type=FeatureTypes.form_builder, access=FeatureAccessTypes.form_publish
         ).exists()
 
     # The dashboard block mirrors the form_builder one above. Each is

@@ -45,14 +45,20 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         approver_list = []
         for p in parent_adms:
             da = DataAccessTypes.approve
-            approver = SystemUser.objects.filter(
-                user_user_role__administration=p,
-                user_user_role__role__role_role_access__data_access=da,
-            ).order_by("?").first()
-            approver_list.append({
-                "level": p.level.level,
-                "user": approver,
-            })
+            approver = (
+                SystemUser.objects.filter(
+                    user_user_role__administration=p,
+                    user_user_role__role__role_role_access__data_access=da,
+                )
+                .order_by("?")
+                .first()
+            )
+            approver_list.append(
+                {
+                    "level": p.level.level,
+                    "user": approver,
+                }
+            )
 
         # Create a batch with the new data
         submitter = self.data.created_by
@@ -64,7 +70,7 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         # Find a role for the submitter
         role = Role.objects.filter(
             role_role_access__data_access=DataAccessTypes.submit,
-            administration_level=self.data.administration.level
+            administration_level=self.data.administration.level,
         ).first()
         # Assign the role to the submitter
         submitter.user_user_role.create(
@@ -90,55 +96,31 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         self.batch = self.data.data_batch_list.batch
 
         # Get batch list by first level approver
-        a1 = list(
-            filter(
-                lambda x: x["level"] == 1,
-                approver_list
-            )
-        )[0]
+        a1 = list(filter(lambda x: x["level"] == 1, approver_list))[0]
         a1 = a1["user"]
         a1.set_password("test")
         a1.save()
         self.a1 = a1
 
-        self.a1_token = self.get_auth_token(
-            a1.email,
-            "test"
-        )
+        self.a1_token = self.get_auth_token(a1.email, "test")
 
         # Get batch list by second level approver
-        a2 = list(
-            filter(
-                lambda x: x["level"] == 2,
-                approver_list
-            )
-        )[0]
+        a2 = list(filter(lambda x: x["level"] == 2, approver_list))[0]
         a2 = a2["user"]
         a2.set_password("test")
         a2.save()
 
         self.a2 = a2
-        self.a2_token = self.get_auth_token(
-            a2.email,
-            "test"
-        )
+        self.a2_token = self.get_auth_token(a2.email, "test")
 
         # Get batch list by third level approver
-        a3 = list(
-            filter(
-                lambda x: x["level"] == 3,
-                approver_list
-            )
-        )[0]
+        a3 = list(filter(lambda x: x["level"] == 3, approver_list))[0]
         a3 = a3["user"]
         a3.set_password("test")
         a3.save()
 
         self.a3 = a3
-        self.a3_token = self.get_auth_token(
-            a3.email,
-            "test"
-        )
+        self.a3_token = self.get_auth_token(a3.email, "test")
 
     def test_batch_approved_by_third_level_approver(self):
         response = self.client.get(
@@ -149,10 +131,7 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 200)
         batch = response.json()["batch"][0]
         approval = list(
-            filter(
-                lambda x: x["name"] == self.a3.get_full_name(),
-                batch["approver"]
-            )
+            filter(lambda x: x["name"] == self.a3.get_full_name(), batch["approver"])
         )[0]
         payload = {
             "approval": approval["id"],
@@ -170,9 +149,7 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
 
         # Check if the data is approved
         self.data.refresh_from_db()
-        self.assertTrue(
-            self.data.is_pending
-        )
+        self.assertTrue(self.data.is_pending)
 
     def test_batch_approved_by_second_level_approver(self):
         # Approve the third level approver first
@@ -190,10 +167,7 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 200)
         batch = response.json()["batch"][0]
         approval = list(
-            filter(
-                lambda x: x["name"] == self.a2.get_full_name(),
-                batch["approver"]
-            )
+            filter(lambda x: x["name"] == self.a2.get_full_name(), batch["approver"])
         )[0]
 
         payload = {
@@ -211,9 +185,7 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 200)
         # Check if the data is approved
         self.data.refresh_from_db()
-        self.assertTrue(
-            self.data.is_pending
-        )
+        self.assertTrue(self.data.is_pending)
 
     def test_batch_approved_by_first_level_approver(self):
         # Approve the third and second level approvers first
@@ -239,10 +211,7 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         batch = response.json()["batch"][0]
 
         approval = list(
-            filter(
-                lambda x: x["name"] == self.a1.get_full_name(),
-                batch["approver"]
-            )
+            filter(lambda x: x["name"] == self.a1.get_full_name(), batch["approver"])
         )[0]
         payload = {
             "approval": approval["id"],
@@ -259,26 +228,20 @@ class DataBatchApprovedTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 200)
         # Check if the data is approved
         self.batch.refresh_from_db()
-        self.assertTrue(
-            self.batch.approved
-        )
+        self.assertTrue(self.batch.approved)
 
         # is_pending must flip in the same request as batch.approved, so a
         # down worker can no longer strand data as approved-but-pending.
         # This holds without running the async seed_approved_data task.
         self.data.refresh_from_db()
-        self.assertFalse(
-            self.data.is_pending
-        )
+        self.assertFalse(self.data.is_pending)
 
         # Still invoke the task to exercise the idempotent side-effects
         # (JSON export / materialized view refresh) used by the file test.
         seed_approved_data(self.data)
 
         self.data.refresh_from_db()
-        self.assertFalse(
-            self.data.is_pending
-        )
+        self.assertFalse(self.data.is_pending)
 
     def test_finalize_batch_approval_runs_side_effects_once(self):
         # Post-approval side-effects run once per batch: a single
@@ -311,8 +274,7 @@ class DataBatchApprovedTestCaseWithFileSaving(DataBatchApprovedTestCase):
             self.data.refresh_from_db()
         uuid = self.data.uuid
         self.assertTrue(
-            os.path.exists(f"{STORAGE_PATH}/datapoints/{uuid}.json"),
-            "File not exists"
+            os.path.exists(f"{STORAGE_PATH}/datapoints/{uuid}.json"), "File not exists"
         )
         # Remove the file after test
         os.remove(f"{STORAGE_PATH}/datapoints/{uuid}.json")

@@ -2,11 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import "./style.scss";
 import { Row, Col, Button, Divider, Table, Modal, Tag } from "antd";
 import { Link } from "react-router-dom";
-import {
-  LeftCircleOutlined,
-  DownCircleOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
+import { LeftCircleOutlined, DownCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import { api, store, uiText } from "../../lib";
 import UserDetail from "./UserDetail";
 import { UserFilters, Breadcrumbs, DescriptionPanel } from "../../components";
@@ -38,16 +34,12 @@ const Users = () => {
     },
   ];
 
-  const { administration, filters, isLoggedIn } = store.useState(
-    (state) => state
-  );
+  const { administration, filters, isLoggedIn } = store.useState((state) => state);
   const { trained, role, organisation, query } = filters;
   const { notify } = useNotification();
 
   const selectedAdministration =
-    administration.length > 0
-      ? administration[administration.length - 1]
-      : null;
+    administration.length > 0 ? administration[administration.length - 1] : null;
 
   const columns = [
     {
@@ -57,8 +49,7 @@ const Users = () => {
       render: (firstName, row) => (
         <span>
           {firstName + " " + row.last_name}
-          {(row.email?.endsWith("@test.com") ||
-            row.email?.endsWith("@user.com")) && (
+          {(row.email?.endsWith("@test.com") || row.email?.endsWith("@user.com")) && (
             <Tag color="geekblue">Test User</Tag>
           )}
           {row.trained && <Tag color="warning">Trained</Tag>}
@@ -89,8 +80,7 @@ const Users = () => {
       title: "Last Login",
       dataIndex: "last_login",
       align: "center",
-      render: (last_login) =>
-        last_login ? moment.unix(last_login).format("MMMM Do YYYY") : "-",
+      render: (last_login) => (last_login ? moment.unix(last_login).format("MMMM Do YYYY") : "-"),
     },
     Table.EXPAND_COLUMN,
   ];
@@ -141,9 +131,7 @@ const Users = () => {
       isLoggedIn = false
     ) => {
       if (isLoggedIn) {
-        let url = `users?page=${currentPage}&pending=${
-          pending ? "true" : "false"
-        }`;
+        let url = `users?page=${currentPage}&pending=${pending ? "true" : "false"}`;
 
         if (
           selectedAdministration?.id &&
@@ -227,10 +215,7 @@ const Users = () => {
         <Row justify="space-between" align="bottom">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={text.manageUserText}
-              title={text.manageUsers}
-            />
+            <DescriptionPanel description={text.manageUserText} title={text.manageUsers} />
           </Col>
         </Row>
       </div>
@@ -250,10 +235,7 @@ const Users = () => {
             }
           />
           <Divider />
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               dataSource={dataset}
@@ -264,17 +246,12 @@ const Users = () => {
                 current: currentPage,
                 total: totalCount,
                 pageSize: 10,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} users`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} users`,
               }}
               rowKey="id"
               expandable={{
                 expandedRowRender: (record) => (
-                  <UserDetail
-                    record={record}
-                    setDeleteUser={setDeleteUser}
-                    deleting={deleting}
-                  />
+                  <UserDetail record={record} setDeleteUser={setDeleteUser} deleting={deleting} />
                 ),
                 expandIcon: ({ expanded, onExpand, record }) =>
                   expanded ? (

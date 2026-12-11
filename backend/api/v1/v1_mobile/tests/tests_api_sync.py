@@ -21,9 +21,9 @@ class MobileAssignmentApiSyncTest(
         call_command("default_roles_seeder", "--test", 1)
 
         adm_level = Levels.objects.filter(level__gt=0).order_by("?").first()
-        self.administration = Administration.objects.filter(
-            level=adm_level
-        ).order_by("?").last()
+        self.administration = (
+            Administration.objects.filter(level=adm_level).order_by("?").last()
+        )
 
         self.form = Forms.objects.filter(parent__isnull=True).first()
 
@@ -51,9 +51,7 @@ class MobileAssignmentApiSyncTest(
         self.administration_children = Administration.objects.filter(
             parent=self.administration
         ).all()
-        self.mobile_assignment.administrations.add(
-            *self.administration_children
-        )
+        self.mobile_assignment.administrations.add(*self.administration_children)
         self.mobile_assignment.forms.add(self.form)
 
     def test_get_form_details(self):
@@ -130,18 +128,13 @@ class MobileAssignmentApiSyncTest(
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         pending_data = FormData.objects.filter(
-            created_by=self.user,
-            is_pending=True
+            created_by=self.user, is_pending=True
         ).all()
         self.assertEqual(pending_data.count(), 1)
-        answer_data = Answers.objects.filter(
-            data=pending_data[0]
-        ).count()
+        answer_data = Answers.objects.filter(data=pending_data[0]).count()
         self.assertEqual(answer_data, len(list(answers)))
         self.assertTrue(pending_data[0].geo, [0, 0])
-        self.assertEqual(
-            pending_data[0].submitter, self.mobile_assignment.name
-        )
+        self.assertEqual(pending_data[0].submitter, self.mobile_assignment.name)
         self.assertEqual(pending_data[0].duration, 3000)
 
         # Submit with invalid token

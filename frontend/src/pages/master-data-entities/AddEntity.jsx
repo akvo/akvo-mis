@@ -34,9 +34,7 @@ const AddEntity = () => {
     },
   ];
 
-  const descriptionData = (
-    <p>{id ? text.editEntityTypeDesc : text.addEntityTypeDesc}</p>
-  );
+  const descriptionData = <p>{id ? text.editEntityTypeDesc : text.addEntityTypeDesc}</p>;
 
   const onDelete = () => {
     Modal.confirm({
@@ -50,9 +48,7 @@ const AddEntity = () => {
             message: text.successDeletedEntity,
           });
           store.update((s) => {
-            s.options.entityTypes = s.options.entityTypes.filter(
-              (t) => t?.id !== entity.id
-            );
+            s.options.entityTypes = s.options.entityTypes.filter((t) => t?.id !== entity.id);
           });
           navigate("/control-center/master-data/entity-types/");
         } catch (error) {
@@ -146,12 +142,7 @@ const AddEntity = () => {
             <Row justify="center" align="middle">
               <Col span={18} offset={6}>
                 <Space>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    shape="round"
-                    loading={submitting}
-                  >
+                  <Button type="primary" htmlType="submit" shape="round" loading={submitting}>
                     {text.saveButton}
                   </Button>
                   {id && (

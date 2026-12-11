@@ -122,16 +122,18 @@ class ImportNeverDeleteTestCase(TestCase):
         """Seed form 810 with two questions via the import writer."""
         payload = minimal_form(810, "Never Delete", 81001)
         group = payload["question_groups"][0]
-        group["questions"].append({
-            "id": 81002,
-            "order": 2,
-            "name": "age",
-            "label": "Age",
-            "short_label": "Age",
-            "meta": False,
-            "type": "number",
-            "required": False,
-        })
+        group["questions"].append(
+            {
+                "id": 81002,
+                "order": 2,
+                "name": "age",
+                "label": "Age",
+                "short_label": "Age",
+                "meta": False,
+                "type": "number",
+                "required": False,
+            }
+        )
         norm = normalize_form_definition(payload)
         Forms.objects.create(id=810, name="Never Delete", version=1)
         import_form_definition(
@@ -140,9 +142,7 @@ class ImportNeverDeleteTestCase(TestCase):
 
     def shrunk_norm(self):
         """Same form with question 81002 dropped from the definition."""
-        return normalize_form_definition(
-            minimal_form(810, "Never Delete", 81001)
-        )
+        return normalize_form_definition(minimal_form(810, "Never Delete", 81001))
 
     def test_never_delete_keeps_absent_question(self):
         """With never_delete=True a question missing from the payload
@@ -174,8 +174,11 @@ class ImportNeverDeleteTestCase(TestCase):
         )
 
         import_form_definition(
-            self.shrunk_norm(), None, mode="create_or_update",
-            require_parent=False, never_delete=True,
+            self.shrunk_norm(),
+            None,
+            mode="create_or_update",
+            require_parent=False,
+            never_delete=True,
         )
         question = Questions.objects_with_deleted.get(pk=81002)
         self.assertIsNone(question.deleted_at)
@@ -186,8 +189,11 @@ class ImportNeverDeleteTestCase(TestCase):
         (form, name) slot a cross-form move needs."""
         self.build_form()
         import_form_definition(
-            self.shrunk_norm(), None, mode="create_or_update",
-            require_parent=False, never_delete=True,
+            self.shrunk_norm(),
+            None,
+            mode="create_or_update",
+            require_parent=False,
+            never_delete=True,
         )
         question = Questions.objects_with_deleted.get(pk=81002)
         self.assertIsNotNone(question.deleted_at)
@@ -198,7 +204,9 @@ class ImportNeverDeleteTestCase(TestCase):
         other caller of import_form_definition."""
         self.build_form()
         import_form_definition(
-            self.shrunk_norm(), None, mode="create_or_update",
+            self.shrunk_norm(),
+            None,
+            mode="create_or_update",
             require_parent=False,
         )
         question = Questions.objects_with_deleted.get(pk=81002)
@@ -244,13 +252,15 @@ class ImportNeverDeleteGroupTestCase(TestCase):
         """Group 84001 holds `full_name`, group 84002 holds `age`."""
         payload = minimal_form(840, "Group Guard", 84101)
         payload["question_groups"][0]["id"] = 84001
-        payload["question_groups"].append({
-            "id": 84002,
-            "order": 2,
-            "name": "group_02",
-            "label": "Group 02",
-            "questions": [self.age_question()],
-        })
+        payload["question_groups"].append(
+            {
+                "id": 84002,
+                "order": 2,
+                "name": "group_02",
+                "label": "Group 02",
+                "questions": [self.age_question()],
+            }
+        )
         Forms.objects.create(id=840, name="Group Guard", version=1)
         self.reseed(payload)
 
@@ -276,7 +286,7 @@ class ImportNeverDeleteGroupTestCase(TestCase):
             mode="create_or_update",
             require_parent=False,
             claim_foreign_questions=True,
-            **kwargs
+            **kwargs,
         )
 
     def test_group_survives_while_it_holds_an_answered_question(self):
@@ -288,16 +298,10 @@ class ImportNeverDeleteGroupTestCase(TestCase):
         self.answer_age()
 
         # Second file: only group 84001, `age` gone entirely.
-        self.reseed(
-            minimal_form(840, "Group Guard", 84101), never_delete=True
-        )
+        self.reseed(minimal_form(840, "Group Guard", 84101), never_delete=True)
 
-        self.assertIsNone(
-            Questions.objects_with_deleted.get(pk=84102).deleted_at
-        )
-        self.assertIsNone(
-            QuestionGroup.objects_with_deleted.get(pk=84002).deleted_at
-        )
+        self.assertIsNone(Questions.objects_with_deleted.get(pk=84102).deleted_at)
+        self.assertIsNone(QuestionGroup.objects_with_deleted.get(pk=84002).deleted_at)
 
     def test_group_is_pruned_when_its_answered_question_moved_away(self):
         """Regression for the phantom-group bug.
@@ -314,9 +318,7 @@ class ImportNeverDeleteGroupTestCase(TestCase):
         # Second file: group 84001 only, now holding `age` as well.
         payload = minimal_form(840, "Group Guard", 84101)
         payload["question_groups"][0]["id"] = 84001
-        payload["question_groups"][0]["questions"].append(
-            self.age_question(order=2)
-        )
+        payload["question_groups"][0]["questions"].append(self.age_question(order=2))
         self.reseed(payload, never_delete=True)
 
         moved = Questions.objects_with_deleted.get(pk=84102)
@@ -328,9 +330,7 @@ class ImportNeverDeleteGroupTestCase(TestCase):
         # The symptom the soft-delete prevents: an empty group served to
         # the webform, the mobile SQLite export and every schema snapshot.
         snapshot = _build_schema_snapshot(Forms.objects.get(pk=840))
-        self.assertEqual(
-            [g["id"] for g in snapshot["question_group"]], [84001]
-        )
+        self.assertEqual([g["id"] for g in snapshot["question_group"]], [84001])
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
@@ -354,16 +354,18 @@ class FormSeederNoDataLossTestCase(TestCase):
         payload = minimal_form(820, "Upsert Form", question_ids[0])
         group = payload["question_groups"][0]
         for order, q_id in enumerate(question_ids[1:], start=2):
-            group["questions"].append({
-                "id": q_id,
-                "order": order,
-                "name": "extra_{0}".format(q_id),
-                "label": "Extra {0}".format(q_id),
-                "short_label": None,
-                "meta": False,
-                "type": "text",
-                "required": False,
-            })
+            group["questions"].append(
+                {
+                    "id": q_id,
+                    "order": order,
+                    "name": "extra_{0}".format(q_id),
+                    "label": "Extra {0}".format(q_id),
+                    "short_label": None,
+                    "meta": False,
+                    "type": "text",
+                    "required": False,
+                }
+            )
         path = os.path.join(self.source, "client-upsert.prod.json")
         with open(path, "w") as handle:
             json.dump(payload, handle)
@@ -400,9 +402,7 @@ class FormSeederNoDataLossTestCase(TestCase):
 
         question = Questions.objects_with_deleted.get(pk=82002)
         self.assertIsNone(question.deleted_at)
-        self.assertTrue(
-            Answers.objects.filter(question_id=82002, data=data).exists()
-        )
+        self.assertTrue(Answers.objects.filter(question_id=82002, data=data).exists())
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)

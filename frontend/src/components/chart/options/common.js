@@ -73,12 +73,7 @@ export const Color = {
   ],
   option: [
     {
-      keys: [
-        "Yes",
-        "Yes, all of them",
-        "Functional toilet with privacy",
-        "in own dwelling",
-      ],
+      keys: ["Yes", "Yes, all of them", "Functional toilet with privacy", "in own dwelling"],
       color: "#64d985",
     },
     {
@@ -229,11 +224,7 @@ export const downloadToExcel = (
 
   const { columns, data } =
     chartType === "LINE"
-      ? getDataLineColumns(
-          option.series,
-          option.xAxis?.[0]?.data || [],
-          category
-        )
+      ? getDataLineColumns(option.series, option.xAxis?.[0]?.data || [], category)
       : getDataColumns(option, category);
 
   const tableColumns = columns.map((x) => ({
@@ -247,11 +238,7 @@ export const downloadToExcel = (
   );
 
   const excel = new Excel();
-  excel
-    .addSheet("data")
-    .addColumns(tableColumns)
-    .addDataSource(dataSource)
-    .saveAs(`${title}.xlsx`);
+  excel.addSheet("data").addColumns(tableColumns).addDataSource(dataSource).saveAs(`${title}.xlsx`);
 };
 
 export const DataView = {

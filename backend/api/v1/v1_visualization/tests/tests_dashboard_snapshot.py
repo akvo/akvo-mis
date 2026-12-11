@@ -54,16 +54,10 @@ class BuildSnapshotTestCase(TestCase, ProfileTestHelperMixin):
         # Exactly two keys, which is also what pins spec D-1: name,
         # slug and root_form are served live from the row, so a
         # corrected typo must not need a re-publish to reach viewers.
-        self.assertEqual(
-            sorted(snapshot), ["default_filters", "widgets"]
-        )
-        self.assertEqual(
-            snapshot["default_filters"], {"date": {"enabled": True}}
-        )
+        self.assertEqual(sorted(snapshot), ["default_filters", "widgets"])
+        self.assertEqual(snapshot["default_filters"], {"date": {"enabled": True}})
         self.assertEqual(len(snapshot["widgets"]), 1)
-        self.assertEqual(
-            snapshot["widgets"][0]["title"], "Operational"
-        )
+        self.assertEqual(snapshot["widgets"][0]["title"], "Operational")
         # The string name, not the integer column — the snapshot is read
         # by a client, and by validate_dashboard_payload.
         self.assertEqual(snapshot["widgets"][0]["type"], "kpi")
@@ -85,9 +79,7 @@ class BuildSnapshotTestCase(TestCase, ProfileTestHelperMixin):
     def test_a_dashboard_with_no_widgets_snapshots_empty(self):
         snapshot = build_snapshot(self.dashboard)
         self.assertEqual(snapshot["widgets"], [])
-        self.assertEqual(
-            snapshot["default_filters"], {"date": {"enabled": True}}
-        )
+        self.assertEqual(snapshot["default_filters"], {"date": {"enabled": True}})
 
     def test_snapshot_output_is_accepted_by_the_payload_validator(self):
         """Spec D-3: publish revalidates by calling PUT's validator.
@@ -170,9 +162,7 @@ class AnnotateBrokenTestCase(TestCase, ProfileTestHelperMixin):
         rows = self.widgets(1, form_id=6002, question_id=600203)
         Forms.objects.get(pk=6002).delete()
         annotated = annotate_broken(rows, self.user.tenant)
-        self.assertEqual(
-            annotated[0]["broken_reason"], "form_deleted"
-        )
+        self.assertEqual(annotated[0]["broken_reason"], "form_deleted")
 
     def test_a_widget_with_no_form_or_question_is_never_broken(self):
         # section_title carries neither.
@@ -193,9 +183,7 @@ class AnnotateBrokenTestCase(TestCase, ProfileTestHelperMixin):
         large_rows = self.widgets(12)
         with CaptureQueriesContext(connection) as large:
             annotate_broken(large_rows, self.user.tenant)
-        self.assertEqual(
-            len(small.captured_queries), len(large.captured_queries)
-        )
+        self.assertEqual(len(small.captured_queries), len(large.captured_queries))
 
     def test_annotating_by_tenant_needs_no_user(self):
         # The fixtures form_seeder builds are tenant-less, so a widget
@@ -213,9 +201,7 @@ class AnnotateBrokenTestCase(TestCase, ProfileTestHelperMixin):
         # must read as broken precisely because it is excluded by
         # tenant, not by being deleted or missing.
         tenant = Tenant.objects.create(subdomain="viz-annotate")
-        other_tenant = Tenant.objects.create(
-            subdomain="viz-annotate-other"
-        )
+        other_tenant = Tenant.objects.create(subdomain="viz-annotate-other")
         Forms.objects.filter(pk=6001).update(tenant=tenant)
         Forms.objects.filter(pk=6002).update(tenant=other_tenant)
         widgets = [
@@ -244,9 +230,7 @@ class AnnotateBrokenTestCase(TestCase, ProfileTestHelperMixin):
         Questions.objects.get(pk=600204).delete()
         annotated = annotate_broken(rows, self.user.tenant)
         self.assertIs(annotated[0]["is_broken"], True)
-        self.assertEqual(
-            annotated[0]["broken_reason"], "stack_question_deleted"
-        )
+        self.assertEqual(annotated[0]["broken_reason"], "stack_question_deleted")
 
     def test_a_live_stack_question_leaves_the_widget_healthy(self):
         rows = self.widgets(
@@ -273,9 +257,7 @@ class AnnotateBrokenTestCase(TestCase, ProfileTestHelperMixin):
         Questions.objects.get(pk=600203).delete()
         Questions.objects.get(pk=600204).delete()
         annotated = annotate_broken(rows, self.user.tenant)
-        self.assertEqual(
-            annotated[0]["broken_reason"], "question_deleted"
-        )
+        self.assertEqual(annotated[0]["broken_reason"], "question_deleted")
 
     def test_a_deleted_form_wins_over_its_stack_question(self):
         rows = self.widgets(
@@ -307,9 +289,7 @@ class AnnotateBrokenTestCase(TestCase, ProfileTestHelperMixin):
         Forms.objects.get(pk=6001).delete()
         annotated = annotate_broken(rows, self.user.tenant)
         self.assertIs(annotated[0]["is_broken"], True)
-        self.assertEqual(
-            annotated[0]["broken_reason"], "stack_form_deleted"
-        )
+        self.assertEqual(annotated[0]["broken_reason"], "stack_form_deleted")
 
     def test_a_deleted_stack_form_wins_over_its_own_question(self):
         # Widest cause first: blaming the question a deleted form took
@@ -329,9 +309,7 @@ class AnnotateBrokenTestCase(TestCase, ProfileTestHelperMixin):
         Questions.objects.get(pk=600102).delete()
         Forms.objects.get(pk=6001).delete()
         annotated = annotate_broken(rows, self.user.tenant)
-        self.assertEqual(
-            annotated[0]["broken_reason"], "stack_form_deleted"
-        )
+        self.assertEqual(annotated[0]["broken_reason"], "stack_form_deleted")
 
     def test_the_widgets_own_form_still_wins_over_the_stack_form(self):
         rows = self.widgets(

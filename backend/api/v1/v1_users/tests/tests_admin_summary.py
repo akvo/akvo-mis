@@ -33,29 +33,30 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
 
     def seed(self, fixture, forms, datapoints):
         child = Administration.objects.create(
-            parent=fixture.root, level=fixture.levels[1],
-            name=f"{fixture.tenant.subdomain}-d", tenant=fixture.tenant,
+            parent=fixture.root,
+            level=fixture.levels[1],
+            name=f"{fixture.tenant.subdomain}-d",
+            tenant=fixture.tenant,
         )
         made = [
             Forms.objects.create(
                 name=f"{fixture.tenant.subdomain}-{index}",
-                tenant=fixture.tenant, status=FormStatus.published,
+                tenant=fixture.tenant,
+                status=FormStatus.published,
             )
             for index in range(forms)
         ]
         for index in range(datapoints):
             FormData.objects.create(
-                name=f"dp-{index}", form=made[0], administration=child,
+                name=f"dp-{index}",
+                form=made[0],
+                administration=child,
                 created_by=fixture.admin,
             )
-        MobileAssignment.objects.create_assignment(
-            user=fixture.admin, name="device-1"
-        )
+        MobileAssignment.objects.create_assignment(user=fixture.admin, name="device-1")
 
     def rows(self, query=""):
-        response = self.client.get(
-            SUMMARY + query, HTTP_HOST=ADMIN_HOST, **self.auth
-        )
+        response = self.client.get(SUMMARY + query, HTTP_HOST=ADMIN_HOST, **self.auth)
         self.assertEqual(response.status_code, 200)
         return {row["subdomain"]: row for row in response.json()["data"]}
 
@@ -71,9 +72,7 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # the stronger one anyway: it fails if the endpoint drops a row
         # as well as if it invents one.
         expected = Tenant.objects.count()
-        body = self.client.get(
-            SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth
-        ).json()
+        body = self.client.get(SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth).json()
         self.assertEqual(body["current"], 1)
         self.assertEqual(body["total"], expected)
         self.assertEqual(body["total_page"], 1)
@@ -86,14 +85,13 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # repeats rows still reports two pages.
         for index in range(26):
             self.create_tenant(
-                "w{0:02d}".format(index), ["Country", "D"],
+                "w{0:02d}".format(index),
+                ["Country", "D"],
                 "Root {0}".format(index),
             )
         expected = Tenant.objects.count()
         self.assertGreater(expected, 25)
-        first = self.client.get(
-            SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth
-        ).json()
+        first = self.client.get(SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth).json()
         second = self.client.get(
             SUMMARY + "?page=2", HTTP_HOST=ADMIN_HOST, **self.auth
         ).json()
@@ -128,9 +126,7 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         self.assertEqual(rows["acme"]["devices"], 1)
 
     def test_soft_deleted_rows_are_excluded(self):
-        FormData.objects.filter(
-            form__tenant=self.acme.tenant
-        ).first().delete()
+        FormData.objects.filter(form__tenant=self.acme.tenant).first().delete()
         self.assertEqual(self.rows()["acme"]["datapoints"], 2)
 
     def test_search_matches_the_subdomain(self):
@@ -148,9 +144,7 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # What a cleared search box can send. Treated as a filter it
         # matches nothing, and the console tells an operator who just
         # cleared a box that the deployment is empty.
-        self.assertEqual(
-            len(self.rows("?search=%20%20")), Tenant.objects.count()
-        )
+        self.assertEqual(len(self.rows("?search=%20%20")), Tenant.objects.count())
 
     def test_an_unconfigured_workspace_lists_and_is_still_searchable(self):
         # A subdomain claimed by /register phase 1 and never configured
@@ -171,9 +165,7 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
             SUMMARY + "?state=suspended", HTTP_HOST=ADMIN_HOST, **self.auth
         ).json()
         self.assertEqual(body["total"], 1)
-        self.assertEqual(
-            [row["subdomain"] for row in body["data"]], ["beta"]
-        )
+        self.assertEqual([row["subdomain"] for row in body["data"]], ["beta"])
 
     def test_an_unknown_state_is_refused_rather_than_ignored(self):
         # Returning everything for a typo would read to an operator as
@@ -212,7 +204,8 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
 
     def test_an_unknown_ordering_is_refused(self):
         response = self.client.get(
-            SUMMARY + "?ordering=datapoint", HTTP_HOST=ADMIN_HOST,
+            SUMMARY + "?ordering=datapoint",
+            HTTP_HOST=ADMIN_HOST,
             **self.auth,
         )
         self.assertEqual(response.status_code, 400)
@@ -228,7 +221,8 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # this feature can produce.
         for index in range(30):
             self.create_tenant(
-                "w{0:02d}".format(index), ["Country", "D"],
+                "w{0:02d}".format(index),
+                ["Country", "D"],
                 "Root {0}".format(index),
             )
         expected = Tenant.objects.count()
@@ -237,7 +231,8 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         for page in (1, 2):
             body = self.client.get(
                 "{0}?ordering=dashboards&page={1}".format(SUMMARY, page),
-                HTTP_HOST=ADMIN_HOST, **self.auth,
+                HTTP_HOST=ADMIN_HOST,
+                **self.auth,
             ).json()
             seen.extend(row["subdomain"] for row in body["data"])
         self.assertEqual(len(seen), expected)
@@ -252,12 +247,11 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # still looks like a total.
         for index in range(26):
             self.create_tenant(
-                "w{0:02d}".format(index), ["Country", "D"],
+                "w{0:02d}".format(index),
+                ["Country", "D"],
                 "Root {0}".format(index),
             )
-        first = self.client.get(
-            SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth
-        ).json()
+        first = self.client.get(SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth).json()
         second = self.client.get(
             SUMMARY + "?page=2", HTTP_HOST=ADMIN_HOST, **self.auth
         ).json()
@@ -276,11 +270,12 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # pinning because the aggregate runs on the same queryset the
         # rows come from, and it would be easy to compute it after the
         # order_by and let an ORDER BY leak into the grouping.
-        plain = self.client.get(
-            SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth
-        ).json()["summary"]
+        plain = self.client.get(SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth).json()[
+            "summary"
+        ]
         sorted_desc = self.client.get(
-            SUMMARY + "?ordering=-datapoints", HTTP_HOST=ADMIN_HOST,
+            SUMMARY + "?ordering=-datapoints",
+            HTTP_HOST=ADMIN_HOST,
             **self.auth,
         ).json()["summary"]
         self.assertEqual(plain, sorted_desc)
@@ -304,7 +299,8 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # that are too high rather than as an error.
         body = self.client.get(
             SUMMARY + "?search=acme&ordering=-datapoints",
-            HTTP_HOST=ADMIN_HOST, **self.auth,
+            HTTP_HOST=ADMIN_HOST,
+            **self.auth,
         ).json()
         self.assertEqual(body["total"], 1)
         self.assertEqual(body["data"][0]["datapoints"], 3)
@@ -318,30 +314,27 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         # "nothing matched" is a result. Six blanks would read as a
         # failed request.
         body = self.client.get(
-            SUMMARY + "?search=nosuchworkspace", HTTP_HOST=ADMIN_HOST,
+            SUMMARY + "?search=nosuchworkspace",
+            HTTP_HOST=ADMIN_HOST,
             **self.auth,
         ).json()
         self.assertEqual(body["total"], 0)
         self.assertEqual(
             body["summary"],
-            {"users": 0, "forms": 0, "dashboards": 0,
-             "datapoints": 0, "devices": 0},
+            {"users": 0, "forms": 0, "dashboards": 0, "datapoints": 0, "devices": 0},
         )
 
     def test_deleted_workspaces_are_listed_and_counted_under_no_filter(self):
         # Specified, not accidental: the counts describe the filter, and
         # the unfiltered list includes deleted workspaces. It is also
         # why the Workspaces tile is not a count of live customers.
-        before = self.client.get(
-            SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth
-        ).json()
+        before = self.client.get(SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth).json()
         self.client.delete(
             "/api/v1/admin/tenants/{0}".format(self.beta.tenant.pk),
-            HTTP_HOST=ADMIN_HOST, **self.auth,
+            HTTP_HOST=ADMIN_HOST,
+            **self.auth,
         )
-        after = self.client.get(
-            SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth
-        ).json()
+        after = self.client.get(SUMMARY, HTTP_HOST=ADMIN_HOST, **self.auth).json()
         self.assertEqual(after["total"], before["total"])
         self.assertEqual(after["summary"], before["summary"])
 
@@ -429,27 +422,35 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         form = Forms.objects.filter(tenant=acme).first()
         for index in range(4):
             Dashboard.objects.create(
-                tenant=acme, kind=DashboardKind.widgets, root_form=form,
+                tenant=acme,
+                kind=DashboardKind.widgets,
+                root_form=form,
                 name="Dashboard {0}".format(index),
                 slug="acme-dashboard-{0}".format(index),
                 created_by=self.acme.admin,
             )
-        child = Administration.objects.filter(
-            tenant=acme, parent__isnull=False
-        ).first()
+        child = Administration.objects.filter(tenant=acme, parent__isnull=False).first()
         for index in range(4):
             FormData.objects.create(
-                name="extra-dp-{0}".format(index), form=form,
-                administration=child, created_by=self.acme.admin,
+                name="extra-dp-{0}".format(index),
+                form=form,
+                administration=child,
+                created_by=self.acme.admin,
             )
 
         row = self.rows()["acme"]
         self.assertEqual(
-            {key: row[key] for key in (
-                "users", "forms", "dashboards", "datapoints", "devices",
-            )},
-            {"users": 3, "forms": 2, "dashboards": 4,
-             "datapoints": 7, "devices": 4},
+            {
+                key: row[key]
+                for key in (
+                    "users",
+                    "forms",
+                    "dashboards",
+                    "datapoints",
+                    "devices",
+                )
+            },
+            {"users": 3, "forms": 2, "dashboards": 4, "datapoints": 7, "devices": 4},
         )
 
     def query_count(self):
@@ -473,9 +474,16 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         """The five numbers the console's stat tiles are made of."""
         body = response.json()
         self.assertEqual(response.status_code, 200)
-        return {key: body.get(key) for key in (
-            "users", "forms", "dashboards", "datapoints", "devices",
-        )}
+        return {
+            key: body.get(key)
+            for key in (
+                "users",
+                "forms",
+                "dashboards",
+                "datapoints",
+                "devices",
+            )
+        }
 
     def test_every_mutation_answers_with_the_counts_intact(self):
         # The console assigns each of these responses straight over the
@@ -496,8 +504,7 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
         )
         self.assertEqual(
             expected,
-            {"users": 1, "forms": 2, "dashboards": 0,
-             "datapoints": 3, "devices": 1},
+            {"users": 1, "forms": 2, "dashboards": 0, "datapoints": 3, "devices": 1},
         )
 
         mutations = [
@@ -510,8 +517,13 @@ class AdminSummaryTestCase(TestCase, TenantTestHelperMixin):
             with self.subTest(url=url):
                 call = getattr(self.client, method)
                 response = (
-                    call(url, payload, content_type="application/json",
-                         HTTP_HOST=ADMIN_HOST, **self.auth)
+                    call(
+                        url,
+                        payload,
+                        content_type="application/json",
+                        HTTP_HOST=ADMIN_HOST,
+                        **self.auth,
+                    )
                     if payload is not None
                     else call(url, HTTP_HOST=ADMIN_HOST, **self.auth)
                 )

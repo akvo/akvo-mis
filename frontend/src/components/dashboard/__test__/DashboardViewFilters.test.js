@@ -89,9 +89,7 @@ describe("what each filter's toggle controls is unchanged", () => {
 describe("date and location sit together in the bar", () => {
   test("the controls sit in a group of their own", () => {
     const { container } = draw();
-    expect(
-      container.querySelector(".dashboard-view-filters-card")
-    ).not.toBeNull();
+    expect(container.querySelector(".dashboard-view-filters-card")).not.toBeNull();
   });
 
   test("the group holds both controls, so it is one group and not two", () => {
@@ -99,8 +97,6 @@ describe("date and location sit together in the bar", () => {
     const cards = container.querySelectorAll(".dashboard-view-filters-card");
     expect(cards).toHaveLength(1);
     expect(cards[0].querySelector(".ant-picker")).not.toBeNull();
-    expect(
-      cards[0].querySelector('[data-testid="adm-dropdown"]')
-    ).not.toBeNull();
+    expect(cards[0].querySelector('[data-testid="adm-dropdown"]')).not.toBeNull();
   });
 });

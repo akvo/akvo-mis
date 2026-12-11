@@ -50,9 +50,7 @@ export const expandMeasure = (widget, rootFormId) => {
   // save time) and gets neither parameter. Guarding on the form rather
   // than on `config.measure` means a stale measure left behind by an
   // earlier edit cannot leak into the request.
-  const isMonitoringWidget = Boolean(
-    widget?.form && rootFormId && widget.form !== rootFormId
-  );
+  const isMonitoringWidget = Boolean(widget?.form && rootFormId && widget.form !== rootFormId);
 
   if (isMonitoringWidget) {
     if (config.measure === "all_submissions") {

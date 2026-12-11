@@ -14,25 +14,19 @@ const getOptionColor = (name, index) => {
   return (
     Color.option.find((c) => {
       const lookUp = name?.toLowerCase();
-      return lookUp
-        ? c.keys?.some((keyStr) => keyStr.toLowerCase() === lookUp)
-        : false;
+      return lookUp ? c.keys?.some((keyStr) => keyStr.toLowerCase() === lookUp) : false;
     })?.color || Color.color[index]
   );
 };
 
 const transformDefaultData = (source, type, stack, options) => {
   source = source.map((d) => {
-    const optRes = stack?.options?.find(
-      (op) => op.name.toLowerCase() === d.group.toLowerCase()
-    );
+    const optRes = stack?.options?.find((op) => op.name.toLowerCase() === d.group.toLowerCase());
     return {
       name: d.group,
       title: optRes?.title || d.group,
       stack: d.child.map((dc, dcI) => {
-        const stackRes = options?.find(
-          (sO) => sO.name.toLowerCase() === dc.name.toLowerCase()
-        );
+        const stackRes = options?.find((sO) => sO.name.toLowerCase() === dc.name.toLowerCase());
         return {
           name: dc.name,
           title: stackRes?.title || dc.name,
@@ -107,10 +101,8 @@ const AdministrationChart = ({ current, index }) => {
     let adminId = null;
     if (
       administration.length === 1 ||
-      (takeRight(administration, 1)[0]?.levelName !==
-        takeRight(getLevels(), 1)[0]?.name &&
-        (parent === null ||
-          (!!parent && !!takeRight(administration, 1)[0]?.parent)))
+      (takeRight(administration, 1)[0]?.levelName !== takeRight(getLevels(), 1)[0]?.name &&
+        (parent === null || (!!parent && !!takeRight(administration, 1)[0]?.parent)))
     ) {
       if (administration.length === 1) {
         setParent(null);
@@ -135,9 +127,7 @@ const AdministrationChart = ({ current, index }) => {
       const method = type === "CRITERIA" ? "post" : "get";
       const base = type.toLowerCase();
       const payload =
-        type === "CRITERIA"
-          ? options.map((o) => ({ name: o.name, options: o.options }))
-          : {};
+        type === "CRITERIA" ? options.map((o) => ({ name: o.name, options: o.options })) : {};
 
       let url = `chart/${base}/${formId}?`;
       url += `administration=${adminId}`;
@@ -148,9 +138,7 @@ const AdministrationChart = ({ current, index }) => {
 
       api[method](url, payload)
         .then((res) => {
-          setDataset(
-            transformDefaultData(res.data.data, type, stack?.options, options)
-          );
+          setDataset(transformDefaultData(res.data.data, type, stack?.options, options));
         })
         .catch((e) => {
           console.error(e);
@@ -188,14 +176,11 @@ const AdministrationChart = ({ current, index }) => {
   }, [advancedFilters]);
 
   const filtered = useMemo(() => {
-    return showEmpty
-      ? dataset
-      : dataset.filter((d) => sumBy(d.stack, "value") > 0);
+    return showEmpty ? dataset : dataset.filter((d) => sumBy(d.stack, "value") > 0);
   }, [dataset, showEmpty]);
 
   const highlighted = useMemo(() => {
-    return selectedAdministration?.levelName ===
-      takeRight(getLevels(), 1)[0]?.name
+    return selectedAdministration?.levelName === takeRight(getLevels(), 1)[0]?.name
       ? selectedAdministration.name
       : null;
   }, [selectedAdministration]);

@@ -25,49 +25,33 @@ class FlowDataSeederCommandTestCase(TestCase):
             email="test@example.com",
             first_name="Test",
             last_name="User",
-            password="testpass123"
+            password="testpass123",
         )
 
     def test_argument_parser_required_form_flag(self):
         """Test that -f/--form flag is required."""
         out = StringIO()
         with self.assertRaises(CommandError) as cm:
-            call_command(
-                "flow_data_seeder",
-                stdout=out,
-                stderr=StringIO()
-            )
+            call_command("flow_data_seeder", stdout=out, stderr=StringIO())
         self.assertIn("following arguments are required", str(cm.exception))
 
     def test_argument_parser_required_email_flag(self):
         """Test that --email flag is required when not reverting."""
         out = StringIO()
-        call_command(
-            "flow_data_seeder",
-            "-f", "123",
-            stdout=out,
-            stderr=StringIO()
-        )
+        call_command("flow_data_seeder", "-f", "123", stdout=out, stderr=StringIO())
 
         output = out.getvalue()
         # Email is required when not reverting
         self.assertIn("Email argument is required", output)
 
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.refresh_materialized_data'
+        "api.v1.v1_data.management.commands.flow_data_seeder.refresh_materialized_data"
     )
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.load_and_prepare_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.load_and_prepare_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_argument_parser_with_valid_form_id_and_email(
         self, mock_validate, mock_get_form, mock_load_data, mock_refresh
@@ -91,10 +75,12 @@ class FlowDataSeederCommandTestCase(TestCase):
             out = StringIO()
             call_command(
                 "flow_data_seeder",
-                "-f", "123",
-                "--email", "test@example.com",
+                "-f",
+                "123",
+                "--email",
+                "test@example.com",
                 stdout=out,
-                stderr=StringIO()
+                stderr=StringIO(),
             )
 
             output = out.getvalue()
@@ -103,23 +89,18 @@ class FlowDataSeederCommandTestCase(TestCase):
         finally:
             shutil.rmtree(temp_dir)
 
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.revert_form_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.revert_form_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_argument_parser_with_revert_flag(
         self, mock_validate, mock_get_form, mock_revert
     ):
         """Test argument parsing with --revert flag."""
         from utils.seeder_config import SeederConfig
+
         mock_form = Forms.objects.create(name="Mock Form")
         mock_get_form.return_value = mock_form
         mock_revert.return_value = 0
@@ -127,11 +108,7 @@ class FlowDataSeederCommandTestCase(TestCase):
 
         out = StringIO()
         call_command(
-            "flow_data_seeder",
-            "-f", "123",
-            "--revert",
-            stdout=out,
-            stderr=StringIO()
+            "flow_data_seeder", "-f", "123", "--revert", stdout=out, stderr=StringIO()
         )
 
         output = out.getvalue()
@@ -140,20 +117,13 @@ class FlowDataSeederCommandTestCase(TestCase):
         mock_revert.assert_called_once_with(form=mock_form)
 
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.refresh_materialized_data'
+        "api.v1.v1_data.management.commands.flow_data_seeder.refresh_materialized_data"
     )
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.load_and_prepare_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.load_and_prepare_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_argument_parser_with_limit_flag(
         self, mock_validate, mock_get_form, mock_load_data, mock_refresh
@@ -171,18 +141,20 @@ class FlowDataSeederCommandTestCase(TestCase):
             mock_get_form.return_value = mock_form
             mock_load_data.return_value = (pd.DataFrame(), {})
             mock_validate.return_value = SeederConfig(
-                flow_form_id=123, limit=10, user=self.test_user,
-                source_dir=temp_dir
+                flow_form_id=123, limit=10, user=self.test_user, source_dir=temp_dir
             )
 
             out = StringIO()
             call_command(
                 "flow_data_seeder",
-                "-f", "123",
-                "--email", "test@example.com",
-                "--limit", "10",
+                "-f",
+                "123",
+                "--email",
+                "test@example.com",
+                "--limit",
+                "10",
                 stdout=out,
-                stderr=StringIO()
+                stderr=StringIO(),
             )
 
             output = out.getvalue()
@@ -195,10 +167,12 @@ class FlowDataSeederCommandTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "0",
-            "--email", "test@example.com",
+            "-f",
+            "0",
+            "--email",
+            "test@example.com",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -209,10 +183,12 @@ class FlowDataSeederCommandTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "-1",
-            "--email", "test@example.com",
+            "-f",
+            "-1",
+            "--email",
+            "test@example.com",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -223,11 +199,14 @@ class FlowDataSeederCommandTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "test@example.com",
-            "--limit", "0",
+            "-f",
+            "123",
+            "--email",
+            "test@example.com",
+            "--limit",
+            "0",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -238,11 +217,14 @@ class FlowDataSeederCommandTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "test@example.com",
-            "--limit", "-5",
+            "-f",
+            "123",
+            "--email",
+            "test@example.com",
+            "--limit",
+            "-5",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -260,24 +242,17 @@ class EmailArgumentValidationTestCase(TestCase):
             email="test@example.com",
             first_name="Test",
             last_name="User",
-            password="testpass123"
+            password="testpass123",
         )
 
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.refresh_materialized_data'
+        "api.v1.v1_data.management.commands.flow_data_seeder.refresh_materialized_data"
     )
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.load_and_prepare_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.load_and_prepare_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_email_argument_with_valid_existing_user(
         self, mock_validate, mock_get_form, mock_load_data, mock_refresh
@@ -301,10 +276,12 @@ class EmailArgumentValidationTestCase(TestCase):
             out = StringIO()
             call_command(
                 "flow_data_seeder",
-                "-f", "123",
-                "--email", "test@example.com",
+                "-f",
+                "123",
+                "--email",
+                "test@example.com",
                 stdout=out,
-                stderr=StringIO()
+                stderr=StringIO(),
             )
 
             output = out.getvalue()
@@ -318,26 +295,28 @@ class EmailArgumentValidationTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "nonexistent@example.com",
+            "-f",
+            "123",
+            "--email",
+            "nonexistent@example.com",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
-        self.assertIn(
-            "User with email nonexistent@example.com not found", output
-        )
+        self.assertIn("User with email nonexistent@example.com not found", output)
 
     def test_email_argument_with_empty_string(self):
         """Test command with empty email string."""
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "",
+            "-f",
+            "123",
+            "--email",
+            "",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -349,10 +328,12 @@ class EmailArgumentValidationTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "   ",
+            "-f",
+            "123",
+            "--email",
+            "   ",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -364,10 +345,12 @@ class EmailArgumentValidationTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "invalid-email-format",
+            "-f",
+            "123",
+            "--email",
+            "invalid-email-format",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -379,10 +362,12 @@ class EmailArgumentValidationTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "test@@example.com",
+            "-f",
+            "123",
+            "--email",
+            "test@@example.com",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -393,10 +378,12 @@ class EmailArgumentValidationTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "test@",
+            "-f",
+            "123",
+            "--email",
+            "test@",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -407,10 +394,12 @@ class EmailArgumentValidationTestCase(TestCase):
         out = StringIO()
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "@example.com",
+            "-f",
+            "123",
+            "--email",
+            "@example.com",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -423,17 +412,19 @@ class EmailArgumentValidationTestCase(TestCase):
             email="casesensitive@example.com",
             first_name="Case",
             last_name="Sensitive",
-            password="testpass123"
+            password="testpass123",
         )
 
         out = StringIO()
         # Try with uppercase - should NOT find user
         call_command(
             "flow_data_seeder",
-            "-f", "123",
-            "--email", "CASESENSITIVE@EXAMPLE.COM",
+            "-f",
+            "123",
+            "--email",
+            "CASESENSITIVE@EXAMPLE.COM",
             stdout=out,
-            stderr=StringIO()
+            stderr=StringIO(),
         )
 
         output = out.getvalue()
@@ -450,34 +441,28 @@ class RevertFunctionalityTestCase(TestCase):
         super().setUp()
         self.level = Levels.objects.create(name="Test Level", level=1)
         self.admin = Administration.objects.create(
-            name="Test Administration",
-            level=self.level
+            name="Test Administration", level=self.level
         )
         self.form = Forms.objects.create(name="Test Form")
         self.test_user = SystemUser.objects.create_user(
             email="test@example.com",
             first_name="Test",
             last_name="User",
-            password="testpass123"
+            password="testpass123",
         )
 
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.revert_form_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.revert_form_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_revert_calls_revert_function(
         self, mock_validate, mock_get_form, mock_revert
     ):
         """Test that revert calls the revert_form_data function."""
         from utils.seeder_config import SeederConfig
+
         mock_form = self.form
         mock_get_form.return_value = mock_form
         mock_revert.return_value = 0
@@ -485,11 +470,7 @@ class RevertFunctionalityTestCase(TestCase):
 
         out = StringIO()
         call_command(
-            "flow_data_seeder",
-            "-f", "123",
-            "--revert",
-            stdout=out,
-            stderr=StringIO()
+            "flow_data_seeder", "-f", "123", "--revert", stdout=out, stderr=StringIO()
         )
 
         output = out.getvalue()

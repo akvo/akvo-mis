@@ -124,13 +124,17 @@ def _snippet_from(payload):
             return None
         return caches[PREVIEW_CACHE].get(key)
 
-    dashboard = Dashboard.objects.filter(
-        pk=payload.get("d"),
-        kind=DashboardKind.embed,
-        # Re-checked at serve time, not merely at mint time: unpublishing
-        # should stop the frame loading rather than wait out the token.
-        status=DashboardStatus.published,
-    ).select_related("tenant").first()
+    dashboard = (
+        Dashboard.objects.filter(
+            pk=payload.get("d"),
+            kind=DashboardKind.embed,
+            # Re-checked at serve time, not merely at mint time: unpublishing
+            # should stop the frame loading rather than wait out the token.
+            status=DashboardStatus.published,
+        )
+        .select_related("tenant")
+        .first()
+    )
     if dashboard is None or not tenant_may_embed(dashboard.tenant):
         return None
     # From the snapshot, never the live row (spec D-5): editing a

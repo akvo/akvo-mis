@@ -12,7 +12,6 @@ from api.v1.v1_data.functions import add_fake_answers
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
 class PendingDataListTestCase(TestCase, ProfileTestHelperMixin):
-
     def setUp(self):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
@@ -20,9 +19,9 @@ class PendingDataListTestCase(TestCase, ProfileTestHelperMixin):
 
         self.parent_form = Forms.objects.get(pk=1)
         self.form = self.parent_form.children.first()
-        self.administration = Administration.objects.filter(
-            level__level=3
-        ).order_by("id").first()
+        self.administration = (
+            Administration.objects.filter(level__level=3).order_by("id").first()
+        )
 
         self.submitter = self.create_user(
             email="submitter@test.com",
@@ -86,12 +85,9 @@ class PendingDataListTestCase(TestCase, ProfileTestHelperMixin):
                 "created",
                 "answer_history",
                 "parent",
-            ]
+            ],
         )
-        self.assertEqual(
-            res["data"][0]["created_by"],
-            self.submitter.get_full_name()
-        )
+        self.assertEqual(res["data"][0]["created_by"], self.submitter.get_full_name())
 
     def test_pending_registration_data_list(self):
         registration_data = FormData.objects.create(
@@ -135,14 +131,12 @@ class PendingDataListTestCase(TestCase, ProfileTestHelperMixin):
             email="new.user123@test.com",
             role_level=self.IS_ADMIN,
             administration=self.administration,
-            form=Forms.objects.exclude(pk=self.parent_form.id).first()
+            form=Forms.objects.exclude(pk=self.parent_form.id).first(),
         )
         unauthorized_user.set_password("test1234")
         unauthorized_user.save()
 
-        unauthorized_token = self.get_auth_token(
-            unauthorized_user.email, "test1234"
-        )
+        unauthorized_token = self.get_auth_token(unauthorized_user.email, "test1234")
         response = self.client.get(
             f"/api/v1/form-pending-data/{self.form.id}/",
             HTTP_AUTHORIZATION=f"Bearer {unauthorized_token}",
@@ -187,21 +181,15 @@ class PendingDataListTestCase(TestCase, ProfileTestHelperMixin):
         self.assertLessEqual(queries_five_rows, queries_one_row)
         by_id = {item["id"]: item for item in res["data"]}
         self.assertTrue(by_id[self.data.id]["answer_history"])
-        self.assertEqual(
-            sum(item["answer_history"] for item in res["data"]), 1
-        )
+        self.assertEqual(sum(item["answer_history"] for item in res["data"]), 1)
 
     def test_serializer_answer_history_without_annotation(self):
         data = FormData.objects.get(pk=self.data.id)
-        self.assertFalse(
-            ListPendingFormDataSerializer(data).data["answer_history"]
-        )
+        self.assertFalse(ListPendingFormDataSerializer(data).data["answer_history"])
         AnswerHistory.objects.create(
             data=data,
             question=Questions.objects.filter(form=self.form).first(),
             name="old value",
             created_by=self.submitter,
         )
-        self.assertTrue(
-            ListPendingFormDataSerializer(data).data["answer_history"]
-        )
+        self.assertTrue(ListPendingFormDataSerializer(data).data["answer_history"])

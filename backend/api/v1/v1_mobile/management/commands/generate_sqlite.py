@@ -59,9 +59,6 @@ class Command(BaseCommand):
         message = (
             f"{file} Generated Successfully"
             if file
-            else (
-                f"Failed to generate {model._meta.db_table}, "
-                "possibly empty data"
-            )
+            else (f"Failed to generate {model._meta.db_table}, possibly empty data")
         )
         print(message)

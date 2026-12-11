@@ -123,31 +123,23 @@ const draw = (value = [], widgets = [], sources = SOURCES) => {
   return { ...utils, onChange };
 };
 
-const openModal = () =>
-  fireEvent.click(screen.getByRole("button", { name: /choose questions/i }));
+const openModal = () => fireEvent.click(screen.getByRole("button", { name: /choose questions/i }));
 
 const chooseScope = (label) => {
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Answers from" }));
-  fireEvent.click(
-    document.querySelector(`.ant-select-item-option[title="${label}"]`)
-  );
+  fireEvent.click(document.querySelector(`.ant-select-item-option[title="${label}"]`));
 };
 
-const row = (form, name) =>
-  screen.queryByTestId(`question-filter-option-${form}:${name}`);
+const row = (form, name) => screen.queryByTestId(`question-filter-option-${form}:${name}`);
 
-const tick = (form, name) =>
-  fireEvent.click(within(row(form, name)).getByRole("checkbox"));
+const tick = (form, name) => fireEvent.click(within(row(form, name)).getByRole("checkbox"));
 
-const apply = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+const apply = () => fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
 // The section a row sits in: a question group, or the widgets' one.
-const sectionOf = (form, name) =>
-  row(form, name).closest("section").getAttribute("aria-label");
+const sectionOf = (form, name) => row(form, name).closest("section").getAttribute("aria-label");
 
-const entry = (form, name) =>
-  screen.getByTestId(`question-filter-entry-${form}-${name}`);
+const entry = (form, name) => screen.getByTestId(`question-filter-entry-${form}-${name}`);
 
 describe("what the author can pick", () => {
   test("All forms offers each option question of the family by name", () => {
@@ -283,15 +275,9 @@ describe("question groups tell same-labelled questions apart", () => {
     draw([], [], twoPowerSupplies);
     openModal();
     chooseScope("Quick status check");
-    expect(sectionOf(7003, "borehole_power_supply")).toBe(
-      "Borehole Inspection"
-    );
-    expect(sectionOf(7003, "desalination_power_supply")).toBe(
-      "Desalination Inspection"
-    );
-    expect(row(7003, "borehole_power_supply")).toHaveTextContent(
-      "borehole_power_supply · Solar"
-    );
+    expect(sectionOf(7003, "borehole_power_supply")).toBe("Borehole Inspection");
+    expect(sectionOf(7003, "desalination_power_supply")).toBe("Desalination Inspection");
+    expect(row(7003, "borehole_power_supply")).toHaveTextContent("borehole_power_supply · Solar");
   });
 
   test("under All forms a monitoring form's group names its form", () => {
@@ -322,9 +308,7 @@ describe("question groups tell same-labelled questions apart", () => {
     draw([{ form: 7003, name: "desalination_power_supply" }], [], {
       forms: twoPowerSupplies.forms,
     });
-    expect(entry(7003, "desalination_power_supply")).toHaveTextContent(
-      "Desalination Inspection"
-    );
+    expect(entry(7003, "desalination_power_supply")).toHaveTextContent("Desalination Inspection");
   });
 });
 
@@ -391,11 +375,7 @@ describe("the weather options differ between the two forms (D-14)", () => {
   });
 
   test("the warning does not block: the entry stays, nothing is changed", () => {
-    const { onChange } = draw(
-      [{ form: 7001, name: "weather" }],
-      [],
-      withStormy
-    );
+    const { onChange } = draw([{ form: 7001, name: "weather" }], [], withStormy);
     expect(entry(7001, "weather")).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -427,12 +407,7 @@ describe("questions the widgets use are suggested first (D-17)", () => {
   test("suggestions follow the canvas", () => {
     const { rerender } = draw([], [BAR_ON_VISIT_WEATHER]);
     rerender(
-      <DashboardQuestionFilters
-        sources={SOURCES}
-        widgets={[]}
-        value={[]}
-        onChange={jest.fn()}
-      />
+      <DashboardQuestionFilters sources={SOURCES} widgets={[]} value={[]} onChange={jest.fn()} />
     );
     openModal();
     expect(sectionOf(7001, "weather")).toBe("Visit — Water quality visit");
@@ -441,9 +416,7 @@ describe("questions the widgets use are suggested first (D-17)", () => {
   test("a widget on a number question suggests nothing", () => {
     draw([], [KPI_ON_NUMBER]);
     openModal();
-    expect(screen.queryByRole("region", { name: "Used in your widgets" })).toBe(
-      null
-    );
+    expect(screen.queryByRole("region", { name: "Used in your widgets" })).toBe(null);
   });
 });
 
@@ -495,8 +468,6 @@ describe("review fixes", () => {
 
   test("no option question in the family: nothing to choose", () => {
     draw([], [], { forms: [{ ...SOURCES.forms[0], questions: [] }] });
-    expect(
-      screen.getByRole("button", { name: /choose questions/i })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: /choose questions/i })).toBeDisabled();
   });
 });

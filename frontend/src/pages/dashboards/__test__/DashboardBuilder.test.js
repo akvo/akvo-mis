@@ -73,25 +73,17 @@ const renderBuilder = async (sources = SOURCES) => {
   dashboardApi.update.mockResolvedValue({ data: DASHBOARD });
 
   const utils = render(
-    <MemoryRouter
-      initialEntries={["/control-center/dashboard/water-points-overview"]}
-    >
+    <MemoryRouter initialEntries={["/control-center/dashboard/water-points-overview"]}>
       <Routes>
-        <Route
-          path="/control-center/dashboard/:slug"
-          element={<DashboardBuilder />}
-        />
+        <Route path="/control-center/dashboard/:slug" element={<DashboardBuilder />} />
       </Routes>
     </MemoryRouter>
   );
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: /preview/i })).toBeInTheDocument()
-  );
+  await waitFor(() => expect(screen.getByRole("button", { name: /preview/i })).toBeInTheDocument());
   return utils;
 };
 
-const addWidget = (label) =>
-  fireEvent.click(screen.getByText(label).closest("button"));
+const addWidget = (label) => fireEvent.click(screen.getByText(label).closest("button"));
 
 const save = async () => {
   fireEvent.click(screen.getByRole("button", { name: /save/i }));
@@ -120,21 +112,18 @@ describe("a new widget defaults to a measure its form supports", () => {
     ["Line chart", "line"],
     ["Pie / doughnut", "pie"],
     ["KPI card", "kpi"],
-  ])(
-    "%s bound to the registration form carries no current_state",
-    async (label, type) => {
-      await renderBuilder();
-      addWidget(label);
-      const payload = await save();
+  ])("%s bound to the registration form carries no current_state", async (label, type) => {
+    await renderBuilder();
+    addWidget(label);
+    const payload = await save();
 
-      const widget = payload.widgets.find((w) => w.type === type);
-      expect(widget.form).toBe(ROOT_FORM.id);
-      // The rejection the author actually saw. Anything but current_state
-      // is fine here — absent and null both pass the server's `is not None`
-      // guard.
-      expect(widget.config.measure).not.toBe("current_state");
-    }
-  );
+    const widget = payload.widgets.find((w) => w.type === type);
+    expect(widget.form).toBe(ROOT_FORM.id);
+    // The rejection the author actually saw. Anything but current_state
+    // is fine here — absent and null both pass the server's `is not None`
+    // guard.
+    expect(widget.config.measure).not.toBe("current_state");
+  });
 
   test("a monitoring-only family still defaults to current_state", async () => {
     // When /sources leads with a monitoring form the default is not merely
@@ -212,21 +201,14 @@ describe("DashboardBuilder with an embedded dashboard", () => {
     dashboardApi.get.mockResolvedValue({ data: EMBED });
 
     const utils = render(
-      <MemoryRouter
-        initialEntries={["/control-center/dashboard/regional-sales"]}
-      >
+      <MemoryRouter initialEntries={["/control-center/dashboard/regional-sales"]}>
         <Routes>
-          <Route
-            path="/control-center/dashboard/:slug"
-            element={<DashboardBuilder />}
-          />
+          <Route path="/control-center/dashboard/:slug" element={<DashboardBuilder />} />
         </Routes>
       </MemoryRouter>
     );
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /preview/i })
-      ).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: /preview/i })).toBeInTheDocument()
     );
     return utils;
   };
@@ -247,9 +229,7 @@ describe("DashboardBuilder with an embedded dashboard", () => {
 
   it("shows the embed editor instead of the canvas", async () => {
     await renderEmbedBuilder();
-    expect(
-      await screen.findByDisplayValue(EMBED.embed_snippet)
-    ).toBeInTheDocument();
+    expect(await screen.findByDisplayValue(EMBED.embed_snippet)).toBeInTheDocument();
     // BuilderCanvas carries no data-testid; the class is what exists.
     expect(document.querySelector(".builder-canvas")).toBeNull();
   });
@@ -270,14 +250,9 @@ describe("DashboardBuilder with an embedded dashboard", () => {
     await userEvent.type(field, edited);
     await userEvent.click(screen.getByText("Preview"));
 
+    await waitFor(() => expect(dashboardApi.embedPreview).toHaveBeenCalledWith(EMBED.id, edited));
     await waitFor(() =>
-      expect(dashboardApi.embedPreview).toHaveBeenCalledWith(EMBED.id, edited)
-    );
-    await waitFor(() =>
-      expect(screen.getByTitle("Regional Sales")).toHaveAttribute(
-        "src",
-        previewUrl
-      )
+      expect(screen.getByTitle("Regional Sales")).toHaveAttribute("src", previewUrl)
     );
   });
 
@@ -291,8 +266,6 @@ describe("DashboardBuilder with an embedded dashboard", () => {
     await renderEmbedBuilder();
     await screen.findByDisplayValue(EMBED.embed_snippet);
     await userEvent.click(screen.getByText("Preview"));
-    await waitFor(() =>
-      expect(screen.queryByTitle("Regional Sales")).not.toBeInTheDocument()
-    );
+    await waitFor(() => expect(screen.queryByTitle("Regional Sales")).not.toBeInTheDocument());
   });
 });

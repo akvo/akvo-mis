@@ -90,13 +90,9 @@ _SNAKE_TO_CAMEL = {v: k for k, v in _CAMEL_FIELDS.items()}
 # Form Import/Export (FB-007)
 FORM_IMPORT_SUPPORTED_VERSIONS = frozenset({1})
 
-_TYPE_STR_TO_INT = {
-    v.lower(): k for k, v in QuestionTypes.FieldStr.items()
-}
+_TYPE_STR_TO_INT = {v.lower(): k for k, v in QuestionTypes.FieldStr.items()}
 
-_TYPE_INT_TO_STR = {
-    k: v.lower() for k, v in QuestionTypes.FieldStr.items()
-}
+_TYPE_INT_TO_STR = {k: v.lower() for k, v in QuestionTypes.FieldStr.items()}
 
 # Cache key for the published-forms payload served to the web frontend.
 PUBLISHED_FORMS_CACHE = "published-forms"

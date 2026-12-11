@@ -35,38 +35,38 @@ class LoadQuestionsTestCase(TestCase):
         super().setUp()
         self.level = Levels.objects.create(name="Test Level", level=1)
         self.admin = Administration.objects.create(
-            name="Test Administration",
-            level=self.level
+            name="Test Administration", level=self.level
         )
         self.form = Forms.objects.create(name="Test Form")
         self.question_group = QuestionGroup.objects.create(
-            form=self.form,
-            name="Test Group"
+            form=self.form, name="Test Group"
         )
         self.question1 = Questions.objects.create(
             form=self.form,
             question_group=self.question_group,
             name="Question 1",
             type=QuestionTypes.text,
-            order=1
+            order=1,
         )
         self.question2 = Questions.objects.create(
             form=self.form,
             question_group=self.question_group,
             name="Question 2",
             type=QuestionTypes.number,
-            order=2
+            order=2,
         )
 
     def test_load_questions_from_dataframe(self):
         """Test loading questions from dataframe columns."""
         # Create a DataFrame with question IDs as columns
-        df = pd.DataFrame({
-            'datapoint_id': [1, 2],
-            'name': ['Name 1', 'Name 2'],
-            str(self.question1.pk): ['Answer 1', 'Answer 2'],
-            str(self.question2.pk): [42, 43],
-        })
+        df = pd.DataFrame(
+            {
+                "datapoint_id": [1, 2],
+                "name": ["Name 1", "Name 2"],
+                str(self.question1.pk): ["Answer 1", "Answer 2"],
+                str(self.question2.pk): [42, 43],
+            }
+        )
 
         result = load_questions(df)
 
@@ -78,15 +78,17 @@ class LoadQuestionsTestCase(TestCase):
 
     def test_load_questions_filters_non_question_columns(self):
         """Test that non-question columns are filtered out."""
-        df = pd.DataFrame({
-            'datapoint_id': [1],
-            'name': ['Name'],
-            'identifier': ['id1'],
-            'created_at': ['2023-01-01'],
-            'form_id': [1],
-            'administration': ['Admin'],
-            'geo': ['1.0|2.0'],
-        })
+        df = pd.DataFrame(
+            {
+                "datapoint_id": [1],
+                "name": ["Name"],
+                "identifier": ["id1"],
+                "created_at": ["2023-01-01"],
+                "form_id": [1],
+                "administration": ["Admin"],
+                "geo": ["1.0|2.0"],
+            }
+        )
 
         result = load_questions(df)
 
@@ -108,11 +110,13 @@ class LoadQuestionsTestCase(TestCase):
 
     def test_load_questions_only_uses_valid_question_ids(self):
         """Test that only valid question IDs are used."""
-        df = pd.DataFrame({
-            'datapoint_id': [1],
-            str(self.question1.pk): ['Answer 1'],
-            '99999': ['Invalid Answer'],  # Non-existent question ID
-        })
+        df = pd.DataFrame(
+            {
+                "datapoint_id": [1],
+                str(self.question1.pk): ["Answer 1"],
+                "99999": ["Invalid Answer"],  # Non-existent question ID
+            }
+        )
 
         result = load_questions(df)
 
@@ -130,63 +134,51 @@ class LoadDataFileTestCase(TestCase):
         super().setUp()
         self.config = SeederConfig(flow_form_id=123)
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_data_file_parent_success(self, mock_read_csv):
         """Test successful loading of parent data file."""
-        mock_read_csv.return_value = pd.DataFrame({
-            'datapoint_id': [1, 2],
-            'name': ['Name 1', 'Name 2'],
-        })
-
-        result = load_data_file(
-            flow_id=123,
-            is_parent=True,
-            config=self.config
+        mock_read_csv.return_value = pd.DataFrame(
+            {
+                "datapoint_id": [1, 2],
+                "name": ["Name 1", "Name 2"],
+            }
         )
+
+        result = load_data_file(flow_id=123, is_parent=True, config=self.config)
 
         self.assertIsNotNone(result)
         self.assertEqual(len(result), 2)
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_data_file_child_success(self, mock_read_csv):
         """Test successful loading of child data file."""
-        mock_read_csv.return_value = pd.DataFrame({
-            'datapoint_id': [1, 2],
-            'name': ['Name 1', 'Name 2'],
-        })
-
-        result = load_data_file(
-            flow_id=123,
-            is_parent=False,
-            config=self.config
+        mock_read_csv.return_value = pd.DataFrame(
+            {
+                "datapoint_id": [1, 2],
+                "name": ["Name 1", "Name 2"],
+            }
         )
+
+        result = load_data_file(flow_id=123, is_parent=False, config=self.config)
 
         self.assertIsNotNone(result)
         self.assertEqual(len(result), 2)
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_data_file_not_found(self, mock_read_csv):
         """Test loading data file when file not found."""
         mock_read_csv.side_effect = FileNotFoundError("File not found")
 
-        result = load_data_file(
-            flow_id=123,
-            is_parent=True,
-            config=self.config
-        )
+        result = load_data_file(flow_id=123, is_parent=True, config=self.config)
 
         self.assertIsNone(result)
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_data_file_empty_file(self, mock_read_csv):
         """Test loading data file when file is empty."""
         mock_read_csv.side_effect = pd.errors.EmptyDataError("Empty file")
 
-        result = load_data_file(
-            flow_id=123,
-            is_parent=True,
-            config=self.config
-        )
+        result = load_data_file(flow_id=123, is_parent=True, config=self.config)
 
         self.assertIsNone(result)
 

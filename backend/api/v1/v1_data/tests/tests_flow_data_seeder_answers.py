@@ -29,10 +29,7 @@ from utils.seeder_data_processor import bulk_create_answers
 # Test Constants
 # =============================================================================
 
-FIXTURES_DIR = os.path.join(
-    os.path.dirname(__file__),
-    "fixtures"
-)
+FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
 
 
 # =============================================================================
@@ -59,7 +56,7 @@ class BaseBulkCreateAnswersTest(TestCase):
             email="test@example.com",
             first_name="Test",
             last_name="User",
-            password="testpass123"
+            password="testpass123",
         )
 
         # Create another user for testing updated created_by
@@ -67,30 +64,20 @@ class BaseBulkCreateAnswersTest(TestCase):
             email="test2@example.com",
             first_name="Test2",
             last_name="User2",
-            password="testpass123"
+            password="testpass123",
         )
 
         # Verify forms were created
         self.parent_form = Forms.objects.filter(id=4).first()
-        self.assertIsNotNone(
-            self.parent_form, "Parent form (ID=4) should be created"
-        )
+        self.assertIsNotNone(self.parent_form, "Parent form (ID=4) should be created")
 
         # Get administration
-        self.admin = Administration.objects.filter(
-            name="Kramat Jati").first()
-        self.assertIsNotNone(
-            self.admin, "Should have Kramat Jati administration"
-        )
+        self.admin = Administration.objects.filter(name="Kramat Jati").first()
+        self.assertIsNotNone(self.admin, "Should have Kramat Jati administration")
 
         # Get questions for the form
-        self.questions = Questions.objects.filter(
-            form=self.parent_form
-        ).order_by('id')
-        self.assertGreater(
-            self.questions.count(), 0,
-            "Form should have questions"
-        )
+        self.questions = Questions.objects.filter(form=self.parent_form).order_by("id")
+        self.assertGreater(self.questions.count(), 0, "Form should have questions")
 
         # Create a FormData instance for testing
         self.form_data = FormData.objects.create(
@@ -535,17 +522,12 @@ class BulkCreateAnswersInvalidRecordsTestCase(BaseBulkCreateAnswersTest):
             },
         ]
 
-        bulk_create_answers(
-            self.form_data, answer_records, self.user, invalid_records
-        )
+        bulk_create_answers(self.form_data, answer_records, self.user, invalid_records)
 
         # Invalid record for question 1 should be removed (has existing answer)
         # Invalid record for question 2 should remain (no existing answer)
         self.assertEqual(len(invalid_records), 1)
-        self.assertEqual(
-            invalid_records[0]["mis_question_id"],
-            questions[1].pk
-        )
+        self.assertEqual(invalid_records[0]["mis_question_id"], questions[1].pk)
 
     def test_invalid_records_unchanged_when_no_existing_answers(self):
         """Test that invalid_records unchanged when no existing answers."""
@@ -570,9 +552,7 @@ class BulkCreateAnswersInvalidRecordsTestCase(BaseBulkCreateAnswersTest):
 
         answer_records = []
 
-        bulk_create_answers(
-            self.form_data, answer_records, self.user, invalid_records
-        )
+        bulk_create_answers(self.form_data, answer_records, self.user, invalid_records)
 
         # Both should remain since no existing answers
         self.assertEqual(len(invalid_records), 2)
@@ -611,9 +591,7 @@ class BulkCreateAnswersInvalidRecordsTestCase(BaseBulkCreateAnswersTest):
 
         answer_records = []
 
-        bulk_create_answers(
-            self.form_data, answer_records, self.user, invalid_records
-        )
+        bulk_create_answers(self.form_data, answer_records, self.user, invalid_records)
 
         # All should be filtered out
         self.assertEqual(len(invalid_records), 0)
@@ -632,6 +610,4 @@ class BulkCreateAnswersInvalidRecordsTestCase(BaseBulkCreateAnswersTest):
         ]
 
         # Should not raise exception
-        bulk_create_answers(
-            self.form_data, answer_records, self.user, None
-        )
+        bulk_create_answers(self.form_data, answer_records, self.user, None)

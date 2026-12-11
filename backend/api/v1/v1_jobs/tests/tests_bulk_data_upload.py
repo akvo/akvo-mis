@@ -16,7 +16,7 @@ from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_approval.models import DataBatch, DataBatchList
 from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 from api.v1.v1_data.management.commands.fake_complete_data_seeder import (
-    add_fake_answers
+    add_fake_answers,
 )
 from api.v1.v1_profile.functions import get_max_administration_level
 
@@ -29,13 +29,11 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         call_command("form_seeder", "--test")
 
         user_payload = {"email": "admin@akvo.org", "password": "Test105*"}
-        user_response = self.client.post('/api/v1/login',
-                                         user_payload,
-                                         content_type='application/json')
+        user_response = self.client.post(
+            "/api/v1/login", user_payload, content_type="application/json"
+        )
         res = user_response.json()
-        self.user = SystemUser.objects.filter(
-            email=res["email"]
-        ).first()
+        self.user = SystemUser.objects.filter(email=res["email"]).first()
 
         self.test_folder = "api/v1/v1_jobs/tests/fixtures"
 
@@ -50,12 +48,8 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         )
         user.set_password("test")
         user.save()
-        role = Role.objects.filter(
-            role_role_access__data_access=data_access
-        ).first()
-        UserRole.objects.create(
-            user=user, role=role, administration=administration
-        )
+        role = Role.objects.filter(role_role_access__data_access=data_access).first()
+        UserRole.objects.create(user=user, role=role, administration=administration)
         UserForms.objects.get_or_create(user=user, form=form)
         return user
 
@@ -92,9 +86,7 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
             administration,
             form,
         )
-        upload_file = "{0}/test-success-new-registration.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-success-new-registration.xlsx".format(self.test_folder)
         self.assertEqual(
             len(
                 validate(
@@ -146,9 +138,7 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
             administration,
             form,
         )
-        upload_file = "{0}/test-success-new-registration.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-success-new-registration.xlsx".format(self.test_folder)
         records = self._seed_as(submitter, form, administration, upload_file)
         self.assertTrue(records)
 
@@ -187,9 +177,7 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
             administration,
             form,
         )
-        upload_file = "{0}/test-success-new-registration.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-success-new-registration.xlsx".format(self.test_folder)
         self._seed_as(submitter, form, administration, upload_file)
 
         token = self.get_auth_token(submitter.email, "test")
@@ -211,57 +199,34 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
             level__level=MAX_ADM_LEVEL
         ).first()
         upload_file = f"{self.test_folder}/test-error-empty-data.xlsx"
-        output = validate(
-            form=form,
-            administration=administration.id,
-            file=upload_file
-        )
+        output = validate(form=form, administration=administration.id, file=upload_file)
         self.assertEqual(
-            output[0]["error_message"],
-            ValidationText.file_empty_validation.value
+            output[0]["error_message"], ValidationText.file_empty_validation.value
         )
 
     def test_upload_error_dependency(self):
         form = Forms.objects.get(pk=1)
-        upload_file = "{0}/test-error-dependency.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-error-dependency.xlsx".format(self.test_folder)
 
-        administration = Administration.objects.filter(
-            name="Cawang"
-        ).first()
-        output = validate(
-            form=form,
-            administration=administration.id,
-            file=upload_file
-        )
+        administration = Administration.objects.filter(name="Cawang").first()
+        output = validate(form=form, administration=administration.id, file=upload_file)
         self.assertEqual(len(output), 2)
         self.assertEqual(
             output[0]["error_message"],
-            "whats_the_pet {0}".format(
-                ValidationText.should_be_empty.value
-            )
+            "whats_the_pet {0}".format(ValidationText.should_be_empty.value),
         )
         self.assertEqual(
             output[1]["error_message"],
-            "whats_the_pet {0}".format(
-                ValidationText.is_required.value
-            )
+            "whats_the_pet {0}".format(ValidationText.is_required.value),
         )
 
     def test_upload_new_registration_data(self):
         form = Forms.objects.get(pk=1)
-        upload_file = "{0}/test-success-new-registration.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-success-new-registration.xlsx".format(self.test_folder)
 
-        administration = Administration.objects.filter(
-            name="Cawang"
-        ).first()
+        administration = Administration.objects.filter(name="Cawang").first()
         validation = validate(
-            form=form,
-            administration=administration.id,
-            file=upload_file
+            form=form, administration=administration.id, file=upload_file
         )
         self.assertEqual(len(validation), 0)
 
@@ -278,22 +243,16 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         seed_excel_data(job=job, test=True)
 
         name1 = "John Doe - 23911 - Cawang - wife__husband__partner"
-        dp1 = form.form_form_data.filter(
-            name=name1
-        ).first()
+        dp1 = form.form_form_data.filter(name=name1).first()
         self.assertTrue(dp1)
 
         name2 = "Jane Doe - 1123912 - Cawang - parent"
-        dp2 = form.form_form_data.filter(
-            name=name2
-        ).first()
+        dp2 = form.form_form_data.filter(name=name2).first()
         self.assertTrue(dp2)
 
     def test_upload_update_registration_data(self):
         form = Forms.objects.get(pk=1)
-        administration = Administration.objects.filter(
-            name="Cawang"
-        ).first()
+        administration = Administration.objects.filter(name="Cawang").first()
         name = "new - John Doe - 44 – wife__husband__partner"
         FormData.objects.all().delete()
         data = FormData.objects.create(
@@ -311,9 +270,7 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
             self.test_folder
         )
         validation = validate(
-            form=form,
-            administration=administration.id,
-            file=upload_file
+            form=form, administration=administration.id, file=upload_file
         )
 
         self.assertEqual(len(validation), 0)
@@ -330,12 +287,11 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         )
         seed_excel_data(job=job, test=True)
 
-        updated_dp = FormData.objects.annotate(
-            history_count=Count("data_answer_history")
-        ).filter(
-            form=form,
-            history_count__gt=0
-        ).first()
+        updated_dp = (
+            FormData.objects.annotate(history_count=Count("data_answer_history"))
+            .filter(form=form, history_count__gt=0)
+            .first()
+        )
         self.assertTrue(updated_dp)
 
     def test_object_dtype_data_id_column(self):
@@ -348,9 +304,7 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         # strings -- what read_excel returns in the broken case -- and
         # stub read_excel/ExcelFile so that dtype reaches the real code.
         form = Forms.objects.get(pk=1)
-        administration = Administration.objects.filter(
-            name="Cawang"
-        ).first()
+        administration = Administration.objects.filter(name="Cawang").first()
         name = "new - John Doe - 44 – wife__husband__partner"
         FormData.objects.all().delete()
         data = FormData.objects.create(
@@ -364,13 +318,11 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         data.save()
         add_fake_answers(data)
 
-        src = "{0}/test-success-update-registration.xlsx".format(
-            self.test_folder
-        )
+        src = "{0}/test-success-update-registration.xlsx".format(self.test_folder)
         df = pd.read_excel(src, sheet_name="data")
-        df["id"] = df["id"].apply(
-            lambda v: str(int(v)) if pd.notnull(v) else v
-        ).astype(object)
+        df["id"] = (
+            df["id"].apply(lambda v: str(int(v)) if pd.notnull(v) else v).astype(object)
+        )
         self.assertEqual(df["id"].dtype, object)
 
         # Patch after building df: pandas is shared, so one patch covers
@@ -378,8 +330,10 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         def fake_read_excel(*args, **kwargs):
             return df.copy()
 
-        with patch("pandas.read_excel", side_effect=fake_read_excel), \
-                patch("pandas.ExcelFile") as m_excelfile:
+        with (
+            patch("pandas.read_excel", side_effect=fake_read_excel),
+            patch("pandas.ExcelFile") as m_excelfile,
+        ):
             m_excelfile.return_value.sheet_names = ["data"]
 
             # validate() must not raise on the string ids
@@ -403,19 +357,16 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
             )
             seed_excel_data(job=job, test=True)
 
-        updated_dp = FormData.objects.annotate(
-            history_count=Count("data_answer_history")
-        ).filter(
-            form=form,
-            history_count__gt=0
-        ).first()
+        updated_dp = (
+            FormData.objects.annotate(history_count=Count("data_answer_history"))
+            .filter(form=form, history_count__gt=0)
+            .first()
+        )
         self.assertTrue(updated_dp)
 
     def test_upload_new_monitoring_data(self):
         form = Forms.objects.get(pk=1)
-        administration = Administration.objects.filter(
-            name="Cawang"
-        ).first()
+        administration = Administration.objects.filter(name="Cawang").first()
         FormData.objects.all().delete()
         name = "new - Jane Doe - 44 – wife__husband__partner"
         data = FormData.objects.create(
@@ -429,17 +380,13 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         data.save()
         add_fake_answers(data)
 
-        upload_file = "{0}/test-success-new-monitoring.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-success-new-monitoring.xlsx".format(self.test_folder)
 
         datapoint = form.form_form_data.first()
         datapoint.save()
 
         validation = validate(
-            form=form,
-            administration=datapoint.administration.id,
-            file=upload_file
+            form=form, administration=datapoint.administration.id, file=upload_file
         )
         self.assertEqual(len(validation), 0)
 
@@ -463,17 +410,11 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_upload_error_multi_dependency(self):
         form3 = Forms.objects.get(pk=3)
-        upload_file = "{0}/test-error-multi-dependency.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-error-multi-dependency.xlsx".format(self.test_folder)
 
-        administration = Administration.objects.filter(
-            name="Cawang"
-        ).first()
+        administration = Administration.objects.filter(name="Cawang").first()
         output = validate(
-            form=form3,
-            administration=administration.id,
-            file=upload_file
+            form=form3, administration=administration.id, file=upload_file
         )
 
         self.assertEqual(len(output), 1)
@@ -481,22 +422,16 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
             output[0]["error_message"],
             "which_days_classrooms_cleaned {0}".format(
                 ValidationText.should_be_empty.value
-            )
+            ),
         )
 
     def test_upload_success_multi_dependency(self):
         form3 = Forms.objects.get(pk=3)
-        upload_file = "{0}/test-success-multi-dependency.xlsx".format(
-            self.test_folder
-        )
+        upload_file = "{0}/test-success-multi-dependency.xlsx".format(self.test_folder)
 
-        administration = Administration.objects.filter(
-            name="Cawang"
-        ).first()
+        administration = Administration.objects.filter(name="Cawang").first()
         validation = validate(
-            form=form3,
-            administration=administration.id,
-            file=upload_file
+            form=form3, administration=administration.id, file=upload_file
         )
 
         self.assertEqual(len(validation), 0)
@@ -513,9 +448,7 @@ class BulkUploadDataTestCase(TestCase, ProfileTestHelperMixin):
         )
         seed_excel_data(job=job, test=True)
         name1 = "SD Cawang 1"
-        dp1 = form3.form_form_data.filter(
-            name=name1
-        ).first()
+        dp1 = form3.form_form_data.filter(name=name1).first()
         self.assertTrue(dp1)
 
         all = form3.form_form_data.count()

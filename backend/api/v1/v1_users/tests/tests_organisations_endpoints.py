@@ -25,9 +25,8 @@ class OrganisationEndpointsTestCase(TestCase):
 
         # check N+1 query
         def call_route():
-            self.client.get(
-                reverse("organisations-list", kwargs={"version": "v1"})
-            )
+            self.client.get(reverse("organisations-list", kwargs={"version": "v1"}))
+
         self.assertNumQueries(2, call_route)
 
     def test_filter_organisations_by_search(self):
@@ -42,9 +41,8 @@ class OrganisationEndpointsTestCase(TestCase):
 
         # check N+1 query
         def call_route():
-            self.client.get(
-                reverse("organisations-list", kwargs={"version": "v1"})
-            )
+            self.client.get(reverse("organisations-list", kwargs={"version": "v1"}))
+
         self.assertNumQueries(2, call_route)
 
     def test_get_children_by_organisation_attribute(self):
@@ -61,9 +59,8 @@ class OrganisationEndpointsTestCase(TestCase):
 
         # check N+1 query
         def call_route():
-            self.client.get(
-                reverse("organisations-list", kwargs={"version": "v1"})
-            )
+            self.client.get(reverse("organisations-list", kwargs={"version": "v1"}))
+
         self.assertNumQueries(2, call_route)
 
     def test_get_empty_children_by_selected_organisation(self):

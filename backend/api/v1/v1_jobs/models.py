@@ -10,9 +10,7 @@ from api.v1.v1_users.models import SystemUser
 class Jobs(models.Model):
     TENANT_PATH = "user__tenant"
     objects = TenantManager()
-    task_id = models.CharField(
-        max_length=50, unique=True, null=True, default=None
-    )
+    task_id = models.CharField(max_length=50, unique=True, null=True, default=None)
     type = models.IntegerField(choices=JobTypes.FieldStr.items())
     status = models.IntegerField(
         choices=JobStatus.FieldStr.items(), default=JobStatus.pending

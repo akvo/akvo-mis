@@ -18,7 +18,7 @@ class DownloadEntitiesTestCase(TestCase, ProfileTestHelperMixin):
     def setUp(self) -> None:
         super().setUp()
         call_command("administration_seeder", "--test")
-        self.user = self.create_user('test@akvo.org', self.IS_ADMIN)
+        self.user = self.create_user("test@akvo.org", self.IS_ADMIN)
         call_command("entities_seeder", "--test", True)
 
     def test_generate_excel_for_all_entities(self):
@@ -36,8 +36,7 @@ class DownloadEntitiesTestCase(TestCase, ProfileTestHelperMixin):
         file_path = "./entities.xlsx"
         entities = Entity.objects.first()
         file_output = generate_list_of_entities(
-            file_path=file_path,
-            entity_ids=[entities.id]
+            file_path=file_path, entity_ids=[entities.id]
         )
         self.assertTrue(os.path.exists(file_output))
         # read the file
@@ -56,20 +55,17 @@ class DownloadEntitiesTestCase(TestCase, ProfileTestHelperMixin):
             name="Example",
             code="EX",
             administration=Administration.objects.filter(level=4).last(),
-            entity=Entity.objects.first()
+            entity=Entity.objects.first(),
         )
         entity_example.save()
         file_output = generate_list_of_entities(
-            file_path=file_path,
-            adm_id=entity_example.administration.id
+            file_path=file_path, adm_id=entity_example.administration.id
         )
         self.assertTrue(os.path.exists(file_output))
         # read the file
         df = pd.read_excel(file_output, sheet_name=entity_example.entity.name)
         # make sure that the row contains the first_entity_data
-        self.assertTrue(
-            df[df["Name"] == entity_example.name].shape[0] > 0
-        )
+        self.assertTrue(df[df["Name"] == entity_example.name].shape[0] > 0)
         # remove the file
         os.remove(file_output)
 
@@ -79,23 +75,20 @@ class DownloadEntitiesTestCase(TestCase, ProfileTestHelperMixin):
             name="Example II",
             code="EXII",
             administration=adm,
-            entity=Entity.objects.first()
+            entity=Entity.objects.first(),
         )
         entity_example.save()
         today = timezone.datetime.today().strftime("%y%m%d")
         file_name = adm.name.replace(" ", "_").lower()
         out_file = "download-entities-{0}-{1}-{2}.xlsx".format(
-            file_name.replace("/", "_"),
-            today,
-            uuid.uuid4()
+            file_name.replace("/", "_"), today, uuid.uuid4()
         )
         info = {
             "file": out_file,
             "administration": adm.id,
-            "entities": [{
-                "id": entity_example.entity.id,
-                "name": entity_example.entity.name
-            }]
+            "entities": [
+                {"id": entity_example.entity.id, "name": entity_example.entity.name}
+            ],
         }
         job = Jobs.objects.create(
             type=JobTypes.download_entities,
@@ -110,8 +103,6 @@ class DownloadEntitiesTestCase(TestCase, ProfileTestHelperMixin):
         # read the file
         df = pd.read_excel(file_output, sheet_name=entity_example.entity.name)
         # make sure that the row contains the first_entity_data
-        self.assertTrue(
-            df[df["Name"] == entity_example.name].shape[0] > 0
-        )
+        self.assertTrue(df[df["Name"] == entity_example.name].shape[0] > 0)
         # remove the file
         os.remove(file_output)

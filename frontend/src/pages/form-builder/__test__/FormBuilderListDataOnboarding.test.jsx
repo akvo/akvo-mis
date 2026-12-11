@@ -51,8 +51,6 @@ describe("Onboard spreadsheet on the Forms list", () => {
       roles: [{ can_form_builder: true, can_form_create: true }],
     });
     expect(screen.queryByText(label)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(uiText.en.formBuilderImportButton)
-    ).toBeInTheDocument();
+    expect(screen.getByText(uiText.en.formBuilderImportButton)).toBeInTheDocument();
   });
 });

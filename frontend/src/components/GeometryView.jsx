@@ -1,12 +1,6 @@
 import React, { useMemo } from "react";
 import PropTypes from "prop-types";
-import {
-  MapContainer,
-  TileLayer,
-  Polygon,
-  Polyline,
-  CircleMarker,
-} from "react-leaflet";
+import { MapContainer, TileLayer, Polygon, Polyline, CircleMarker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   areaIsAmbiguous,
@@ -46,10 +40,7 @@ const GeometryView = ({
     web-form and imported submissions and so could never be read as "clean". GEO-002 D-7.
     No severity is shown: whether this blocked anything was settled at capture. GEO-013 D-3.
   */
-  const warnings = useMemo(
-    () => polygonWarnings(value, geoConfig),
-    [value, geoConfig]
-  );
+  const warnings = useMemo(() => polygonWarnings(value, geoConfig), [value, geoConfig]);
   const areaUnreliable = areaIsAmbiguous(warnings);
 
   if (!points.length) {
@@ -118,11 +109,7 @@ const GeometryView = ({
           </span>
         )}
         {warnings.map(({ key, label }) => (
-          <span
-            key={key}
-            data-testid={`geometry-warning-${key}`}
-            style={{ color: "#b26a00" }}
-          >
+          <span key={key} data-testid={`geometry-warning-${key}`} style={{ color: "#b26a00" }}>
             {`\u26A0 ${label}`}
           </span>
         ))}

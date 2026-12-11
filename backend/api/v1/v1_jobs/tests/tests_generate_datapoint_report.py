@@ -116,9 +116,7 @@ class GenerateDatapointReportTestCase(TestCase, ProfileTestHelperMixin):
             job.info["selection_ids"],
             [self.selection_ids[0], self.selection_ids[1]],
         )
-        self.assertEqual(
-            job.info["child_form_ids"], [self.form.children.first().id]
-        )
+        self.assertEqual(job.info["child_form_ids"], [self.form.children.first().id])
 
     def test_generate_datapoint_report_without_selection_ids(self):
         """Test generating datapoint report without selection IDs"""

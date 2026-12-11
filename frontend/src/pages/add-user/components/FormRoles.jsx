@@ -36,13 +36,10 @@ const FormRoles = ({ form, text, roles = [], disabled = false }) => {
             // pick an administration deeper than the role, which the backend
             // then rejects as "Role and administration level mismatch".
             const selectedRole = roles?.find(
-              (r) =>
-                r.value === form.getFieldValue(["roles", field.name, "role"])
+              (r) => r.value === form.getFieldValue(["roles", field.name, "role"])
             );
             const maxLevel =
-              typeof selectedRole?.level === "number"
-                ? selectedRole.level + 1
-                : null;
+              typeof selectedRole?.level === "number" ? selectedRole.level + 1 : null;
 
             return (
               <Row key={field.key} gutter={8}>
@@ -68,14 +65,10 @@ const FormRoles = ({ form, text, roles = [], disabled = false }) => {
                           <Select
                             showSearch
                             placeholder={text.selectRole}
-                            options={roles.filter(
-                              (r) => r?.level >= maxRoleLevel
-                            )}
+                            options={roles.filter((r) => r?.level >= maxRoleLevel)}
                             optionFilterProp="label"
                             filterOption={(input, option) =>
-                              option.label
-                                .toLowerCase()
-                                .includes(input.toLowerCase())
+                              option.label.toLowerCase().includes(input.toLowerCase())
                             }
                             style={{ minWidth: 240, width: "100%" }}
                             disabled={disabled}
@@ -84,16 +77,9 @@ const FormRoles = ({ form, text, roles = [], disabled = false }) => {
                       )}
                     </Form.Item>
                     <Form.Item {...field} name={[field.name, "administration"]}>
-                      <AdministrationInput
-                        width="100%"
-                        maxLevel={maxLevel}
-                        disabled={disabled}
-                      />
+                      <AdministrationInput width="100%" maxLevel={maxLevel} disabled={disabled} />
                     </Form.Item>
-                    <MinusCircleOutlined
-                      onClick={() => remove(field.name)}
-                      disabled={disabled}
-                    />
+                    <MinusCircleOutlined onClick={() => remove(field.name)} disabled={disabled} />
                   </Space>
                 </Col>
               </Row>

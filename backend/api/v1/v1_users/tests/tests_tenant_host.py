@@ -21,9 +21,7 @@ class ResolveTenantFromHostTestCase(TestCase):
         self.assertEqual(resolve_tenant_from_host("acme.app.com"), self.acme)
 
     def test_port_and_case_are_handled(self):
-        self.assertEqual(
-            resolve_tenant_from_host("ACME.app.com:3000"), self.acme
-        )
+        self.assertEqual(resolve_tenant_from_host("ACME.app.com:3000"), self.acme)
 
     def test_unknown_subdomain_resolves_to_none(self):
         self.assertIsNone(resolve_tenant_from_host("nope.app.com"))
@@ -78,21 +76,15 @@ class TenantWebUrlTestCase(TestCase):
     def test_workspace_gets_its_own_host(self):
         self.assertEqual(tenant_web_url(self.acme), "https://acme.app.com")
 
-    @override_settings(
-        BASE_DOMAIN="localapp.test", WEBDOMAIN="http://localhost:3000"
-    )
+    @override_settings(BASE_DOMAIN="localapp.test", WEBDOMAIN="http://localhost:3000")
     def test_scheme_and_port_come_from_webdomain(self):
         # Local development runs on a port and on http; only the host
         # part is the base domain's to decide.
-        self.assertEqual(
-            tenant_web_url(self.acme), "http://acme.localapp.test:3000"
-        )
+        self.assertEqual(tenant_web_url(self.acme), "http://acme.localapp.test:3000")
 
     @override_settings(BASE_DOMAIN="", WEBDOMAIN="https://mis.example.org")
     def test_single_host_keeps_its_one_address(self):
-        self.assertEqual(
-            tenant_web_url(self.acme), "https://mis.example.org"
-        )
+        self.assertEqual(tenant_web_url(self.acme), "https://mis.example.org")
 
     @override_settings(BASE_DOMAIN="app.com", WEBDOMAIN="https://app.com")
     def test_no_tenant_falls_back_to_the_base_domain(self):

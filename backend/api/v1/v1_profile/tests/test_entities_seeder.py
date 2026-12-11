@@ -7,7 +7,6 @@ from api.v1.v1_profile.models import EntityData, Entity
 
 @override_settings(USE_TZ=False)
 class EntitiesSeederTestCase(TestCase):
-
     def test_entities_seeder_test(self):
         call_command("administration_seeder", "--test")
         call_command("entities_seeder", "-r", 1, "--test", True)

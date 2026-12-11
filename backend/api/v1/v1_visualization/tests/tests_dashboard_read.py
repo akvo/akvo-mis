@@ -84,9 +84,7 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
         # Not an envelope, for the same reason as the builder list: the
         # merged client does Array.isArray(res.data) ? res.data : [].
         self.assertIsInstance(body, list)
-        self.assertEqual(
-            sorted(d["slug"] for d in body), ["alpha", "beta"]
-        )
+        self.assertEqual(sorted(d["slug"] for d in body), ["alpha", "beta"])
 
     def test_list_hides_drafts(self):
         self.make("published-one")
@@ -96,9 +94,7 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_list_hides_soft_deleted_dashboards(self):
         self.make("gone").delete()
-        self.assertEqual(
-            self.client.get(READ_URL, **self.header).json(), []
-        )
+        self.assertEqual(self.client.get(READ_URL, **self.header).json(), [])
 
     def test_list_rows_carry_widget_stubs(self):
         self.make(
@@ -118,9 +114,7 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_detail_serves_the_snapshot(self):
         self.make("alpha", default_filters={"date": {"enabled": False}})
-        res = self.client.get(
-            "{0}/alpha".format(READ_URL), **self.header
-        )
+        res = self.client.get("{0}/alpha".format(READ_URL), **self.header)
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["slug"], "alpha")
@@ -134,22 +128,14 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
         self.make(
             "alpha",
             default_filters={"date": {"enabled": False}},
-            published_config=snapshot(
-                [widget()], {"date": {"enabled": True}}
-            ),
+            published_config=snapshot([widget()], {"date": {"enabled": True}}),
         )
-        body = self.client.get(
-            "{0}/alpha".format(READ_URL), **self.header
-        ).json()
-        self.assertEqual(
-            body["default_filters"], {"date": {"enabled": True}}
-        )
+        body = self.client.get("{0}/alpha".format(READ_URL), **self.header).json()
+        self.assertEqual(body["default_filters"], {"date": {"enabled": True}})
 
     def test_retrieve_includes_root_administration_id(self):
         self.make("alpha")
-        body = self.client.get(
-            "{0}/alpha".format(READ_URL), **self.header
-        ).json()
+        body = self.client.get("{0}/alpha".format(READ_URL), **self.header).json()
         self.assertIn("root_administration_id", body)
         self.assertIsNotNone(body["root_administration_id"])
 
@@ -160,24 +146,18 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
         Dashboard.objects.filter(pk=dashboard.pk).update(
             published_at=datetime(2026, 8, 25, 10, 30, 0)
         )
-        body = self.client.get(
-            "{0}/alpha".format(READ_URL), **self.header
-        ).json()
+        body = self.client.get("{0}/alpha".format(READ_URL), **self.header).json()
         self.assertEqual(body["published_at"], "25-08-2026 10:30:00")
 
     def test_a_draft_slug_is_404(self):
         self.make("secret", status=DashboardStatus.draft)
-        res = self.client.get(
-            "{0}/secret".format(READ_URL), **self.header
-        )
+        res = self.client.get("{0}/secret".format(READ_URL), **self.header)
         # Indistinguishable from nonexistent, on purpose: a draft is not
         # a viewer's to know about.
         self.assertEqual(res.status_code, 404)
 
     def test_an_unknown_slug_is_404(self):
-        res = self.client.get(
-            "{0}/nothing-here".format(READ_URL), **self.header
-        )
+        res = self.client.get("{0}/nothing-here".format(READ_URL), **self.header)
         self.assertEqual(res.status_code, 404)
 
     def test_an_anonymous_caller_sees_only_public_dashboards(self):
@@ -195,19 +175,13 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
 
         res = self.client.get(READ_URL)
         self.assertEqual(res.status_code, 200)
+        self.assertEqual({row["slug"] for row in res.json()}, {"alpha"})
         self.assertEqual(
-            {row["slug"] for row in res.json()}, {"alpha"}
-        )
-        self.assertEqual(
-            self.client.get(
-                "{0}/alpha".format(READ_URL)
-            ).status_code,
+            self.client.get("{0}/alpha".format(READ_URL)).status_code,
             200,
         )
         self.assertEqual(
-            self.client.get(
-                "{0}/hidden".format(READ_URL)
-            ).status_code,
+            self.client.get("{0}/hidden".format(READ_URL)).status_code,
             404,
         )
 
@@ -216,9 +190,7 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
         # published_config together — but a 500 in the viewer would be a
         # worse answer than an empty page.
         self.make("alpha", published_config=None)
-        res = self.client.get(
-            "{0}/alpha".format(READ_URL), **self.header
-        )
+        res = self.client.get("{0}/alpha".format(READ_URL), **self.header)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["widgets"], [])
         self.assertEqual(res.json()["default_filters"], {})
@@ -237,9 +209,7 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
             ),
         )
         Questions.objects.get(pk=600102).delete()
-        body = self.client.get(
-            "{0}/alpha".format(READ_URL), **self.header
-        ).json()
+        body = self.client.get("{0}/alpha".format(READ_URL), **self.header).json()
         self.assertEqual(len(body["widgets"]), 5)
         flagged = [w for w in body["widgets"] if w["is_broken"]]
         self.assertEqual([w["id"] for w in flagged], [1, 2])
@@ -251,27 +221,17 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
     def test_detail_query_count_does_not_grow_with_widget_count(self):
         self.make(
             "small",
-            published_config=snapshot(
-                [widget(id=i) for i in range(2)]
-            ),
+            published_config=snapshot([widget(id=i) for i in range(2)]),
         )
         self.make(
             "large",
-            published_config=snapshot(
-                [widget(id=i) for i in range(12)]
-            ),
+            published_config=snapshot([widget(id=i) for i in range(12)]),
         )
         with CaptureQueriesContext(connection) as small:
-            self.client.get(
-                "{0}/small".format(READ_URL), **self.header
-            )
+            self.client.get("{0}/small".format(READ_URL), **self.header)
         with CaptureQueriesContext(connection) as large:
-            self.client.get(
-                "{0}/large".format(READ_URL), **self.header
-            )
-        self.assertEqual(
-            len(small.captured_queries), len(large.captured_queries)
-        )
+            self.client.get("{0}/large".format(READ_URL), **self.header)
+        self.assertEqual(len(small.captured_queries), len(large.captured_queries))
 
     def test_list_query_count_does_not_grow_with_dashboard_count(self):
         self.make("one")
@@ -281,9 +241,7 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
         self.make("three")
         with CaptureQueriesContext(connection) as large:
             self.client.get(READ_URL, **self.header)
-        self.assertEqual(
-            len(small.captured_queries), len(large.captured_queries)
-        )
+        self.assertEqual(len(small.captured_queries), len(large.captured_queries))
 
     def test_published_table_columns_are_normalized_on_read(self):
         legacy_table = {
@@ -310,9 +268,7 @@ class DashboardReadTestCase(TestCase, ProfileTestHelperMixin):
             "legacy-table-dash",
             published_config=snapshot([legacy_table]),
         )
-        res = self.client.get(
-            "/api/v1/dashboards/legacy-table-dash", **self.header
-        )
+        res = self.client.get("/api/v1/dashboards/legacy-table-dash", **self.header)
         self.assertEqual(res.status_code, 200)
         widgets = res.json()["widgets"]
         self.assertEqual(len(widgets), 1)
@@ -388,9 +344,7 @@ class DashboardReadAcceptanceTestCase(TestCase, ProfileTestHelperMixin):
         ).json()
 
     def test_the_snapshot_only_moves_when_publish_is_called(self):
-        self.client.post(
-            "{0}/publish".format(self.manage), **self.header
-        )
+        self.client.post("{0}/publish".format(self.manage), **self.header)
         self.assertEqual(self.read()["widgets"][0]["title"], "Original")
 
         res = self.client.put(
@@ -416,24 +370,18 @@ class DashboardReadAcceptanceTestCase(TestCase, ProfileTestHelperMixin):
                 }
             ),
             content_type="application/json",
-            **self.header
+            **self.header,
         )
         self.assertEqual(res.status_code, 200)
         # The edit is saved, and invisible to viewers.
         self.assertEqual(self.read()["widgets"][0]["title"], "Original")
 
-        self.client.post(
-            "{0}/publish".format(self.manage), **self.header
-        )
+        self.client.post("{0}/publish".format(self.manage), **self.header)
         self.assertEqual(self.read()["widgets"][0]["title"], "Edited")
 
     def test_unpublishing_hides_the_slug_but_keeps_the_dashboard(self):
-        self.client.post(
-            "{0}/publish".format(self.manage), **self.header
-        )
-        self.client.post(
-            "{0}/unpublish".format(self.manage), **self.header
-        )
+        self.client.post("{0}/publish".format(self.manage), **self.header)
+        self.client.post("{0}/unpublish".format(self.manage), **self.header)
         self.assertEqual(
             self.client.get(
                 "{0}/water-points".format(READ_URL), **self.header
@@ -441,9 +389,7 @@ class DashboardReadAcceptanceTestCase(TestCase, ProfileTestHelperMixin):
             404,
         )
         # Still the author's to edit, and the snapshot survives.
-        self.assertEqual(
-            self.client.get(self.manage, **self.header).status_code, 200
-        )
+        self.assertEqual(self.client.get(self.manage, **self.header).status_code, 200)
         self.dashboard.refresh_from_db()
         self.assertIsNotNone(self.dashboard.published_config)
 
@@ -471,17 +417,12 @@ class DashboardReadTenantIsolationTestCase(TenantIsolationTestCase):
     def test_each_tenant_resolves_the_shared_slug_to_its_own(self):
         for label, fixture in self.tenants.items():
             body = self.client.get(
-                "/api/v1/dashboards/shared",
-                **self.auth(fixture["user"])
+                "/api/v1/dashboards/shared", **self.auth(fixture["user"])
             ).json()
-            self.assertEqual(
-                body["name"], "{0} dashboard".format(label)
-            )
+            self.assertEqual(body["name"], "{0} dashboard".format(label))
 
     def test_the_list_shows_only_the_callers_tenant(self):
-        body = self.client.get(
-            "/api/v1/dashboards", **self.auth(self.a["user"])
-        ).json()
+        body = self.client.get("/api/v1/dashboards", **self.auth(self.a["user"])).json()
         self.assertEqual(len(body), 1)
         self.assertEqual(body[0]["name"], "a dashboard")
 
@@ -520,15 +461,11 @@ class DashboardReadPermissionTestCase(TenantIsolationTestCase):
         )
         header = self.auth(plain)
         self.assertEqual(
-            self.client.get(
-                "/api/v1/dashboards/acme-public", **header
-            ).status_code,
+            self.client.get("/api/v1/dashboards/acme-public", **header).status_code,
             200,
         )
         self.assertEqual(
-            self.client.get(
-                "/api/v1/dashboards/acme-private", **header
-            ).status_code,
+            self.client.get("/api/v1/dashboards/acme-private", **header).status_code,
             404,
         )
 
@@ -545,8 +482,7 @@ class EmbedReadTestCase(TestCase, ProfileTestHelperMixin):
         self.user.tenant = Tenant.objects.get()
         self.user.save()
         set_embedding(self.user.tenant)
-        self.published = "<iframe src='https://app.powerbi.com/view?r=1'>" \
-                         "</iframe>"
+        self.published = "<iframe src='https://app.powerbi.com/view?r=1'></iframe>"
         self.dashboard = Dashboard.objects.create(
             name="Sales",
             slug="sales",
@@ -571,9 +507,7 @@ class EmbedReadTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(body["kind"], "embed")
         self.assertNotIn("embed_snippet", body)
         self.assertTrue(
-            body["embed_url"].startswith(
-                "http://embed.example.com/api/v1/embed/"
-            ),
+            body["embed_url"].startswith("http://embed.example.com/api/v1/embed/"),
             body["embed_url"],
         )
         self.assertEqual(body["widgets"], [])

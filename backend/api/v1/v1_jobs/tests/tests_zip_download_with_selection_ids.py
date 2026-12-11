@@ -124,12 +124,8 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
 
         self.form = Forms.objects.get(pk=1)
         self.child_form = self.form.children.first()
-        self.child_form_ids = list(
-            self.form.children.values_list("id", flat=True)
-        )
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.child_form_ids = list(self.form.children.values_list("id", flat=True))
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
 
         # Collect all registration FormData ids
         self.all_reg_ids = list(
@@ -189,7 +185,8 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
         """Zip job with selection_ids produces registration Excel
         containing only the selected FormData rows."""
         self.assertGreaterEqual(
-            len(self.all_reg_ids), 2,
+            len(self.all_reg_ids),
+            2,
             "Seeder must create at least 2 registration rows",
         )
         selected = [self.all_reg_ids[0]]
@@ -204,11 +201,10 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
         with zipfile.ZipFile(zip_path, "r") as zf:
             self.assertIn(reg_name, zf.namelist())
             zf.extract(reg_name, _extract_dir() + "/")
-            df = pd.read_excel(
-                f"{_extract_dir()}/{reg_name}", sheet_name="data"
-            )
+            df = pd.read_excel(f"{_extract_dir()}/{reg_name}", sheet_name="data")
             self.assertEqual(
-                len(df), len(selected),
+                len(df),
+                len(selected),
                 "Registration Excel should only contain selected rows",
             )
             self.assertIn("id", df.columns)
@@ -222,7 +218,8 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
         monitoring Excel containing only children whose parent_id
         is in the selection_ids."""
         self.assertGreaterEqual(
-            len(self.all_reg_ids), 2,
+            len(self.all_reg_ids),
+            2,
             "Seeder must create at least 2 registration rows",
         )
         selected = [self.all_reg_ids[0]]
@@ -233,23 +230,20 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
         storage.download(f"download/{job.result}")
         zip_path = f"./tmp/{job.result}"
         child_name = (
-            _sanitize_form_name(
-                self.child_form.name,
-                form_id=self.child_form.id
-            ) + ".xlsx"
+            _sanitize_form_name(self.child_form.name, form_id=self.child_form.id)
+            + ".xlsx"
         )
 
         with zipfile.ZipFile(zip_path, "r") as zf:
             self.assertIn(child_name, zf.namelist())
             zf.extract(child_name, _extract_dir() + "/")
-            df = pd.read_excel(
-                f"{_extract_dir()}/{child_name}", sheet_name="data"
-            )
+            df = pd.read_excel(f"{_extract_dir()}/{child_name}", sheet_name="data")
             if len(df) > 0:
                 self.assertIn("parent_id", df.columns)
                 for pid in df["parent_id"].dropna():
                     self.assertIn(
-                        int(pid), selected,
+                        int(pid),
+                        selected,
                         "Monitoring rows must belong to selected parents",
                     )
 
@@ -260,39 +254,32 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
         number of registration rows as a job without selection_ids."""
         # Job without selection_ids
         job_normal = self._create_zip_job()
-        job_generate_data_download(
-            job_id=job_normal.id, **job_normal.info
-        )
+        job_generate_data_download(job_id=job_normal.id, **job_normal.info)
         storage.download(f"download/{job_normal.result}")
         zip_normal = f"./tmp/{job_normal.result}"
         reg_name = _sanitize_form_name(self.form.name) + ".xlsx"
 
         with zipfile.ZipFile(zip_normal, "r") as zf:
             zf.extract(reg_name, _extract_dir() + "/")
-            df_normal = pd.read_excel(
-                f"{_extract_dir()}/{reg_name}", sheet_name="data"
-            )
+            df_normal = pd.read_excel(f"{_extract_dir()}/{reg_name}", sheet_name="data")
         normal_count = len(df_normal)
         _cleanup_zip(zip_normal, job_normal.result)
 
         # Job with empty selection_ids
         job_empty = self._create_zip_job(selection_ids=[])
-        job_generate_data_download(
-            job_id=job_empty.id, **job_empty.info
-        )
+        job_generate_data_download(job_id=job_empty.id, **job_empty.info)
         storage.download(f"download/{job_empty.result}")
         zip_empty = f"./tmp/{job_empty.result}"
 
         with zipfile.ZipFile(zip_empty, "r") as zf:
             zf.extract(reg_name, _extract_dir() + "/")
-            df_empty = pd.read_excel(
-                f"{_extract_dir()}/{reg_name}", sheet_name="data"
-            )
+            df_empty = pd.read_excel(f"{_extract_dir()}/{reg_name}", sheet_name="data")
         empty_count = len(df_empty)
         _cleanup_zip(zip_empty, job_empty.result)
 
         self.assertEqual(
-            normal_count, empty_count,
+            normal_count,
+            empty_count,
             "Empty selection_ids should behave the same as no selection_ids",
         )
 
@@ -300,7 +287,8 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
         """XLSX job (no child_form_ids) with selection_ids produces
         an .xlsx file containing only the selected rows."""
         self.assertGreaterEqual(
-            len(self.all_reg_ids), 2,
+            len(self.all_reg_ids),
+            2,
             "Seeder must create at least 2 registration rows",
         )
         selected = [self.all_reg_ids[0]]
@@ -316,7 +304,8 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
         df = pd.read_excel(xlsx_path, sheet_name="data")
 
         self.assertEqual(
-            len(df), len(selected),
+            len(df),
+            len(selected),
             "XLSX should only contain selected rows",
         )
         self.assertIn("id", df.columns)
@@ -329,9 +318,7 @@ class ZipDownloadWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
 
 
 @override_settings(USE_TZ=False)
-class ZipDownloadCommandWithSelectionIdsTestCase(
-    TestCase, ProfileTestHelperMixin
-):
+class ZipDownloadCommandWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
     """Tests for the management command with -s (selection_ids) flag."""
 
     def setUp(self):
@@ -365,8 +352,10 @@ class ZipDownloadCommandWithSelectionIdsTestCase(
         result = self.call_command(
             form.id,
             admin.id,
-            "-a", 0,
-            "-s", *fake_ids,
+            "-a",
+            0,
+            "-s",
+            *fake_ids,
         )
         self.assertTrue(result)
         job = Jobs.objects.get(pk=result)
@@ -375,9 +364,7 @@ class ZipDownloadCommandWithSelectionIdsTestCase(
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class ZipDownloadApiWithSelectionIdsTestCase(
-    TestCase, ProfileTestHelperMixin
-):
+class ZipDownloadApiWithSelectionIdsTestCase(TestCase, ProfileTestHelperMixin):
     """Tests for the download/generate API endpoint with selection_ids."""
 
     def setUp(self):
@@ -386,9 +373,9 @@ class ZipDownloadApiWithSelectionIdsTestCase(
         call_command("form_seeder", "--test", 1)
 
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            level__level=1
-        ).order_by("?").first()
+        self.administration = (
+            Administration.objects.filter(level__level=1).order_by("?").first()
+        )
         self.user = self.create_user(
             email="admin@akvo.org",
             password="Test105*",
@@ -410,8 +397,10 @@ class ZipDownloadApiWithSelectionIdsTestCase(
         call_command(
             "fake_complete_data_seeder",
             "--test=true",
-            "-r", 2,
-            "--test", True,
+            "-r",
+            2,
+            "--test",
+            True,
             stdout=out,
             stderr=StringIO(),
         )
@@ -424,10 +413,7 @@ class ZipDownloadApiWithSelectionIdsTestCase(
         )
         self.assertGreaterEqual(len(reg_ids), 1)
 
-        query = (
-            f"{self.url}?form_id={self.form.id}"
-            f"&selection_ids={reg_ids[0]}"
-        )
+        query = f"{self.url}?form_id={self.form.id}&selection_ids={reg_ids[0]}"
         response = self.client.get(
             query,
             HTTP_AUTHORIZATION=f"Bearer {self.token}",

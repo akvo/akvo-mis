@@ -49,16 +49,12 @@ class AdminTenantsTestCase(TestCase, TenantTestHelperMixin):
         self.assertIn("beta", subdomains)
 
     def test_carries_the_root_unit_name(self):
-        rows = {
-            row["subdomain"]: row
-            for row in self.get(SUMMARY).json()["data"]
-        }
+        rows = {row["subdomain"]: row for row in self.get(SUMMARY).json()["data"]}
         self.assertEqual(rows["acme"]["name"], "Kenya")
 
     def test_a_workspace_user_is_refused(self):
         response = self.client.get(
-            SUMMARY, HTTP_HOST=ADMIN_HOST,
-            **self.bearer(self.acme.admin)
+            SUMMARY, HTTP_HOST=ADMIN_HOST, **self.bearer(self.acme.admin)
         )
         self.assertEqual(response.status_code, 403)
 
@@ -68,12 +64,10 @@ class AdminTenantsTestCase(TestCase, TenantTestHelperMixin):
 
     def test_deactivate_then_activate(self):
         pk = self.acme.tenant.pk
-        self.assertEqual(self.post(f"{TENANTS}/{pk}/deactivate").status_code,
-                         200)
+        self.assertEqual(self.post(f"{TENANTS}/{pk}/deactivate").status_code, 200)
         self.acme.tenant.refresh_from_db()
         self.assertFalse(self.acme.tenant.is_active)
-        self.assertEqual(self.post(f"{TENANTS}/{pk}/activate").status_code,
-                         200)
+        self.assertEqual(self.post(f"{TENANTS}/{pk}/activate").status_code, 200)
         self.acme.tenant.refresh_from_db()
         self.assertTrue(self.acme.tenant.is_active)
 
@@ -91,10 +85,7 @@ class AdminTenantsTestCase(TestCase, TenantTestHelperMixin):
 
     def test_state_reflects_the_columns(self):
         self.post(f"{TENANTS}/{self.beta.tenant.pk}/deactivate")
-        rows = {
-            row["subdomain"]: row
-            for row in self.get(SUMMARY).json()["data"]
-        }
+        rows = {row["subdomain"]: row for row in self.get(SUMMARY).json()["data"]}
         self.assertEqual(rows["acme"]["state"], "active")
         self.assertEqual(rows["beta"]["state"], "suspended")
 
@@ -114,7 +105,8 @@ class AdminTenantsTestCase(TestCase, TenantTestHelperMixin):
         """
         self.post(f"{TENANTS}/{self.beta.tenant.pk}/deactivate")
         self.client.delete(
-            f"{TENANTS}/{self.acme.tenant.pk}", HTTP_HOST=ADMIN_HOST,
+            f"{TENANTS}/{self.acme.tenant.pk}",
+            HTTP_HOST=ADMIN_HOST,
             **self.auth,
         )
         expected = {
@@ -124,36 +116,26 @@ class AdminTenantsTestCase(TestCase, TenantTestHelperMixin):
         }
         for state, present in expected.items():
             with self.subTest(state=state):
-                rows = self.get(
-                    f"{SUMMARY}?state={state}"
-                ).json()["data"]
+                rows = self.get(f"{SUMMARY}?state={state}").json()["data"]
                 self.assertTrue(rows, f"no workspace reported {state}")
                 for row in rows:
                     self.assertEqual(row["state"], state)
                 if present:
-                    self.assertIn(
-                        present, [row["subdomain"] for row in rows]
-                    )
+                    self.assertIn(present, [row["subdomain"] for row in rows])
 
     def test_a_deleted_workspace_is_deleted_however_it_got_there(self):
         # Deletion is an ending: suspending first must not move a
         # workspace out of `deleted` into `suspended`.
         pk = self.acme.tenant.pk
         self.post(f"{TENANTS}/{pk}/deactivate")
-        self.client.delete(
-            f"{TENANTS}/{pk}", HTTP_HOST=ADMIN_HOST, **self.auth
-        )
+        self.client.delete(f"{TENANTS}/{pk}", HTTP_HOST=ADMIN_HOST, **self.auth)
         suspended = [
             row["subdomain"]
-            for row in self.get(
-                f"{SUMMARY}?state=suspended"
-            ).json()["data"]
+            for row in self.get(f"{SUMMARY}?state=suspended").json()["data"]
         ]
         deleted = [
             row["subdomain"]
-            for row in self.get(
-                f"{SUMMARY}?state=deleted"
-            ).json()["data"]
+            for row in self.get(f"{SUMMARY}?state=deleted").json()["data"]
         ]
         self.assertNotIn("acme", suspended)
         self.assertIn("acme", deleted)
@@ -174,9 +156,7 @@ class AdminTenantsTestCase(TestCase, TenantTestHelperMixin):
         )
         self.assertEqual(response.status_code, 200)
         self.acme.tenant.refresh_from_db()
-        self.assertTrue(
-            self.acme.tenant.features[FeatureFlags.embedded_dashboard]
-        )
+        self.assertTrue(self.acme.tenant.features[FeatureFlags.embedded_dashboard])
 
     def test_rejects_an_unknown_feature_key(self):
         response = self.client.put(
@@ -198,13 +178,9 @@ class AdminTenantsTestCase(TestCase, TenantTestHelperMixin):
             **self.auth,
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.json()["name"], "Ministry of Health & Human Services"
-        )
+        self.assertEqual(response.json()["name"], "Ministry of Health & Human Services")
         self.acme.tenant.refresh_from_db()
-        self.assertEqual(
-            self.acme.tenant.name, "Ministry of Health & Human Services"
-        )
+        self.assertEqual(self.acme.tenant.name, "Ministry of Health & Human Services")
 
     def test_updates_tenant_name_fallback_to_subdomain_when_blank(self):
         pk = self.acme.tenant.pk

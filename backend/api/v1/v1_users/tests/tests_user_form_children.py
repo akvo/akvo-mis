@@ -15,6 +15,7 @@ The PUT is also destructive -- `update()` deletes every UserForms row and
 recreates from the payload -- so editing a user through the UI could undo
 a correct assignment made anywhere else.
 """
+
 from django.core.management import call_command
 from django.test import TestCase
 from django.test.utils import override_settings
@@ -36,9 +37,7 @@ class AssignedFormsIncludeMonitoringChildrenTest(TestCase):
             {"email": "admin@akvo.org", "password": "Test105*"},
             content_type="application/json",
         )
-        self.header = {
-            "HTTP_AUTHORIZATION": f"Bearer {login.json().get('token')}"
-        }
+        self.header = {"HTTP_AUTHORIZATION": f"Bearer {login.json().get('token')}"}
         self.org = Organisation.objects.order_by("?").first()
 
         self.parent = (
@@ -63,9 +62,7 @@ class AssignedFormsIncludeMonitoringChildrenTest(TestCase):
     def assigned_ids(self, email):
         user = SystemUser.objects.get(email=email)
         return set(
-            UserForms.objects.filter(user=user).values_list(
-                "form_id", flat=True
-            )
+            UserForms.objects.filter(user=user).values_list("form_id", flat=True)
         )
 
     def payload(self, email, forms, superuser=False):
@@ -154,9 +151,7 @@ class AssignedFormsIncludeMonitoringChildrenTest(TestCase):
         user = self.post("dupe@test.com", [self.parent.id])
 
         rows = list(
-            UserForms.objects.filter(user=user).values_list(
-                "form_id", flat=True
-            )
+            UserForms.objects.filter(user=user).values_list("form_id", flat=True)
         )
         self.assertEqual(len(rows), len(set(rows)))
 
@@ -167,8 +162,8 @@ class AssignedFormsIncludeMonitoringChildrenTest(TestCase):
         self.assertEqual(
             self.assigned_ids("super9@test.com"),
             set(
-                Forms.objects.filter(
-                    status=FormStatus.published
-                ).values_list("id", flat=True)
+                Forms.objects.filter(status=FormStatus.published).values_list(
+                    "id", flat=True
+                )
             ),
         )

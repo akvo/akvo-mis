@@ -31,12 +31,8 @@ class FormDataAnswerSerializer(serializers.Serializer):
 
 
 class FormDataStatSerializer(serializers.Serializer):
-    options = serializers.ListField(
-        child=OptionSerializer()
-    )
-    data = serializers.ListField(
-        child=FormDataAnswerSerializer()
-    )
+    options = serializers.ListField(child=OptionSerializer())
+    data = serializers.ListField(child=FormDataAnswerSerializer())
 
     class Meta:
         fields = ["options", "data"]
@@ -56,21 +52,20 @@ class FormDataStatsFilterSerializer(serializers.Serializer):
         ]
         if value.type not in valid_types:
             raise serializers.ValidationError(
-                "Question type must be one of: "
-                "number, option, multiple_option."
+                "Question type must be one of: number, option, multiple_option."
             )
         return value
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        form = self.context.get('form')
-        self.fields['question_id'].queryset = Questions.objects.filter(
+        form = self.context.get("form")
+        self.fields["question_id"].queryset = Questions.objects.filter(
             form=form,
             type__in=[
                 QuestionTypes.number,
                 QuestionTypes.option,
                 QuestionTypes.multiple_option,
-            ]
+            ],
         ).all()
 
     class Meta:
@@ -97,18 +92,14 @@ class GeoLocationFilterSerializer(serializers.Serializer):
     criteria = serializers.CharField(required=False)
     from_date = serializers.DateField(required=False)
     to_date = serializers.DateField(required=False)
-    include_monitoring = serializers.BooleanField(
-        required=False, default=False
-    )
+    include_monitoring = serializers.BooleanField(required=False, default=False)
     monitoring_form_id = serializers.IntegerField(required=False)
     # VIZ-027 D-18: the dashboard's date question, matched by name.
     date_question_id = serializers.IntegerField(required=False)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.fields.get(
-            "administration"
-        ).queryset = Administration.objects.all()
+        self.fields.get("administration").queryset = Administration.objects.all()
 
     def validate_criteria(self, value):
         from api.v1.v1_visualization.constants import (
@@ -117,18 +108,23 @@ class GeoLocationFilterSerializer(serializers.Serializer):
         from api.v1.v1_visualization.functions import (
             parse_criteria_string,
         )
+
         try:
             return parse_criteria_string(
-                value, VALID_VALUES_CRITERIA_TYPES,
+                value,
+                VALID_VALUES_CRITERIA_TYPES,
             )
         except ValueError as e:
             raise serializers.ValidationError(str(e))
 
     class Meta:
         fields = [
-            "administration", "criteria",
-            "from_date", "to_date",
-            "include_monitoring", "monitoring_form_id",
+            "administration",
+            "criteria",
+            "from_date",
+            "to_date",
+            "include_monitoring",
+            "monitoring_form_id",
         ]
 
 
@@ -141,10 +137,13 @@ class FormulaValuesSerializer(serializers.Serializer):
 
     form_id = serializers.IntegerField(required=True)
     group_by = serializers.ChoiceField(
-        choices=["parent_id"], required=True,
+        choices=["parent_id"],
+        required=True,
     )
     monitoring = serializers.ChoiceField(
-        choices=["latest"], required=False, default="latest",
+        choices=["latest"],
+        required=False,
+        default="latest",
     )
     formula = serializers.CharField(required=True)
     criteria = serializers.CharField(required=False)
@@ -157,9 +156,7 @@ class FormulaValuesSerializer(serializers.Serializer):
         try:
             parsed = json.loads(value)
         except (TypeError, ValueError) as exc:
-            raise serializers.ValidationError(
-                f"formula is not valid JSON: {exc}"
-            )
+            raise serializers.ValidationError(f"formula is not valid JSON: {exc}")
         try:
             return validate_shape(parsed)
         except ValueError as exc:
@@ -172,15 +169,22 @@ class FormulaValuesSerializer(serializers.Serializer):
         from api.v1.v1_visualization.functions import (
             parse_criteria_string,
         )
+
         try:
             return parse_criteria_string(
-                value, VALID_VALUES_CRITERIA_TYPES,
+                value,
+                VALID_VALUES_CRITERIA_TYPES,
             )
         except ValueError as e:
             raise serializers.ValidationError(str(e))
 
     class Meta:
         fields = [
-            "form_id", "group_by", "monitoring", "formula",
-            "criteria", "from_date", "to_date",
+            "form_id",
+            "group_by",
+            "monitoring",
+            "formula",
+            "criteria",
+            "from_date",
+            "to_date",
         ]

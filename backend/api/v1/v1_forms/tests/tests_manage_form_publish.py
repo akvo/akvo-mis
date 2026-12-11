@@ -70,13 +70,11 @@ class ManageFormPublishTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def _create_form(self, payload=None):
         res = self.client.post(
@@ -121,8 +119,7 @@ class ManageFormPublishTestCase(TestCase):
         self.assertEqual(res.status_code, 404)
 
     def test_publish_creates_snapshot(self):
-        """POST publish creates a FormPublishedVersion and sets active_version.
-        """
+        """POST publish creates a FormPublishedVersion and sets active_version."""
         form_id = self._create_form()
         res = self._publish_form(form_id)
         self.assertEqual(res.status_code, 200)
@@ -138,14 +135,28 @@ class ManageFormPublishTestCase(TestCase):
     def test_publish_snapshot_excludes_soft_deleted(self):
         """Snapshot captures only active questions (deleted_at is null)."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"].append({
-            "id": None, "order": 2, "label": "To Delete",
-            "short_label": None, "name": "to_delete", "type": "input",
-            "meta": False, "required": False, "rule": None,
-            "dependency": None, "dependency_rule": "AND",
-            "api": None, "extra": None, "tooltip": None,
-            "fn": None, "pre": None, "display_only": False, "option": [],
-        })
+        payload["question_group"][0]["question"].append(
+            {
+                "id": None,
+                "order": 2,
+                "label": "To Delete",
+                "short_label": None,
+                "name": "to_delete",
+                "type": "input",
+                "meta": False,
+                "required": False,
+                "rule": None,
+                "dependency": None,
+                "dependency_rule": "AND",
+                "api": None,
+                "extra": None,
+                "tooltip": None,
+                "fn": None,
+                "pre": None,
+                "display_only": False,
+                "option": [],
+            }
+        )
         form_id = self._create_form(payload)
         form = Forms.objects.get(pk=form_id)
         group = form.form_question_group.first()
@@ -155,9 +166,7 @@ class ManageFormPublishTestCase(TestCase):
         self._publish_form(form_id)
         pv = FormPublishedVersion.objects.get(form_id=form_id)
         snapshot_q_names = [
-            q["name"]
-            for g in pv.schema["question_group"]
-            for q in g["question"]
+            q["name"] for g in pv.schema["question_group"] for q in g["question"]
         ]
         self.assertIn("head_of_household", snapshot_q_names)
         self.assertNotIn("to_delete", snapshot_q_names)
@@ -166,14 +175,14 @@ class ManageFormPublishTestCase(TestCase):
         """PUT on a published form stores a snapshot (v2); explicit publish
         activates v2 — no new snapshot is created."""
         form_id = self._create_form()
-        self._publish_form(form_id)         # v1 (active=v1)
+        self._publish_form(form_id)  # v1 (active=v1)
         self.client.put(
             f"/api/v1/manage/forms/{form_id}",
             json.dumps({"name": "Edited After Publish"}),
             content_type="application/json",
             **self.header,
-        )                                   # store_version_snapshot → v2
-        res = self._publish_form(form_id)   # activate v2 (no new snapshot)
+        )  # store_version_snapshot → v2
+        res = self._publish_form(form_id)  # activate v2 (no new snapshot)
         self.assertEqual(res.status_code, 200)
         # Only 2 snapshots: v1 (first publish) + v2 (PUT)
         self.assertEqual(
@@ -231,9 +240,7 @@ class ManageFormPublishTestCase(TestCase):
     def test_versions_empty_for_draft(self):
         """GET versions on a draft form returns an empty list."""
         form_id = self._create_form()
-        res = self.client.get(
-            f"/api/v1/manage/forms/{form_id}/versions", **self.header
-        )
+        res = self.client.get(f"/api/v1/manage/forms/{form_id}/versions", **self.header)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), [])
 
@@ -241,9 +248,7 @@ class ManageFormPublishTestCase(TestCase):
         """GET versions returns FormPublishedVersion list with is_active."""
         form_id = self._create_form()
         self._publish_form(form_id)
-        res = self.client.get(
-            f"/api/v1/manage/forms/{form_id}/versions", **self.header
-        )
+        res = self.client.get(f"/api/v1/manage/forms/{form_id}/versions", **self.header)
         versions = res.json()
         self.assertEqual(len(versions), 1)
         self.assertEqual(versions[0]["version"], 1)
@@ -257,14 +262,14 @@ class ManageFormPublishTestCase(TestCase):
     def test_activate_changes_active_version(self):
         """POST activate/{version_id} rolls back active_version."""
         form_id = self._create_form()
-        self._publish_form(form_id)          # v1 (active=v1)
+        self._publish_form(form_id)  # v1 (active=v1)
         self.client.put(
             f"/api/v1/manage/forms/{form_id}",
             json.dumps({"name": "v2 edit"}),
             content_type="application/json",
             **self.header,
-        )                                    # store_version_snapshot → v2
-        self._publish_form(form_id)          # activates v2 (no new snapshot)
+        )  # store_version_snapshot → v2
+        self._publish_form(form_id)  # activates v2 (no new snapshot)
         form = Forms.objects.get(pk=form_id)
         self.assertEqual(form.active_version.version, 2)
 
@@ -283,16 +288,30 @@ class ManageFormPublishTestCase(TestCase):
         """Rolling back to v1 restores questions that were soft-deleted after
         v1 was published."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"].append({
-            "id": None, "order": 2, "label": "Age",
-            "short_label": None, "name": "age", "type": "number",
-            "meta": False, "required": False, "rule": None,
-            "dependency": None, "dependency_rule": "AND",
-            "api": None, "extra": None, "tooltip": None,
-            "fn": None, "pre": None, "display_only": False, "option": [],
-        })
+        payload["question_group"][0]["question"].append(
+            {
+                "id": None,
+                "order": 2,
+                "label": "Age",
+                "short_label": None,
+                "name": "age",
+                "type": "number",
+                "meta": False,
+                "required": False,
+                "rule": None,
+                "dependency": None,
+                "dependency_rule": "AND",
+                "api": None,
+                "extra": None,
+                "tooltip": None,
+                "fn": None,
+                "pre": None,
+                "display_only": False,
+                "option": [],
+            }
+        )
         form_id = self._create_form(payload)
-        self._publish_form(form_id)   # v1: head_of_household + age
+        self._publish_form(form_id)  # v1: head_of_household + age
         v1 = FormPublishedVersion.objects.get(form_id=form_id, version=1)
 
         # Remove "age" via PUT with allow_delete=true → auto-creates v2
@@ -300,23 +319,24 @@ class ManageFormPublishTestCase(TestCase):
             f"/api/v1/manage/forms/{form_id}", **self.header
         ).json()
         grp = detail["question_group"][0]
-        q1 = next(
-            q for q in grp["question"]
-            if q["name"] == "head_of_household"
-        )
+        q1 = next(q for q in grp["question"] if q["name"] == "head_of_household")
         self.client.put(
             f"/api/v1/manage/forms/{form_id}?allow_delete=true",
-            json.dumps({
-                "question_group": [{
-                    "id": grp["id"],
-                    "name": grp["name"],
-                    "label": grp["label"],
-                    "order": grp["order"],
-                    "repeatable": grp["repeatable"],
-                    "repeat_text": grp["repeat_text"],
-                    "question": [{**q1, "option": []}],
-                }],
-            }),
+            json.dumps(
+                {
+                    "question_group": [
+                        {
+                            "id": grp["id"],
+                            "name": grp["name"],
+                            "label": grp["label"],
+                            "order": grp["order"],
+                            "repeatable": grp["repeatable"],
+                            "repeat_text": grp["repeat_text"],
+                            "question": [{**q1, "option": []}],
+                        }
+                    ],
+                }
+            ),
             content_type="application/json",
             **self.header,
         )
@@ -326,9 +346,7 @@ class ManageFormPublishTestCase(TestCase):
         current = self.client.get(
             f"/api/v1/manage/forms/{form_id}", **self.header
         ).json()
-        self.assertEqual(
-            len(current["question_group"][0]["question"]), 1
-        )
+        self.assertEqual(len(current["question_group"][0]["question"]), 1)
 
         # Rollback to v1
         res = self.client.post(
@@ -347,7 +365,7 @@ class ManageFormPublishTestCase(TestCase):
         """Rolling back to v1 soft-deletes questions that were added after
         v1 was published."""
         form_id = self._create_form()
-        self._publish_form(form_id)   # v1: head_of_household only
+        self._publish_form(form_id)  # v1: head_of_household only
         v1 = FormPublishedVersion.objects.get(form_id=form_id, version=1)
 
         # Add a new question via PUT → auto-creates v2
@@ -358,29 +376,43 @@ class ManageFormPublishTestCase(TestCase):
         q1 = grp["question"][0]
         self.client.put(
             f"/api/v1/manage/forms/{form_id}",
-            json.dumps({
-                "question_group": [{
-                    "id": grp["id"],
-                    "name": grp["name"],
-                    "label": grp["label"],
-                    "order": grp["order"],
-                    "repeatable": grp["repeatable"],
-                    "repeat_text": grp["repeat_text"],
-                    "question": [
-                        {**q1, "option": []},
+            json.dumps(
+                {
+                    "question_group": [
                         {
-                            "id": None, "order": 2, "label": "New Field",
-                            "short_label": None, "name": "new_field",
-                            "type": "input", "meta": False, "required": False,
-                            "rule": None, "dependency": None,
-                            "dependency_rule": "AND", "api": None,
-                            "extra": None, "tooltip": None,
-                            "fn": None, "pre": None, "display_only": False,
-                            "option": [],
-                        },
+                            "id": grp["id"],
+                            "name": grp["name"],
+                            "label": grp["label"],
+                            "order": grp["order"],
+                            "repeatable": grp["repeatable"],
+                            "repeat_text": grp["repeat_text"],
+                            "question": [
+                                {**q1, "option": []},
+                                {
+                                    "id": None,
+                                    "order": 2,
+                                    "label": "New Field",
+                                    "short_label": None,
+                                    "name": "new_field",
+                                    "type": "input",
+                                    "meta": False,
+                                    "required": False,
+                                    "rule": None,
+                                    "dependency": None,
+                                    "dependency_rule": "AND",
+                                    "api": None,
+                                    "extra": None,
+                                    "tooltip": None,
+                                    "fn": None,
+                                    "pre": None,
+                                    "display_only": False,
+                                    "option": [],
+                                },
+                            ],
+                        }
                     ],
-                }],
-            }),
+                }
+            ),
             content_type="application/json",
             **self.header,
         )
@@ -390,9 +422,7 @@ class ManageFormPublishTestCase(TestCase):
         current = self.client.get(
             f"/api/v1/manage/forms/{form_id}", **self.header
         ).json()
-        self.assertEqual(
-            len(current["question_group"][0]["question"]), 2
-        )
+        self.assertEqual(len(current["question_group"][0]["question"]), 2)
 
         # Rollback to v1
         res = self.client.post(
@@ -408,8 +438,8 @@ class ManageFormPublishTestCase(TestCase):
     def test_activate_restores_form_name(self):
         """Rolling back to v1 restores the form name that was captured in the
         v1 snapshot, even if the form was renamed after that."""
-        form_id = self._create_form()         # name = "CRUD Test Form"
-        self._publish_form(form_id)           # v1 snapshot captures this name
+        form_id = self._create_form()  # name = "CRUD Test Form"
+        self._publish_form(form_id)  # v1 snapshot captures this name
         v1 = FormPublishedVersion.objects.get(form_id=form_id, version=1)
 
         # Rename via PUT → creates v2 snapshot, then publish to activate it.
@@ -419,7 +449,7 @@ class ManageFormPublishTestCase(TestCase):
             content_type="application/json",
             **self.header,
         )
-        self._publish_form(form_id)   # activate v2 (name="Renamed Form")
+        self._publish_form(form_id)  # activate v2 (name="Renamed Form")
         current = self.client.get(
             f"/api/v1/manage/forms/{form_id}", **self.header
         ).json()
@@ -448,7 +478,7 @@ class ManageFormPublishTestCase(TestCase):
         GET /manage/forms/{id} serves active_version snapshot, not latest.
         """
         form_id = self._create_form()
-        self._publish_form(form_id)   # v1 active
+        self._publish_form(form_id)  # v1 active
         v1 = FormPublishedVersion.objects.get(form_id=form_id, version=1)
 
         # Create v2 and v3 via PUT + publish
@@ -458,14 +488,14 @@ class ManageFormPublishTestCase(TestCase):
             content_type="application/json",
             **self.header,
         )
-        self._publish_form(form_id)   # activates v2
+        self._publish_form(form_id)  # activates v2
         self.client.put(
             f"/api/v1/manage/forms/{form_id}",
             json.dumps({"name": "Version 3 Name"}),
             content_type="application/json",
             **self.header,
         )
-        self._publish_form(form_id)   # activates v3
+        self._publish_form(form_id)  # activates v3
 
         # Roll back to v1
         self.client.post(
@@ -478,9 +508,7 @@ class ManageFormPublishTestCase(TestCase):
 
         # GET must return the v1 snapshot (name = "CRUD Test Form"),
         # not the v3 snapshot (name = "Version 3 Name")
-        res = self.client.get(
-            f"/api/v1/manage/forms/{form_id}", **self.header
-        )
+        res = self.client.get(f"/api/v1/manage/forms/{form_id}", **self.header)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["name"], "CRUD Test Form")
         self.assertEqual(res.json()["active_version_id"], v1.id)
@@ -504,11 +532,13 @@ class ManageFormPublishTestCase(TestCase):
         """Publish captures languages, default_language, translations in schema
         at form, group, and question levels."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload.update({
-            "languages": ["en", "id"],
-            "default_language": "en",
-            "translations": [{"language": "id", "name": "Formulir CRUD"}],
-        })
+        payload.update(
+            {
+                "languages": ["en", "id"],
+                "default_language": "en",
+                "translations": [{"language": "id", "name": "Formulir CRUD"}],
+            }
+        )
         payload["question_group"][0]["translations"] = [
             {"language": "id", "name": "Info Rumah Tangga"}
         ]
@@ -539,11 +569,13 @@ class ManageFormPublishTestCase(TestCase):
         """Duplicate deep-copies languages, default_language, and translations
         at form, group, and question levels."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload.update({
-            "languages": ["en", "id"],
-            "default_language": "en",
-            "translations": [{"language": "id", "name": "Formulir CRUD"}],
-        })
+        payload.update(
+            {
+                "languages": ["en", "id"],
+                "default_language": "en",
+                "translations": [{"language": "id", "name": "Formulir CRUD"}],
+            }
+        )
         payload["question_group"][0]["translations"] = [
             {"language": "id", "name": "Info Rumah Tangga"}
         ]

@@ -1,21 +1,6 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import {
-  Drawer,
-  Input,
-  Button,
-  Alert,
-  Empty,
-  Tag,
-  Skeleton,
-  message,
-} from "antd";
+import { Drawer, Input, Button, Alert, Empty, Tag, Skeleton, message } from "antd";
 import {
   ThunderboltFilled,
   ReloadOutlined,
@@ -98,8 +83,7 @@ const AISuggestionDrawer = ({
     const usedWidgetIds = new Set();
     suggestions.forEach((sug, idx) => {
       const matchIndex = existingWidgets.findIndex((w, wIdx) => {
-        const widgetKey =
-          typeof w?.id !== "undefined" && w?.id !== null ? w.id : `idx_${wIdx}`;
+        const widgetKey = typeof w?.id !== "undefined" && w?.id !== null ? w.id : `idx_${wIdx}`;
         if (usedWidgetIds.has(widgetKey)) {
           return false;
         }
@@ -157,11 +141,7 @@ const AISuggestionDrawer = ({
 
   // Derive smart, schema-aware suggestion chips from available form family
   const dynamicPromptChips = useMemo(() => {
-    if (
-      !sources?.forms ||
-      !Array.isArray(sources.forms) ||
-      sources.forms.length === 0
-    ) {
+    if (!sources?.forms || !Array.isArray(sources.forms) || sources.forms.length === 0) {
       return PROMPT_CHIPS;
     }
 
@@ -216,8 +196,7 @@ const AISuggestionDrawer = ({
     if (optionQuestions.length > 0) {
       const firstOpt = optionQuestions[0];
       const optLabel = (firstOpt.label || firstOpt.name || "Status").trim();
-      const shortLabel =
-        optLabel.length > 20 ? `${optLabel.slice(0, 18)}...` : optLabel;
+      const shortLabel = optLabel.length > 20 ? `${optLabel.slice(0, 18)}...` : optLabel;
       chips.push(`${shortLabel} Breakdown`);
     }
 
@@ -267,21 +246,14 @@ const AISuggestionDrawer = ({
       setLoading(true);
       setError(null);
 
-      const existingTypes = (existingWidgetsRef.current || [])
-        .map((w) => w.type)
-        .filter(Boolean);
+      const existingTypes = (existingWidgetsRef.current || []).map((w) => w.type).filter(Boolean);
 
       const existingDescriptors = (existingWidgetsRef.current || [])
         .map((w) => ({
           type: w.type || null,
-          form:
-            typeof w.form !== "undefined" && w.form !== null
-              ? Number(w.form)
-              : null,
+          form: typeof w.form !== "undefined" && w.form !== null ? Number(w.form) : null,
           question:
-            typeof w.question !== "undefined" && w.question !== null
-              ? Number(w.question)
-              : null,
+            typeof w.question !== "undefined" && w.question !== null ? Number(w.question) : null,
           config: w.config || {},
         }))
         .filter((d) => Boolean(d.type));
@@ -291,8 +263,7 @@ const AISuggestionDrawer = ({
         existing_widgets: existingDescriptors,
       };
 
-      const hintToUse =
-        customHint !== null ? customHint : promptHintRef.current;
+      const hintToUse = customHint !== null ? customHint : promptHintRef.current;
       const trimmedHint = (hintToUse || "").trim();
       if (trimmedHint) {
         payload.prompt_hint = trimmedHint;
@@ -301,13 +272,9 @@ const AISuggestionDrawer = ({
       return dashboardAi
         .suggestWidgets(dashboardId, payload, controller.signal)
         .then((res) => {
-          const list = Array.isArray(res?.data?.suggestions)
-            ? res.data.suggestions
-            : [];
+          const list = Array.isArray(res?.data?.suggestions) ? res.data.suggestions : [];
           const isAiAvail =
-            typeof res?.data?.ai_available === "boolean"
-              ? res.data.ai_available
-              : list.length > 0;
+            typeof res?.data?.ai_available === "boolean" ? res.data.ai_available : list.length > 0;
 
           if (list.length === 0 && !isAiAvail) {
             setAiAvailable(false);
@@ -416,9 +383,7 @@ const AISuggestionDrawer = ({
       }
     });
     if (count > 0) {
-      message.success(
-        `Added ${count} widget${count > 1 ? "s" : ""} to dashboard`
-      );
+      message.success(`Added ${count} widget${count > 1 ? "s" : ""} to dashboard`);
     }
   }, [addedIndices, onAddWidget, suggestions]);
 
@@ -506,9 +471,8 @@ const AISuggestionDrawer = ({
                 maxWidth: 320,
               }}
             >
-              AI widget suggestions require an AI service to be configured.
-              Please check your system configuration to enable dynamic widget
-              recommendations.
+              AI widget suggestions require an AI service to be configured. Please check your system
+              configuration to enable dynamic widget recommendations.
             </div>
           </div>
         ) : (
@@ -532,30 +496,19 @@ const AISuggestionDrawer = ({
                 loading={loading}
               />
               {promptHint && (
-                <div className="ai-suggestion-char-count">
-                  {promptHint.length} / 250
-                </div>
+                <div className="ai-suggestion-char-count">{promptHint.length} / 250</div>
               )}
               <div className="ai-suggestion-chips">
                 <span className="ai-suggestion-chips-label">Try:</span>
                 {dynamicPromptChips.map((chip) => (
-                  <Tag
-                    key={chip}
-                    className="ai-suggestion-chip"
-                    onClick={() => handleSearch(chip)}
-                  >
+                  <Tag key={chip} className="ai-suggestion-chip" onClick={() => handleSearch(chip)}>
                     {chip}
                   </Tag>
                 ))}
               </div>
               {hasCustomHint && (
                 <div className="ai-suggestion-reset-link">
-                  <Button
-                    type="link"
-                    size="small"
-                    icon={<ClearOutlined />}
-                    onClick={handleReset}
-                  >
+                  <Button type="link" size="small" icon={<ClearOutlined />} onClick={handleReset}>
                     Reset to default recommendations
                   </Button>
                 </div>
@@ -576,10 +529,7 @@ const AISuggestionDrawer = ({
             {loading ? (
               <div className="ai-suggestion-skeleton-list">
                 {[1, 2, 3].map((key) => (
-                  <div
-                    key={key}
-                    className="ai-suggestion-card ai-suggestion-skeleton-card"
-                  >
+                  <div key={key} className="ai-suggestion-card ai-suggestion-skeleton-card">
                     <Skeleton
                       active
                       title={{ width: "60%" }}
@@ -631,24 +581,16 @@ const AISuggestionDrawer = ({
                           {typeIconComponent[sug.type] || null}
                           <span>{typeIconMap[sug.type] || sug.type}</span>
                         </span>
-                        <span className="ai-suggestion-title">
-                          {sug.title || meta.label}
-                        </span>
+                        <span className="ai-suggestion-title">{sug.title || meta.label}</span>
                         <Tag className="ai-suggestion-col-tag">
-                          {sug.col_span
-                            ? `${sug.col_span}/24 col`
-                            : "Auto width"}
+                          {sug.col_span ? `${sug.col_span}/24 col` : "Auto width"}
                         </Tag>
                       </div>
 
                       {qMeta && (
                         <div className="ai-suggestion-source">
-                          <span className="ai-suggestion-source-form">
-                            {qMeta.formName}
-                          </span>
-                          <span className="ai-suggestion-source-separator">
-                            •
-                          </span>
+                          <span className="ai-suggestion-source-form">{qMeta.formName}</span>
+                          <span className="ai-suggestion-source-separator">•</span>
                           <span className="ai-suggestion-source-question">
                             {qMeta.questionLabel}
                           </span>

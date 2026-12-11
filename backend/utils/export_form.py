@@ -133,21 +133,23 @@ def generate_definition_sheet(
     df_questions = df_questions.drop_duplicates()
     if parent_hint:
         # Monitoring template: explain the parent_id meta column (JOB-580).
-        hint = pd.DataFrame([{
-            "form_name": form.name,
-            "name": "parent_id",
-            "label": (
-                "Registration datapoint id this monitoring record "
-                "belongs to (required)"
-            ),
-            "type": "meta",
-            "required": True,
-            "rule": None,
-            "dependency": None,
-        }])
-        df_questions = pd.concat(
-            [hint, df_questions], ignore_index=True
+        hint = pd.DataFrame(
+            [
+                {
+                    "form_name": form.name,
+                    "name": "parent_id",
+                    "label": (
+                        "Registration datapoint id this monitoring record "
+                        "belongs to (required)"
+                    ),
+                    "type": "meta",
+                    "required": True,
+                    "rule": None,
+                    "dependency": None,
+                }
+            ]
         )
+        df_questions = pd.concat([hint, df_questions], ignore_index=True)
     df_questions.to_excel(writer, sheet_name="questions", index=False)
     df_options = df[["name", "option", "option_label"]]
     df_options = df_options.dropna(subset=["option"])
@@ -181,15 +183,11 @@ def blank_data_template(form: Forms, writer: pd.ExcelWriter):
     # blank template; the questions sheet explains it.
     is_monitoring = form.parent_id is not None
     columns = monitoring_meta_columns if is_monitoring else meta_columns
-    data = pd.DataFrame(
-        columns=[q.name for q in questions] + columns, index=[0]
-    )
+    data = pd.DataFrame(columns=[q.name for q in questions] + columns, index=[0])
     cols = list(data)
     col_names = rearrange_definition_columns(cols, meta=columns)
     data = data[col_names]
-    data.to_excel(
-        writer, sheet_name="data", startrow=1, header=False, index=False
-    )
+    data.to_excel(writer, sheet_name="data", startrow=1, header=False, index=False)
     workbook = writer.book
     worksheet = writer.sheets["data"]
     header_format = workbook.add_format(
@@ -197,6 +195,4 @@ def blank_data_template(form: Forms, writer: pd.ExcelWriter):
     )
     for col_num, value in enumerate(data.columns.values):
         worksheet.write(0, col_num, value, header_format)
-    generate_definition_sheet(
-        form=form, writer=writer, parent_hint=is_monitoring
-    )
+    generate_definition_sheet(form=form, writer=writer, parent_hint=is_monitoring)

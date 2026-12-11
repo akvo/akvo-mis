@@ -42,12 +42,7 @@ const WidgetRenderer = ({ widget, data, pagination, filters, toolbox }) => {
     toolbox: widget.toolbox || toolbox || widget.config?.toolbox,
   };
   return (
-    <Renderer
-      config={widgetWithToolbox}
-      data={data}
-      pagination={pagination}
-      filters={filters}
-    />
+    <Renderer config={widgetWithToolbox} data={data} pagination={pagination} filters={filters} />
   );
 };
 

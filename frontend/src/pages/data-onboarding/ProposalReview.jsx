@@ -1,15 +1,5 @@
 import React from "react";
-import {
-  Alert,
-  Button,
-  Card,
-  Divider,
-  Empty,
-  Table,
-  Tag,
-  Tree,
-  Typography,
-} from "antd";
+import { Alert, Button, Card, Divider, Empty, Table, Tag, Tree, Typography } from "antd";
 import ResolveCause from "./ResolveCause";
 
 const { Title, Text } = Typography;
@@ -30,10 +20,7 @@ export const BlockedCauses = ({ causes, resolve }) => (
           <li key={i}>
             <span>{c.reason}</span>
             {c.units?.length > 0 && !resolve && (
-              <Text type="secondary">
-                {" "}
-                ({c.units.map(unitText).join(", ")})
-              </Text>
+              <Text type="secondary"> ({c.units.map(unitText).join(", ")})</Text>
             )}
             {resolve && resolve(c, i)}
           </li>
@@ -115,8 +102,7 @@ const ProposalReview = ({ proposal, blocked = [], units, text, onEdit }) => {
         const block = blocked.find((b) => b.form === form.key);
         const parent = forms.find((f) => f.key === form.parent);
         const questions = form.question_group.flatMap((g) => g.question);
-        const label = (name) =>
-          questions.find((q) => q.name === name)?.label || name;
+        const label = (name) => questions.find((q) => q.name === name)?.label || name;
         const columnEdit = (op, title) =>
           onEdit
             ? [
@@ -125,9 +111,7 @@ const ProposalReview = ({ proposal, blocked = [], units, text, onEdit }) => {
                   render: (_, row) => (
                     <Button
                       size="small"
-                      onClick={() =>
-                        onEdit({ op, form: form.key, column: row.column })
-                      }
+                      onClick={() => onEdit({ op, form: form.key, column: row.column })}
                     >
                       {title}
                     </Button>
@@ -161,9 +145,7 @@ const ProposalReview = ({ proposal, blocked = [], units, text, onEdit }) => {
             style={{ marginBottom: 16 }}
           >
             {parent && (
-              <Text type="secondary">
-                {`${text.dataOnboardingParentForm}: ${parent.name}`}
-              </Text>
+              <Text type="secondary">{`${text.dataOnboardingParentForm}: ${parent.name}`}</Text>
             )}
             {block && (
               <BlockedCauses
@@ -173,13 +155,7 @@ const ProposalReview = ({ proposal, blocked = [], units, text, onEdit }) => {
                   ((c, i) =>
                     // One control per kind: a level mapping is one choice.
                     block.causes.findIndex((x) => x.kind === c.kind) === i && (
-                      <ResolveCause
-                        cause={c}
-                        form={form}
-                        spec={spec}
-                        onEdit={onEdit}
-                        text={text}
-                      />
+                      <ResolveCause cause={c} form={form} spec={spec} onEdit={onEdit} text={text} />
                     ))
                 }
               />
@@ -195,8 +171,7 @@ const ProposalReview = ({ proposal, blocked = [], units, text, onEdit }) => {
               <>
                 <Title level={5}>{text.dataOnboardingMapping}</Title>
                 <Text type="secondary">
-                  {spec.sheet} · {text.dataOnboardingKeyColumns}:{" "}
-                  {spec.key_columns.join(", ")}
+                  {spec.sheet} · {text.dataOnboardingKeyColumns}: {spec.key_columns.join(", ")}
                 </Text>
                 <Table
                   rowKey="question"
@@ -254,10 +229,7 @@ const ProposalReview = ({ proposal, blocked = [], units, text, onEdit }) => {
                           title: text.dataOnboardingReason,
                           dataIndex: "reason",
                         },
-                        ...columnEdit(
-                          "keep_column",
-                          text.dataOnboardingKeepColumn
-                        ),
+                        ...columnEdit("keep_column", text.dataOnboardingKeepColumn),
                       ]}
                       dataSource={spec.unmapped_columns}
                     />

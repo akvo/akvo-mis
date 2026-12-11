@@ -6,6 +6,7 @@ whose tenant has been swapped in memory, and every existing scoping
 mechanism resolves from there. That is what lets the entire existing
 React app work unchanged against someone else's workspace.
 """
+
 from django.conf import settings
 from drf_spectacular.contrib.rest_framework_simplejwt import SimpleJWTScheme
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
@@ -82,9 +83,7 @@ class InspectionAwareJWTAuthentication(AssignmentAwareJWTAuthentication):
         # endpoint.
         if isinstance(token, TenantInspectionToken):
             if inspection_write_refused(request.method, request.path):
-                raise PermissionDenied(
-                    "This inspection session is read only"
-                )
+                raise PermissionDenied("This inspection session is read only")
         return result
 
     def get_user(self, validated_token):
@@ -133,6 +132,4 @@ class InspectionAwareJWTScheme(SimpleJWTScheme):
     Authorize button. Registered by being defined.
     """
 
-    target_class = (
-        "api.v1.v1_users.authentication.InspectionAwareJWTAuthentication"
-    )
+    target_class = "api.v1.v1_users.authentication.InspectionAwareJWTAuthentication"

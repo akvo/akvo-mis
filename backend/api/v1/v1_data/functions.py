@@ -74,20 +74,26 @@ def answer_fields(question: Questions, value):
         endpoint = (question.api or {}).get("endpoint", "")
         extra_type = (question.extra or {}).get("type")
         if "organisation" in endpoint:
-            name = Organisation.objects.filter(pk=value).values_list(
-                "name", flat=True
-            ).first()
+            name = (
+                Organisation.objects.filter(pk=value)
+                .values_list("name", flat=True)
+                .first()
+            )
             return name, None, None
         if "entity-data" in endpoint or extra_type == "entity":
-            name = EntityData.objects.filter(pk=value).values_list(
-                "name", flat=True
-            ).first()
+            name = (
+                EntityData.objects.filter(pk=value)
+                .values_list("name", flat=True)
+                .first()
+            )
             return name, None, None
         # An administration cascade keeps both: the label for display and
         # the integer id for joins.
-        name = Administration.objects.filter(pk=value).values_list(
-            "name", flat=True
-        ).first()
+        name = (
+            Administration.objects.filter(pk=value)
+            .values_list("name", flat=True)
+            .first()
+        )
         return name, value, None
 
     return None, value, None
@@ -109,9 +115,7 @@ def set_answer_data(
         and question.extra
         and question.extra.get("type") == "entity"
     ):
-        entity, created = Entity.objects.get_or_create(
-            name=question.extra.get("name")
-        )
+        entity, created = Entity.objects.get_or_create(name=question.extra.get("name"))
         name = None
         if entity:
             ed = (
@@ -135,10 +139,7 @@ def set_answer_data(
     elif question.type == QuestionTypes.cascade:
         name = data.administration.full_path_name.replace("|", " - ")
         value = data.administration.id
-    elif (
-        question.type == QuestionTypes.text or
-        question.type == QuestionTypes.input
-    ):
+    elif question.type == QuestionTypes.text or question.type == QuestionTypes.input:
         name = fake.company() if question.meta else fake.sentence(nb_words=3)
     elif question.type == QuestionTypes.number:
         min = 1
@@ -155,21 +156,16 @@ def set_answer_data(
     elif question.type == QuestionTypes.option:
         option = [question.options.order_by("?").first().value]
         if dep_values and dep_values.get("options"):
-            option = fake.random_choices(
-                dep_values["options"],
-                length=1
-            )
+            option = fake.random_choices(dep_values["options"], length=1)
     elif question.type == QuestionTypes.multiple_option:
         option = list(
-            question.options.order_by("?")
-            .values_list("value", flat=True)[
-                0: fake.random_int(min=1, max=3)
+            question.options.order_by("?").values_list("value", flat=True)[
+                0 : fake.random_int(min=1, max=3)
             ]
         )
         if dep_values and dep_values.get("options"):
             option = fake.random_choices(
-                dep_values["options"],
-                length=fake.random_int(min=1, max=3)
+                dep_values["options"], length=fake.random_int(min=1, max=3)
             )
     elif question.type == QuestionTypes.image:
         name = fake.image_url()
@@ -179,15 +175,13 @@ def set_answer_data(
         """Loads an image from the source/images directory and returns it as a
         base64 encoded string."""
         image_path = "./source/images/fake_signature.png"
-        with open(image_path, 'rb') as image_file:
+        with open(image_path, "rb") as image_file:
             image_bytes = image_file.read()
-            base64_encoded = base64.b64encode(image_bytes).decode('utf-8')
+            base64_encoded = base64.b64encode(image_bytes).decode("utf-8")
             name = f"data:image/png;base64,{base64_encoded}"
     elif question.type == QuestionTypes.date:
         days = fake.random_int(min=1, max=30)
-        name = (data.created + timedelta(days=days)).strftime(
-            "%Y-%m-%dT%H:%M:%S.%fZ"
-        )
+        name = (data.created + timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
     elif question.type in (QuestionTypes.geoshape, QuestionTypes.geotrace):
         # A small square around a random point, in the same
         # latitude-first format a real client sends. Roughly 100 m on a
@@ -211,17 +205,13 @@ def set_answer_data(
 def add_fake_answers(data):
     form = data.form
     meta_name = []
-    dep_questions = form.form_questions.filter(
-        dependency__isnull=False
-    ).distinct()
+    dep_questions = form.form_questions.filter(dependency__isnull=False).distinct()
     dep_values = {}
     for question in dep_questions:
         if question.dependency:
             for d in question.dependency:
                 dep_values[d.get("id")] = d
-    questions = form.form_questions.all().order_by(
-        "question_group__order", "order"
-    )
+    questions = form.form_questions.all().order_by("question_group__order", "order")
     for question in questions:
         name, value, option = set_answer_data(
             data=data,

@@ -22,11 +22,9 @@ describe("dashboardAi API client", () => {
 
     const res = await dashboardAi.suggestDashboard(payload, controller.signal);
 
-    expect(api.post).toHaveBeenCalledWith(
-      "manage/dashboards/ai/suggest-dashboard",
-      payload,
-      { signal: controller.signal }
-    );
+    expect(api.post).toHaveBeenCalledWith("manage/dashboards/ai/suggest-dashboard", payload, {
+      signal: controller.signal,
+    });
     expect(res.data.name).toBe("Borehole Analysis");
   });
 
@@ -49,17 +47,11 @@ describe("dashboardAi API client", () => {
       },
     });
 
-    const res = await dashboardAi.suggestWidgets(
-      dashboardId,
-      payload,
-      controller.signal
-    );
+    const res = await dashboardAi.suggestWidgets(dashboardId, payload, controller.signal);
 
-    expect(api.post).toHaveBeenCalledWith(
-      "manage/dashboards/42/ai/suggest-widgets",
-      payload,
-      { signal: controller.signal }
-    );
+    expect(api.post).toHaveBeenCalledWith("manage/dashboards/42/ai/suggest-widgets", payload, {
+      signal: controller.signal,
+    });
     expect(res.data.suggestions).toHaveLength(1);
     expect(res.data.suggestions[0].type).toBe("bar");
   });

@@ -25,16 +25,9 @@ const MarkerLegend = ({ title = "", options = [], onClick = () => {} }) => {
         style={{ justifyContent: "center" }}
       >
         {options.map((sO, sI) => (
-          <div
-            key={sI}
-            className="legend-item"
-            onClick={() => handleOnClick(sO)}
-          >
+          <div key={sI} className="legend-item" onClick={() => handleOnClick(sO)}>
             <Space direction="horizontal" align="top">
-              <div
-                className="circle-legend"
-                style={{ backgroundColor: sO?.color }}
-              />
+              <div className="circle-legend" style={{ backgroundColor: sO?.color }} />
               <span
                 style={{
                   fontWeight: activeOption?.id === sO.id ? "bold" : "400",

@@ -9,9 +9,7 @@ from utils.storage import upload
 
 class Command(BaseCommand):
     def add_arguments(self, parser):
-        parser.add_argument(
-            "-t", "--test", nargs="?", const=1, default=False, type=int
-        )
+        parser.add_argument("-t", "--test", nargs="?", const=1, default=False, type=int)
 
     def handle(self, *args, **options):
         test = options.get("test")
@@ -26,9 +24,7 @@ class Command(BaseCommand):
         for adm in administrations:
             columns = {}
             if adm.path:
-                parent_ids = list(
-                    filter(lambda path: path, adm.path.split("."))
-                )
+                parent_ids = list(filter(lambda path: path, adm.path.split(".")))
                 parents = Administration.objects.filter(
                     pk__in=parent_ids, level__id__gt=1
                 ).all()

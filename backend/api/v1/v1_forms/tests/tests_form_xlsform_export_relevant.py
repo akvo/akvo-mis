@@ -44,14 +44,10 @@ class XLSFormExportRelevantTestCase(TestCase):
 
         # min & max numeric bounds
         q_min = DummyObject(dependency=[{"id": 20, "min": 18}])
-        self.assertEqual(
-            _build_relevant_expression(q_min, q_map), "${age} >= 18"
-        )
+        self.assertEqual(_build_relevant_expression(q_min, q_map), "${age} >= 18")
 
         q_max = DummyObject(dependency=[{"id": 20, "max": 65}])
-        self.assertEqual(
-            _build_relevant_expression(q_max, q_map), "${age} <= 65"
-        )
+        self.assertEqual(_build_relevant_expression(q_max, q_map), "${age} <= 65")
 
         q_range = DummyObject(dependency=[{"id": 20, "min": 18, "max": 65}])
         self.assertEqual(
@@ -61,9 +57,7 @@ class XLSFormExportRelevantTestCase(TestCase):
 
         # equal & notEqual
         q_eq = DummyObject(dependency=[{"id": 21, "equal": "Jakarta"}])
-        self.assertEqual(
-            _build_relevant_expression(q_eq, q_map), "${city} = 'Jakarta'"
-        )
+        self.assertEqual(_build_relevant_expression(q_eq, q_map), "${city} = 'Jakarta'")
 
         q_neq = DummyObject(dependency=[{"id": 21, "notEqual": "Jakarta"}])
         self.assertEqual(

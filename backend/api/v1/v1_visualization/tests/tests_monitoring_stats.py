@@ -21,9 +21,7 @@ class MonitoringStatsAPITest(APITestCase):
             first_name="test",
             last_name="testing",
         )
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
 
         self.registration = Forms.objects.create(
             id=8000,
@@ -98,9 +96,7 @@ class MonitoringStatsAPITest(APITestCase):
         # The API uses formdata.created date, set to 2023-08-01 in setUp
         expected_date = "01-08-2023"
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            response.json(), [{"date": expected_date, "value": 1}]
-        )
+        self.assertEqual(response.json(), [{"date": expected_date, "value": 1}])
 
     def test_stats_with_question_date(self):
         url = (

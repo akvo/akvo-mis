@@ -24,9 +24,7 @@ class StorageTestCase(TestCase):
         os.makedirs(STORAGE_PATH, exist_ok=True)
 
     def test_if_storage_path_exists(self):
-        self.assertTrue(
-            os.path.exists(STORAGE_PATH), "Storage path not exists"
-        )
+        self.assertTrue(os.path.exists(STORAGE_PATH), "Storage path not exists")
 
     def test_upload(self):
         filename = generate_file("test", hex=True)
@@ -58,12 +56,8 @@ class StorageTestCase(TestCase):
         uploaded_file = storage.upload(
             file=filename, filename=custom_filename, folder="test"
         )
-        self.assertEqual(
-            uploaded_file, f"{STORAGE_PATH}/test/{custom_filename}"
-        )
-        self.assertTrue(
-            storage.check(f"test/{custom_filename}"), "File not exists"
-        )
+        self.assertEqual(uploaded_file, f"{STORAGE_PATH}/test/{custom_filename}")
+        self.assertTrue(storage.check(f"test/{custom_filename}"), "File not exists")
         os.remove(filename)
 
     def test_download(self):

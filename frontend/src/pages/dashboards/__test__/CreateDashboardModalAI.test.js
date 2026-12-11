@@ -18,11 +18,7 @@ jest.mock("../../../util/dashboardAi");
 
 const modal = (visible, onCreate) => (
   <MemoryRouter>
-    <CreateDashboardModal
-      visible={visible}
-      onCancel={jest.fn()}
-      onCreate={onCreate}
-    />
+    <CreateDashboardModal visible={visible} onCancel={jest.fn()} onCreate={onCreate} />
   </MemoryRouter>
 );
 
@@ -35,18 +31,14 @@ describe("CreateDashboardModal AI Starter Generation", () => {
       data: { ai_available: true, provider: "openai" },
     });
     store.update((s) => {
-      s.allForms = [
-        { id: 6001, name: "Water Points", content: { published: true } },
-      ];
+      s.allForms = [{ id: 6001, name: "Water Points", content: { published: true } }];
       s.tenant = { subdomain: "acme", embed_enabled: true };
     });
   });
 
   it("renders the AI auto-generate toggle when registration forms are available", () => {
     renderModal();
-    expect(
-      screen.getByText("Auto-generate starter dashboard with AI")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Auto-generate starter dashboard with AI")).toBeInTheDocument();
   });
 
   it("renders AI unavailable notice when switch is toggled and ai_available is false", async () => {
@@ -56,15 +48,11 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     renderModal();
     const aiSwitch = screen.getByRole("switch");
     await userEvent.click(aiSwitch);
-    expect(
-      await screen.findByText(/AI service is currently not configured/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/AI service is currently not configured/i)).toBeInTheDocument();
     expect(
       screen.queryByPlaceholderText(/Overview of borehole functionality/i)
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("+ Executive KPI Overview")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("+ Executive KPI Overview")).not.toBeInTheDocument();
   });
 
   it("reveals user intent input when AI auto-generate switch is toggled", async () => {
@@ -99,10 +87,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     const onCreate = jest.fn();
     renderModal(onCreate);
 
-    await userEvent.type(
-      screen.getByLabelText("Dashboard name"),
-      "Water Overview"
-    );
+    await userEvent.type(screen.getByLabelText("Dashboard name"), "Water Overview");
 
     // Select the form
     const select = screen.getByRole("combobox");
@@ -114,9 +99,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     const aiSwitch = screen.getByRole("switch");
     await userEvent.click(aiSwitch);
 
-    const intentInput = await screen.findByPlaceholderText(
-      /Overview of borehole functionality/i
-    );
+    const intentInput = await screen.findByPlaceholderText(/Overview of borehole functionality/i);
     await userEvent.type(intentInput, "Focus on pump functionality");
 
     await userEvent.click(screen.getByText("Create dashboard"));
@@ -154,10 +137,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     const onCreate = jest.fn();
     renderModal(onCreate);
 
-    await userEvent.type(
-      screen.getByLabelText("Dashboard name"),
-      "Water Fallback"
-    );
+    await userEvent.type(screen.getByLabelText("Dashboard name"), "Water Fallback");
 
     const select = screen.getByRole("combobox");
     fireEvent.mouseDown(select);
@@ -185,9 +165,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
   });
 
   it("falls back to creating dashboard without widgets when dashboardApi.create fails with HTTP 400 on widgets payload", async () => {
-    const suggestedWidgets = [
-      { type: "bar", title: "Broken Bar", col_span: 12 },
-    ];
+    const suggestedWidgets = [{ type: "bar", title: "Broken Bar", col_span: 12 }];
     dashboardAi.suggestDashboard.mockResolvedValue({
       data: {
         name: "AI Water Overview",
@@ -203,10 +181,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     const onCreate = jest.fn();
     renderModal(onCreate);
 
-    await userEvent.type(
-      screen.getByLabelText("Dashboard name"),
-      "Water Resilient"
-    );
+    await userEvent.type(screen.getByLabelText("Dashboard name"), "Water Resilient");
 
     const select = screen.getByRole("combobox");
     fireEvent.mouseDown(select);
@@ -249,16 +224,12 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     expect(kpiChip).toBeInTheDocument();
 
     await userEvent.click(kpiChip);
-    const textarea = screen.getByPlaceholderText(
-      /Overview of borehole functionality/i
-    );
+    const textarea = screen.getByPlaceholderText(/Overview of borehole functionality/i);
     expect(textarea).toHaveValue("Executive KPI Overview");
 
     const spatialChip = screen.getByText("+ Regional & Spatial Breakdown");
     await userEvent.click(spatialChip);
-    expect(textarea).toHaveValue(
-      "Executive KPI Overview, Regional & Spatial Breakdown"
-    );
+    expect(textarea).toHaveValue("Executive KPI Overview, Regional & Spatial Breakdown");
   });
 
   it("aborts creation if user cancels while AI generation is in flight", async () => {
@@ -275,18 +246,11 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     const onCancel = jest.fn();
     render(
       <MemoryRouter>
-        <CreateDashboardModal
-          visible={true}
-          onCancel={onCancel}
-          onCreate={onCreate}
-        />
+        <CreateDashboardModal visible={true} onCancel={onCancel} onCreate={onCreate} />
       </MemoryRouter>
     );
 
-    await userEvent.type(
-      screen.getByLabelText("Dashboard name"),
-      "Water Abort"
-    );
+    await userEvent.type(screen.getByLabelText("Dashboard name"), "Water Abort");
 
     const select = screen.getByRole("combobox");
     fireEvent.mouseDown(select);
@@ -300,9 +264,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
 
     // Verify loading status is displayed
     expect(
-      await screen.findByText(
-        "Analyzing form questions and crafting AI starter layout..."
-      )
+      await screen.findByText("Analyzing form questions and crafting AI starter layout...")
     ).toBeInTheDocument();
 
     // User cancels the modal while AI is in-flight
@@ -328,9 +290,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     const aiSwitch = screen.getByRole("switch");
     await userEvent.click(aiSwitch);
 
-    const textarea = await screen.findByPlaceholderText(
-      /Overview of borehole functionality/i
-    );
+    const textarea = await screen.findByPlaceholderText(/Overview of borehole functionality/i);
     const wrapper = textarea.closest(".ant-input-textarea-show-count");
     expect(wrapper).toHaveAttribute("data-count", "0 / 250");
 
@@ -362,10 +322,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     const onCreate = jest.fn();
     renderModal(onCreate);
 
-    await userEvent.type(
-      screen.getByLabelText("Dashboard name"),
-      "Multi Form Test"
-    );
+    await userEvent.type(screen.getByLabelText("Dashboard name"), "Multi Form Test");
 
     const select = screen.getByRole("combobox");
     fireEvent.mouseDown(select);
@@ -373,9 +330,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     fireEvent.click(option);
 
     // Monitoring forms selector appears immediately below the registration selection
-    expect(
-      await screen.findByText("Monitoring Forms to Include")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Monitoring Forms to Include")).toBeInTheDocument();
 
     const aiSwitch = screen.getByRole("switch");
     await userEvent.click(aiSwitch);
@@ -406,10 +361,7 @@ describe("CreateDashboardModal AI Starter Generation", () => {
 
     renderModal();
 
-    await userEvent.type(
-      screen.getByLabelText("Dashboard name"),
-      "Template Test"
-    );
+    await userEvent.type(screen.getByLabelText("Dashboard name"), "Template Test");
 
     const select = screen.getByRole("combobox");
     fireEvent.mouseDown(select);
@@ -422,14 +374,10 @@ describe("CreateDashboardModal AI Starter Generation", () => {
     await userEvent.click(screen.getByText("Create dashboard"));
 
     expect(
-      await screen.findByText(
-        "Analyzing form questions and generating starter dashboard..."
-      )
+      await screen.findByText("Analyzing form questions and generating starter dashboard...")
     ).toBeInTheDocument();
     expect(screen.queryByText("Generating with AI...")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/crafting AI starter layout/i)
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/crafting AI starter layout/i)).not.toBeInTheDocument();
 
     resolveAi({ data: { widgets: [] } });
   });

@@ -42,16 +42,18 @@ const DashboardWidgetCell = ({
   dashboardSlug,
   text,
 }) => {
-  const { data, renderWidget, pagination, loading, error, refetch } =
-    useWidgetData(widget, filters, { rootFormId, dashboardSlug });
+  const { data, renderWidget, pagination, loading, error, refetch } = useWidgetData(
+    widget,
+    filters,
+    { rootFormId, dashboardSlug }
+  );
 
   const type = widget.type;
   const height = WIDGET_BODY_HEIGHT[type];
 
   const cellStyle = { gridColumn: `span ${widget.col_span || 24}` };
   if (type === "kpi") {
-    const kpiColor =
-      (widget.config?.chart_colors || [])[0] || DEFAULT_KPI_COLOR;
+    const kpiColor = (widget.config?.chart_colors || [])[0] || DEFAULT_KPI_COLOR;
     cellStyle.borderTop = `3px solid ${kpiColor}`;
   }
 
@@ -129,20 +131,12 @@ DashboardWidgetCell.propTypes = {
   text: PropTypes.object.isRequired,
 };
 
-const DashboardGrid = ({
-  widgets,
-  filters,
-  defaultFilters,
-  rootFormId,
-  dashboardSlug,
-}) => {
+const DashboardGrid = ({ widgets, filters, defaultFilters, rootFormId, dashboardSlug }) => {
   const { language } = store.useState((s) => s);
   const text = uiText[language.active];
 
   if (!widgets || widgets.length === 0) {
-    return (
-      <div className="dashboard-view-empty">{text.dashboardViewEmpty}</div>
-    );
+    return <div className="dashboard-view-empty">{text.dashboardViewEmpty}</div>;
   }
 
   return (

@@ -96,9 +96,7 @@ class ImageUploadTest(TestCase):
         os.remove(filename)
 
     def test_logo_upload_rejects_svg(self):
-        filename_svg = generate_image(
-            filename="test_logo_svg", extension="svg"
-        )
+        filename_svg = generate_image(filename="test_logo_svg", extension="svg")
         response_svg = self.client.post(
             "/api/v1/upload/logo/",
             {"file": open(filename_svg, "rb")},
@@ -127,9 +125,7 @@ class ImageUploadTest(TestCase):
             content_type="application/json",
         )
         token = login_res.json().get("token")
-        filename = generate_image(
-            filename="test_regular_logo", extension="png"
-        )
+        filename = generate_image(filename="test_regular_logo", extension="png")
         response = self.client.post(
             "/api/v1/upload/logo/",
             {"file": open(filename, "rb")},
@@ -157,8 +153,6 @@ class UploadFileBytesTest(TestCase):
         name = f"logo-{uuid4()}.png"
         with tempfile.TemporaryDirectory() as tmp:
             with mock.patch("utils.storage.STORAGE_PATH", tmp):
-                upload_file(
-                    file=ContentFile(payload), filename=name, folder="logo"
-                )
+                upload_file(file=ContentFile(payload), filename=name, folder="logo")
                 with open(os.path.join(tmp, "logo", name), "rb") as fh:
                     self.assertEqual(fh.read(), payload)

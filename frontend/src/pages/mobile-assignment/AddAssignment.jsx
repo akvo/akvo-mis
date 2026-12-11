@@ -1,28 +1,8 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useRef,
-} from "react";
-import {
-  Row,
-  Col,
-  Form,
-  Button,
-  Input,
-  Select,
-  Space,
-  Modal,
-  TreeSelect,
-} from "antd";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { Row, Col, Form, Button, Input, Select, Space, Modal, TreeSelect } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, store, uiText } from "../../lib";
-import {
-  AdministrationDropdown,
-  Breadcrumbs,
-  DescriptionPanel,
-} from "../../components";
+import { AdministrationDropdown, Breadcrumbs, DescriptionPanel } from "../../components";
 import { useNotification } from "../../util/hooks";
 import "./style.scss";
 
@@ -48,8 +28,7 @@ const AddAssignment = () => {
     : authUser?.roles?.length
     ? Math.min(...authUser.roles.map((r) => r?.administration?.level ?? 0))
     : authUser?.administration?.level ?? 0;
-  const userAdmLevel =
-    levels.find((l) => l?.level === minAssignableLevel)?.id || null;
+  const userAdmLevel = levels.find((l) => l?.level === minAssignableLevel)?.id || null;
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(false);
   const [preload, setPreload] = useState(true);
@@ -79,9 +58,7 @@ const AddAssignment = () => {
     return uiText[activeLang];
   }, [activeLang]);
   const pageTitle = id ? text.mobileEditText : text.mobileAddText;
-  const descriptionData = (
-    <p>{id ? text.mobilePanelEditDesc : text.mobilePanelAddDesc}</p>
-  );
+  const descriptionData = <p>{id ? text.mobilePanelEditDesc : text.mobilePanelAddDesc}</p>;
   const pagePath = [
     {
       title: text.controlCenter,
@@ -100,9 +77,7 @@ const AddAssignment = () => {
   const formTreeData = useMemo(() => {
     const registrationForms = userForms.filter((f) => !f?.content?.parent);
     return registrationForms.map((reg) => {
-      const monitoringForms = userForms.filter(
-        (f) => f?.content?.parent === reg.id
-      );
+      const monitoringForms = userForms.filter((f) => f?.content?.parent === reg.id);
       return {
         title: reg.name,
         value: reg.id,
@@ -129,9 +104,7 @@ const AddAssignment = () => {
       // Detect unchecked registration forms (parents removed)
       const registrationForms = userForms.filter((f) => !f?.content?.parent);
       const uncheckedRegistrations = prevIds.filter(
-        (formId) =>
-          registrationForms.some((r) => r.id === formId) &&
-          !currentIds.includes(formId)
+        (formId) => registrationForms.some((r) => r.id === formId) && !currentIds.includes(formId)
       );
 
       // Remove children of unchecked registrations
@@ -147,13 +120,8 @@ const AddAssignment = () => {
       const selectedMap = new Map(filteredValues.map((v) => [v.value, v]));
       filteredValues.forEach((v) => {
         const formItem = userForms.find((f) => f.id === v.value);
-        if (
-          formItem?.content?.parent &&
-          !selectedMap.has(formItem.content.parent)
-        ) {
-          const parentForm = userForms.find(
-            (f) => f.id === formItem.content.parent
-          );
+        if (formItem?.content?.parent && !selectedMap.has(formItem.content.parent)) {
+          const parentForm = userForms.find((f) => f.id === formItem.content.parent);
           if (parentForm) {
             selectedMap.set(parentForm.id, {
               value: parentForm.id,
@@ -172,9 +140,7 @@ const AddAssignment = () => {
 
   const fetchUserAdmin = useCallback(async () => {
     try {
-      const { data: _userAdm } = await api.get(
-        `administration/${authUser.administration.id}`
-      );
+      const { data: _userAdm } = await api.get(`administration/${authUser.administration.id}`);
       store.update((s) => {
         s.administration = [_userAdm];
       });
@@ -326,11 +292,7 @@ const AddAssignment = () => {
       );
       store.update((s) => {
         s.administration = [...parentAdm, ...adms]
-          ?.slice(
-            [...parentAdm, ...adms].findIndex(
-              (r) => r.id === authUser.administration.id
-            )
-          )
+          ?.slice([...parentAdm, ...adms].findIndex((r) => r.id === authUser.administration.id))
           .map((a) => {
             const childLevel = levels.filter((l) => l?.level === a.level);
             return {
@@ -435,9 +397,7 @@ const AddAssignment = () => {
                   <Form.Item
                     name="administrations"
                     label={text.mobileLabelAdm}
-                    rules={[
-                      { required: true, message: text.mobileAdmRequired },
-                    ]}
+                    rules={[{ required: true, message: text.mobileAdmRequired }]}
                   >
                     <AdministrationDropdown
                       size="large"
@@ -491,12 +451,7 @@ const AddAssignment = () => {
             <Row justify="center" align="middle">
               <Col span={18} offset={6}>
                 <Space>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    shape="round"
-                    loading={submitting}
-                  >
+                  <Button type="primary" htmlType="submit" shape="round" loading={submitting}>
                     {text.mobileButtonSave}
                   </Button>
                   {id && (

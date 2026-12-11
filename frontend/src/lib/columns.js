@@ -25,9 +25,7 @@ export const columnsBatch = [
     render: (name, row) => (
       <Row align="middle">
         <Col>
-          <FileTextFilled
-            style={{ color: "#666666", fontSize: 28, paddingRight: "1rem" }}
-          />
+          <FileTextFilled style={{ color: "#666666", fontSize: 28, paddingRight: "1rem" }} />
         </Col>
         <Col>
           <div>{name}</div>
@@ -69,17 +67,10 @@ export const columnsBatch = [
             return acc;
           }, {})
         );
-        const isRejected = groups.some((g) =>
-          g.some((a) => a.status_text === "Rejected")
-        );
+        const isRejected = groups.some((g) => g.some((a) => a.status_text === "Rejected"));
         const isApproved =
-          !isRejected &&
-          groups.every((g) => g.some((a) => a.status_text === "Approved"));
-        const status_text = isRejected
-          ? "Rejected"
-          : isApproved
-          ? "Approved"
-          : "Pending";
+          !isRejected && groups.every((g) => g.some((a) => a.status_text === "Approved"));
+        const status_text = isRejected ? "Rejected" : isApproved ? "Approved" : "Pending";
         return (
           <span>
             <Tag
@@ -213,11 +204,7 @@ export const columnsRawData = [
     dataIndex: "parent",
     key: "parent",
     render: (parent) =>
-      parent?.id ? (
-        <Tag color="orange">Monitoring</Tag>
-      ) : (
-        <Tag color="purple">Registration</Tag>
-      ),
+      parent?.id ? <Tag color="orange">Monitoring</Tag> : <Tag color="purple">Registration</Tag>,
   },
   {
     title: "Name",

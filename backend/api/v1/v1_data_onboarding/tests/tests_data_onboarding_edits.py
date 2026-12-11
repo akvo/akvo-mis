@@ -54,7 +54,8 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
         return self.client.post(
             URL,
             {"file": SimpleUploadedFile("sites.csv", CSV.encode())},
-            **self.auth(self.a["user"]), **self.host(),
+            **self.auth(self.a["user"]),
+            **self.host(),
         )
 
     def proposed(self, p=None):
@@ -62,9 +63,9 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
         from api.v1.v1_data_onboarding.tasks import draft_proposal
 
         pk = self.upload().json()["id"]
-        with patch("openai.OpenAI", return_value=openai_client(
-            json.dumps(p or proposal())
-        )):
+        with patch(
+            "openai.OpenAI", return_value=openai_client(json.dumps(p or proposal()))
+        ):
             draft_proposal(pk)
         return pk
 
@@ -75,16 +76,21 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
 
     def edit(self, pk, **body):
         return self.client.post(
-            f"{URL}/{pk}/edits", body, content_type="application/json",
-            **self.auth(self.a["user"]), **self.host(),
+            f"{URL}/{pk}/edits",
+            body,
+            content_type="application/json",
+            **self.auth(self.a["user"]),
+            **self.host(),
         )
 
     def revise(self, pk, instruction="Make site_name optional"):
         with self.captureOnCommitCallbacks(execute=True):
             return self.client.post(
-                f"{URL}/{pk}/revise", {"instruction": instruction},
+                f"{URL}/{pk}/revise",
+                {"instruction": instruction},
                 content_type="application/json",
-                **self.auth(self.a["user"]), **self.host(),
+                **self.auth(self.a["user"]),
+                **self.host(),
             )
 
     def run_revision(self, pk, content):
@@ -110,9 +116,7 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
         pk = self.proposed()
         res = self.edit(pk, op="rename_form", form="sites", name="  ")
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(
-            self.get(pk)["proposal"]["forms"][0]["name"], "Water sites"
-        )
+        self.assertEqual(self.get(pk)["proposal"]["forms"][0]["name"], "Water sites")
 
     def test_an_unknown_op_or_form_is_refused(self):
         pk = self.proposed()
@@ -127,25 +131,19 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
         pk = self.proposed()
         blocked = self.get(pk)["blocked"]
         self.assertEqual([b["form"] for b in blocked], ["sites"])
-        self.assertEqual(
-            [c["kind"] for c in blocked[0]["causes"]], ["name_clash"]
-        )
+        self.assertEqual([c["kind"] for c in blocked[0]["causes"]], ["name_clash"])
 
         res = self.edit(pk, op="rename_form", form="sites", name="Wells")
         self.assertEqual(res.json()["blocked"], [])
 
     def test_archived_forms_and_other_tenants_do_not_clash(self):
-        Forms.objects.create(
-            name="Water sites", tenant=self.a["tenant"]
-        ).soft_delete()
+        Forms.objects.create(name="Water sites", tenant=self.a["tenant"]).soft_delete()
         Forms.objects.create(name="Water sites", tenant=self.b["tenant"])
         pk = self.proposed()
         self.assertEqual(self.get(pk)["blocked"], [])
 
     def test_archiving_the_old_form_clears_the_clash_on_the_next_check(self):
-        old = Forms.objects.create(
-            name="Water sites", tenant=self.a["tenant"]
-        )
+        old = Forms.objects.create(name="Water sites", tenant=self.a["tenant"])
         pk = self.proposed()
         self.assertEqual(len(self.get(pk)["blocked"]), 1)
         old.soft_delete()
@@ -155,24 +153,24 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
 
     def test_drop_a_column_and_keep_it_again(self):
         pk = self.proposed()
-        res = self.edit(pk, op="drop_column", form="sites",
-                        column="water_source")
+        res = self.edit(pk, op="drop_column", form="sites", column="water_source")
         self.assertEqual(res.status_code, 200)
         p = res.json()["proposal"]
-        questions = [q["name"] for q in p["forms"][0]["question_group"][0][
-            "question"]]
+        questions = [q["name"] for q in p["forms"][0]["question_group"][0]["question"]]
         self.assertEqual(questions, ["location", "site_name"])
         spec = p["data"][0]
-        self.assertEqual(spec["columns"], [
-            {"question": "site_name", "column": "site_name"},
-        ])
+        self.assertEqual(
+            spec["columns"],
+            [
+                {"question": "site_name", "column": "site_name"},
+            ],
+        )
         self.assertEqual(spec["value_maps"], [])
         self.assertEqual(
             [c["column"] for c in spec["unmapped_columns"]], ["water_source"]
         )
 
-        res = self.edit(pk, op="keep_column", form="sites",
-                        column="water_source")
+        res = self.edit(pk, op="keep_column", form="sites", column="water_source")
         self.assertEqual(res.status_code, 200)
         p = res.json()["proposal"]
         kept = p["forms"][0]["question_group"][0]["question"][-1]
@@ -209,13 +207,11 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
         res = self.revise(pk)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["status"], "drafting")
-        self.assertEqual(
-            res.json()["proposal"]["forms"][0]["name"], "Wells"
-        )
+        self.assertEqual(res.json()["proposal"]["forms"][0]["name"], "Wells")
         # Edits wait while it revises.
         self.assertEqual(
-            self.edit(pk, op="rename_form", form="sites", name="X")
-            .status_code, 400,
+            self.edit(pk, op="rename_form", form="sites", name="X").status_code,
+            400,
         )
 
         client = self.run_revision(pk, json.dumps(self.revised()))
@@ -262,9 +258,7 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
         from api.v1.v1_data_onboarding.models import DataOnboarding
 
         old = self.proposed()
-        DataOnboarding.objects.filter(pk=old).update(
-            created="2020-01-01T00:00:00"
-        )
+        DataOnboarding.objects.filter(pk=old).update(created="2020-01-01T00:00:00")
         pk = self.proposed()  # 1
         self.assertEqual(self.revise(pk).status_code, 200)  # 2
         self.run_revision(pk, json.dumps(self.revised()))
@@ -278,11 +272,12 @@ class DataOnboardingEditTestCase(TenantIsolationTestCase):
 
         # Edits are free, and the cap is per tenant.
         self.assertEqual(
-            self.edit(pk, op="rename_form", form="sites", name="W")
-            .status_code, 200,
+            self.edit(pk, op="rename_form", form="sites", name="W").status_code,
+            200,
         )
         res = self.client.post(
-            URL, {"file": SimpleUploadedFile("s.csv", CSV.encode())},
+            URL,
+            {"file": SimpleUploadedFile("s.csv", CSV.encode())},
             **self.auth(self.b["user"]),
             HTTP_HOST=f"{self.b['tenant'].subdomain}.app.com",
         )

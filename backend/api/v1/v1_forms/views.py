@@ -97,9 +97,7 @@ def _form_detail_from_snapshot(form, pv):
     """
     schema = pv.schema
     all_q_ids = [
-        q["id"]
-        for g in schema.get("question_group", [])
-        for q in g.get("question", [])
+        q["id"] for g in schema.get("question_group", []) for q in g.get("question", [])
     ]
     answered_q_ids = (
         set(
@@ -133,13 +131,9 @@ def _form_detail_from_snapshot(form, pv):
                 "dependency_rule": q.get("dependency_rule", "AND"),
                 "display_only": q.get("display_only", False),
                 "option": q.get("option", []),
-                "disable_delete": (
-                    True if q["id"] in answered_q_ids else None
-                ),
+                "disable_delete": (True if q["id"] in answered_q_ids else None),
             }
-            questions.append(
-                {k: v for k, v in q_dict.items() if v is not None}
-            )
+            questions.append({k: v for k, v in q_dict.items() if v is not None})
         question_groups.append(
             {
                 "id": g["id"],
@@ -160,9 +154,7 @@ def _form_detail_from_snapshot(form, pv):
         "version": form.version,
         "latest_version": (latest_pv.version if latest_pv else form.version),
         "status": FormStatus.FieldStr.get(form.status, "draft"),
-        "published_at": (
-            form.published_at.isoformat() if form.published_at else None
-        ),
+        "published_at": (form.published_at.isoformat() if form.published_at else None),
         "active_version_id": form.active_version_id,
         "type": form.type,
         "approval_instructions": schema.get("approval_instructions"),
@@ -379,9 +371,7 @@ def web_form_details(request, version, form_id):
         ).first()
         if user_role:
             administration = user_role.administration
-    instance = get_object_or_404(
-        Forms.objects.for_user(request.user), pk=form_id
-    )
+    instance = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
     # Include form.version in the cache key so that publishing, activating,
     # or editing a published form (which bumps the version) automatically
     # bypasses the stale cache entry without an explicit cache clear.
@@ -403,9 +393,7 @@ def web_form_details(request, version, form_id):
 )
 @api_view(["GET"])
 def form_data(request, version, form_id):
-    instance = get_object_or_404(
-        Forms.objects.for_user(request.user), pk=form_id
-    )
+    instance = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
     cache_name = f"form-{form_id}-v{instance.version}"
     cache_data = get_cache(cache_name)
     if cache_data:
@@ -622,12 +610,8 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         for parent in page:
             child_qs = parent.children.all()
             if status_param in self._STATUS_MAP:
-                child_qs = child_qs.filter(
-                    status=self._STATUS_MAP[status_param]
-                )
-            parent_matches = (not search) or (
-                search.lower() in parent.name.lower()
-            )
+                child_qs = child_qs.filter(status=self._STATUS_MAP[status_param])
+            parent_matches = (not search) or (search.lower() in parent.name.lower())
             if search and not parent_matches:
                 # Parent pulled in only by a matching child (D-5): return
                 # just the matching children.
@@ -762,8 +746,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         """
         user = request.user
         is_curator = (
-            getattr(user, "is_platform_admin", False)
-            and user.tenant_id is None
+            getattr(user, "is_platform_admin", False) and user.tenant_id is None
         )
         qs = Forms.objects.filter(
             meta__template=True,
@@ -893,9 +876,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
             qs = qs.filter(name__icontains=search)
         qs = qs.order_by("tenant_id", "-id").prefetch_related("categories")
         page = self.paginate_queryset(qs)
-        return self.get_paginated_response(
-            LibraryFormSerializer(page, many=True).data
-        )
+        return self.get_paginated_response(LibraryFormSerializer(page, many=True).data)
 
     def _source_family_preview(self, source_id):
         source = (
@@ -1012,9 +993,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 {"message": "Source form not found or not a published form"},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        new_reg = promote_family(
-            source, request.user, category_ids=category_ids
-        )
+        new_reg = promote_family(source, request.user, category_ids=category_ids)
         return Response(
             LibraryFormSerializer(instance=new_reg).data,
             status=status.HTTP_201_CREATED,
@@ -1037,9 +1016,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 {"message": "Category not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        serializer = FormCategorySerializer(
-            category, data=request.data, partial=True
-        )
+        serializer = FormCategorySerializer(category, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
@@ -1118,12 +1095,8 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 or form.published_versions.order_by("-version").first()
             )
             if pv:
-                return Response(
-                    _to_editor_format(_form_detail_from_snapshot(form, pv))
-                )
-        return Response(
-            _to_editor_format(FormDetailSerializer(instance=form).data)
-        )
+                return Response(_to_editor_format(_form_detail_from_snapshot(form, pv)))
+        return Response(_to_editor_format(FormDetailSerializer(instance=form).data))
 
     def update(self, request, *args, **kwargs):
         form = self.get_object()
@@ -1143,9 +1116,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         if form.status == FormStatus.published and not is_template:
             pv = store_version_snapshot(form, data, request.user)
             form.refresh_from_db()
-            return Response(
-                _to_editor_format(_form_detail_from_snapshot(form, pv))
-            )
+            return Response(_to_editor_format(_form_detail_from_snapshot(form, pv)))
 
         # Draft (or template) PUT: update live rows in-place.
         allow_delete_param = request.query_params.get("allow_delete")
@@ -1163,9 +1134,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 {"message": parts[0], "details": detail},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response(
-            _to_editor_format(FormDetailSerializer(instance=updated).data)
-        )
+        return Response(_to_editor_format(FormDetailSerializer(instance=updated).data))
 
     def destroy(self, request, *args, **kwargs):
         form = self.get_object()
@@ -1234,9 +1203,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
 
     @extend_schema(
         tags=["Manage Forms"],
-        summary=(
-            "Publish / re-publish form — " "make available for data collection"
-        ),
+        summary=("Publish / re-publish form — make available for data collection"),
         request=None,
         description=(
             "Handles all publish transitions:\n"
@@ -1266,15 +1233,11 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
             create_published_version(form, request.user, activate=True)
             form.refresh_from_db()
         async_task("api.v1.v1_forms.tasks.refresh_form_config")
-        return Response(
-            _to_editor_format(FormDetailSerializer(instance=form).data)
-        )
+        return Response(_to_editor_format(FormDetailSerializer(instance=form).data))
 
     @extend_schema(
         tags=["Manage Forms"],
-        summary=(
-            "Unpublish form — " "hide from data collection, allow corrections"
-        ),
+        summary=("Unpublish form — hide from data collection, allow corrections"),
         request=None,
         description=(
             "Sets status=draft. Auto-activates the latest PUT snapshot first "
@@ -1300,9 +1263,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         form.status = FormStatus.draft
         form.save(update_fields=["status"])
         async_task("api.v1.v1_forms.tasks.refresh_form_config")
-        return Response(
-            _to_editor_format(FormDetailSerializer(instance=form).data)
-        )
+        return Response(_to_editor_format(FormDetailSerializer(instance=form).data))
 
     @extend_schema(
         tags=["Manage Forms"],
@@ -1326,9 +1287,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
     def versions(self, request, *args, **kwargs):
         form = self.get_object()
         published = form.published_versions.all().order_by("version")
-        return Response(
-            FormPublishedVersionSerializer(published, many=True).data
-        )
+        return Response(FormPublishedVersionSerializer(published, many=True).data)
 
     @extend_schema(
         tags=["Manage Forms"],
@@ -1361,9 +1320,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         # Validate the version belongs to this form.
         pv = get_object_or_404(form.published_versions, pk=version_id)
         restore_from_snapshot(form, pv)
-        return Response(
-            _to_editor_format(FormDetailSerializer(instance=form).data)
-        )
+        return Response(_to_editor_format(FormDetailSerializer(instance=form).data))
 
     # -----------------------------------------------------------------------
     # FB-007: Form Import/Export
@@ -1416,9 +1373,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",  # noqa
         )
         resp["Content-Disposition"] = f'attachment; filename="{filename}"'
-        resp["Access-Control-Expose-Headers"] = (
-            "Content-Disposition, X-XLSForm-Skipped"
-        )
+        resp["Access-Control-Expose-Headers"] = "Content-Disposition, X-XLSForm-Skipped"
         if skipped:
             resp["X-XLSForm-Skipped"] = ", ".join(skipped)
         return resp
@@ -1465,9 +1420,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        max_size = getattr(
-            settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024
-        )
+        max_size = getattr(settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024)
         if file_obj.size > max_size:
             return Response(
                 {"message": "File too large"},
@@ -1492,15 +1445,11 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         match_info = {"exists": False, "form": None, "name_mismatch": False}
         if file_form_id is not None:
             existing = (
-                Forms.objects.for_user(request.user)
-                .filter(id=file_form_id)
-                .first()
+                Forms.objects.for_user(request.user).filter(id=file_form_id).first()
             )
             if existing:
                 submission_count = (
-                    existing.form_data.count()
-                    if hasattr(existing, "form_data")
-                    else 0
+                    existing.form_data.count() if hasattr(existing, "form_data") else 0
                 )
                 match_info = {
                     "exists": True,
@@ -1510,9 +1459,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                         "status": FormStatus.FieldStr.get(existing.status),
                         "submission_count": submission_count,
                         "updated": (
-                            existing.updated.isoformat()
-                            if existing.updated
-                            else None
+                            existing.updated.isoformat() if existing.updated else None
                         ),
                     },
                     "name_mismatch": (existing.name != norm.get("name")),
@@ -1551,9 +1498,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 "match": match_info,
                 "parent": parent_info,
             },
-            status=(
-                status.HTTP_200_OK if is_valid else status.HTTP_400_BAD_REQUEST
-            ),
+            status=(status.HTTP_200_OK if is_valid else status.HTTP_400_BAD_REQUEST),
         )
 
     @extend_schema(
@@ -1575,17 +1520,13 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if not (
-            file_obj.name.endswith(".xlsx") or file_obj.name.endswith(".xls")
-        ):
+        if not (file_obj.name.endswith(".xlsx") or file_obj.name.endswith(".xls")):
             return Response(
                 {"message": "Only .xlsx or .xls files are supported"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        max_size = getattr(
-            settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024
-        )
+        max_size = getattr(settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024)
         if file_obj.size > max_size:
             return Response(
                 {"message": "File too large"},
@@ -1618,9 +1559,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 "group_count": parsed.get("total_groups", 0),
                 "skipped_count": len(parsed.get("skipped_rows", [])),
             },
-            status=(
-                status.HTTP_200_OK if is_valid else status.HTTP_400_BAD_REQUEST
-            ),
+            status=(status.HTTP_200_OK if is_valid else status.HTTP_400_BAD_REQUEST),
         )
 
     @extend_schema(
@@ -1642,9 +1581,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        max_size = getattr(
-            settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024
-        )
+        max_size = getattr(settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024)
         if file_obj.size > max_size:
             return Response(
                 {"message": "File too large"},
@@ -1691,9 +1628,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         if (
             mode == "create_or_update"
             and file_form_id is not None
-            and Forms.objects.for_user(request.user)
-            .filter(id=file_form_id)
-            .exists()
+            and Forms.objects.for_user(request.user).filter(id=file_form_id).exists()
         ):
             edit_perm = FormBuilderAccess(FeatureAccessTypes.form_edit)()
             if not edit_perm.has_permission(request, self):
@@ -1751,17 +1686,13 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if not (
-            file_obj.name.endswith(".xlsx") or file_obj.name.endswith(".xls")
-        ):
+        if not (file_obj.name.endswith(".xlsx") or file_obj.name.endswith(".xls")):
             return Response(
                 {"message": "Only .xlsx or .xls files are supported"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        max_size = getattr(
-            settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024
-        )
+        max_size = getattr(settings, "FORM_IMPORT_MAX_FILE_SIZE", 5 * 1024 * 1024)
         if file_obj.size > max_size:
             return Response(
                 {"message": "File too large"},

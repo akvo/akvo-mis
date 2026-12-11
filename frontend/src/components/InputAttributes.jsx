@@ -62,10 +62,7 @@ const InputType = ({ field, name, options, type }) => {
                     <Space key={aggKey} direction="horizontal">
                       {options.map((opt, opx) => {
                         return (
-                          <Form.Item
-                            name={[aggName, opt]}
-                            key={`${aggKey}-${opx}`}
-                          >
+                          <Form.Item name={[aggName, opt]} key={`${aggKey}-${opx}`}>
                             <Input addonBefore={opt} type="number" />
                           </Form.Item>
                         );

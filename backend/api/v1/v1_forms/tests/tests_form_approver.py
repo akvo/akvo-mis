@@ -14,9 +14,7 @@ class FormApproverTestCase(TestCase, ProfileTestHelperMixin):
         call_command("default_roles_seeder", "--test", 1)
         call_command("form_seeder", "--test", 1)
 
-        self.form = Forms.objects.filter(
-            parent__isnull=True
-        ).order_by("?").first()
+        self.form = Forms.objects.filter(parent__isnull=True).order_by("?").first()
 
         user = self.create_user(
             email="super@akvo.org",
@@ -56,20 +54,23 @@ class FormApproverTestCase(TestCase, ProfileTestHelperMixin):
         ).first()
         national_approvers = [
             res["users"]
-            for res in data if res["administration"]["id"] == national_adm.id
+            for res in data
+            if res["administration"]["id"] == national_adm.id
         ]
-        national_approvers = [
-            u for sublist in national_approvers for u in sublist
-        ]
+        national_approvers = [u for sublist in national_approvers for u in sublist]
         self.assertIn(
             approver.email,
             [u["email"] for u in national_approvers],
         )
 
     def test_get_form_approvers_in_second_administration_level(self):
-        adm = Administration.objects.filter(
-            level__level=1,
-        ).order_by("?").first()
+        adm = (
+            Administration.objects.filter(
+                level__level=1,
+            )
+            .order_by("?")
+            .first()
+        )
         approver = self.create_user(
             email="second.approver@test.com",
             role_level=self.IS_APPROVER,
@@ -88,21 +89,22 @@ class FormApproverTestCase(TestCase, ProfileTestHelperMixin):
         self.assertGreater(len(data), 0)
 
         second_approvers = [
-            res["users"]
-            for res in data if res["administration"]["id"] == adm.id
+            res["users"] for res in data if res["administration"]["id"] == adm.id
         ]
-        second_approvers = [
-            u for sublist in second_approvers for u in sublist
-        ]
+        second_approvers = [u for sublist in second_approvers for u in sublist]
         self.assertIn(
             approver.email,
             [u["email"] for u in second_approvers],
         )
 
     def test_get_form_approvers_in_third_administration_level(self):
-        adm = Administration.objects.filter(
-            level__level=2,
-        ).order_by("?").first()
+        adm = (
+            Administration.objects.filter(
+                level__level=2,
+            )
+            .order_by("?")
+            .first()
+        )
         approver = self.create_user(
             email="third.approver@test.com",
             role_level=self.IS_APPROVER,
@@ -121,58 +123,44 @@ class FormApproverTestCase(TestCase, ProfileTestHelperMixin):
         self.assertGreater(len(data), 0)
 
         third_approvers = [
-            res["users"]
-            for res in data if res["administration"]["id"] == adm.id
+            res["users"] for res in data if res["administration"]["id"] == adm.id
         ]
-        third_approvers = [
-            u for sublist in third_approvers for u in sublist
-        ]
+        third_approvers = [u for sublist in third_approvers for u in sublist]
         self.assertIn(
             approver.email,
             [u["email"] for u in third_approvers],
         )
 
     def test_get_form_approvers_with_invalid_form_id(self):
-        adm = Administration.objects.filter(
-            level__level__gt=2,
-        ).order_by("?").first()
+        adm = (
+            Administration.objects.filter(
+                level__level__gt=2,
+            )
+            .order_by("?")
+            .first()
+        )
         response = self.client.get(
-            (
-                "/api/v1/form/approver"
-                f"?form_id=9999&administration_id={adm.id}"
-            ),
+            (f"/api/v1/form/approver?form_id=9999&administration_id={adm.id}"),
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {
-                "message": 'Invalid pk "9999" - object does not exist.'
-            }
+            response.json(), {"message": 'Invalid pk "9999" - object does not exist.'}
         )
 
     def test_get_form_approvers_with_invalid_administration_id(self):
         response = self.client.get(
-            (
-                "/api/v1/form/approver"
-                "?form_id=1&administration_id=9999"
-            ),
+            ("/api/v1/form/approver?form_id=1&administration_id=9999"),
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.json(),
-            {
-                "message": 'Invalid pk "9999" - object does not exist.'
-            }
+            response.json(), {"message": 'Invalid pk "9999" - object does not exist.'}
         )
 
     def test_get_unauthorized_form_approvers(self):
         response = self.client.get(
-            (
-                "/api/v1/form/approver"
-                f"?form_id={self.form.id}&administration_id=1"
-            ),
+            (f"/api/v1/form/approver?form_id={self.form.id}&administration_id=1"),
             HTTP_AUTHORIZATION="Bearer invalid_token",
         )
         self.assertEqual(response.status_code, 401)

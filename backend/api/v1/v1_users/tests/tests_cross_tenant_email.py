@@ -272,9 +272,7 @@ class CrossTenantEmailTestCase(TenantIsolationTestCase):
         self.assertEqual(len(data_a["roles"]), 1)
         role_a_data = data_a["roles"][0]
         self.assertEqual(role_a_data["role"], self.a["role"].name)
-        self.assertEqual(
-            role_a_data["administration"]["id"], self.a["root"].id
-        )
+        self.assertEqual(role_a_data["administration"]["id"], self.a["root"].id)
         self.assertTrue(role_a_data["is_approver"])
         self.assertFalse(role_a_data["is_submitter"])
         self.assertTrue(role_a_data["can_form_create"])
@@ -292,9 +290,7 @@ class CrossTenantEmailTestCase(TenantIsolationTestCase):
         self.assertEqual(len(data_b["roles"]), 1)
         role_b_data = data_b["roles"][0]
         self.assertEqual(role_b_data["role"], self.b["role"].name)
-        self.assertEqual(
-            role_b_data["administration"]["id"], self.b["child"].id
-        )
+        self.assertEqual(role_b_data["administration"]["id"], self.b["child"].id)
         self.assertFalse(role_b_data["is_approver"])
         self.assertTrue(role_b_data["is_submitter"])
         self.assertFalse(role_b_data["can_form_create"])

@@ -13,15 +13,16 @@ from api.v1.v1_visualization.functions import (
 def _answer_map(data_ids, question):
     """Map data_id -> numeric value for one question."""
     if question.type == QuestionTypes.autofield:
-        rows = Answers.objects.filter(
-            data_id__in=data_ids,
-            question_id=question.id,
-            name__isnull=False,
-        ).exclude(
-            name__in=NON_VALUE_TOKENS
-        ).filter(
-            name__regex=NUMERIC_STRING_REGEX
-        ).values_list("data_id", "name")
+        rows = (
+            Answers.objects.filter(
+                data_id__in=data_ids,
+                question_id=question.id,
+                name__isnull=False,
+            )
+            .exclude(name__in=NON_VALUE_TOKENS)
+            .filter(name__regex=NUMERIC_STRING_REGEX)
+            .values_list("data_id", "name")
+        )
         res = {}
         for did, val_str in rows:
             try:
@@ -46,9 +47,7 @@ def handle_scatter(form, question_x, question_y, params):
     (each point gets value 1 on that axis).
     Points missing the non-null axis answer are dropped.
     """
-    qs, is_latest, _ = get_base_monitoring_qs(
-        form, form.id, params
-    )
+    qs, is_latest, _ = get_base_monitoring_qs(form, form.id, params)
     data_ids = get_monitoring_data_ids(qs, is_latest)
 
     if is_latest:

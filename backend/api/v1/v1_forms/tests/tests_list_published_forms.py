@@ -34,18 +34,16 @@ class ListPublishedFormsTestCase(TestCase):
         self.assertIsInstance(data, list)
         self.assertGreater(len(data), 0)
         item = data[0]
-        self.assertEqual(
-            sorted(item.keys()), ["content", "id", "name", "version"]
-        )
+        self.assertEqual(sorted(item.keys()), ["content", "id", "name", "version"])
         self.assertIn("question_group", item["content"])
 
     def test_returns_all_published_forms_including_children(self):
         """Mirrors generate_config: every published form, parents AND
         children (unlike /forms which filters parent__isnull)."""
         published_ids = set(
-            Forms.objects.filter(
-                status=FormStatus.published
-            ).values_list("id", flat=True)
+            Forms.objects.filter(status=FormStatus.published).values_list(
+                "id", flat=True
+            )
         )
         data = self.client.get(self.url).json()
         returned_ids = {item["id"] for item in data}

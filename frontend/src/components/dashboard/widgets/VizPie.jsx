@@ -28,12 +28,8 @@ const VizPie = ({ config, data, filters }) => {
   const chartData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
 
   const rawConfig = useMemo(() => {
-    const isTopToolbox = Boolean(
-      toolbox?.show && typeof toolbox?.top !== "undefined"
-    );
-    const isBottomToolbox = Boolean(
-      toolbox?.show && typeof toolbox?.bottom !== "undefined"
-    );
+    const isTopToolbox = Boolean(toolbox?.show && typeof toolbox?.top !== "undefined");
+    const isBottomToolbox = Boolean(toolbox?.show && typeof toolbox?.bottom !== "undefined");
     const pieCenter = isBottomToolbox
       ? ["50%", "44%"]
       : isTopToolbox
@@ -81,21 +77,12 @@ const VizPie = ({ config, data, filters }) => {
   }, [colors, isDoughnut, toolbox, chartData]);
 
   if (chartData.length === 0) {
-    return (
-      <div style={{ padding: 16, color: "#999", textAlign: "center" }}>
-        {emptyMessage}
-      </div>
-    );
+    return <div style={{ padding: 16, color: "#999", textAlign: "center" }}>{emptyMessage}</div>;
   }
 
   return (
     <div ref={boxRef} style={{ width: "100%", height: "100%" }}>
-      <Component
-        ref={chartRef}
-        config={chartConfig}
-        rawConfig={rawConfig}
-        data={chartData}
-      />
+      <Component ref={chartRef} config={chartConfig} rawConfig={rawConfig} data={chartData} />
     </div>
   );
 };

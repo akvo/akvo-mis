@@ -6,11 +6,7 @@ import {
   polygonWarnings,
   runPolygonRules,
 } from "../polygon-rules";
-import {
-  toGeoJsonRing,
-  selfIntersects,
-  polygonAreaHectares,
-} from "../geometry";
+import { toGeoJsonRing, selfIntersects, polygonAreaHectares } from "../geometry";
 
 const M = 1 / 111320;
 const squareOfSide = (metres, lat = 0) => {
@@ -131,11 +127,9 @@ describe("maxArea", () => {
   });
 
   it("ignores a ceiling that is not a positive number", () => {
-    [{ maxAreaHa: "20" }, { maxAreaHa: 0 }, { maxAreaHa: -1 }, {}].forEach(
-      (geoConfig) => {
-        expect(polygonWarnings(squareOfSide(1000), geoConfig)).toEqual([]);
-      }
-    );
+    [{ maxAreaHa: "20" }, { maxAreaHa: 0 }, { maxAreaHa: -1 }, {}].forEach((geoConfig) => {
+      expect(polygonWarnings(squareOfSide(1000), geoConfig)).toEqual([]);
+    });
   });
 });
 

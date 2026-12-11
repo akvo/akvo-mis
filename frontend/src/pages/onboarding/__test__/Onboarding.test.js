@@ -88,9 +88,7 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
     // and not the empty-state screen.
     expect(screen.getByText(/organisation called/i)).toBeInTheDocument();
     expect(stepLabel()).toBe("Step 2 of 7");
-    expect(
-      screen.queryByText(/add forms later from the Form Library/i)
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/add forms later from the Form Library/i)).not.toBeInTheDocument();
   });
 
   test("a category with templates keeps the full 8-step count", async () => {
@@ -144,9 +142,7 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
     // FileReader resolves async; once it does, the button flips to "Replace"
     // and the data URL is stashed under its dedicated, draft-independent key.
     await screen.findByText("Replace");
-    expect(window.localStorage.getItem("akvo_onboarding_pending_logo")).toMatch(
-      /^data:/
-    );
+    expect(window.localStorage.getItem("akvo_onboarding_pending_logo")).toMatch(/^data:/);
 
     // Optional: Continue advances without a pick being required.
     fireEvent.click(screen.getByText("Continue")); // -> place
@@ -159,18 +155,13 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
     fireEvent.click(screen.getByText("Continue"));
     // No tile chosen → still on step 1 with an error, not on step 2.
     expect(screen.getByText("Pick one to continue.")).toBeInTheDocument();
-    expect(
-      screen.queryByText(/add forms later from the Form Library/i)
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/add forms later from the Form Library/i)).not.toBeInTheDocument();
   });
 
   test("the header shows a Log in link to find-workspace", async () => {
     renderWizard();
     await screen.findByText("WASH");
-    expect(screen.getByText("Log in").closest("a")).toHaveAttribute(
-      "href",
-      "/find-workspace"
-    );
+    expect(screen.getByText("Log in").closest("a")).toHaveAttribute("href", "/find-workspace");
   });
 
   test("the close button starts over in place, clearing the answers", async () => {

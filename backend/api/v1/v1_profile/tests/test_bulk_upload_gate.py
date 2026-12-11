@@ -26,9 +26,7 @@ class BulkUploadGateTestCase(TestCase, TenantTestHelperMixin):
         return self.bearer(self.acme.admin)
 
     def _add_province(self):
-        return Levels.objects.create(
-            name="Province", level=1, tenant=self.acme.tenant
-        )
+        return Levels.objects.create(name="Province", level=1, tenant=self.acme.tenant)
 
     def test_template_export_blocked_with_only_a_root_level(self):
         res = self.client.get(TEMPLATE_URL, **self._auth())

@@ -5,18 +5,14 @@ from django.test import Client
 
 class HasTestClientProtocol(Protocol):
     @property
-    def client(self) -> Client:
-        ...
+    def client(self) -> Client: ...
 
 
 class AssignmentTokenTestHelperMixin:
-
-    def get_assignment_token(
-        self: HasTestClientProtocol, passcode: str
-    ) -> str:
+    def get_assignment_token(self: HasTestClientProtocol, passcode: str) -> str:
         resp = self.client.post(
-            '/api/v1/device/auth',
-            {'code': passcode},
-            content_type='application/json',
+            "/api/v1/device/auth",
+            {"code": passcode},
+            content_type="application/json",
         )
-        return resp.data.get('syncToken')
+        return resp.data.get("syncToken")

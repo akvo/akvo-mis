@@ -1,17 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import "./style.scss";
-import {
-  Space,
-  Card,
-  Divider,
-  Row,
-  Col,
-  Tag,
-  Button,
-  Form,
-  Input,
-  Select,
-} from "antd";
+import { Space, Card, Divider, Row, Col, Tag, Button, Form, Input, Select } from "antd";
 import { api, store, uiText } from "../../lib";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
 import { ProfileTour } from "./components";
@@ -85,9 +74,7 @@ const EditProfile = () => {
       .catch((err) => {
         notify({
           type: "error",
-          message:
-            err?.response?.data?.detail ||
-            "An error occurred while updating the profile.",
+          message: err?.response?.data?.detail || "An error occurred while updating the profile.",
         });
         setSubmitting(false);
       });
@@ -108,10 +95,7 @@ const EditProfile = () => {
         <Breadcrumbs pagePath={pagePath} />
         <ProfileTour />
       </Row>
-      <DescriptionPanel
-        description={descriptionData}
-        title={text.profileLabel}
-      />
+      <DescriptionPanel description={descriptionData} title={text.profileLabel} />
       <Divider />
       <Card style={{ padding: 0, marginBottom: 12 }}>
         <Form
@@ -197,8 +181,7 @@ const EditProfile = () => {
                 showSearch
                 optionFilterProp="children"
                 filterOption={(input, option) =>
-                  option.children.toLowerCase().indexOf(input.toLowerCase()) >=
-                  0
+                  option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
                 }
               >
                 {organisations?.map((o, oi) => (
@@ -212,12 +195,7 @@ const EditProfile = () => {
 
           <Row justify="center" align="middle">
             <Col span={18} offset={6}>
-              <Button
-                type="primary"
-                htmlType="submit"
-                shape="round"
-                loading={submitting}
-              >
+              <Button type="primary" htmlType="submit" shape="round" loading={submitting}>
                 {text.saveButton}
               </Button>
             </Col>

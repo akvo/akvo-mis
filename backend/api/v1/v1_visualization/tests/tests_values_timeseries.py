@@ -40,9 +40,15 @@ class ValuesTimeseriesTestCases(VisualizationValuesTestMixin, APITestCase):
 
         self.assertEqual(len(data["data"]), 4)
         groups = sorted([d["group"] for d in data["data"]])
-        self.assertEqual(groups, [
-            "2025-01-15", "2025-01-20", "2025-03-10", "2025-03-15",
-        ])
+        self.assertEqual(
+            groups,
+            [
+                "2025-01-15",
+                "2025-01-20",
+                "2025-03-10",
+                "2025-03-15",
+            ],
+        )
 
     def test_timeseries_number_by_date_with_date_question(self):
         """Number question grouped by date using date_question_id.
@@ -87,8 +93,12 @@ class ValuesTimeseriesTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertEqual(
             groups_in_order,
             [
-                "2025-01-15", "2025-01-16", "2025-01-17",
-                "2025-01-18", "2025-01-19", "2025-01-20",
+                "2025-01-15",
+                "2025-01-16",
+                "2025-01-17",
+                "2025-01-18",
+                "2025-01-19",
+                "2025-01-20",
             ],
         )
         values = {d["group"]: d["value"] for d in data["data"]}

@@ -29,20 +29,17 @@ class DownloadFileAPITestCase(TestCase, ProfileTestHelperMixin):
         call_command("form_seeder", "--test", 1)
 
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            level__level=1
-        ).order_by("?").first()
+        self.administration = (
+            Administration.objects.filter(level__level=1).order_by("?").first()
+        )
         self.user = self.create_user(
             email="admin@akvo.org",
             password="Test105*",
             role_level=self.IS_ADMIN,
             administration=self.administration,
-            form=self.form
+            form=self.form,
         )
-        self.token = self.get_auth_token(
-            email=self.user.email,
-            password="Test105*"
-        )
+        self.token = self.get_auth_token(email=self.user.email, password="Test105*")
         self.url = "/api/v1/download/file/"
 
     def test_successful_file_download(self):
@@ -58,17 +55,15 @@ class DownloadFileAPITestCase(TestCase, ProfileTestHelperMixin):
                 "administration_id": self.administration.id,
                 "download_type": DataDownloadTypes.all,
             },
-            result=filename
+            result=filename,
         )
         response = self.client.get(
-            f"{self.url}{job.result}",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            f"{self.url}{job.result}", HTTP_AUTHORIZATION=f"Bearer {self.token}"
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         self.assertTrue(
-            os.path.exists(f"{STORAGE_PATH}/download/{filename}"),
-            "File not exists"
+            os.path.exists(f"{STORAGE_PATH}/download/{filename}"), "File not exists"
         )
         # Remove the file after test
         os.remove(file)
@@ -76,10 +71,7 @@ class DownloadFileAPITestCase(TestCase, ProfileTestHelperMixin):
 
         # Create a Job with result is download-report-test-form-123.docx
         filename = "download-report-test-form-123.docx"
-        file = generate_file(
-            filename=filename,
-            folder="download_datapoint_report"
-        )
+        file = generate_file(filename=filename, folder="download_datapoint_report")
         job = Jobs.objects.create(
             type=JobTypes.download_datapoint_report,
             user=self.user,
@@ -87,26 +79,23 @@ class DownloadFileAPITestCase(TestCase, ProfileTestHelperMixin):
             info={
                 "form_id": self.form.id,
                 "administration_id": self.administration.id,
-                "selection_ids": [1, 2, 3]
+                "selection_ids": [1, 2, 3],
             },
-            result=filename
+            result=filename,
         )
         response = self.client.get(
             (
-                f"{self.url}{job.result}"
-                "?type={0}".format(
+                f"{self.url}{job.result}?type={{0}}".format(
                     JobTypes.FieldStr.get(JobTypes.download_datapoint_report)
                 )
             ),
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         self.assertTrue(
-            os.path.exists(
-                f"{STORAGE_PATH}/download_datapoint_report/{filename}"
-            ),
-            "File not exists"
+            os.path.exists(f"{STORAGE_PATH}/download_datapoint_report/{filename}"),
+            "File not exists",
         )
         # Remove the file after test
         os.remove(file)

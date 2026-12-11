@@ -22,7 +22,9 @@ def bulk_upload_ready(user):
 
 def bulk_upload_not_ready_response():
     return Response(
-        {"message": "Define your administrative levels first: name the top "
-                    "level and add at least one level below it."},
+        {
+            "message": "Define your administrative levels first: name the top "
+            "level and add at least one level below it."
+        },
         status=status.HTTP_400_BAD_REQUEST,
     )

@@ -23,9 +23,7 @@ const VersionHistoryDrawer = ({
       render: (v, record) => (
         <Space>
           {`v${v}`}
-          {record.is_active && (
-            <Tag color="green">{text.formBuilderActiveTag}</Tag>
-          )}
+          {record.is_active && <Tag color="green">{text.formBuilderActiveTag}</Tag>}
         </Space>
       ),
     },
@@ -78,8 +76,7 @@ const VersionHistoryDrawer = ({
                 size="small"
                 loading={activatingId === record.id}
                 disabled={
-                  (activatingId !== null && activatingId !== record.id) ||
-                  previewLoadingId !== null
+                  (activatingId !== null && activatingId !== record.id) || previewLoadingId !== null
                 }
               >
                 {text.formBuilderSetActiveButton}
@@ -111,9 +108,7 @@ const VersionHistoryDrawer = ({
         pagination={{ pageSize: 10, hideOnSinglePage: true }}
         size="small"
         locale={{ emptyText: text.formBuilderVersionHistoryEmpty }}
-        rowClassName={(record) =>
-          record.is_active ? "version-row-active" : ""
-        }
+        rowClassName={(record) => (record.is_active ? "version-row-active" : "")}
       />
     </Drawer>
   );

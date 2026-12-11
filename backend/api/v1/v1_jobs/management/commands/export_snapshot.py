@@ -10,6 +10,7 @@ The download's context sheet is deliberately not written: it holds the
 download timestamp, the only part of the output that is not a pure
 function of the database.
 """
+
 from pathlib import Path
 
 import pandas as pd
@@ -34,11 +35,7 @@ def snapshot(out_dir: Path) -> list:
         # Downloads are scoped to the requesting user's tenant, so act
         # as a user of the form's own tenant. A tenant without users has
         # nothing anyone could download.
-        user = (
-            SystemUser.objects.filter(tenant=form.tenant)
-            .order_by("id")
-            .first()
-        )
+        user = SystemUser.objects.filter(tenant=form.tenant).order_by("id").first()
         if user is None:
             continue
         data_path = out_dir / f"form-{form.id}-data.xlsx"
@@ -67,9 +64,7 @@ def diff_workbooks(reference: Path, candidate: Path) -> list:
         ref_rows = list(ref[name].iter_rows(values_only=True))
         new_rows = list(new[name].iter_rows(values_only=True))
         if len(ref_rows) != len(new_rows):
-            diffs.append(
-                f"{name}: {len(ref_rows)} rows != {len(new_rows)} rows"
-            )
+            diffs.append(f"{name}: {len(ref_rows)} rows != {len(new_rows)} rows")
         for number, (a, b) in enumerate(zip(ref_rows, new_rows), start=1):
             if a != b:
                 diffs.append(f"{name}!row {number}: {a} != {b}")

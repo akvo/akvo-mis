@@ -73,11 +73,7 @@ const PanelApprovals = () => {
         </div>
       </div>
       <DescriptionPanel description={<div>{text.panelApprovalsDesc}</div>} />
-      <Tabs
-        defaultActiveKey={approvalTab}
-        items={panelItems}
-        onChange={setApprovalTab}
-      />
+      <Tabs defaultActiveKey={approvalTab} items={panelItems} onChange={setApprovalTab} />
       <Table
         dataSource={approvalsPending}
         loading={loading}

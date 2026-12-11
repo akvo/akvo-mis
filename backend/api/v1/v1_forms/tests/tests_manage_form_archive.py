@@ -79,13 +79,11 @@ class ManageFormArchiveTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     # ── helpers ───────────────────────────────────
 
@@ -133,13 +131,9 @@ class ManageFormArchiveTestCase(TestCase):
         )
 
     def _make_user_with_access(self, email, accesses):
-        user = SystemUser.objects.create_user(
-            email=email, password="Test105*"
-        )
+        user = SystemUser.objects.create_user(email=email, password="Test105*")
         level = Levels.objects.first()
-        role = Role.objects.create(
-            name=f"role_{email}", administration_level=level
-        )
+        role = Role.objects.create(name=f"role_{email}", administration_level=level)
         for acc in accesses:
             role.role_role_feature_access.create(
                 type=FeatureTypes.form_builder, access=acc
@@ -221,9 +215,7 @@ class ManageFormArchiveTestCase(TestCase):
             **self.header,
         )
         self.assertEqual(res.status_code, 204)
-        self.assertFalse(
-            Forms.objects_with_deleted.filter(pk=form_id).exists()
-        )
+        self.assertFalse(Forms.objects_with_deleted.filter(pk=form_id).exists())
 
     def test_delete_archived_form_without_submissions(self):
         """An archived form with no submissions can be permanently
@@ -236,9 +228,7 @@ class ManageFormArchiveTestCase(TestCase):
             **self.header,
         )
         self.assertEqual(res.status_code, 204)
-        self.assertFalse(
-            Forms.objects_with_deleted.filter(pk=form_id).exists()
-        )
+        self.assertFalse(Forms.objects_with_deleted.filter(pk=form_id).exists())
 
     def test_delete_with_submissions_still_409(self):
         """DELETE on a form with submissions still returns 409."""

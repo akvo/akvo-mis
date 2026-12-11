@@ -36,9 +36,9 @@ def finalize_batch_approval(batch_id: int):
     # Imported here to avoid a circular import at module load.
     from api.v1.v1_approval.models import DataBatchList
 
-    data_list = DataBatchList.objects.filter(
-        batch_id=batch_id
-    ).select_related("data__form")
+    data_list = DataBatchList.objects.filter(batch_id=batch_id).select_related(
+        "data__form"
+    )
     if not settings.TEST_ENV:
         for dl in data_list:
             if not dl.data.form.parent:

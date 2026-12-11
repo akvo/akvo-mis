@@ -7,6 +7,7 @@ here, so there is one parser and one set of error messages.
 
 See doc/design/SEED-tenant-aware-seeders.md.
 """
+
 from random import uniform
 
 from api.v1.v1_profile.constants import BBOX_ATTRIBUTE_NAME
@@ -37,9 +38,7 @@ def parse_bbox(raw):
     """
     parts = [p.strip() for p in (raw or "").split(",")]
     if len(parts) != 4:
-        raise BboxError(
-            f"expected four numbers as '{BBOX_FORMAT}', got {raw!r}"
-        )
+        raise BboxError(f"expected four numbers as '{BBOX_FORMAT}', got {raw!r}")
     try:
         min_lng, min_lat, max_lng, max_lat = [float(p) for p in parts]
     except ValueError:
@@ -113,9 +112,13 @@ def resolve_bbox(administration, attribute, cache=None):
             if cache[unit.id] is not None:
                 return cache[unit.id]
             continue
-        value = AdministrationAttributeValue.objects.filter(
-            administration=unit, attribute=attribute
-        ).values_list("value", flat=True).first()
+        value = (
+            AdministrationAttributeValue.objects.filter(
+                administration=unit, attribute=attribute
+            )
+            .values_list("value", flat=True)
+            .first()
+        )
         bbox = None
         if value:
             try:

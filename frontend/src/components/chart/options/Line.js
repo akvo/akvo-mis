@@ -12,14 +12,7 @@ import {
 } from "./common";
 import { isEmpty, get } from "lodash";
 
-const Line = (
-  data,
-  chartTitle,
-  excelFile,
-  cumulative = false,
-  extra = {},
-  colorConfig = {}
-) => {
+const Line = (data, chartTitle, excelFile, cumulative = false, extra = {}, colorConfig = {}) => {
   if (isEmpty(data)) {
     return NoData;
   }
@@ -27,10 +20,7 @@ const Line = (
   const seriesData = seriesName.map((s) => {
     let dataSeries = data.map((v) => get(v.value, s));
     if (cumulative) {
-      dataSeries = dataSeries.reduce(
-        (a, x, i) => [...a, a.length > 0 ? x + a[i - 1] : x],
-        []
-      );
+      dataSeries = dataSeries.reduce((a, x, i) => [...a, a.length > 0 ? x + a[i - 1] : x], []);
     }
     let res = {
       data: dataSeries,
@@ -120,8 +110,7 @@ const Line = (
         },
         dataView: {
           ...DataView,
-          optionToContent: (e) =>
-            optionToContent({ ...e, category: "Year" }, "LINE"),
+          optionToContent: (e) => optionToContent({ ...e, category: "Year" }, "LINE"),
         },
         myDownload: {
           show: true,

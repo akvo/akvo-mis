@@ -20,13 +20,9 @@ class UserProfileTestCase(TestCase, ProfileTestHelperMixin):
             role_level=self.IS_SUPER_ADMIN,
         )
         # Create a user for testing
-        adm = Administration.objects.filter(
-            level__level=3
-        ).first()
+        adm = Administration.objects.filter(level__level=3).first()
 
-        form = Forms.objects.filter(
-            parent__isnull=True
-        ).order_by("?").first()
+        form = Forms.objects.filter(parent__isnull=True).order_by("?").first()
 
         self.user = self.create_user(
             email="user.123@test.com",
@@ -38,15 +34,11 @@ class UserProfileTestCase(TestCase, ProfileTestHelperMixin):
         self.user.save()
 
         submitter_role = Role.objects.filter(
-            administration_level=adm.level,
-            name=f"{adm.level.name} Submitter"
+            administration_level=adm.level, name=f"{adm.level.name} Submitter"
         ).first()
         if submitter_role:
             # Add more roles to the user
-            self.user.user_user_role.create(
-                administration=adm,
-                role=submitter_role
-            )
+            self.user.user_user_role.create(administration=adm, role=submitter_role)
         self.super_token = self.get_auth_token(self.superuser.email)
         self.user_token = self.get_auth_token(self.user.email, "test1234")
 
@@ -60,24 +52,24 @@ class UserProfileTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(
             list(data),
             [
-                'email',
-                'name',
-                'roles',
-                'trained',
-                'phone_number',
-                'forms',
-                'organisation',
-                'last_login',
-                'passcode',
-                'is_superuser',
-                'administration',
-                'id',
-                'configured',
-                'subdomain',
-                'onboarding',
-                'is_platform_admin',
-                'is_inspecting',
-            ]
+                "email",
+                "name",
+                "roles",
+                "trained",
+                "phone_number",
+                "forms",
+                "organisation",
+                "last_login",
+                "passcode",
+                "is_superuser",
+                "administration",
+                "id",
+                "configured",
+                "subdomain",
+                "onboarding",
+                "is_platform_admin",
+                "is_inspecting",
+            ],
         )
         self.assertEqual(data["email"], self.superuser.email)
         self.assertEqual(data["roles"], [])
@@ -94,30 +86,30 @@ class UserProfileTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(
             list(data["roles"][0]),
             [
-                'id',
-                'role',
-                'administration',
-                'is_approver',
-                'is_submitter',
-                'is_editor',
-                'can_delete',
-                'can_invite_user',
-                'can_form_builder',
-                'can_form_delete',
-                'can_form_create',
-                'can_form_edit',
-                'can_form_publish',
-                'can_dashboard_view',
-                'can_dashboard_create',
-                'can_dashboard_edit',
-                'can_dashboard_publish',
-                'can_dashboard_delete',
-                'can_data_onboard',
-            ]
+                "id",
+                "role",
+                "administration",
+                "is_approver",
+                "is_submitter",
+                "is_editor",
+                "can_delete",
+                "can_invite_user",
+                "can_form_builder",
+                "can_form_delete",
+                "can_form_create",
+                "can_form_edit",
+                "can_form_publish",
+                "can_dashboard_view",
+                "can_dashboard_create",
+                "can_dashboard_edit",
+                "can_dashboard_publish",
+                "can_dashboard_delete",
+                "can_data_onboard",
+            ],
         )
         self.assertEqual(
             list(data["roles"][0]["administration"]),
-            ['id', 'name', 'level', 'level_id', 'full_name']
+            ["id", "name", "level", "level_id", "full_name"],
         )
 
     def test_user_profile_with_invalid_token(self):

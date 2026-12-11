@@ -7,9 +7,7 @@ from api.v1.v1_visualization.tests.mixins import (
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class ValuesStackByAdministrationTestCases(
-    VisualizationValuesTestMixin, APITestCase
-):
+class ValuesStackByAdministrationTestCases(VisualizationValuesTestMixin, APITestCase):
     """Test stack_by=administration parameter for line charts.
 
     Test data (from mixin setUp):
@@ -50,9 +48,7 @@ class ValuesStackByAdministrationTestCases(
 
         # All data merges into one admin group
         self.assertEqual(len(data["stack_labels"]), 1)
-        self.assertEqual(
-            data["stack_labels"][0], self.adm_parent.name
-        )
+        self.assertEqual(data["stack_labels"][0], self.adm_parent.name)
 
         self.assertEqual(len(data["data"]), 2)
         rows_by_group = {d["group"]: d for d in data["data"]}
@@ -83,9 +79,7 @@ class ValuesStackByAdministrationTestCases(
         data = response.json()
 
         self.assertEqual(len(data["stack_labels"]), 1)
-        self.assertEqual(
-            data["stack_labels"][0], self.adm_child.name
-        )
+        self.assertEqual(data["stack_labels"][0], self.adm_child.name)
 
         self.assertEqual(len(data["data"]), 2)
         rows_by_group = {d["group"]: d for d in data["data"]}
@@ -150,18 +144,10 @@ class ValuesStackByAdministrationTestCases(
         self.assertEqual(len(data["data"]), 4)
 
         rows_by_group = {d["group"]: d for d in data["data"]}
-        self.assertEqual(
-            rows_by_group["2025-01-15"][self.adm_parent.name], 10.0
-        )
-        self.assertEqual(
-            rows_by_group["2025-01-20"][self.adm_parent.name], 30.0
-        )
-        self.assertEqual(
-            rows_by_group["2025-03-10"][self.adm_parent.name], 20.0
-        )
-        self.assertEqual(
-            rows_by_group["2025-03-15"][self.adm_parent.name], 40.0
-        )
+        self.assertEqual(rows_by_group["2025-01-15"][self.adm_parent.name], 10.0)
+        self.assertEqual(rows_by_group["2025-01-20"][self.adm_parent.name], 30.0)
+        self.assertEqual(rows_by_group["2025-03-10"][self.adm_parent.name], 20.0)
+        self.assertEqual(rows_by_group["2025-03-15"][self.adm_parent.name], 40.0)
 
     def test_number_admin_with_repeat_agg_sum(self):
         """stack_by=administration with repeat_agg=sum.
@@ -204,9 +190,7 @@ class ValuesStackByAdministrationTestCases(
 
         self.assertIn("stack_labels", data)
         self.assertEqual(len(data["stack_labels"]), 1)
-        self.assertEqual(
-            data["stack_labels"][0], self.adm_parent.name
-        )
+        self.assertEqual(data["stack_labels"][0], self.adm_parent.name)
 
         self.assertEqual(len(data["data"]), 2)
         rows_by_group = {d["group"]: d for d in data["data"]}
@@ -232,12 +216,8 @@ class ValuesStackByAdministrationTestCases(
 
         self.assertEqual(len(data["stack_labels"]), 1)
         rows_by_group = {d["group"]: d for d in data["data"]}
-        self.assertEqual(
-            rows_by_group["2025-01"][self.adm_child.name], 1
-        )
-        self.assertEqual(
-            rows_by_group["2025-03"][self.adm_child.name], 1
-        )
+        self.assertEqual(rows_by_group["2025-01"][self.adm_child.name], 1)
+        self.assertEqual(rows_by_group["2025-03"][self.adm_child.name], 1)
 
     def test_option_admin_group_by_date(self):
         """Option + stack_by=administration + group_by=date.
@@ -276,6 +256,4 @@ class ValuesStackByAdministrationTestCases(
         )
         self.assertEqual(response_default.status_code, 200)
         self.assertEqual(response_explicit.status_code, 200)
-        self.assertEqual(
-            response_default.json(), response_explicit.json()
-        )
+        self.assertEqual(response_default.json(), response_explicit.json())

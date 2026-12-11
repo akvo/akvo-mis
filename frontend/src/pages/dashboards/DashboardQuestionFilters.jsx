@@ -113,9 +113,7 @@ const mismatches = (group) => {
       formsByValue.set(option.value, seen);
     })
   );
-  return Array.from(formsByValue.values()).filter(
-    (seen) => seen.forms.length < group.length
-  );
+  return Array.from(formsByValue.values()).filter((seen) => seen.forms.length < group.length);
 };
 
 const DashboardQuestionFilters = ({ sources, widgets, value, onChange }) => {
@@ -125,13 +123,7 @@ const DashboardQuestionFilters = ({ sources, widgets, value, onChange }) => {
   const rootId = forms.find((f) => !f.parent)?.id;
 
   const { family, perForm, byName } = useMemo(
-    () =>
-      offeredEntries(
-        forms,
-        rootId,
-        text.dashboardFilterAllForms,
-        widgetQuestionIds(widgets)
-      ),
+    () => offeredEntries(forms, rootId, text.dashboardFilterAllForms, widgetQuestionIds(widgets)),
     [forms, rootId, text.dashboardFilterAllForms, widgets]
   );
   const scopes = [
@@ -143,15 +135,11 @@ const DashboardQuestionFilters = ({ sources, widgets, value, onChange }) => {
   const [open, setOpen] = useState(false);
 
   const describe = (entry) =>
-    [...family, ...perForm].find(
-      (e) => e.form === entry.form && e.name === entry.name
-    );
+    [...family, ...perForm].find((e) => e.form === entry.form && e.name === entry.name);
 
   return (
     <div className="builder-question-filters">
-      <div className="builder-inspector-sublabel">
-        {text.dashboardFilterQuestions}
-      </div>
+      <div className="builder-inspector-sublabel">{text.dashboardFilterQuestions}</div>
       {value.map((entry) => {
         const known = describe(entry);
         const isFamily = entry.form === rootId;
@@ -164,30 +152,19 @@ const DashboardQuestionFilters = ({ sources, widgets, value, onChange }) => {
             data-testid={`question-filter-entry-${entry.form}-${entry.name}`}
           >
             <div className="builder-question-filter-head">
-              <span>
-                {known
-                  ? titleOf(known)
-                  : `${entry.name} ${text.dashboardFilterGone}`}
-              </span>
+              <span>{known ? titleOf(known) : `${entry.name} ${text.dashboardFilterGone}`}</span>
               <Button
                 size="small"
                 type="text"
                 icon={<DeleteOutlined />}
-                aria-label={`${text.dashboardFilterRemove} ${
-                  known ? titleOf(known) : entry.name
-                }`}
+                aria-label={`${text.dashboardFilterRemove} ${known ? titleOf(known) : entry.name}`}
                 onClick={() => onChange(value.filter((e) => e !== entry))}
               />
             </div>
-            {known?.group && (
-              <div className="builder-question-filter-covers">
-                {known.group}
-              </div>
-            )}
+            {known?.group && <div className="builder-question-filter-covers">{known.group}</div>}
             {isFamily && group.length > 0 && (
               <div className="builder-question-filter-covers">
-                {text.dashboardFilterCovers}{" "}
-                {group.map((q) => q.form.name).join(", ")}
+                {text.dashboardFilterCovers} {group.map((q) => q.form.name).join(", ")}
               </div>
             )}
             {missing.length > 0 && (
@@ -195,9 +172,7 @@ const DashboardQuestionFilters = ({ sources, widgets, value, onChange }) => {
                 {missing
                   .map(
                     (seen) =>
-                      `${seen.label}: ${
-                        text.dashboardFilterOnlyOn
-                      } ${seen.forms.join(", ")}`
+                      `${seen.label}: ${text.dashboardFilterOnlyOn} ${seen.forms.join(", ")}`
                   )
                   .join("; ")}
               </div>
@@ -233,9 +208,8 @@ const DashboardQuestionFilters = ({ sources, widgets, value, onChange }) => {
 DashboardQuestionFilters.propTypes = {
   sources: PropTypes.shape({ forms: PropTypes.array }),
   widgets: PropTypes.array,
-  value: PropTypes.arrayOf(
-    PropTypes.shape({ form: PropTypes.number, name: PropTypes.string })
-  ).isRequired,
+  value: PropTypes.arrayOf(PropTypes.shape({ form: PropTypes.number, name: PropTypes.string }))
+    .isRequired,
   onChange: PropTypes.func.isRequired,
 };
 

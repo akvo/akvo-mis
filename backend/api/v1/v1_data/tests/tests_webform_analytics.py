@@ -24,9 +24,7 @@ class WebformAnalyticsTest(TestCase, ProfileTestHelperMixin):
         self.form.tenant = self.tenant
         self.form.save()
 
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
 
         self.user = self.create_user(
             email="webuser@analytics-ws.org",
