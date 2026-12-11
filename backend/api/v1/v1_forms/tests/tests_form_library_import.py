@@ -1,4 +1,5 @@
 import json
+import tempfile
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -17,7 +18,14 @@ from api.v1.v1_forms.functions import (
     import_form_definition,
 )
 from api.v1.v1_forms.models import Forms
-from api.v1.v1_forms.tasks import _tag_template_if_requested
+from api.v1.v1_forms.tasks import (
+    _tag_template_if_requested,
+    import_xlsform_job,
+)
+from api.v1.v1_forms.tests.tests_form_xlsform_import_endpoint import (
+    _build_xlsx_file,
+)
+from api.v1.v1_jobs.constants import JobStatus, JobTypes
 from api.v1.v1_jobs.models import Jobs
 from api.v1.v1_users.models import SystemUser
 
@@ -196,6 +204,65 @@ class FormLibraryImportTestCase(TestCase):
         _tag_template_if_requested(form, {"as_template": False})
         form.refresh_from_db()
         self.assertFalse(bool(form.meta) and form.meta.get("template"))
+
+    # ── XLSForm job: mode switch drives id-lock vs copy ──────────────
+
+    def _run_xlsform_job(self, stream, as_template):
+        """Create a Jobs row and run import_xlsform_job against ``stream``
+        (download is patched to a temp copy). Returns (result_dict, job)."""
+        with tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False) as tf:
+            tf.write(stream.getvalue())
+            tf.flush()
+            path = tf.name
+        job = Jobs.objects.create(
+            type=JobTypes.import_form,
+            status=JobStatus.on_progress,
+            user=self.curator,
+            info={
+                "file": "f.xlsx",
+                "form_type": "registration",
+                "parent_id": None,
+                "as_template": as_template,
+            },
+        )
+        with patch("api.v1.v1_forms.tasks.download", return_value=path):
+            import_xlsform_job(job.id)
+        job.refresh_from_db()
+        return json.loads(job.result), job
+
+    def test_xlsform_job_template_id_lock_then_workspace_copy(self):
+        # Exercises tasks.py's xls_mode switch end to end: flipping it would
+        # keep the id-lock service tests green but break this one.
+        fid = 778001
+        settings_row = ["XLS Template", f"form_{fid}", "1", "English (en)"]
+        survey = [
+            ["text", "full_name", "Full Name", "yes", None, None, None, None]
+        ]
+
+        r1, job1 = self._run_xlsform_job(
+            _build_xlsx_file(survey, settings_row=settings_row),
+            as_template=True,
+        )
+        self.assertEqual(job1.status, JobStatus.done)
+        self.assertEqual(r1["form_id"], fid)  # settings form_id honoured
+        self.assertEqual(r1["action"], "created")
+
+        # re-import the same file id as a template → update in place, no dup
+        r2, _ = self._run_xlsform_job(
+            _build_xlsx_file(survey, settings_row=settings_row),
+            as_template=True,
+        )
+        self.assertEqual(r2["action"], "updated")
+        self.assertEqual(r2["form_id"], fid)
+        self.assertEqual(Forms.objects.filter(id=fid).count(), 1)
+
+        # workspace import (no as_template) still copies → fresh id
+        r3, _ = self._run_xlsform_job(
+            _build_xlsx_file(survey, settings_row=settings_row),
+            as_template=False,
+        )
+        self.assertNotEqual(r3["form_id"], fid)
+        self.assertEqual(Forms.objects.filter(id=fid).count(), 1)
 
 
 class XlsformFormIdTestCase(SimpleTestCase):

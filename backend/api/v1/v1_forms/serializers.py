@@ -819,7 +819,8 @@ class ImportFormSerializer(serializers.Serializer):
     )
     parent_id = serializers.IntegerField(required=False)
     # FB-019: curator-only — import as a tenant-less Library template
-    # (forces create_copy + tags meta.template). Ignored for non-curators.
+    # (create_or_update id-lock + tags meta.template). Ignored for
+    # non-curators.
     as_template = serializers.BooleanField(required=False, default=False)
 
 

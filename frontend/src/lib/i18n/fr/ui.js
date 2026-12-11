@@ -599,6 +599,8 @@ const fr = {
   consoleFLAssignCategories: "Attribuer des catégories (facultatif)",
   consoleFLImportUpdateExisting: (name) =>
     `Correspond à un modèle existant et le mettra à jour : ${name}`,
+  consoleFLCategorySaveError:
+    "Impossible d'enregistrer les catégories. Veuillez réessayer.",
   consoleFLEditButton: "Modifier dans le générateur",
   consoleFLAddMonitoring: "Ajouter un formulaire de suivi",
   consoleFLBack: "Retour à la bibliothèque",

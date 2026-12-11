@@ -14,6 +14,7 @@ import {
 import { InboxOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../../lib";
+import { useNotification } from "../../../util/hooks";
 import "./ImportFormModal.scss";
 
 const { Dragger } = Upload;
@@ -58,6 +59,7 @@ const ImportFormModal = ({
   title,
 }) => {
   const navigate = useNavigate();
+  const { notify } = useNotification();
 
   // step: upload | review | importing | done | failed
   const [step, setStep] = useState("upload");
@@ -97,7 +99,10 @@ const ImportFormModal = ({
 
   const searchParentForms = useCallback(
     (search) => {
-      const params = new URLSearchParams({ page: 1 });
+      // page_size=100 (the paginator max): the library endpoint also returns
+      // the curator's drafts, so a default page of 10 could hide all the
+      // published roots behind the client-side published filter below.
+      const params = new URLSearchParams({ page: 1, page_size: 100 });
       if (search) {
         params.set("search", search);
       }
@@ -294,6 +299,7 @@ const ImportFormModal = ({
       : Boolean(preflight?.parent?.required);
 
   const saveTemplateCategories = (ids) => {
+    const previous = templateCats;
     setTemplateCats(ids);
     if (!importedForm?.id) {
       return;
@@ -302,7 +308,12 @@ const ImportFormModal = ({
       .post(`/manage/forms/library/${importedForm.id}/categories`, {
         category_ids: ids,
       })
-      .catch(() => {});
+      .catch(() => {
+        // Revert the optimistic Select so the curator never sees categories
+        // that were not persisted.
+        setTemplateCats(previous);
+        notify({ type: "error", message: text.consoleFLCategorySaveError });
+      });
   };
 
   const renderUploadStep = () => (
@@ -496,6 +507,17 @@ const ImportFormModal = ({
           type="warning"
           title={text.formBuilderImportWarningsTitle}
         />
+
+        {asTemplate && matchExists && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 12 }}
+            message={text.consoleFLImportUpdateExisting(
+              preflight.match.form?.name
+            )}
+          />
+        )}
 
         <div style={{ marginBottom: 16 }}>
           <p className="import-modal-section-label">

@@ -1373,6 +1373,7 @@ const en = {
   consoleFLAssignCategories: "Assign categories (optional)",
   consoleFLImportUpdateExisting: (name) =>
     `This matches an existing template and will update it: ${name}`,
+  consoleFLCategorySaveError: "Could not save categories. Please try again.",
   consoleFLEditButton: "Edit in Form Builder",
   consoleFLAddMonitoring: "Add monitoring form",
   consoleFLBack: "Back to library",

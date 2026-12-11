@@ -144,7 +144,7 @@ XLSForm recovers it from settings `form_id="form_{id}"` (non-numeric → fresh).
 | POST | `/api/v1/manage/forms/import` | accept `as_template=true` | `form_create` + **in-body `IsCurator` when `as_template`** |
 | POST | `/api/v1/manage/forms/import/xlsform` | accept `as_template=true` | `form_create` + **in-body `IsCurator` when `as_template`** |
 | POST | `/api/v1/manage/forms/import/preflight` | unchanged (advisory; curator already passes) | `form_create` |
-| POST | `/api/v1/manage/forms/import/xlsform/preflight` | unchanged | `form_create` |
+| POST | `/api/v1/manage/forms/import/xlsform/preflight` | now also returns `match` (id-lock warning, same shape as JSON) | `form_create` |
 | GET | `/api/v1/manage/forms/import/status/{task_id}` | unchanged | `form_create` |
 
 Behaviour when `as_template` is truthy:
@@ -365,7 +365,7 @@ Reuses FB-007/FB-016 mappings (question `type` strings, `FormTypes`,
 | Integration (backend) | Curator `POST /import` with `as_template=true` → `tenant=NULL`, `status=draft`, `meta.template=true`, file id **preserved**, appears in `library_list`; **re-import of the same file updates that template in place** (`action="updated"`, no duplicate). |
 | Integration (authz) | Non-curator with `as_template=true` → `403`; curator import of a **monitoring** file without a resolvable published-registration-**template** parent → job `failed` with the parent error; with a valid template parent → monitoring sub-row under it. |
 | Integration (isolation) | A workspace form can never be selected as the parent of an imported monitoring template (parent list is `for_user(curator)` = tenant-null). |
-| Frontend (RTL) | `ImportFormModal` in `asTemplate` mode hides the create-copy mode radio and, on a JSON form-id match, shows the template-specific "will update X" warning; done step offers "Edit template" → `/admin/form-library/{id}/edit`; console "+ New template" → "Import from file" opens it. |
+| Frontend (RTL) | `ImportFormModal` in `asTemplate` mode hides the create-copy mode radio and, on a form-id match (JSON **or** XLSForm), shows the template-specific "will update X" warning; done step offers "Edit template" → `/admin/form-library/{id}/edit`; console "+ New template" → "Import from file" opens it. |
 
 Commands: `./dc.sh exec backend python manage.py test api.v1.v1_forms`,
 `./dc.sh exec -T frontend npx eslint <changed files>`, `cd frontend && npm run test:ci`.
@@ -392,7 +392,11 @@ All resolved (see D-4):
 **Backend**
 1. [x] `api/v1/v1_forms/views.py` — `import_definition` + `import_xlsform`:
    read `as_template`; if truthy require `IsCurator` (403 else) and add
-   `as_template` to `Jobs.info`. Mode stays `create_or_update` (id-lock).
+   `as_template` to `Jobs.info`. Mode stays `create_or_update` (id-lock). The
+   parse-and-gate is a shared helper `_curator_template_flag`; the preflight
+   match block is a shared helper `_import_match_info`, now called by **both**
+   the JSON and XLSForm preflights so a template re-import warns before
+   overwriting a live template.
 2. [x] `api/v1/v1_forms/tasks.py` — `_tag_template_if_requested` called by
    `import_form_job` + `import_xlsform_job`: if `info.get("as_template")` and
    `form.parent_id is None` → `form.meta = {**(meta or {}), "template": True}`.
@@ -405,27 +409,32 @@ All resolved (see D-4):
    silently dropped the id and made every XLSForm re-import create a duplicate;
    that was the bug.) `tasks.py` `import_xlsform_job` uses `create_or_update`
    for the template path only.
-5. [x] Tests — `tests_form_library_import.py` (9 tests: curator gate on JSON +
+5. [x] Tests — `tests_form_library_import.py` (10 tests: curator gate on JSON +
    XLSForm, job flagged `create_or_update`, tenant-less/draft/tagged root with
    file id preserved, re-import updates the same template in place, monitoring
    child not tagged, no-flag leaves `meta` untouched, `_parse_form_id` variants,
-   `build_form_payload` carries form_id).
+   `build_form_payload` carries form_id, **and a job-level test that runs
+   `import_xlsform_job` with a `form_id="form_{id}"` workbook: `as_template`
+   id-locks (created → updated, no dup), workspace path copies to a fresh id**).
 
 **Frontend**
 6. [x] `src/pages/form-builder/components/ImportFormModal.jsx` — optional props
    `asTemplate` (send `as_template=true`, hide the create-copy mode radio, show
-   a template "will update X" warning on an id match), monitoring parent list
-   sourced from the
-   library endpoint (published registration templates), `onEdit`/`title` to
-   replace the hard-coded `/control-center/...` done-navigation, and (template
+   a template "will update X" warning on an id match in **both** the JSON and
+   XLSForm review steps), monitoring parent list sourced from the library
+   endpoint (published registration templates) with `page_size=100` so the
+   published roots are not hidden behind the default page of 10, `onEdit`/`title`
+   to replace the hard-coded `/control-center/...` done-navigation, and (template
    mode, registration root) an optional category multi-select on the success
-   step that POSTs to `library/{id}/categories`.
+   step that POSTs to `library/{id}/categories` and, on failure, reverts the
+   optimistic Select and notifies (`useNotification`).
 7. [x] `src/pages/admin/FormLibraryConsole.jsx` — "Import from file" in
    `newTemplateItems`; renders `<ImportFormModal asTemplate .../>` passing the
    loaded `categories` and `onEdit` → `/admin/form-library/{id}/edit`; on close
    `loadTemplates()` + `loadCategories()`.
 8. [x] `lib/i18n/{en,fr,es}/ui.js` — strings for the menu item / modal title /
-   category step / "will update X" warning (+ ui-text snapshot updated).
+   category step / "will update X" warning / category-save error
+   (+ ui-text snapshot updated).
 9. [ ] Frontend RTL test — deferred: the changes are prop wiring over the
    existing modal (backend holds the gated logic, covered in §9), and the
    App-integration RTL suite is pre-existing-red on a d3-scale ESM load issue.
