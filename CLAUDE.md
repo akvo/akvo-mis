@@ -22,9 +22,9 @@ Examples:
 ```bash
 # Correct
 ./dc.sh exec backend python manage.py migrate
-./dc.sh exec backend flake8
-./dc.sh exec frontend npm run lint
-./dc-mobile.sh exec mobile npm test
+make check PART=backend
+make check PART=frontend
+./dc-mobile.sh exec app npm test
 
 # Incorrect - DO NOT DO THIS
 docker-compose exec backend python manage.py migrate
@@ -138,7 +138,7 @@ Config in `frontend/.eslintrc.json` — key rules to respect when writing JS/JSX
 - **`eslint:recommended` + `plugin:react/recommended` + `plugin:prettier/recommended`**: all defaults apply — prettier formatting is enforced
 - When an early-return inside a function that also returns a cleanup/value, either return a no-op of the same shape (e.g., `return () => {};` in `useEffect`) or restructure so the function only returns one kind of value. Do not disable lint rules with `// eslint-disable-next-line` — fix the code to satisfy the rule
 
-Do not produce code that trips any of the above. Run `./dc.sh exec -T frontend npx eslint <path>` in the frontend container (NOT host) to verify.
+Do not produce code that trips any of the above. Run `make check PART=frontend` to verify.
 
 #### Form System (akvo-react-form)
 
@@ -291,9 +291,9 @@ cp env.example .env
 # Edit .env with required configuration
 ```
 
-2. Create Docker volume:
+2. Install frontend packages into the (root-owned, fresh) `node_modules` volume:
 ```bash
-docker volume create akvo-mis-docker-sync
+make deps-frontend   # make deps-app too for the mobile app
 ```
 
 3. Start services:
@@ -354,10 +354,12 @@ Common commands:
 
 #### Linting Backend
 ```bash
-./dc.sh exec backend flake8
+make check PART=backend
 ```
 
-Configuration in `backend/setup.cfg` and `backend/pylsp.toml`
+`ruff format --check`, then `ruff check` on the lines your branch changed
+(old findings never fail it). Configuration in `backend/ruff.toml`; ruff is
+pinned in `backend/requirements-dev.txt`.
 
 #### Backend dependencies
 Declared in `backend/pyproject.toml` (`[dependency-groups] dev` for test
@@ -392,9 +394,7 @@ npm run test:ci
 
 #### Linting Frontend
 ```bash
-cd frontend
-npm run lint
-npm run prettier
+make check PART=frontend
 ```
 
 Configuration in `frontend/.eslintrc.json`
@@ -403,9 +403,6 @@ Configuration in `frontend/.eslintrc.json`
 
 #### Setup
 ```bash
-# Create mobile volume
-docker volume create akvo-mis-mobile-docker-sync
-
 # Start mobile dev server
 ./dc-mobile.sh up -d
 ```
@@ -429,9 +426,7 @@ npm run android
 npm test
 npm run test:watch
 
-# Linting
-npm run lint
-npm run prettier-check
+# Format (lint with `make check PART=app` from the repo root)
 npm run prettier-write
 
 # EAS Build (Production)
@@ -531,22 +526,12 @@ Key variables in `.env`:
 
 ### Pre-Commit Checklist
 
-**Before committing any changes**, run the following checks:
-
-1. **Backend changes** - Run flake8 linter:
-```bash
-./dc.sh exec backend flake8
-```
-
-2. **Frontend changes** - Run ESLint:
-```bash
-./dc.sh exec frontend npm run lint
-```
-
-3. **Mobile app changes** - Run ESLint:
-```bash
-./dc-mobile.sh exec mobile npm run lint
-```
+Install [pre-commit](https://pre-commit.com) on the host (e.g.
+`uv tool install pre-commit`), then run `make setup` (`pre-commit install`)
+once per clone: each commit then
+checks its staged files in containers. Before pushing, run `make check`
+(add `PART=backend|frontend|app` for one part). Both need Docker, not the
+running stack.
 
 Fix any linting errors before committing. Do not commit code with linting violations.
 
@@ -565,11 +550,7 @@ Commit messages follow this format:
 ```bash
 git commit -m "[#<issue-number>] <Subject line>
 
-<body with bullet points describing changes>
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-Co-Authored-By: Claude <noreply@anthropic.com>"
+<body with bullet points describing changes>"
 ```
 
 **Example**:
@@ -582,11 +563,7 @@ git commit -m "[#136] Allow free navigation between form groups with visual indi
 - Implement color-coded visual indicators in question group list
 
 This improves UX by giving users flexibility to complete forms in any order
-while maintaining data integrity through comprehensive validation on submit.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-Co-Authored-By: Claude <noreply@anthropic.com>"
+while maintaining data integrity through comprehensive validation on submit."
 ```
 
 ## Design Documents
@@ -615,3 +592,16 @@ When implementing a feature, always check if a design document exists:
 ls doc/design/
 cat doc/design/<feature-name>.md
 ```
+
+## Code standards
+
+- Done means `make check` passes; `make check PART=docs` runs Vale on changed Markdown. Run tests with `make test` (both take `PART=backend|frontend|app`).
+- Functions ≤50 lines: one screen, readable in one pass.
+- Files ≤400 lines: a file has one job you can name.
+- Complexity ≤10, nesting ≤3: each branch is one more path to test.
+- ≤5 parameters: more means a missing object or a function doing two jobs.
+- Comments are short and say why, not what. A clear name beats a comment.
+- Every test asserts a result. Mock only external boundaries (network, time, third-party APIs).
+- A bug fix comes with a test that failed before the fix.
+- Prose: plain words, no invented shorthand. Project terms are in `GLOSSARY.md`.
+- PRs follow `.github/pull_request_template.md`. Above 400 changed lines, propose a split first.

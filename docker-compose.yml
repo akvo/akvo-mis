@@ -7,6 +7,8 @@ services:
     command: ["./run.sh"]
     volumes:
       - ./backend:/app:delegated
+      # Dev tools for `make check`/`make test`; the app itself uses /usr/local.
+      - backend-venv:/venv
     environment:
       - APP_NAME=$APP_NAME
       - APP_SHORT_NAME=$APP_SHORT_NAME
@@ -79,9 +81,39 @@ services:
       - DANGEROUSLY_DISABLE_HOST_CHECK=true
     volumes:
       - ./frontend:/app:delegated
+      - frontend-node-modules:/app/node_modules
     working_dir: /app
     depends_on:
       - backend
+  app:
+    profiles: [mobile]
+    image: akvo/akvo-node-20-alpine:20250923.063900.7ce4b53
+    command: ["./start.sh"]
+    volumes:
+      - mobile-node-modules:/app/node_modules
+      - ./app:/app:delegated
+      - ./.git:/app/.git:ro
+    working_dir: /app
+    environment:
+      - APK_NAME=${APK_NAME}
+      - APK_SHORT_NAME=${APK_SHORT_NAME}
+      - BACKEND_IP_ADDRESS=${IP_ADDRESS}
+      # Expo runs inside this container but is reached from a physical device on
+      # the LAN, so Metro must advertise the host's LAN IP in the manifest/bundle
+      # URLs instead of the container-internal 127.0.0.1. Empty is fine when only
+      # using a local emulator.
+      - REACT_NATIVE_PACKAGER_HOSTNAME=${EXPO_HOST}
+      # This app configures EAS Update (updates.url + runtimeVersion), so by
+      # default `expo start` serves a signed update manifest that requires an
+      # Expo account / EXPO_TOKEN. For local Expo Go development we have no
+      # token, so run offline: Expo serves a plain local manifest from Metro and
+      # the device loads the dev bundle directly instead of a remote update.
+      - EXPO_OFFLINE=1
+      - EXPO_TOKEN
+      - SENTRY_ENV=${SENTRY_MOBILE_ENV}
+      - SENTRY_DSN=${SENTRY_MOBILE_DSN}
+      - SENTRY_AUTH_TOKEN=${SENTRY_MOBILE_AUTH_TOKEN}
+      - WEBDOMAIN=${WEBDOMAIN}
   db:
     image: postgres:18.6-alpine
     volumes:
@@ -93,3 +125,6 @@ services:
       - 5432:5432
 volumes:
   pg-data:
+  backend-venv:
+  frontend-node-modules:
+  mobile-node-modules:
