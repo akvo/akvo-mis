@@ -471,6 +471,24 @@ def _parse_file_accept(body_accept: str) -> List[str]:
     return allowed
 
 
+def _parse_form_id(raw: Optional[str]) -> Optional[int]:
+    """Recover a numeric akvo form id from the settings form_id cell.
+
+    Accepts the akvo export convention "form_{id}" and a bare integer; any
+    other value (e.g. a KoboToolbox slug) yields None so the import creates a
+    fresh form rather than targeting an arbitrary pk.
+    """
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    if s.lower().startswith("form_"):
+        s = s[len("form_"):]
+    try:
+        return int(s)
+    except (TypeError, ValueError):
+        return None
+
+
 def _extract_column_headers(
     sheet,
 ) -> Tuple[Dict[str, int], Dict[str, str], Dict[str, str]]:
@@ -560,6 +578,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
     form_name = "Imported Form"
     version = 1
     default_language = _DEFAULT_LANG_CODE
+    form_id: Optional[int] = None
     all_languages: Set[str] = set()
 
     if ws_settings and ws_settings.max_row >= 2:
@@ -578,6 +597,13 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
         if lang_val:
             default_language = _extract_iso(lang_val).lower()
             all_languages.add(default_language)
+        # FB-019: the akvo XLSForm export writes form_id="form_{id}"; recover
+        # the numeric pk so a re-import can update that form in place (id-lock,
+        # parity with JSON). A non-numeric id (hand-authored XLSForm) → None →
+        # a fresh form is created.
+        form_id = _parse_form_id(
+            _get_cell_value(row_2, s_col_map, "form_id", "form id")
+        )
 
     # 2. Parse choices sheet
     choices_map: Dict[str, List[Dict[str, Any]]] = {}
@@ -1084,6 +1110,7 @@ def parse_xlsform(file_or_stream: Any) -> Dict[str, Any]:
 
     return {
         "form_name": form_name,
+        "form_id": form_id,
         "version": version,
         "default_language": default_language,
         "languages": sorted(list(all_languages)),
@@ -1154,7 +1181,9 @@ def build_form_payload(
 
     return {
         "_meta": None,
-        "form_id": None,
+        # Key is "id" (not "form_id"): build_form_payload output is fed through
+        # normalize_form_definition(), which reads the pk from raw["id"].
+        "id": parsed.get("form_id"),
         "name": parsed.get("form_name", "Imported Form"),
         "description": None,
         "type": type_val,

@@ -594,6 +594,13 @@ const fr = {
   consoleFLNewTemplate: "Nouveau modèle",
   consoleFLFromWorkspace: "Sélectionner depuis un espace existant",
   consoleFLFromScratch: "À partir de zéro (Générateur de formulaires)",
+  consoleFLFromImport: "Importer depuis un fichier",
+  consoleFLImportTitle: "Importer un modèle",
+  consoleFLAssignCategories: "Attribuer des catégories (facultatif)",
+  consoleFLImportUpdateExisting: (name) =>
+    `Correspond à un modèle existant et le mettra à jour : ${name}`,
+  consoleFLCategorySaveError:
+    "Impossible d'enregistrer les catégories. Veuillez réessayer.",
   consoleFLEditButton: "Modifier dans le générateur",
   consoleFLAddMonitoring: "Ajouter un formulaire de suivi",
   consoleFLBack: "Retour à la bibliothèque",
