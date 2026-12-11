@@ -88,6 +88,11 @@
       "react-app/jest"
     ]
   },
+  "jest": {
+    "collectCoverageFrom": [
+      "src/**/*.{js,jsx}"
+    ]
+  },
   "browserslist": {
     "production": [
       ">0.2%",

@@ -604,8 +604,7 @@ Object {
     "errorURL": <React.Fragment>
       Please check the URL again or let us take you back to the 
       Test App
-       
-      homepage
+       homepage
     </React.Fragment>,
     "errorUnknown": "An unknown error occurred",
     "errorUserLoad": "Failed to load user data",
@@ -1085,14 +1084,12 @@ Object {
     "mobilePanelAddDesc": <React.Fragment>
       This page allows you to add mobile data collectors to the 
       Test App
-       
-      platform.
+       platform.
     </React.Fragment>,
     "mobilePanelEditDesc": <React.Fragment>
       This page allows you to edit mobile data collectors to the 
       Test App
-       
-      platform.
+       platform.
     </React.Fragment>,
     "mobilePanelText": <React.Fragment>
       This is where you :
@@ -1941,14 +1938,12 @@ Object {
       .
     </React.Fragment>,
     "editEntityTypeDesc": <React.Fragment>
-      Esta página le permite editar el tipo de entidad de la plataforma
-       
+      Esta página le permite editar el tipo de entidad de la plataforma 
       Test App
       .
     </React.Fragment>,
     "editOrgDesc": <React.Fragment>
-      Esta página le permite editar las organizaciones de la plataforma
-       
+      Esta página le permite editar las organizaciones de la plataforma 
       Test App
       .
     </React.Fragment>,
@@ -1983,7 +1978,8 @@ Object {
     "errorPageNA": "Vaya, esta página no está disponible",
     "errorSomething": "Algo salió mal",
     "errorURL": <React.Fragment>
-      Por favor, verifique la URL de nuevo o permítanos llevarle de vuelta a la página de inicio de 
+      Por favor, verifique la URL de nuevo o permítanos llevarle de vuelta a la página de inicio de
+       
       Test App
        
     </React.Fragment>,
@@ -2544,8 +2540,7 @@ Object {
       Aquí es donde usted :
       <ul>
         <li>
-          Ve las aprobaciones de datos pendientes que esperan su aprobación
-           
+          Ve las aprobaciones de datos pendientes que esperan su aprobación 
         </li>
         <li>
           Ve las aprobaciones pendientes de sus aprobadores subordinados
@@ -2780,8 +2775,7 @@ Object {
     "activateVerifiedTitle": "E-mail vérifié",
     "activateVerifying": "Vérification de votre e-mail…",
     "addAdmDesc": <React.Fragment>
-      Cette page vous permet d'ajouter une administration à la plateforme
-       
+      Cette page vous permet d'ajouter une administration à la plateforme 
       Test App
       .
     </React.Fragment>,
@@ -2789,8 +2783,7 @@ Object {
     "addAttachment": "Ajouter une pièce jointe",
     "addAttachmentDesc": "Ajouter une nouvelle pièce jointe au lot",
     "addAttributeDesc": <React.Fragment>
-      Cette page vous permet d'ajouter un attribut à la plateforme
-       
+      Cette page vous permet d'ajouter un attribut à la plateforme 
       Test App
       .
     </React.Fragment>,
@@ -2812,8 +2805,7 @@ Object {
     "addNewUser": "Ajouter un nouvel utilisateur",
     "addOptionButton": "Ajouter une option",
     "addOrgDesc": <React.Fragment>
-      Cette page vous permet d'ajouter des organisations à la plateforme
-       
+      Cette page vous permet d'ajouter des organisations à la plateforme 
       Test App
       .
     </React.Fragment>,
@@ -2822,8 +2814,7 @@ Object {
     "addRoleDescription": [Function],
     "addUser": "Ajouter un utilisateur",
     "addUserDescription": <React.Fragment>
-      Cette page vous permet d'ajouter des utilisateurs à la plateforme
-       
+      Cette page vous permet d'ajouter des utilisateurs à la plateforme 
       Test App
       . Vous pourrez uniquement ajouter des utilisateurs pour les régions relevant de votre juridiction.
       <br />
@@ -3300,8 +3291,7 @@ Object {
     "draftUpdatedByPrefix": "par",
     "dropFile": "Déposez votre fichier ici",
     "editAdmDesc": <React.Fragment>
-      Cette page vous permet de modifier l'administration de la plateforme
-       
+      Cette page vous permet de modifier l'administration de la plateforme 
       Test App
       .
     </React.Fragment>,
@@ -3310,8 +3300,7 @@ Object {
     "editAttachment": "Modifier la pièce jointe",
     "editAttachmentDesc": "Remplacer la pièce jointe existante par une nouvelle",
     "editAttributeDesc": <React.Fragment>
-      Cette page vous permet de modifier l'attribut de la plateforme
-       
+      Cette page vous permet de modifier l'attribut de la plateforme 
       Test App
       .
     </React.Fragment>,
@@ -3320,20 +3309,17 @@ Object {
     "editEntity": "Modifier l'entité",
     "editEntityData": "Modifier les données",
     "editEntityDesc": <React.Fragment>
-      Cette page vous permet de modifier l'entité de la plateforme
-       
+      Cette page vous permet de modifier l'entité de la plateforme 
       Test App
       .
     </React.Fragment>,
     "editEntityTypeDesc": <React.Fragment>
-      Cette page vous permet de modifier le type d'entité de la plateforme
-       
+      Cette page vous permet de modifier le type d'entité de la plateforme 
       Test App
       .
     </React.Fragment>,
     "editOrgDesc": <React.Fragment>
-      Cette page vous permet de modifier les organisations de la plateforme
-       
+      Cette page vous permet de modifier les organisations de la plateforme 
       Test App
       .
     </React.Fragment>,
@@ -3848,12 +3834,14 @@ Object {
     "mobileLevelRequired": "Le niveau est obligatoire",
     "mobileNameRequired": "Le nom est obligatoire",
     "mobilePanelAddDesc": <React.Fragment>
-      Cette page vous permet d'ajouter des collecteurs de données mobiles à la plateforme 
+      Cette page vous permet d'ajouter des collecteurs de données mobiles à la plateforme
+       
       Test App
        .
     </React.Fragment>,
     "mobilePanelEditDesc": <React.Fragment>
-      Cette page vous permet de modifier les collecteurs de données mobiles sur la plateforme 
+      Cette page vous permet de modifier les collecteurs de données mobiles sur la plateforme
+       
       Test App
        .
     </React.Fragment>,
@@ -3929,8 +3917,7 @@ Object {
       C'est ici que vous :
       <ul>
         <li>
-          Consultez les approbations de données en attente de votre approbation
-           
+          Consultez les approbations de données en attente de votre approbation 
         </li>
         <li>
           Consultez les approbations en attente de vos approbateurs subordonnés

@@ -1,4 +1,5 @@
 [run]
+source = .
 branch = True
 omit = */__init__*
        */test*.py
@@ -18,6 +19,8 @@ source =
     .
 
 [report]
+# Report untested files in dirs without __init__.py too (utils/ has none).
+include_namespace_packages = True
 precision = 1
 show_missing = True
 ignore_errors = True
