@@ -74,6 +74,8 @@ frontend_build() {
     sed 's/"warn"/"error"/g' <frontend/.eslintrc.json >frontend/.eslintrc.prod.json
     sed "s/\"##CACHE_VERSION##\"/\"${CI_COMMIT}\"/g" <frontend/public/service-worker.template.js >frontend/public/service-worker.js
 
+    # Fresh node_modules volume is root-owned; this hands it to the checkout owner.
+    make deps-frontend
     dc -f docker-compose.yml run \
         --rm \
         --no-deps \
