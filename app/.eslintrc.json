@@ -12,7 +12,16 @@
     "ecmaVersion": 12,
     "sourceType": "module"
   },
-  "plugins": ["react", "react-native", "react-hooks", "jest", "import", "export", "jsx-a11y"],
+  "plugins": [
+    "react",
+    "react-native",
+    "react-hooks",
+    "jest",
+    "import",
+    "export",
+    "jsx-a11y",
+    "sonarjs"
+  ],
   "overrides": [
     {
       "files": ["**/*.test.js", "**/*.test.jsx"],
@@ -24,6 +33,24 @@
       "files": ["**/*.test.js", "**/*.test.jsx", "**/test-helpers/**"],
       "rules": {
         "import/no-extraneous-dependencies": "off"
+      }
+    },
+    {
+      // Long describe blocks and fixtures are normal in tests.
+      "files": [
+        "**/*.test.js",
+        "**/*.test.jsx",
+        "**/__tests__/**",
+        "**/__test__/**",
+        "**/test-helpers/**"
+      ],
+      "rules": {
+        "complexity": "off",
+        "max-depth": "off",
+        "max-lines-per-function": "off",
+        "max-lines": "off",
+        "max-params": "off",
+        "sonarjs/cognitive-complexity": "off"
       }
     }
   ],
@@ -44,6 +71,13 @@
     ],
     // handle for _array results from SQLite
     "no-underscore-dangle": ["error", { "allow": ["_array"] }],
-    "react/forbid-prop-types": ["error", { "forbid": ["any"] }]
+    "react/forbid-prop-types": ["error", { "forbid": ["any"] }],
+    // Size limits: old code is shielded by the reviewdog ratchet in `make check`, not by "warn".
+    "complexity": ["error", 10],
+    "max-depth": ["error", 3],
+    "max-lines-per-function": ["error", 50],
+    "max-lines": ["error", 400],
+    "max-params": ["error", 5],
+    "sonarjs/cognitive-complexity": ["error", 15]
   }
 }

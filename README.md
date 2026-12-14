@@ -341,59 +341,41 @@ breaks: [`doc/notes/platform-console.md`](doc/notes/platform-console.md).
 
 #### Start
 
-The frontend's `node_modules` live in a named Docker volume that is declared
-`external`, so Docker never creates it automatically. On **every** operating
-system (Linux, macOS and Windows) you must create it once before the first run,
-otherwise `docker compose up` aborts with an _"external volume not found"_
-error:
-
-```bash
-docker volume create akvo-mis-docker-sync
-```
-
-Then start the stack:
-
 ```bash
 ./dc.sh up -d
 ```
 
-> **Note:** the separate `docker-sync` tool is **not** required on any OS — the
-> stack uses this named volume with native bind mounts. The legacy
-> `docker-sync.yml` in the repo is only an optional file-sync accelerator for
-> macOS/Windows Docker Desktop and can be ignored.
+The frontend's `node_modules` live in the `frontend-node-modules` volume, which
+Compose creates per project (`<COMPOSE_PROJECT_NAME>_frontend-node-modules`).
 
 > **Already have a `pg-data` volume from before the PostgreSQL 18 bump?** It
 > holds a PostgreSQL 12 data directory, which 18 will not read, and the mount
 > point moved to `/var/lib/postgresql`. Dump it once before switching:
 > [doc/notes/postgres-18-upgrade.md](doc/notes/postgres-18-upgrade.md).
 
-##### Adjusting volume permissions on Linux
+##### First start: `node_modules` volume ownership
 
-On a standard Docker Engine setup the frontend container runs as `root` and
-installs `node_modules` into the volume without trouble. On some Linux
-configurations — **rootless Docker**, **user-namespace remapping**, or an
-**SELinux-enforcing** host — the container cannot write into the freshly
-created (root-owned) volume, and startup fails with a _permission denied_ /
-`EACCES` error while installing dependencies.
-
-If that happens, fix the volume's ownership with a throwaway container — no
-`sudo`, and no need to touch `/var/lib/docker/volumes` directly:
+The frontend container runs as the owner of `./frontend` (your host user),
+but Compose creates the `node_modules` volume owned by root, so the first
+`yarn install` fails with _permission denied_ / `EACCES`. Before the first
+`./dc.sh up -d` (and after any `./dc.sh down -v`), let make hand the volume
+over and install the packages:
 
 ```bash
-# Own the volume as your host user (fixes rootless / userns-remap setups)
-docker run --rm -v akvo-mis-docker-sync:/data alpine \
-    chown -R "$(id -u):$(id -g)" /data
+make deps-frontend
+make deps-app        # only if you work on the mobile app
 ```
 
-On an **SELinux** host the volume is readable but mislabeled; relabel it for
-container access instead (run on the host, where `chcon` is available):
+##### Commit hooks
+
+The pre-commit hooks lint each commit's staged files in containers. They need
+only [pre-commit](https://pre-commit.com) on the host (e.g.
+`uv tool install pre-commit` or `pipx install pre-commit`). Install the hooks
+once per clone:
 
 ```bash
-sudo chcon -Rt svirt_sandbox_file_t \
-    "$(docker volume inspect akvo-mis-docker-sync --format '{{.Mountpoint}}')"
+make setup
 ```
-
-Then re-run `./dc.sh up -d`.
 
 The development site should be running at: [localhost:3000](http://localhost:3000). Any endpoints with prefix
 
@@ -403,7 +385,7 @@ The development site should be running at: [localhost:3000](http://localhost:300
 Network Config:
 
 - [setupProxy.js](https://github.com/akvo/akvo-mis/blob/main/frontend/src/setupProxy.js)
-- [mainnetwork](https://github.com/akvo/akvo-mis/blob/docker-compose.override.yml#L4-L8) container setup
+- [mainnetwork](https://github.com/akvo/akvo-mis/blob/main/docker-compose.dev.yml#L4-L12) container setup
 
 Add New User and Seed Master Data:
 
@@ -530,16 +512,9 @@ Available containers:
 
 ```bash
 ./dc.sh down -t1
-docker volume rm akvo-mis-docker-sync
 ```
 
 ## Mobile App Development
-
-For initial run, you need to create a separate docker volume.
-
-```bash
-docker volume create akvo-mis-mobile-docker-sync
-```
 
 ```bash
 ./dc-mobile.sh up -d

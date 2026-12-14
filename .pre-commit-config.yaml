@@ -1,0 +1,26 @@
+# Same container commands as `make check`, on staged files only. Run
+# `make setup` once per clone. Serial: parallel hooks would install into one
+# volume at once.
+# shortcut: file names with spaces split into two args, fine while the repo has none.
+repos:
+  - repo: local
+    hooks:
+      - id: check-backend
+        name: backend (make check)
+        entry: bash -c 'make -s check PART=backend FILES="${*#backend/}"' --
+        language: system
+        files: ^backend/.*\.py$
+        exclude: /migrations/
+        require_serial: true
+      - id: check-frontend
+        name: frontend (make check)
+        entry: bash -c 'make -s check PART=frontend FILES="${*#frontend/}"' --
+        language: system
+        files: ^frontend/src/.*\.jsx?$
+        require_serial: true
+      - id: check-app
+        name: app (make check)
+        entry: bash -c 'make -s check PART=app FILES="${*#app/}"' --
+        language: system
+        files: ^app/src/.*\.jsx?$
+        require_serial: true
