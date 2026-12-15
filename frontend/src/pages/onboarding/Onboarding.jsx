@@ -12,6 +12,7 @@ import { baseDomain, workspaceUrl } from "../../util/tenant";
 import LandingShell from "../landing/LandingShell";
 import HeroDotField from "../landing/HeroDotField";
 import Turnstile from "../../components/Turnstile";
+import HoverTooltip from "../../components/HoverTooltip";
 
 // LP-002 guided onboarding wizard (route + card style, D-4), extended by LP-004
 // with live Form Library categories and a starter-forms step, and LP-005 with an
@@ -530,16 +531,6 @@ const Onboarding = () => {
     selected
       ? "flex w-full items-center gap-3 rounded-xl border-2 border-brand bg-brand-light px-4 py-3 text-left font-semibold text-brand-text"
       : "flex w-full items-center gap-3 rounded-xl border border-brand-border bg-bg-secondary px-4 py-3 text-left text-text-secondary hover:border-brand dark:bg-white/5 dark:text-gray-300";
-  // A brand-tinted hover/focus tooltip in pure Tailwind (no antd): the row is a
-  // `group`, this sits absolutely above it and fades in on group-hover /
-  // group-focus-within. `pointer-events-none` so it never blocks the click.
-  const tooltipCls =
-    "pointer-events-none absolute bottom-full left-4 z-20 mb-2 max-w-xs" +
-    " whitespace-normal break-words rounded-lg bg-brand-deep px-3 py-2" +
-    " text-left text-sm font-normal text-white opacity-0 shadow-lg" +
-    " transition-opacity duration-150 group-hover:opacity-100" +
-    " group-focus-within:opacity-100";
-
   return (
     <LandingShell showCta={false} showLogin>
       <section className="relative flex flex-1 items-center justify-center overflow-hidden bg-brand-deep px-4 py-12 sm:px-6">
@@ -648,11 +639,7 @@ const Onboarding = () => {
                                 {ticked ? "✓" : ""}
                               </span>
                               <span className="flex-1">{t.name}</span>
-                              {t.description ? (
-                                <span role="tooltip" className={tooltipCls}>
-                                  {t.description}
-                                </span>
-                              ) : null}
+                              <HoverTooltip text={t.description} />
                             </button>
                             {children.length > 0 ? (
                               <ul className="ml-12 mt-1 flex flex-col gap-1">
@@ -671,14 +658,7 @@ const Onboarding = () => {
                                         {last ? "└─" : "├─"}
                                       </span>
                                       <span>{child.name}</span>
-                                      {child.description ? (
-                                        <span
-                                          role="tooltip"
-                                          className={tooltipCls}
-                                        >
-                                          {child.description}
-                                        </span>
-                                      ) : null}
+                                      <HoverTooltip text={child.description} />
                                     </li>
                                   );
                                 })}

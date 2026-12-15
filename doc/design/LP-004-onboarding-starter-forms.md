@@ -222,7 +222,11 @@ flowchart LR
   parent selects the whole family). Pure form names, no role labels, no badge.
   Each row's **description shows on hover/focus** via a pure-Tailwind
   `group`/`group-hover` tooltip (brand-tinted, `role="tooltip"`, no antd; only
-  rendered when the form has a description) — added 2026-12-14.
+  rendered when the form has a description) — added 2026-12-14. The tooltip is
+  the reusable `components/HoverTooltip.jsx`: a long description is capped
+  (`max-h-48`) and **scrolls inside the box** (body is `block` — inline elements
+  ignore `max-height`/`overflow`), with a downward caret kept outside the scroll
+  box so `overflow` cannot clip it (2026-12-15).
   **When the chosen path offers no templates** (the "Something else / skip" tile,
   or a category with none) the step is **auto-skipped** — `advance`/`back` jump
   straight between step 1 and step 3 — rather than showing a dead empty screen
