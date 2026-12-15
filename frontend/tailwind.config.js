@@ -11,6 +11,10 @@ module.exports = {
     "./src/pages/landing/**/*.{js,jsx}",
     "./src/pages/onboarding/**/*.{js,jsx}",
     "./src/components/Turnstile.jsx",
+    // Landing-scoped shared components must be scanned here, or their Tailwind
+    // classes are purged from the #landing build and render unstyled (e.g. the
+    // tooltip would show at full size with no hidden/opacity state).
+    "./src/components/HoverTooltip.jsx",
   ],
   important: "#landing",
   corePlugins: { preflight: false },

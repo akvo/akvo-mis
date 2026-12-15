@@ -140,6 +140,34 @@ Config in `frontend/.eslintrc.json` — key rules to respect when writing JS/JSX
 
 Do not produce code that trips any of the above. Run `./dc.sh exec -T frontend npx eslint <path>` in the frontend container (NOT host) to verify.
 
+#### Scoped Tailwind (landing / onboarding only) — `frontend/tailwind.config.js`
+
+Tailwind is **not** global here. It is deliberately scoped to the public
+landing/onboarding surface so it never touches the Ant Design app:
+`important: "#landing"` (every utility only applies under `<div id="landing">`),
+`corePlugins.preflight: false`, and `darkMode: "class"` (public pages stay light;
+`dark:` utilities never fire because nothing adds a `.dark` ancestor).
+
+**The trap: the `content` array is an explicit allow-list, not `src/**`.** It
+scans only `src/pages/landing/**`, `src/pages/onboarding/**`, and a handful of
+**named component files** (e.g. `src/components/Turnstile.jsx`,
+`src/components/HoverTooltip.jsx`). Any file that uses Tailwind classes but is
+**not** in `content` has its classes **purged from the build** — the element
+renders **unstyled** (e.g. a tooltip with no `opacity-0`/`max-h` shows at full
+size, always visible). This is silent: there is no error.
+
+Rules when writing Tailwind for the landing/onboarding surface:
+- A new file that uses Tailwind classes (a component, helper, etc.) **must** be
+  added to `content` in `frontend/tailwind.config.js`, or moved under
+  `src/pages/onboarding/**` / `src/pages/landing/**` (already scanned). Prefer
+  adding the exact file path (as `Turnstile.jsx` / `HoverTooltip.jsx` are listed)
+  over a broad `src/components/**` glob, which would pull unrelated classes into
+  the `#landing` build.
+- Changing `tailwind.config.js` needs a **dev-server restart** to rebuild the CSS
+  (`./dc.sh restart frontend`); it is not hot-reloaded.
+- **Jest cannot catch this** — unit tests don't run the Tailwind build, so a
+  purged-class bug stays green. Always verify Tailwind UI in the browser.
+
 #### Form System (akvo-react-form)
 
 The frontend uses `akvo-react-form` (v2.7.0) - a custom Akvo library for building dynamic webforms.
