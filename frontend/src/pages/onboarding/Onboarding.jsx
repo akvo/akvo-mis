@@ -12,6 +12,7 @@ import { baseDomain, workspaceUrl } from "../../util/tenant";
 import LandingShell from "../landing/LandingShell";
 import HeroDotField from "../landing/HeroDotField";
 import Turnstile from "../../components/Turnstile";
+import HoverTooltip from "../../components/HoverTooltip";
 
 // LP-002 guided onboarding wizard (route + card style, D-4), extended by LP-004
 // with live Form Library categories and a starter-forms step, and LP-005 with an
@@ -530,7 +531,6 @@ const Onboarding = () => {
     selected
       ? "flex w-full items-center gap-3 rounded-xl border-2 border-brand bg-brand-light px-4 py-3 text-left font-semibold text-brand-text"
       : "flex w-full items-center gap-3 rounded-xl border border-brand-border bg-bg-secondary px-4 py-3 text-left text-text-secondary hover:border-brand dark:bg-white/5 dark:text-gray-300";
-
   return (
     <LandingShell showCta={false} showLogin>
       <section className="relative flex flex-1 items-center justify-center overflow-hidden bg-brand-deep px-4 py-12 sm:px-6">
@@ -621,11 +621,13 @@ const Onboarding = () => {
                                 ticking it selects the whole family. The
                                 monitoring children below are a read-only tree,
                                 not independently selectable. */}
+                            {/* The row is a `group`; the form's description (if
+                                any) shows as a Tailwind tooltip on hover/focus. */}
                             <button
                               type="button"
                               aria-pressed={ticked}
                               onClick={() => toggleTemplate(t.id)}
-                              className={tileCls(ticked)}
+                              className={`${tileCls(ticked)} group relative`}
                             >
                               <span
                                 className={
@@ -637,6 +639,7 @@ const Onboarding = () => {
                                 {ticked ? "✓" : ""}
                               </span>
                               <span className="flex-1">{t.name}</span>
+                              <HoverTooltip text={t.description} />
                             </button>
                             {children.length > 0 ? (
                               <ul className="ml-12 mt-1 flex flex-col gap-1">
@@ -645,7 +648,8 @@ const Onboarding = () => {
                                   return (
                                     <li
                                       key={child.id}
-                                      className="flex items-center gap-2 text-sm text-text-muted dark:text-gray-400"
+                                      tabIndex={child.description ? 0 : null}
+                                      className="group relative flex items-center gap-2 text-sm text-text-muted dark:text-gray-400"
                                     >
                                       <span
                                         aria-hidden="true"
@@ -654,6 +658,7 @@ const Onboarding = () => {
                                         {last ? "└─" : "├─"}
                                       </span>
                                       <span>{child.name}</span>
+                                      <HoverTooltip text={child.description} />
                                     </li>
                                   );
                                 })}

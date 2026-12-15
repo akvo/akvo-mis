@@ -601,8 +601,9 @@ def register_form_library(request, version):
     """Public starter-forms catalogue for the onboarding wizard (LP-004).
 
     Published registration templates grouped by their FormCategory, each with
-    its published monitoring children as {id, name} -- names/ids only, never
-    question structure (shown as a read-only tree in the wizard). A
+    its published monitoring children as {id, name, description} -- names, ids
+    and descriptions only (the description is shown on hover), never question
+    structure (shown as a read-only tree in the wizard). A
     category with no published template is omitted, and an uncategorised
     template is not surfaced (the wizard groups by category). The register
     POST remains the only write; this read only spares a pre-auth visitor a
@@ -625,10 +626,14 @@ def register_form_library(request, version):
     by_category = {}
     for tpl in templates:
         # The monitoring children shown beneath the registration form as a
-        # read-only tree -- names/ids only, never question structure. Filtered
-        # and ordered in Python off the prefetch; the catalogue is small.
+        # read-only tree -- names/ids/descriptions only, never question
+        # structure. Filtered and ordered in Python off the prefetch; small.
         children = [
-            {"id": child.id, "name": child.name}
+            {
+                "id": child.id,
+                "name": child.name,
+                "description": child.description,
+            }
             for child in sorted(tpl.children.all(), key=lambda c: c.id)
             if child.status == FormStatus.published
         ]
@@ -646,6 +651,7 @@ def register_form_library(request, version):
                 {
                     "id": tpl.id,
                     "name": tpl.name,
+                    "description": tpl.description,
                     "children": children,
                 }
             )
