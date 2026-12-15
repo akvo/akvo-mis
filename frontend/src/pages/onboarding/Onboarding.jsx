@@ -661,6 +661,7 @@ const Onboarding = () => {
                                   return (
                                     <li
                                       key={child.id}
+                                      tabIndex={child.description ? 0 : null}
                                       className="group relative flex items-center gap-2 text-sm text-text-muted dark:text-gray-400"
                                     >
                                       <span
