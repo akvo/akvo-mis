@@ -41,7 +41,6 @@ dependencies = [
 dev = [
     "django-extensions>=4.1,<5",
     "django-dbml>=1.2.0,<2",
-    "flake8>=7.4.1,<8",
     # display tracebacks correctly in parallel test runner
     "tblib>=3.2.2,<4",
     # code coverage
@@ -51,6 +50,7 @@ dev = [
     "debugpy>=1.8.22,<2",
     "msgpack>=1.1.2,<2",
     "requests-mock>=1.12.1,<2",
+    "ruff==0.17.6",
 ]
 
 [tool.uv]

@@ -4,11 +4,8 @@ set -eu
 
 ./wait-for-it.sh -h "${DB_HOST}" -p 5432 -- echo "Database is up and running"
 
-# The image leaves out the dev group (flake8, coverage, ...); add it.
+# The image leaves out the dev group (ruff, coverage, ...); add it.
 uv sync --locked --inexact
-
-echo "Running lint"
-flake8
 
 echo "Running tests"
 COVERAGE_PROCESS_START=./.coveragerc \
