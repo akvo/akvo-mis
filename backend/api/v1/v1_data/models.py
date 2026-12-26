@@ -171,6 +171,12 @@ class FormData(SoftDeletes):
 
     @property
     def has_approval(self):
+        return self.approver_roles().exists()
+
+    def approver_roles(self):
+        """Roles that may approve this data: approve access on its
+        administration or an ancestor, held by a user who is assigned to
+        its form or parent form."""
         # Use administration_id to avoid lazy loading issues with draft manager
         # Get the actual ID value, not the related object
         admin_id = self.administration_id
@@ -183,22 +189,17 @@ class FormData(SoftDeletes):
         if administration.parent:
             ancestors = administration.ancestors.all()
             administrations = list(ancestors) + [administration]
-        # Check if there are any user roles with approve access
+        # Find the user roles with approve access
         # for this form and administration
         forms = [self.form]
         # if the form has a parent, add the parent form
         if self.form.parent:
             forms.append(self.form.parent)
-        approvers = (
-            UserRole.objects.filter(
-                administration__in=administrations,
-                user__user_form__form__in=forms,
-                role__role_role_access__data_access=DataAccessTypes.approve,
-            )
-            .exclude(user__password__exact="")
-            .exists()
-        )
-        return approvers
+        return UserRole.objects.filter(
+            administration__in=administrations,
+            user__user_form__form__in=forms,
+            role__role_role_access__data_access=DataAccessTypes.approve,
+        ).exclude(user__password__exact="")
 
     class Meta:
         db_table = "data"

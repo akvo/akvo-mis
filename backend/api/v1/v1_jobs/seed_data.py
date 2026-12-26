@@ -28,6 +28,7 @@ from api.v1.v1_approval.models import (
     DataApproval,
 )
 from api.v1.v1_approval.constants import DataApprovalStatus
+from api.v1.v1_approval.functions import uses_simple_approval
 from utils.email_helper import send_email, EmailTypes
 from django_q.tasks import async_task
 from uuid import uuid4
@@ -420,7 +421,9 @@ def save_data(
         # raises TypeError (expects a DataBatchList, not a FormData) and aborts
         # the whole seed after the first datapoint — leaving a datapoint with
         # no answers behind.
-        DataBatchList.objects.create(batch=batch, data=data)
+        # There is no batch in simple approval mode (APR-001).
+        if batch:
+            DataBatchList.objects.create(batch=batch, data=data)
 
     # Always create Answers objects (not PendingAnswers)
     answer_to_create = []
@@ -442,6 +445,43 @@ def save_data(
     if answer_history_list:
         AnswerHistory.objects.bulk_create(answer_history_list)
     return data
+
+
+def submit_for_simple_approval(records: list, form: Forms, user: SystemUser):
+    """Send freshly uploaded rows to simple approval (APR-001).
+
+    Rows somebody can approve wait in the review queue. The others are
+    published, as a web or mobile submission without an approver is;
+    otherwise they would stay pending where nobody can see them.
+    """
+    # Rows of one file mostly share a few administrations, so look the
+    # approvers up once per administration rather than once per row.
+    approvers = {}
+    for data in records:
+        if data.administration_id not in approvers:
+            approvers[data.administration_id] = set(
+                data.approver_roles().values_list("user__email", flat=True)
+            )
+    waiting = [d for d in records if approvers[d.administration_id]]
+    published = [
+        d.id for d in records if not approvers[d.administration_id]
+    ]
+    if published:
+        FormData.objects.filter(id__in=published).update(is_pending=False)
+        async_task("api.v1.v1_data.tasks.publish_form_data", published)
+    if waiting:
+        send_email(
+            context={
+                "send_to": sorted(set().union(*approvers.values())),
+                "user": user,
+                "listing": [
+                    {"name": "Questionnaire", "value": form.name},
+                    {"name": "Number of Records", "value": len(waiting)},
+                    {"name": "Submitter", "value": user.name},
+                ],
+            },
+            type=EmailTypes.pending_approval,
+        )
 
 
 def seed_excel_data(job: Jobs, test: bool = False):
@@ -483,7 +523,8 @@ def seed_excel_data(job: Jobs, test: bool = False):
     df = df.rename(columns=columns)
     datapoints = df.to_dict("records")
     batch = None
-    if not is_super_admin:
+    simple_approval = bool(form) and uses_simple_approval(form)
+    if not is_super_admin and not simple_approval:
         batch = DataBatch.objects.create(
             form_id=form_id,
             administration_id=job.info.get("administration"),
@@ -542,6 +583,8 @@ def seed_excel_data(job: Jobs, test: bool = False):
             "api.v1.v1_jobs.job.generate_registration_datapoint_files",
             [r.id for r in records],
         )
+    if simple_approval and not is_super_admin:
+        submit_for_simple_approval(records=records, form=form, user=job.user)
     approvers = batch.approvers() if batch else []
     if approvers:
         # Assign approvers so the batch can move through the approval workflow.
