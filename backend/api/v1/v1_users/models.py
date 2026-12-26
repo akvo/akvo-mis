@@ -80,6 +80,10 @@ class Tenant(models.Model):
     logo = models.CharField(
         max_length=255, null=True, blank=True, default=None
     )
+    # Review each submission on its own, without batches or approval levels
+    # (APR-001). A preference the workspace picks for itself, which is why it
+    # is not one of the commercial entitlements in `features`.
+    simple_approval = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
