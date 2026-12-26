@@ -122,12 +122,14 @@ is no request.
 |---|---|---|
 | Web and mobile submit (`SubmitPendingFormSerializer.create`) | Pending if `has_approval`, otherwise published. Lands in the queue with no extra step | Same as today |
 | Spreadsheet upload (`seed_excel_data`), non-superadmin | No `DataBatch`. Rows covered by an approver join the queue. Rows with no approver are published, like web submissions (D-4). Approvers get one email per file | Same as today |
+| Spreadsheet upload that edits existing data | The edit always waits for review, even with no approver (D-4). A superadmin can review it | Same as today |
 | Spreadsheet upload, superadmin | Published directly, as today | Same as today |
 | `POST /batch` | Refused with 400 | Same as today |
 | `PUT /form-pending-data/<form>` | See §5 | Same, plus the two fixes in D-6 |
 
 Rows published from an upload get their datapoint file and one materialized
-view refresh per file, off the request path.
+view refresh per file, off the request path. In simple mode an upload is all or
+nothing: if it fails partway, none of its rows reach the queue.
 
 ---
 
@@ -201,7 +203,8 @@ including submit-only ones.
   together cannot undo a published submission.
 - **Approve** sets the status, reviewer and `is_pending=False` in the request.
   File writes and the single view refresh run in one async task, as
-  `finalize_batch_approval` does.
+  `finalize_batch_approval` does. Approving also sets `updated`, so devices
+  that already synced pick the row up.
 - **Reject** sets the status and reviewer. Rejecting a rejected item is a no-op
   and sends no second email.
 - **Monitoring data** can be approved only when its parent is published or is
@@ -305,6 +308,13 @@ two fields cannot disagree.
 Today such an upload sits in a batch nobody can approve. In simple mode there
 is no batch, so the row would be stuck out of sight. Publishing matches what
 web and mobile submissions already do.
+
+Edits are the exception. An uploaded edit is stored as a new row holding only
+the changed answers, under the original's uuid. Publishing it writes a partial
+datapoint file over the original's, so it waits for a person.
+
+The same overwrite happens today when a batch with such a row is approved. The
+review API (task 2) has to handle approving these rows without it.
 
 ### D-5: The switch is a `Tenant` column
 

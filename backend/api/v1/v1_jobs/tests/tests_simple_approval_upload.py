@@ -13,7 +13,7 @@ from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, UserForms
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 from api.v1.v1_jobs.models import Jobs
-from api.v1.v1_jobs.seed_data import seed_excel_data
+from api.v1.v1_jobs.seed_data import save_data, seed_excel_data
 from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_profile.models import Administration, Role, UserRole
 from api.v1.v1_users.models import SystemUser, Tenant
@@ -196,6 +196,52 @@ class SimpleApprovalUploadTestCase(TestCase):
         self.assertEqual(data.parent, parent)
         self.assertFalse(data.is_pending)
         self.assertEqual(self.published_ids(), [[data.id]])
+
+    def test_published_rows_reach_devices_that_already_synced(self):
+        # Incremental sync picks rows up by `created` or `updated`. Rows are
+        # created long before a big file finishes, so publishing must stamp
+        # `updated`.
+        records = self.upload()
+
+        for data in FormData.objects.filter(id__in=[r.id for r in records]):
+            self.assertIsNotNone(data.updated)
+
+    def test_edits_nobody_can_approve_wait_instead_of_publishing(self):
+        # An edit row holds only the changed answers. Publishing it unseen
+        # would replace the original's datapoint file with a partial one.
+        original = self.upload()[0]
+        self.async_task.reset_mock()
+        df = pd.read_excel(FIXTURE, sheet_name="data").head(1)
+        df["id"] = original.id
+        df["phone"] = 55555
+        records = self.upload(self.write_sheet(df))
+
+        self.assertEqual(len(records), 1)
+        self.assertNotEqual(records[0].id, original.id)
+        self.assertTrue(
+            FormData.objects.get(pk=records[0].id).is_pending
+        )
+        self.assertEqual(self.published_ids(), [])
+
+    def test_a_failed_upload_leaves_nothing_in_the_queue(self):
+        self.make_approver("approver@acme.org", self.cawang)
+        calls = []
+
+        def fail_on_second_row(**kwargs):
+            calls.append(kwargs)
+            if len(calls) == 2:
+                raise RuntimeError("worker died")
+            return save_data(**kwargs)
+
+        with patch(
+            "api.v1.v1_jobs.seed_data.save_data", fail_on_second_row
+        ):
+            with self.assertRaises(RuntimeError):
+                self.upload()
+
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(FormData.objects.exists())
+        self.assertEqual(self.approver_emails(), [])
 
     def test_superadmin_upload_is_published_as_before(self):
         self.make_approver("approver@acme.org", self.cawang)
