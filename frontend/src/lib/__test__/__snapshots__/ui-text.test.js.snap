@@ -637,6 +637,7 @@ Object {
     "finish": "Finish",
     "finishSubmissionBatchBtn": "Finish and Go to Batch",
     "finishSubmissionBtn": "Finish and Go to Manage Data",
+    "finishSubmissionReviewBtn": "Finish and Go to Submissions",
     "forgotDesc": "Enter the email associated with your account and we'll send an email with instructions to reset your password",
     "forgotTitle": "Reset your password",
     "formAccess": "Form Access",
@@ -873,6 +874,9 @@ Object {
       <br />
       Once you have sumitted a webform, please do not forget to add it as part of a batch and send it for approval.
     </p>,
+    "formDescriptionSimple": <p>
+      Please fill up the webform below with relevant responses. You will need to answer all mandatory questions before you can submit.
+    </p>,
     "formLibraryAllCategories": "All categories",
     "formLibraryAlreadyImported": "Already imported",
     "formLibraryDescription": "Browse curated, ready-to-use form templates and start a new form from one with a single click.",
@@ -893,6 +897,7 @@ Object {
     "formLibraryViewOnly": "View only",
     "formSuccessSubTitle": "Do note that this data has NOT been sent for approval. If you are ready to send the submissions for approval, please create a batch and send to the approver",
     "formSuccessSubTitleForAdmin": "Do note that the data submitted by SUPER ADMIN role will not go through the approval flow and recorded as approved data",
+    "formSuccessSubTitleSimple": "An approver will review it before it is added to the published data. If nobody has to review it, it is published right away.",
     "formSuccessTitle": "Thank you for the submission",
     "generating": "Generating",
     "helloText": "Hello",
@@ -1184,6 +1189,17 @@ Object {
         </li>
       </ul>
     </React.Fragment>,
+    "panelApprovalsDescSimple": <React.Fragment>
+      This is where you :
+      <ul>
+        <li>
+          View submissions awaiting your review
+        </li>
+        <li>
+          Approve or reject them, one by one or several at once
+        </li>
+      </ul>
+    </React.Fragment>,
     "passwordCriteriaError": "False Password Criteria",
     "passwordMatchError": "The two passwords that you entered do not match!",
     "passwordRequired": "Please input your Password!",
@@ -1223,6 +1239,7 @@ Object {
     "reviewApproveSelected": "Approve selected",
     "reviewApproveTitle": "Approve {count} submission(s)?",
     "reviewApproved": "{count} submission(s) approved",
+    "reviewApprovedBatches": "Approved batches",
     "reviewAreaCol": "Area",
     "reviewBatchesTab": "Batches",
     "reviewDatapointCol": "Datapoint",
@@ -1232,8 +1249,10 @@ Object {
     "reviewFormCol": "Form",
     "reviewFormFilter": "All forms",
     "reviewFormMissing": "This form is not published, so its answers cannot be shown or approved.",
+    "reviewOpenBatches": "Batches awaiting approval",
     "reviewParentPending": "Parent awaiting approval",
     "reviewPendingTab": "Pending",
+    "reviewPendingTag": "Pending review",
     "reviewRejectDesc": "The submitter will be told by email, so they can correct it.",
     "reviewRejectSelected": "Reject selected",
     "reviewRejectTitle": "Reject {count} submission(s)?",
@@ -1253,6 +1272,7 @@ Object {
       "parent_pending": "Its registration must be approved first.",
     },
     "reviewSkippedTitle": "{count} submission(s) could not be processed",
+    "reviewStatusCol": "Status",
     "reviewSubmissionsTab": "Submissions",
     "reviewSubmittedCol": "Submitted",
     "reviewUnsavedEdits": "Save or undo your edits first.",
@@ -1305,6 +1325,28 @@ Object {
     "showEmpty": "Show empty values",
     "showPendingUsers": "Show Pending Users",
     "signOut": "Sign Out",
+    "simpleApprovalBlocked": "Simple approval cannot be turned off while there are {count} rejected submission(s). Approve or delete them first.",
+    "simpleApprovalDesc": "One approver reviews each submission on its own. No batches or approval levels.",
+    "simpleApprovalIsOff": "Simple approval is off",
+    "simpleApprovalIsOn": "Simple approval is on",
+    "simpleApprovalOffEffects": Array [
+      "Submitters must group their submissions into batches again, and every approval level must approve them.",
+      "Waiting submissions go back to their submitters, who must put them in a batch.",
+      "Decide on waiting spreadsheet edits first: approved in a batch, they become separate records instead of changing the original.",
+      "Others see the change after they reload the page.",
+    ],
+    "simpleApprovalOffTitle": "Turn off simple approval?",
+    "simpleApprovalOnEffects": Array [
+      "Approvers review each submission on its own, and one approver is enough.",
+      "Submissions that are waiting and not in a batch go straight to the approvers.",
+      "Batches that are already open are still finished the old way.",
+      "Others see the change after they reload the page.",
+    ],
+    "simpleApprovalOnTitle": "Turn on simple approval?",
+    "simpleApprovalShowRejected": "Show rejected submissions",
+    "simpleApprovalTitle": "Simple approval",
+    "simpleApprovalTurnOff": "Turn off",
+    "simpleApprovalTurnOn": "Turn on",
     "submissionComment": "Submission comment",
     "submissionDateCol": "Submission Date",
     "submissionsText": "Submissions",
@@ -1359,6 +1401,7 @@ Object {
     "tourManageData": "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
     "tourReviewFinalBtn": "Review pending approvals",
     "tourReviewStep1Desc": "Submissions waiting for your decision land here. You can also see what your subordinate approvers still have to review.",
+    "tourReviewStep1DescSimple": "Submissions waiting for your decision land here. Open one to check its answers, then approve or reject it.",
     "tourReviewStep1Title": "Your pending approvals",
     "tourReviewStep2Desc": "Open Manage Data to browse and filter submissions. Approvals and drafts also live under Data.",
     "tourReviewStep2Title": "Review submissions",
@@ -2067,6 +2110,7 @@ Object {
     "finish": "Finalizar",
     "finishSubmissionBatchBtn": "Finalizar e ir al lote",
     "finishSubmissionBtn": "Finalizar e ir a Gestionar datos",
+    "finishSubmissionReviewBtn": "Finalizar e ir a los envíos",
     "forgotDesc": "Introduzca el correo electrónico asociado a su cuenta y le enviaremos un correo con instrucciones para restablecer su contraseña",
     "forgotTitle": "Restablecer su contraseña",
     "formAccess": "Acceso al formulario",
@@ -2303,6 +2347,9 @@ Object {
       <br />
       Una vez que haya enviado un formulario web, no olvide añadirlo como parte de un lote y enviarlo para su aprobación.
     </p>,
+    "formDescriptionSimple": <p>
+      Por favor, complete el formulario web a continuación con las respuestas pertinentes. Deberá responder todas las preguntas obligatorias antes de poder enviar.
+    </p>,
     "formLibraryAllCategories": "Todas las categorías",
     "formLibraryAlreadyImported": "Already imported",
     "formLibraryDescription": "Explore plantillas de formularios listas para usar y cree un formulario nuevo a partir de una con un solo clic.",
@@ -2323,6 +2370,7 @@ Object {
     "formLibraryViewOnly": "Solo lectura",
     "formSuccessSubTitle": "Tenga en cuenta que estos datos NO se han enviado para su aprobación. Si está listo para enviar los envíos para su aprobación, cree un lote y envíelo al aprobador",
     "formSuccessSubTitleForAdmin": "Tenga en cuenta que los datos enviados por el rol de SUPER ADMIN no pasarán por el flujo de aprobación y se registrarán como datos aprobados",
+    "formSuccessSubTitleSimple": "Un aprobador lo revisará antes de añadirlo a los datos publicados. Si nadie tiene que revisarlo, se publica de inmediato.",
     "formSuccessTitle": "Gracias por el envío",
     "generating": "Generando",
     "helloText": "Hola",
@@ -2613,6 +2661,17 @@ Object {
         </li>
       </ul>
     </React.Fragment>,
+    "panelApprovalsDescSimple": <React.Fragment>
+      Aquí es donde usted :
+      <ul>
+        <li>
+          Ve los envíos que esperan su revisión
+        </li>
+        <li>
+          Los aprueba o rechaza, uno por uno o varios a la vez
+        </li>
+      </ul>
+    </React.Fragment>,
     "passwordCriteriaError": "Criterios de contraseña incorrectos",
     "passwordMatchError": "¡Las dos contraseñas que ha introducido no coinciden!",
     "passwordRequired": "Introduzca su contraseña",
@@ -2652,6 +2711,7 @@ Object {
     "reviewApproveSelected": "Aprobar selección",
     "reviewApproveTitle": "¿Aprobar {count} envío(s)?",
     "reviewApproved": "{count} envío(s) aprobado(s)",
+    "reviewApprovedBatches": "Lotes aprobados",
     "reviewAreaCol": "Área",
     "reviewBatchesTab": "Lotes",
     "reviewDatapointCol": "Punto de datos",
@@ -2661,8 +2721,10 @@ Object {
     "reviewFormCol": "Formulario",
     "reviewFormFilter": "Todos los formularios",
     "reviewFormMissing": "Este formulario no está publicado, por lo que sus respuestas no se pueden mostrar ni aprobar.",
+    "reviewOpenBatches": "Lotes pendientes de aprobación",
     "reviewParentPending": "Registro principal pendiente de aprobación",
     "reviewPendingTab": "Pendientes",
+    "reviewPendingTag": "Pendiente de revisión",
     "reviewRejectDesc": "Se avisará por correo electrónico a quien lo envió para que pueda corregirlo.",
     "reviewRejectSelected": "Rechazar selección",
     "reviewRejectTitle": "¿Rechazar {count} envío(s)?",
@@ -2682,6 +2744,7 @@ Object {
       "parent_pending": "Su registro inicial debe aprobarse primero.",
     },
     "reviewSkippedTitle": "No se pudieron procesar {count} envío(s)",
+    "reviewStatusCol": "Estado",
     "reviewSubmissionsTab": "Envíos",
     "reviewSubmittedCol": "Enviado",
     "reviewUnsavedEdits": "Primero guarde o deshaga sus cambios.",
@@ -2734,6 +2797,28 @@ Object {
     "showEmpty": "Mostrar valores vacíos",
     "showPendingUsers": "Mostrar usuarios pendientes",
     "signOut": "Cerrar sesión",
+    "simpleApprovalBlocked": "La aprobación simple no se puede desactivar mientras haya {count} envío(s) rechazado(s). Apruébelos o elimínelos primero.",
+    "simpleApprovalDesc": "Un aprobador revisa cada envío por separado. Sin lotes ni niveles de aprobación.",
+    "simpleApprovalIsOff": "La aprobación simple está desactivada",
+    "simpleApprovalIsOn": "La aprobación simple está activada",
+    "simpleApprovalOffEffects": Array [
+      "Los remitentes deben volver a agrupar sus envíos en lotes, y cada nivel de aprobación debe aprobarlos.",
+      "Los envíos en espera vuelven a sus remitentes, que deben ponerlos en un lote.",
+      "Decida primero sobre las ediciones de hojas de cálculo en espera: aprobadas en un lote, se convierten en registros separados en lugar de cambiar el original.",
+      "Los demás verán el cambio después de recargar la página.",
+    ],
+    "simpleApprovalOffTitle": "¿Desactivar la aprobación simple?",
+    "simpleApprovalOnEffects": Array [
+      "Los aprobadores revisan cada envío por separado y basta con un aprobador.",
+      "Los envíos en espera que no están en un lote van directamente a los aprobadores.",
+      "Los lotes que ya están abiertos se terminan de la forma anterior.",
+      "Los demás verán el cambio después de recargar la página.",
+    ],
+    "simpleApprovalOnTitle": "¿Activar la aprobación simple?",
+    "simpleApprovalShowRejected": "Mostrar los envíos rechazados",
+    "simpleApprovalTitle": "Aprobación simple",
+    "simpleApprovalTurnOff": "Desactivar",
+    "simpleApprovalTurnOn": "Activar",
     "submissionComment": "Comentario del envío",
     "submissionDateCol": "Fecha de envío",
     "submissionsText": "Envíos",
@@ -2788,6 +2873,7 @@ Object {
     "tourManageData": "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
     "tourReviewFinalBtn": "Revisar las aprobaciones pendientes",
     "tourReviewStep1Desc": "Los envíos que esperan su decisión llegan aquí. También puede ver lo que sus aprobadores subordinados aún tienen que revisar.",
+    "tourReviewStep1DescSimple": "Los envíos que esperan su decisión llegan aquí. Abra uno para comprobar sus respuestas y luego apruébelo o rechácelo.",
     "tourReviewStep1Title": "Sus aprobaciones pendientes",
     "tourReviewStep2Desc": "Abra Gestionar datos para explorar y filtrar los envíos. Las aprobaciones y los borradores también están en Datos.",
     "tourReviewStep2Title": "Revisar los envíos",
@@ -3502,6 +3588,7 @@ Object {
     "finish": "Terminer",
     "finishSubmissionBatchBtn": "Terminer et aller au lot",
     "finishSubmissionBtn": "Terminer et aller à Gérer les données",
+    "finishSubmissionReviewBtn": "Terminer et aller aux soumissions",
     "forgotDesc": "Saisissez l'e-mail associé à votre compte et nous vous enverrons un e-mail avec les instructions pour réinitialiser votre mot de passe",
     "forgotTitle": "Réinitialiser votre mot de passe",
     "formAccess": "Accès au formulaire",
@@ -3738,6 +3825,9 @@ Object {
       <br />
       Une fois que vous avez soumis un formulaire web, n'oubliez pas de l'ajouter dans un lot et de l'envoyer pour approbation.
     </p>,
+    "formDescriptionSimple": <p>
+      Veuillez remplir le formulaire web ci-dessous avec les réponses pertinentes. Vous devrez répondre à toutes les questions obligatoires avant de pouvoir soumettre.
+    </p>,
     "formLibraryAllCategories": "Toutes les catégories",
     "formLibraryAlreadyImported": "Déjà importé",
     "formLibraryDescription": "Parcourez des modèles de formulaires prêts à l'emploi et créez un nouveau formulaire à partir de l'un d'eux en un clic.",
@@ -3758,6 +3848,7 @@ Object {
     "formLibraryViewOnly": "Lecture seule",
     "formSuccessSubTitle": "Veuillez noter que ces données n'ont PAS été envoyées pour approbation. Si vous êtes prêt à envoyer les soumissions pour approbation, veuillez créer un lot et l'envoyer à l'approbateur",
     "formSuccessSubTitleForAdmin": "Veuillez noter que les données soumises par le rôle SUPER ADMIN ne passeront pas par le flux d'approbation et seront enregistrées comme données approuvées",
+    "formSuccessSubTitleSimple": "Un approbateur l'examinera avant son ajout aux données publiées. Si personne ne doit l'examiner, elle est publiée immédiatement.",
     "formSuccessTitle": "Merci pour votre soumission",
     "generating": "Génération",
     "helloText": "Bonjour",
@@ -4048,6 +4139,17 @@ Object {
         </li>
       </ul>
     </React.Fragment>,
+    "panelApprovalsDescSimple": <React.Fragment>
+      C'est ici que vous :
+      <ul>
+        <li>
+          Consultez les soumissions en attente de votre examen
+        </li>
+        <li>
+          Les approuvez ou les rejetez, une par une ou plusieurs à la fois
+        </li>
+      </ul>
+    </React.Fragment>,
     "passwordCriteriaError": "Critères de mot de passe incorrects",
     "passwordMatchError": "Les deux mots de passe que vous avez saisis ne correspondent pas !",
     "passwordRequired": "Veuillez saisir votre mot de passe",
@@ -4087,6 +4189,7 @@ Object {
     "reviewApproveSelected": "Approuver la sélection",
     "reviewApproveTitle": "Approuver {count} soumission(s) ?",
     "reviewApproved": "{count} soumission(s) approuvée(s)",
+    "reviewApprovedBatches": "Lots approuvés",
     "reviewAreaCol": "Zone",
     "reviewBatchesTab": "Lots",
     "reviewDatapointCol": "Point de données",
@@ -4096,8 +4199,10 @@ Object {
     "reviewFormCol": "Formulaire",
     "reviewFormFilter": "Tous les formulaires",
     "reviewFormMissing": "Ce formulaire n'est pas publié ; ses réponses ne peuvent donc être ni affichées ni approuvées.",
+    "reviewOpenBatches": "Lots en attente d'approbation",
     "reviewParentPending": "Parent en attente d'approbation",
     "reviewPendingTab": "En attente",
+    "reviewPendingTag": "En attente d'examen",
     "reviewRejectDesc": "L'auteur de la soumission sera informé par e-mail afin de pouvoir la corriger.",
     "reviewRejectSelected": "Rejeter la sélection",
     "reviewRejectTitle": "Rejeter {count} soumission(s) ?",
@@ -4117,6 +4222,7 @@ Object {
       "parent_pending": "Son enregistrement initial doit d'abord être approuvé.",
     },
     "reviewSkippedTitle": "{count} soumission(s) n'ont pas pu être traitées",
+    "reviewStatusCol": "Statut",
     "reviewSubmissionsTab": "Soumissions",
     "reviewSubmittedCol": "Soumis",
     "reviewUnsavedEdits": "Enregistrez ou annulez d'abord vos modifications.",
@@ -4169,6 +4275,28 @@ Object {
     "showEmpty": "Afficher les valeurs vides",
     "showPendingUsers": "Afficher les utilisateurs en attente",
     "signOut": "Se déconnecter",
+    "simpleApprovalBlocked": "L'approbation simple ne peut pas être désactivée tant qu'il reste {count} soumission(s) rejetée(s). Approuvez-les ou supprimez-les d'abord.",
+    "simpleApprovalDesc": "Un seul approbateur examine chaque soumission séparément. Pas de lots ni de niveaux d'approbation.",
+    "simpleApprovalIsOff": "L'approbation simple est désactivée",
+    "simpleApprovalIsOn": "L'approbation simple est activée",
+    "simpleApprovalOffEffects": Array [
+      "Les soumissionnaires doivent de nouveau regrouper leurs soumissions en lots, et chaque niveau d'approbation doit les approuver.",
+      "Les soumissions en attente reviennent à leurs soumissionnaires, qui doivent les mettre dans un lot.",
+      "Traitez d'abord les modifications par feuille de calcul en attente : approuvées dans un lot, elles deviennent des enregistrements distincts au lieu de modifier l'original.",
+      "Les autres utilisateurs verront le changement après avoir rechargé la page.",
+    ],
+    "simpleApprovalOffTitle": "Désactiver l'approbation simple ?",
+    "simpleApprovalOnEffects": Array [
+      "Les approbateurs examinent chaque soumission séparément, et un seul approbateur suffit.",
+      "Les soumissions en attente qui ne sont pas dans un lot vont directement aux approbateurs.",
+      "Les lots déjà ouverts sont terminés selon l'ancienne méthode.",
+      "Les autres utilisateurs verront le changement après avoir rechargé la page.",
+    ],
+    "simpleApprovalOnTitle": "Activer l'approbation simple ?",
+    "simpleApprovalShowRejected": "Afficher les soumissions rejetées",
+    "simpleApprovalTitle": "Approbation simple",
+    "simpleApprovalTurnOff": "Désactiver",
+    "simpleApprovalTurnOn": "Activer",
     "submissionComment": "Commentaire de la soumission",
     "submissionDateCol": "Date de soumission",
     "submissionsText": "Soumissions",
@@ -4223,6 +4351,7 @@ Object {
     "tourManageData": "Lorem ipsum dolor sit, amet consectetur adipisicing elit",
     "tourReviewFinalBtn": "Examiner les approbations en attente",
     "tourReviewStep1Desc": "Les soumissions en attente de votre décision arrivent ici. Vous pouvez aussi voir ce que vos approbateurs subordonnés doivent encore examiner.",
+    "tourReviewStep1DescSimple": "Les soumissions en attente de votre décision arrivent ici. Ouvrez-en une pour vérifier ses réponses, puis approuvez-la ou rejetez-la.",
     "tourReviewStep1Title": "Vos approbations en attente",
     "tourReviewStep2Desc": "Ouvrez Gérer les données pour parcourir et filtrer les soumissions. Les approbations et les brouillons se trouvent également sous Données.",
     "tourReviewStep2Title": "Examiner les soumissions",

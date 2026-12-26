@@ -1518,6 +1518,55 @@ const es = {
   webformText: "Formulario web",
   yesText: "Sí",
   // Simple approval
+  simpleApprovalTitle: "Aprobación simple",
+  simpleApprovalDesc:
+    "Un aprobador revisa cada envío por separado. Sin lotes ni niveles de aprobación.",
+  simpleApprovalTurnOn: "Activar",
+  simpleApprovalTurnOff: "Desactivar",
+  simpleApprovalOnTitle: "¿Activar la aprobación simple?",
+  simpleApprovalOffTitle: "¿Desactivar la aprobación simple?",
+  simpleApprovalOnEffects: [
+    "Los aprobadores revisan cada envío por separado y basta con un aprobador.",
+    "Los envíos en espera que no están en un lote van directamente a los aprobadores.",
+    "Los lotes que ya están abiertos se terminan de la forma anterior.",
+    "Los demás verán el cambio después de recargar la página.",
+  ],
+  simpleApprovalOffEffects: [
+    "Los remitentes deben volver a agrupar sus envíos en lotes, y cada nivel de aprobación debe aprobarlos.",
+    "Los envíos en espera vuelven a sus remitentes, que deben ponerlos en un lote.",
+    "Decida primero sobre las ediciones de hojas de cálculo en espera: aprobadas en un lote, se convierten en registros separados en lugar de cambiar el original.",
+    "Los demás verán el cambio después de recargar la página.",
+  ],
+  simpleApprovalIsOn: "La aprobación simple está activada",
+  simpleApprovalIsOff: "La aprobación simple está desactivada",
+  simpleApprovalBlocked:
+    "La aprobación simple no se puede desactivar mientras haya {count} envío(s) rechazado(s). Apruébelos o elimínelos primero.",
+  simpleApprovalShowRejected: "Mostrar los envíos rechazados",
+  formDescriptionSimple: (
+    <p>
+      Por favor, complete el formulario web a continuación con las respuestas
+      pertinentes. Deberá responder todas las preguntas obligatorias antes de
+      poder enviar.
+    </p>
+  ),
+  formSuccessSubTitleSimple:
+    "Un aprobador lo revisará antes de añadirlo a los datos publicados. Si nadie tiene que revisarlo, se publica de inmediato.",
+  finishSubmissionReviewBtn: "Finalizar e ir a los envíos",
+  panelApprovalsDescSimple: (
+    <Fragment>
+      Aquí es donde usted :
+      <ul>
+        <li>Ve los envíos que esperan su revisión</li>
+        <li>Los aprueba o rechaza, uno por uno o varios a la vez</li>
+      </ul>
+    </Fragment>
+  ),
+  tourReviewStep1DescSimple:
+    "Los envíos que esperan su decisión llegan aquí. Abra uno para comprobar sus respuestas y luego apruébelo o rechácelo.",
+  reviewStatusCol: "Estado",
+  reviewPendingTag: "Pendiente de revisión",
+  reviewOpenBatches: "Lotes pendientes de aprobación",
+  reviewApprovedBatches: "Lotes aprobados",
   tryAgain: "Intentar de nuevo",
   reviewFormMissing:
     "Este formulario no está publicado, por lo que sus respuestas no se pueden mostrar ni aprobar.",

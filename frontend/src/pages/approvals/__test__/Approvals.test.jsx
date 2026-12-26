@@ -62,9 +62,9 @@ const setUser = (user) =>
     ];
   });
 
-const show = (Page = Approvals) =>
+const show = (Page = Approvals, url = "/") =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <Page />
     </MemoryRouter>
   );
@@ -290,5 +290,13 @@ describe("Approvals", () => {
       await screen.findByText("2 submission(s) waiting for your review")
     ).toBeInTheDocument();
     expect(calls("form-pending-batch")).toHaveLength(0);
+    expect(screen.queryByText(/subordinate/)).not.toBeInTheDocument();
+  });
+
+  test("opens the rejected submissions from a link", async () => {
+    rejected = [item(3, { reviewed_by: "Ana" })];
+    show(Approvals, "/control-center/approvals?status=rejected");
+    expect(await screen.findByText("Clinic 3")).toBeInTheDocument();
+    expect(screen.queryByText("Clinic 1")).not.toBeInTheDocument();
   });
 });

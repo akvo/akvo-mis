@@ -13,8 +13,9 @@ import {
   store,
   uiText,
   columnsPending as defaultPendingCols,
+  columnsPendingReview,
 } from "../../lib";
-import { useNotification } from "../../util/hooks";
+import { useHasBatches, useNotification } from "../../util/hooks";
 import { getForms } from "../../util/form";
 import UploadDetail from "./UploadDetail";
 import BatchDetail from "./BatchDetail";
@@ -42,6 +43,11 @@ const Submissions = () => {
   const { language } = store.useState((s) => s);
   const { active: activeLang } = language;
   const { notify } = useNotification();
+  const simpleApproval = store.useState((s) =>
+    Boolean(s.user?.simple_approval)
+  );
+  const hasBatches = useHasBatches(selectedForm, simpleApproval);
+  const showBatchTabs = !simpleApproval || hasBatches;
 
   const text = useMemo(() => {
     return uiText[activeLang];
@@ -61,8 +67,26 @@ const Submissions = () => {
     },
   ];
 
+  const confirmDelete = (row) => {
+    confirm({
+      title: simpleApproval
+        ? text.reviewDeleteTitle.replace("{name}", row.name)
+        : "Are you sure to delete this batch?",
+      icon: <ExclamationCircleOutlined />,
+      content: simpleApproval
+        ? text.reviewDeleteDesc
+        : "Once you have deleted you can't get it back",
+      okText: simpleApproval ? text.deleteText : "Yes",
+      okType: "danger",
+      cancelText: simpleApproval ? text.cancelButton : "No",
+      onOk() {
+        handleDelete(row);
+      },
+    });
+  };
+
   const columnsPending = [
-    ...defaultPendingCols,
+    ...(simpleApproval ? columnsPendingReview(text) : defaultPendingCols),
     {
       title: "Action",
       dataIndex: "#",
@@ -70,20 +94,7 @@ const Submissions = () => {
       render: (_, row) => (
         <div
           onClick={() => {
-            confirm({
-              title: "Are you sure to delete this batch?",
-              icon: <ExclamationCircleOutlined />,
-              content: "Once you have deleted you can't get it back",
-              okText: "Yes",
-              okType: "danger",
-              cancelText: "No",
-              onOk() {
-                handleDelete(row);
-              },
-              onCancel() {
-                return;
-              },
-            });
+            confirmDelete(row);
           }}
         >
           <Button shape="round" type="danger" ghost>
@@ -165,6 +176,13 @@ const Submissions = () => {
     }
   }, [selectedForm, dataTab]);
 
+  // The batch tabs are gone, for example for a form without batches
+  useEffect(() => {
+    if (!showBatchTabs) {
+      setDataTab("pending-submission");
+    }
+  }, [showBatchTabs]);
+
   // Reset current page when selected form changes
   useEffect(() => {
     const unsubscribe = store.subscribe(
@@ -194,6 +212,7 @@ const Submissions = () => {
       });
     };
     return (
+      !simpleApproval &&
       dataTab === "pending-submission" && (
         <Button
           type="primary"
@@ -213,6 +232,7 @@ const Submissions = () => {
     notify,
     selectedForm,
     text.batchNoApproverMessage,
+    simpleApproval,
   ]);
 
   const hasSelected = !isEmpty(selectedRowKeys);
@@ -251,7 +271,7 @@ const Submissions = () => {
         setDeleting(false);
         notify({
           type: "success",
-          message: "Batch deleted",
+          message: simpleApproval ? text.reviewDeleted : "Batch deleted",
         });
       })
       .catch((err) => {
@@ -305,11 +325,29 @@ const Submissions = () => {
               tabBarExtraContent={btnBatchSelected}
             >
               <TabPane
-                tab={text.uploadsTab1}
+                tab={
+                  simpleApproval ? text.reviewSubmissionsTab : text.uploadsTab1
+                }
                 key="pending-submission"
               ></TabPane>
-              <TabPane tab={text.uploadsTab2} key="pending-approval"></TabPane>
-              <TabPane tab={text.uploadsTab3} key="approved"></TabPane>
+              {showBatchTabs && (
+                <TabPane
+                  tab={
+                    simpleApproval ? text.reviewOpenBatches : text.uploadsTab2
+                  }
+                  key="pending-approval"
+                ></TabPane>
+              )}
+              {showBatchTabs && (
+                <TabPane
+                  tab={
+                    simpleApproval
+                      ? text.reviewApprovedBatches
+                      : text.uploadsTab3
+                  }
+                  key="approved"
+                ></TabPane>
+              )}
             </Tabs>
             <Table
               className="main-table"
@@ -321,7 +359,7 @@ const Submissions = () => {
                   : [...columnsBatch, Table.EXPAND_COLUMN]
               }
               rowSelection={
-                dataTab === "pending-submission"
+                !simpleApproval && dataTab === "pending-submission"
                   ? {
                       selectedRowKeys: selectedRowKeys,
                       onSelect: onSelectTableRow,
@@ -331,7 +369,7 @@ const Submissions = () => {
                         disabled: record?.disabled,
                       }),
                     }
-                  : false
+                  : null
               }
               loading={loading}
               pagination={{
@@ -348,11 +386,12 @@ const Submissions = () => {
                   if (dataTab === "pending-submission") {
                     return (
                       <BatchDetail
-                        expanded={record}
+                        // Batches add an uploaded edit as a record of its own
+                        expanded={
+                          simpleApproval ? record : { ...record, edit_of: null }
+                        }
                         setReload={setReload}
-                        setDataset={setDataset}
-                        dataset={dataset}
-                        handleDelete={handleDelete}
+                        confirmDelete={confirmDelete}
                         deleting={deleting}
                         setEditedRecord={setEditedRecord}
                       />
