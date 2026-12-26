@@ -110,7 +110,16 @@ def lock_for_decision(user: SystemUser, ids: list) -> list:
     )
 
 
-def undecidable_reason(data: FormData):
+def version_of(data: FormData) -> str:
+    """Changes whenever the submission is edited."""
+    return data.updated.isoformat() if data.updated else ""
+
+
+def undecidable_reason(data: FormData, versions: dict = None):
+    """Why nobody can decide on this submission now, if so.
+
+    `versions` holds the version the reviewer saw, by id as text.
+    """
     # An approved edit was merged into its original: deleted, still pending.
     if (
         not data.is_pending
@@ -121,6 +130,9 @@ def undecidable_reason(data: FormData):
         return "deleted"
     if hasattr(data, "data_batch_list"):
         return "in_batch"
+    seen = (versions or {}).get(str(data.id))
+    if seen is not None and seen != version_of(data):
+        return "changed"
     return None
 
 
@@ -193,7 +205,9 @@ def merge_edit(edit: FormData):
     )
 
 
-def approve_submissions(user: SystemUser, ids: list) -> dict:
+def approve_submissions(
+    user: SystemUser, ids: list, versions: dict = None
+) -> dict:
     """Publish submissions. One approver is enough, whatever their level."""
     updated, skipped, edits = [], [], []
     with transaction.atomic():
@@ -204,7 +218,7 @@ def approve_submissions(user: SystemUser, ids: list) -> dict:
             .values_list("pk", flat=True)
         )
         for data in rows:
-            reason = undecidable_reason(data) or unapprovable_reason(
+            reason = undecidable_reason(data, versions) or unapprovable_reason(
                 data, approved=updated, originals=originals
             )
             if reason:
@@ -241,13 +255,15 @@ def approve_submissions(user: SystemUser, ids: list) -> dict:
     return {"updated": updated, "skipped": skipped}
 
 
-def reject_submissions(user: SystemUser, ids: list) -> dict:
+def reject_submissions(
+    user: SystemUser, ids: list, versions: dict = None
+) -> dict:
     """Mark submissions rejected. They stay pending, so they stay out of the
     dataset and can still be edited and approved."""
     updated, skipped = [], []
     with transaction.atomic():
         for data in lock_for_decision(user, ids):
-            reason = undecidable_reason(data)
+            reason = undecidable_reason(data, versions)
             if data.review_status == DataApprovalStatus.rejected:
                 reason = reason or "already_rejected"
             if reason:

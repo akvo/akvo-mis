@@ -1547,9 +1547,14 @@ const fr = {
   webformText: "Formulaire web",
   yesText: "Oui",
   // Simple approval
+  tryAgain: "Réessayer",
+  reviewFormMissing:
+    "Ce formulaire n'est pas publié ; ses réponses ne peuvent donc être ni affichées ni approuvées.",
+  hiddenAnswersHint:
+    "{count} réponse(s) ne peuvent pas être affichées, car leur question ne figure plus dans le formulaire.",
   answersLoadFail: "Les réponses n'ont pas pu être chargées.",
   uploadedEditHint:
-    "Il s'agit d'une modification provenant d'une feuille de calcul. Seules les réponses modifiées sont affichées, et l'approbation met à jour l'enregistrement d'origine.",
+    "Il s'agit d'une modification provenant d'une feuille de calcul. Seules les réponses modifiées sont affichées. L'approbation met à jour l'enregistrement d'origine, y compris son nom et sa zone.",
   approveText: "Approuver",
   reviewSubmissionsTab: "Soumissions",
   reviewBatchesTab: "Lots",
@@ -1581,6 +1586,8 @@ const fr = {
   reviewDeleted: "Soumission supprimée",
   reviewWaitingCount: "{count} soumission(s) en attente de votre vérification",
   reviewSkipReasons: {
+    changed:
+      "Elle a été modifiée depuis que vous l'avez ouverte. Vérifiez-la à nouveau.",
     already_approved: "Elle a déjà été approuvée.",
     already_rejected: "Elle a déjà été rejetée.",
     deleted: "Elle a été supprimée.",

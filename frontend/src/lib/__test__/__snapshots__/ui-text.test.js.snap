@@ -896,6 +896,7 @@ Object {
     "formSuccessTitle": "Thank you for the submission",
     "generating": "Generating",
     "helloText": "Hello",
+    "hiddenAnswersHint": "{count} answer(s) cannot be shown, because their question is no longer in the form.",
     "informUser": "Inform User for Changes",
     "initialRegistration": "Initial Registration",
     "instructionsMailed": "Instructions mailed successfully",
@@ -1230,6 +1231,7 @@ Object {
     "reviewDeleted": "Submission deleted",
     "reviewFormCol": "Form",
     "reviewFormFilter": "All forms",
+    "reviewFormMissing": "This form is not published, so its answers cannot be shown or approved.",
     "reviewParentPending": "Parent awaiting approval",
     "reviewPendingTab": "Pending",
     "reviewRejectDesc": "The submitter will be told by email, so they can correct it.",
@@ -1241,6 +1243,7 @@ Object {
     "reviewSkipReasons": Object {
       "already_approved": "It has already been approved.",
       "already_rejected": "It has already been rejected.",
+      "changed": "Somebody changed it since you opened it. Check it again.",
       "deleted": "It has been deleted.",
       "in_batch": "It is in a batch. Finish it in the Batches tab.",
       "original_missing": "The record it edits no longer exists.",
@@ -1370,6 +1373,7 @@ Object {
     "tourUserManagement": "Magni provident aliquam harum cupiditate iste",
     "tourWelcomeSubtitle": "What do you want to do first? We’ll show you around in under a minute.",
     "tourWelcomeTitle": "Welcome to AIMS",
+    "tryAgain": "Try again",
     "upcomingEventText": "Upcoming Events",
     "updateDataButton": "Update data",
     "updateDataError": "Unable to update data",
@@ -1390,7 +1394,7 @@ Object {
     "uploadThankyouText": <React.Fragment>
       Thank you for uploading the data file. Do note that the data will be validated by the system . You will be notified via email if the data fails the validation tests . There will also be an attachment of the validation errors that needs to be corrected. If there are no validation errors , then the data will be forwarded for verification, approval, and certification
     </React.Fragment>,
-    "uploadedEditHint": "This is an edit from a spreadsheet. Only the changed answers are listed, and approving it updates the original record.",
+    "uploadedEditHint": "This is an edit from a spreadsheet. Only the changed answers are listed. Approving it updates the original record, including its name and area.",
     "uploading": "Uploading..",
     "uploadsTab1": "Pending Submission",
     "uploadsTab2": "Pending Approval",
@@ -2322,6 +2326,7 @@ Object {
     "formSuccessTitle": "Gracias por el envío",
     "generating": "Generando",
     "helloText": "Hola",
+    "hiddenAnswersHint": "No se pueden mostrar {count} respuesta(s), porque su pregunta ya no está en el formulario.",
     "informUser": "Informar al usuario sobre los cambios",
     "initialRegistration": "Registro inicial",
     "instructionsMailed": "Instrucciones enviadas correctamente",
@@ -2655,6 +2660,7 @@ Object {
     "reviewDeleted": "Envío eliminado",
     "reviewFormCol": "Formulario",
     "reviewFormFilter": "Todos los formularios",
+    "reviewFormMissing": "Este formulario no está publicado, por lo que sus respuestas no se pueden mostrar ni aprobar.",
     "reviewParentPending": "Registro principal pendiente de aprobación",
     "reviewPendingTab": "Pendientes",
     "reviewRejectDesc": "Se avisará por correo electrónico a quien lo envió para que pueda corregirlo.",
@@ -2666,6 +2672,7 @@ Object {
     "reviewSkipReasons": Object {
       "already_approved": "Ya ha sido aprobado.",
       "already_rejected": "Ya ha sido rechazado.",
+      "changed": "Alguien lo modificó desde que usted lo abrió. Revíselo de nuevo.",
       "deleted": "Ha sido eliminado.",
       "in_batch": "Está en un lote. Termínelo en la pestaña Lotes.",
       "original_missing": "El registro que modifica ya no existe.",
@@ -2795,6 +2802,7 @@ Object {
     "tourUserManagement": "Magni provident aliquam harum cupiditate iste",
     "tourWelcomeSubtitle": "¿Qué le gustaría hacer primero? Le guiamos en menos de un minuto.",
     "tourWelcomeTitle": "Bienvenido a AIMS",
+    "tryAgain": "Intentar de nuevo",
     "upcomingEventText": "Próximos eventos",
     "updateDataButton": "Actualizar datos",
     "updateDataError": "No se pudieron actualizar los datos",
@@ -2815,7 +2823,7 @@ Object {
     "uploadThankyouText": <React.Fragment>
       Gracias por subir el archivo de datos. Tenga en cuenta que los datos serán validados por el sistema . Se le notificará por correo electrónico si los datos no superan las pruebas de validación . También se adjuntarán los errores de validación que deben corregirse. Si no hay errores de validación , los datos se enviarán para su verificación, aprobación y certificación
     </React.Fragment>,
-    "uploadedEditHint": "Esta es una edición de una hoja de cálculo. Solo se muestran las respuestas modificadas, y al aprobarla se actualiza el registro original.",
+    "uploadedEditHint": "Esta es una edición de una hoja de cálculo. Solo se muestran las respuestas modificadas. Al aprobarla se actualiza el registro original, incluidos su nombre y su área.",
     "uploading": "Subiendo..",
     "uploadsTab1": "Envío pendiente",
     "uploadsTab2": "Aprobación pendiente",
@@ -3753,6 +3761,7 @@ Object {
     "formSuccessTitle": "Merci pour votre soumission",
     "generating": "Génération",
     "helloText": "Bonjour",
+    "hiddenAnswersHint": "{count} réponse(s) ne peuvent pas être affichées, car leur question ne figure plus dans le formulaire.",
     "informUser": "Informer l'utilisateur des modifications",
     "initialRegistration": "Enregistrement initial",
     "instructionsMailed": "Instructions envoyées avec succès",
@@ -4086,6 +4095,7 @@ Object {
     "reviewDeleted": "Soumission supprimée",
     "reviewFormCol": "Formulaire",
     "reviewFormFilter": "Tous les formulaires",
+    "reviewFormMissing": "Ce formulaire n'est pas publié ; ses réponses ne peuvent donc être ni affichées ni approuvées.",
     "reviewParentPending": "Parent en attente d'approbation",
     "reviewPendingTab": "En attente",
     "reviewRejectDesc": "L'auteur de la soumission sera informé par e-mail afin de pouvoir la corriger.",
@@ -4097,6 +4107,7 @@ Object {
     "reviewSkipReasons": Object {
       "already_approved": "Elle a déjà été approuvée.",
       "already_rejected": "Elle a déjà été rejetée.",
+      "changed": "Elle a été modifiée depuis que vous l'avez ouverte. Vérifiez-la à nouveau.",
       "deleted": "Elle a été supprimée.",
       "in_batch": "Elle fait partie d'un lot. Traitez-la dans l'onglet Lots.",
       "original_missing": "L'enregistrement qu'elle modifie n'existe plus.",
@@ -4226,6 +4237,7 @@ Object {
     "tourUserManagement": "Magni provident aliquam harum cupiditate iste",
     "tourWelcomeSubtitle": "Que souhaitez-vous faire en premier ? Nous vous guidons en moins d'une minute.",
     "tourWelcomeTitle": "Bienvenue sur AIMS",
+    "tryAgain": "Réessayer",
     "upcomingEventText": "Événements à venir",
     "updateDataButton": "Mettre à jour les données",
     "updateDataError": "Impossible de mettre à jour les données",
@@ -4246,7 +4258,7 @@ Object {
     "uploadThankyouText": <React.Fragment>
       Merci d'avoir importé le fichier de données. Veuillez noter que les données seront validées par le système . Vous serez notifié par e-mail si les données échouent aux tests de validation . Les erreurs de validation à corriger seront également jointes. S'il n'y a aucune erreur de validation , les données seront transmises pour vérification, approbation et certification
     </React.Fragment>,
-    "uploadedEditHint": "Il s'agit d'une modification provenant d'une feuille de calcul. Seules les réponses modifiées sont affichées, et l'approbation met à jour l'enregistrement d'origine.",
+    "uploadedEditHint": "Il s'agit d'une modification provenant d'une feuille de calcul. Seules les réponses modifiées sont affichées. L'approbation met à jour l'enregistrement d'origine, y compris son nom et sa zone.",
     "uploading": "Importation..",
     "uploadsTab1": "Soumission en attente",
     "uploadsTab2": "Approbation en attente",

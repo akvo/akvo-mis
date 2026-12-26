@@ -179,7 +179,8 @@ including submit-only ones.
       "reviewed_by": null,
       "reviewed_at": null,
       "parent": null,
-      "edit_of": null
+      "edit_of": null,
+      "version": ""
     }
   ]
 }
@@ -213,8 +214,11 @@ including submit-only ones.
   approved in the same call.
 - **Uploaded edits** are merged into the record they edit (D-7).
 - IDs outside the user's scope return 404 for the whole call.
+- Each listed item has a `version`. A decision may send the versions the
+  reviewer saw as `"versions": {"<id>": "<version>"}`, and an item edited since
+  is skipped as `changed`, so nobody publishes answers they have not seen.
 - Items that cannot be decided are skipped with a reason: `already_approved`,
-  `already_rejected`, `deleted`, `in_batch`, `parent_missing`, `parent_pending`,
+  `already_rejected`, `changed`, `deleted`, `in_batch`, `parent_missing`, `parent_pending`,
   `original_missing`, `original_out_of_scope` or `original_pending`.
 - Both endpoints return 400 when the switch is off.
 
@@ -264,6 +268,9 @@ Approvals                                   [Pending (12)] [Rejected (3)]
 - Monitoring rows with an unpublished parent show "parent awaiting approval".
 - A submission with unsaved corrections, or an answer still being edited,
   cannot be approved or rejected.
+- Unsaved corrections survive paging and switching tabs.
+- Answers whose question is gone are counted in a warning, and submissions of
+  an unpublished form cannot be approved: their answers cannot be shown.
 - Only the changed answers of an uploaded edit are listed, next to the
   original values.
 - Superadmins can delete an item, after confirming.

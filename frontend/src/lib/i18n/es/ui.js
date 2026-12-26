@@ -1518,9 +1518,14 @@ const es = {
   webformText: "Formulario web",
   yesText: "Sí",
   // Simple approval
+  tryAgain: "Intentar de nuevo",
+  reviewFormMissing:
+    "Este formulario no está publicado, por lo que sus respuestas no se pueden mostrar ni aprobar.",
+  hiddenAnswersHint:
+    "No se pueden mostrar {count} respuesta(s), porque su pregunta ya no está en el formulario.",
   answersLoadFail: "No se pudieron cargar las respuestas.",
   uploadedEditHint:
-    "Esta es una edición de una hoja de cálculo. Solo se muestran las respuestas modificadas, y al aprobarla se actualiza el registro original.",
+    "Esta es una edición de una hoja de cálculo. Solo se muestran las respuestas modificadas. Al aprobarla se actualiza el registro original, incluidos su nombre y su área.",
   approveText: "Aprobar",
   reviewSubmissionsTab: "Envíos",
   reviewBatchesTab: "Lotes",
@@ -1552,6 +1557,7 @@ const es = {
   reviewDeleted: "Envío eliminado",
   reviewWaitingCount: "{count} envío(s) esperando su revisión",
   reviewSkipReasons: {
+    changed: "Alguien lo modificó desde que usted lo abrió. Revíselo de nuevo.",
     already_approved: "Ya ha sido aprobado.",
     already_rejected: "Ya ha sido rechazado.",
     deleted: "Ha sido eliminado.",

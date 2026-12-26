@@ -77,7 +77,13 @@ const EditableCell = ({
 
   const recordId = record?.id;
   useEffect(() => {
-    onEditingChange?.(recordId, editing);
+    if (!editing) {
+      return () => {};
+    }
+    onEditingChange?.(recordId, true);
+    return () => {
+      onEditingChange?.(recordId, false);
+    };
   }, [onEditingChange, recordId, editing]);
 
   const notEditable =

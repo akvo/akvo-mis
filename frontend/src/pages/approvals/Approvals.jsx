@@ -11,6 +11,8 @@ const Approvals = () => {
   const activeLang = store.useState((s) => s.language.active);
   const text = useMemo(() => uiText[activeLang], [activeLang]);
   const [hasBatches, setHasBatches] = useState(false);
+  const [tab, setTab] = useState("submissions");
+  const [batchesDecided, setBatchesDecided] = useState(0);
 
   const simpleApproval = Boolean(user?.simple_approval);
 
@@ -35,7 +37,7 @@ const Approvals = () => {
     return () => {
       active = false;
     };
-  }, [simpleApproval]);
+  }, [simpleApproval, batchesDecided]);
 
   const pagePath = [
     {
@@ -51,23 +53,33 @@ const Approvals = () => {
     if (!simpleApproval) {
       return <BatchApprovals />;
     }
-    if (!hasBatches) {
-      return <ReviewQueue />;
-    }
     return (
       <Tabs
         type="card"
+        activeKey={hasBatches ? tab : "submissions"}
+        onChange={setTab}
+        renderTabBar={(props, TabBar) =>
+          hasBatches ? <TabBar {...props} /> : <></>
+        }
         items={[
           {
             key: "submissions",
             label: text.reviewSubmissionsTab,
             children: <ReviewQueue />,
           },
-          {
-            key: "batches",
-            label: text.reviewBatchesTab,
-            children: <BatchApprovals />,
-          },
+          ...(hasBatches
+            ? [
+                {
+                  key: "batches",
+                  label: text.reviewBatchesTab,
+                  children: (
+                    <BatchApprovals
+                      onDecided={() => setBatchesDecided((prev) => prev + 1)}
+                    />
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     );
