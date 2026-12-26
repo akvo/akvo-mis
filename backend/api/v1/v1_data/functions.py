@@ -275,3 +275,25 @@ def add_fake_answers(data):
         if len(name.strip()):
             data.name = name
     data.save()
+
+
+def is_shown_repeat(data: FormData, change: dict) -> bool:
+    """May this answer be corrected or filled in?
+
+    An editor sees the first repeat, every repeat up to the last answered one
+    and every existing answer. Anything else would be saved out of sight.
+    """
+    index = change.get("index") or 0
+    question = change["question"]
+    if index == 0 or data.data_answer.filter(
+        question=question, index=index
+    ).exists():
+        return True
+    group = question.question_group
+    return (
+        index > 0
+        and group.repeatable
+        and data.data_answer.filter(
+            question__question_group=group, index__gte=index
+        ).exists()
+    )

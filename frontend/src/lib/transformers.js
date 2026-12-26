@@ -1,7 +1,10 @@
 import moment from "moment";
-import { isEqual } from "lodash";
+import { isEqual, range, uniq } from "lodash";
 import { QUESTION_TYPES } from "./constants";
 import { validateDependency } from "../util/filter";
+
+// Repeats without any answer are listed up to here, so they can be filled in
+const MAX_BLANK_REPEATS = 50;
 
 /**
  * The answers of one submission, grouped the way its form is.
@@ -47,10 +50,15 @@ export const transformRawData = (
     .flatMap((qg) => {
       const ids = qg.question.map((q) => q.id);
       // Also when the group does not repeat (any more)
-      const lastIndex = answers
+      const answered = answers
         .filter((a) => ids.includes(a.question))
-        .reduce((last, a) => Math.max(last, a.index || 0), 0);
-      return Array.from({ length: lastIndex + 1 }, (_, index) => {
+        .map((a) => a.index || 0);
+      const lastIndex = answered.reduce((last, i) => Math.max(last, i), 0);
+      const indices = uniq([
+        ...range(Math.min(lastIndex + 1, MAX_BLANK_REPEATS)),
+        ...answered,
+      ]).sort((a, b) => a - b);
+      return indices.map((index) => {
         const isExtra = index > 0 && !qg.repeatable;
         const title = qg.label || qg.name;
         return {

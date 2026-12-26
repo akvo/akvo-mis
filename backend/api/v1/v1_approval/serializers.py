@@ -15,6 +15,7 @@ from api.v1.v1_approval.constants import (
     DataApprovalStatus, allowed_batch_attach
 )
 from api.v1.v1_approval.functions import (
+    lock_simple_approval,
     uses_simple_approval,
     version_of,
 )
@@ -624,6 +625,12 @@ class BatchListRequestSerializer(serializers.Serializer):
     )
 
 
+SIMPLE_NO_BATCH = (
+    "This workspace uses simple approval. Submissions are reviewed without "
+    "a batch."
+)
+
+
 class CreateBatchSerializer(serializers.Serializer):
     name = CustomCharField()
     comment = CustomCharField(required=False)
@@ -701,10 +708,7 @@ class CreateBatchSerializer(serializers.Serializer):
             )
         if any(uses_simple_approval(d.form) for d in attrs.get("data")):
             raise ValidationError({
-                "data": (
-                    "This workspace uses simple approval. Submissions are "
-                    "reviewed without a batch."
-                )
+                "data": SIMPLE_NO_BATCH
             })
         # Get form from the data that have form parent_id is None
         find_form = list(
@@ -727,6 +731,23 @@ class CreateBatchSerializer(serializers.Serializer):
                     )
                 })
         return attrs
+
+    def lock_and_recheck(self, data):
+        """The mode or the data may have changed since the validation.
+
+        Takes the same locks as a review decision, in the same order.
+        """
+        tenant = data[0].form.tenant
+        if tenant and lock_simple_approval(tenant).simple_approval:
+            raise ValidationError({"detail": {"data": [SIMPLE_NO_BATCH]}})
+        ids = {d.id for d in data}
+        pending = FormData.objects.select_for_update(no_key=True).filter(
+            pk__in=ids, is_pending=True
+        ).order_by("pk")
+        if len(pending) != len(ids):
+            raise ValidationError({
+                "detail": {"data": ["One or more data items are not pending."]}
+            })
 
     def create(self, validated_data):
         form_id = validated_data.get("data")[0].form_id
@@ -765,7 +786,7 @@ class CreateBatchSerializer(serializers.Serializer):
             if (
                 data.administration.level.level > user_adm_level
             ):
-                adm_path = user_role.administration.id
+                adm_path = f"{user_role.administration.id}."
                 if user_role.administration.path:
                     adm_path = "{0}{1}.".format(
                         user_role.administration.path,
@@ -780,8 +801,8 @@ class CreateBatchSerializer(serializers.Serializer):
                             )]
                         }
                     })
-        # try:
         with transaction.atomic():
+            self.lock_and_recheck(validated_data.get("data"))
             # Anchor the batch at the data's own administration, not the
             # submitter's role administration. A submitter who also holds a
             # higher-level role would otherwise elevate the batch above the

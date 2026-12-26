@@ -37,6 +37,8 @@ const ReviewQueue = () => {
   const [selected, setSelected] = useState([]);
   const [expandedKeys, setExpandedKeys] = useState([]);
   const [edited, setEdited] = useState({});
+  // Open rows whose answers are not on the screen (yet)
+  const [unseen, setUnseen] = useState({});
   const drafts = useRef({});
   const [skipped, setSkipped] = useState([]);
   const { notify } = useNotification();
@@ -131,6 +133,10 @@ const ReviewQueue = () => {
 
   const onEditedChange = useCallback((id, isEdited) => {
     setEdited((prev) => ({ ...prev, [id]: isEdited }));
+  }, []);
+
+  const onLoadedChange = useCallback((id, isLoaded) => {
+    setUnseen((prev) => ({ ...prev, [id]: !isLoaded }));
   }, []);
 
   const refresh = () => {
@@ -249,13 +255,14 @@ const ReviewQueue = () => {
       key: "actions",
       render: (_, row) => {
         const blocked = deciding || loading;
+        const undecidable = blocked || edited[row.id] || unseen[row.id];
         return (
           // The row itself opens on click
           <Space wrap onClick={(e) => e.stopPropagation()}>
             <Button
               type="primary"
               shape="round"
-              disabled={blocked || edited[row.id] || isFormMissing(row)}
+              disabled={undecidable || isFormMissing(row)}
               onClick={() => decide("approve", [row.id])}
             >
               {text.approveText}
@@ -264,7 +271,7 @@ const ReviewQueue = () => {
               <Button
                 danger
                 shape="round"
-                disabled={blocked || edited[row.id]}
+                disabled={undecidable}
                 onClick={() => confirmDecision("reject", [row.id])}
               >
                 {text.rejectText}
@@ -294,7 +301,11 @@ const ReviewQueue = () => {
     (row) => selected.includes(row.id) && isFormMissing(row)
   );
   const bulkDisabled =
-    !selected.length || selectionEdited || deciding || loading;
+    !selected.length ||
+    selectionEdited ||
+    selected.some((id) => unseen[id]) ||
+    deciding ||
+    loading;
 
   return (
     <div className="review-queue">
@@ -386,18 +397,22 @@ const ReviewQueue = () => {
               editable
               drafts={drafts}
               onEditedChange={onEditedChange}
+              onLoadedChange={onLoadedChange}
               onSaved={refresh}
             />
           ),
           expandIcon: ({ expanded, record }) => {
             const Icon = expanded ? DownCircleOutlined : LeftCircleOutlined;
             return (
-              <Icon
+              <Button
+                type="text"
+                aria-label={text.reviewShowAnswers}
+                aria-expanded={expanded}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggle(record.id);
                 }}
-                style={{ color: "#404797", fontSize: "19px" }}
+                icon={<Icon style={{ color: "#404797", fontSize: "19px" }} />}
               />
             );
           },

@@ -30,7 +30,7 @@ from api.v1.v1_visualization.functions import refresh_materialized_data
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 
 from api.v1.v1_jobs.models import Jobs
-from api.v1.v1_jobs.seed_data import seed_excel_data
+from api.v1.v1_jobs.seed_data import UnsavedRowsError, seed_excel_data
 from api.v1.v1_jobs.validate_upload import validate
 from api.v1.v1_jobs.constants import DataDownloadTypes
 from api.v1.v1_profile.models import (
@@ -1214,6 +1214,22 @@ def seed_data_job(job_id):
     try:
         job = Jobs.objects.get(pk=job_id)
         result = seed_excel_data(job)
+    except UnsavedRowsError as error:
+        send_upload_errors(
+            job,
+            [
+                {
+                    "cell": f"row {row}",
+                    "error_message": (
+                        "This row could not be saved, so nothing was. Its "
+                        "record or registration may have been deleted, or "
+                        "is outside your area."
+                    ),
+                }
+                for row in error.rows
+            ],
+        )
+        return False
     except Exception:
         # logger.exception attaches the full traceback (and feeds it to
         # Sentry), so a seed failure is no longer a bare "Unknown error …"
@@ -1295,6 +1311,37 @@ def seed_data_job_result(task):
     send_email(context=data, type=EmailTypes.new_request)
 
 
+def send_upload_errors(job, errors):
+    """Email the uploader why nothing of the file was saved."""
+    form = Forms.objects.filter(pk=int(job.info.get("form"))).first()
+    file = job.info.get("file")
+    df = pd.read_excel(f"./tmp/{file}", sheet_name="data")
+    error_list = pd.DataFrame(errors)
+    error_list = error_list[
+        list(filter(lambda x: x != "error", list(error_list)))
+    ]
+    error_file = f"./tmp/error-{job.id}.csv"
+    error_list.to_csv(error_file, index=False)
+    data = {
+        "send_to": [job.user.email],
+        "user": job.user,
+        "listing": [
+            {
+                "name": "Upload Date",
+                "value": job.created.strftime("%m-%d-%Y, %H:%M:%S"),
+            },
+            {"name": "Questionnaire", "value": form.name},
+            {"name": "Number of Records", "value": df.shape[0]},
+        ],
+    }
+    send_email(
+        context=data,
+        type=EmailTypes.upload_error,
+        path=error_file,
+        content_type="text/csv",
+    )
+
+
 def validate_excel(job_id):
     job = Jobs.objects.get(pk=job_id)
     storage.download(f"upload/{job.info.get('file')}")
@@ -1305,34 +1352,7 @@ def validate_excel(job_id):
     )
 
     if len(data):
-        form_id = job.info.get("form")
-        form = Forms.objects.filter(pk=int(form_id)).first()
-        file = job.info.get("file")
-        df = pd.read_excel(f"./tmp/{file}", sheet_name="data")
-        error_list = pd.DataFrame(data)
-        error_list = error_list[
-            list(filter(lambda x: x != "error", list(error_list)))
-        ]
-        error_file = f"./tmp/error-{job_id}.csv"
-        error_list.to_csv(error_file, index=False)
-        data = {
-            "send_to": [job.user.email],
-            "user": job.user,
-            "listing": [
-                {
-                    "name": "Upload Date",
-                    "value": job.created.strftime("%m-%d-%Y, %H:%M:%S"),
-                },
-                {"name": "Questionnaire", "value": form.name},
-                {"name": "Number of Records", "value": df.shape[0]},
-            ],
-        }
-        send_email(
-            context=data,
-            type=EmailTypes.upload_error,
-            path=error_file,
-            content_type="text/csv",
-        )
+        send_upload_errors(job, data)
         return False
     return True
 

@@ -1575,7 +1575,9 @@ const en = {
     "The submission and its answers will be removed. You cannot undo this here.",
   reviewDeleted: "Submission deleted",
   reviewWaitingCount: "{count} submission(s) waiting for your review",
+  reviewShowAnswers: "Show answers",
   reviewSkipReasons: {
+    form_unavailable: "Its form is not published.",
     changed: "Somebody changed it since you opened it. Check it again.",
     already_approved: "It has already been approved.",
     already_rejected: "It has already been rejected.",

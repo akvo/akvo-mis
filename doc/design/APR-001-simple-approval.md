@@ -122,7 +122,7 @@ is no request.
 | Handler | Switch on | Switch off |
 |---|---|---|
 | Web and mobile submit (`SubmitPendingFormSerializer.create`) | Pending if `has_approval`, otherwise published. Lands in the queue with no extra step | Same as today |
-| Spreadsheet upload (`seed_excel_data`), non-superadmin | No `DataBatch`. Rows covered by an approver join the queue. Rows with no approver are published, like web submissions (D-4). Approvers get one email per file | Same as today |
+| Spreadsheet upload (`seed_excel_data`), non-superadmin | No `DataBatch`. Rows covered by an approver join the queue. Rows with no approver are published, like web submissions (D-4). A visit waits as long as its registration does. If a row cannot be saved, nothing of the file is, and the submitter gets an email naming the rows. Approvers get one email per file | Same as today |
 | Spreadsheet upload that edits existing data | The edit always waits for review, even with no approver (D-4). A superadmin can review it | Same as today |
 | Spreadsheet upload, superadmin | Published directly, as today | Same as today |
 | `POST /batch` | Refused with 400 | Same as today |
@@ -219,7 +219,7 @@ including submit-only ones.
   reviewer saw as `"versions": {"<id>": "<version>"}`, and an item edited since
   is skipped as `changed`, so nobody publishes answers they have not seen.
 - Items that cannot be decided are skipped with a reason: `already_approved`,
-  `already_rejected`, `changed`, `deleted`, `in_batch`, `parent_missing`, `parent_pending`,
+  `already_rejected`, `changed`, `deleted`, `form_unavailable`, `in_batch`, `parent_missing`, `parent_pending`,
   `original_missing`, `original_out_of_scope` or `original_pending`.
 - Both endpoints return 400 when the switch is off.
 

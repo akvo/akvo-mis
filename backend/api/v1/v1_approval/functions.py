@@ -8,6 +8,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_data.models import AnswerHistory, Answers, FormData
+from api.v1.v1_forms.constants import FormStatus
 from api.v1.v1_forms.models import Forms
 from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_users.models import SystemUser, Tenant
@@ -86,6 +87,9 @@ def lock_for_decision(user: SystemUser, ids: list) -> list:
 
     One id outside the user's scope refuses the whole call, without saying
     which: it may belong to another workspace.
+
+    The locks are `no_key`: an upload in progress refers to records it edits
+    or adds visits to, and would otherwise hold up every decision.
     """
     if not lock_simple_approval(user.tenant).simple_approval:
         raise ValidationError({"message": NOT_SIMPLE_APPROVAL})
@@ -98,7 +102,7 @@ def lock_for_decision(user: SystemUser, ids: list) -> list:
         raise NotFound({"message": "Submission not found"})
     rows = (
         FormData.objects_with_deleted.filter(pk__in=ids)
-        .select_for_update(of=("self",))
+        .select_for_update(of=("self",), no_key=True)
         .select_related(
             "form", "parent", "edit_of", "data_batch_list", "created_by"
         )
@@ -142,6 +146,9 @@ def unapprovable_reason(data: FormData, approved: list, originals: set):
     `approved` holds the ids already approved in this call, `originals` the
     ids of edited records the user may review.
     """
+    # The answers cannot be shown without the form, so nobody has seen them.
+    if data.form.deleted_at or data.form.status != FormStatus.published:
+        return "form_unavailable"
     if data.edit_of_id:
         original = data.edit_of
         # Only ever change a record of the same form.
@@ -159,14 +166,30 @@ def unapprovable_reason(data: FormData, approved: list, originals: set):
     return None
 
 
+def lock_originals(rows: list):
+    """Lock the records that uploaded edits change, before they are checked,
+    so none can be deleted between the check and the merge."""
+    edits = [d for d in rows if d.edit_of_id]
+    originals = {
+        d.id: d
+        for d in FormData.objects_with_deleted.filter(
+            pk__in={d.edit_of_id for d in edits}
+        ).select_for_update(no_key=True).order_by("pk")
+    }
+    for edit in edits:
+        edit.edit_of = originals[edit.edit_of_id]
+
+
 def merge_edit(edit: FormData):
     """Apply an uploaded edit to the record it edits, keeping history.
+
+    The record must be locked already, see lock_originals.
 
     Matches what a superadmin's upload does directly. The edit row holds
     only the changed answers, so everything else stays as it is.
     """
     now = timezone.now()
-    original = FormData.objects.select_for_update().get(pk=edit.edit_of_id)
+    original = edit.edit_of
     current = {
         (a.question_id, a.index): a for a in original.data_answer.all()
     }
@@ -212,6 +235,7 @@ def approve_submissions(
     updated, skipped, edits = [], [], []
     with transaction.atomic():
         rows = lock_for_decision(user, ids)
+        lock_originals(rows)
         originals = set(
             review_scope(user)
             .filter(pk__in=[d.edit_of_id for d in rows if d.edit_of_id])
