@@ -86,6 +86,7 @@ class PendingDataListTestCase(TestCase, ProfileTestHelperMixin):
                 "created",
                 "answer_history",
                 "parent",
+                "review_status",
             ]
         )
         self.assertEqual(

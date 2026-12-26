@@ -14,6 +14,7 @@ from mis.settings import WEBDOMAIN
 from api.v1.v1_approval.constants import (
     DataApprovalStatus, allowed_batch_attach
 )
+from api.v1.v1_approval.functions import uses_simple_approval
 from api.v1.v1_approval.models import (
     DataApproval,
     DataBatch,
@@ -689,6 +690,13 @@ class CreateBatchSerializer(serializers.Serializer):
             raise ValidationError(
                 {"data": "No form found for this batch"}
             )
+        if any(uses_simple_approval(d.form) for d in attrs.get("data")):
+            raise ValidationError({
+                "data": (
+                    "This workspace uses simple approval. Submissions are "
+                    "reviewed without a batch."
+                )
+            })
         # Get form from the data that have form parent_id is None
         find_form = list(
             set(
@@ -994,3 +1002,102 @@ class BatchAttachmentsSerializer(serializers.ModelSerializer):
             "created",
         ]
         read_only_fields = ["id", "name", "file_path", "created"]
+
+
+class PendingReviewFilterSerializer(serializers.Serializer):
+    PENDING = "pending"
+    REJECTED = "rejected"
+
+    status = serializers.ChoiceField(
+        choices=[PENDING, REJECTED], default=PENDING
+    )
+    form = serializers.IntegerField(required=False)
+    administration = serializers.IntegerField(required=False)
+    search = serializers.CharField(required=False, allow_blank=True)
+
+
+class PendingReviewSerializer(serializers.ModelSerializer):
+    form = serializers.SerializerMethodField()
+    administration = serializers.ReadOnlyField(source="administration.name")
+    created_by = serializers.SerializerMethodField()
+    created = serializers.SerializerMethodField()
+    reviewed_by = serializers.SerializerMethodField()
+    reviewed_at = serializers.SerializerMethodField()
+    parent = serializers.SerializerMethodField()
+
+    @extend_schema_field(CommonDataSerializer)
+    def get_form(self, instance: FormData):
+        return {"id": instance.form_id, "name": instance.form.name}
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_created_by(self, instance: FormData):
+        return instance.created_by.get_full_name()
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_created(self, instance: FormData):
+        return update_date_time_format(instance.created)
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_reviewed_by(self, instance: FormData):
+        if not instance.reviewed_by:
+            return None
+        return instance.reviewed_by.get_full_name()
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_reviewed_at(self, instance: FormData):
+        if not instance.reviewed_at:
+            return None
+        return update_date_time_format(instance.reviewed_at)
+
+    @extend_schema_field(ParentFormDataSerializer)
+    def get_parent(self, instance: FormData):
+        # A monitoring submission cannot be approved while its parent is
+        # still pending; the client needs that to say so.
+        if not instance.parent:
+            return None
+        return ParentFormDataSerializer(instance=instance.parent).data
+
+    class Meta:
+        model = FormData
+        fields = [
+            "id",
+            "uuid",
+            "name",
+            "form",
+            "administration",
+            "created_by",
+            "created",
+            "review_status",
+            "reviewed_by",
+            "reviewed_at",
+            "parent",
+            "edit_of",
+        ]
+
+
+class ReviewDecisionRequestSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(), allow_empty=False
+    )
+
+
+class SkippedSubmissionSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    reason = serializers.ChoiceField(
+        choices=[
+            "already_approved",
+            "already_rejected",
+            "deleted",
+            "in_batch",
+            "original_missing",
+            "original_out_of_scope",
+            "original_pending",
+            "parent_missing",
+            "parent_pending",
+        ]
+    )
+
+
+class ReviewDecisionResponseSerializer(serializers.Serializer):
+    updated = serializers.ListField(child=serializers.IntegerField())
+    skipped = SkippedSubmissionSerializer(many=True)

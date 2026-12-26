@@ -38,6 +38,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+from api.v1.v1_approval.constants import DataApprovalStatus
+from api.v1.v1_approval.functions import lock_simple_approval
+from api.v1.v1_data.models import FormData
 from api.v1.v1_forms.constants import FormStatus
 from api.v1.v1_forms.services.form_library import (
     clone_family,
@@ -79,6 +82,7 @@ from api.v1.v1_users.serializers import (
     ResendActivationSerializer,
     ConfigureSerializer,
     TenantBrandingSerializer,
+    TenantSimpleApprovalSerializer,
     accounts_for_email,
     tenant_is_configured,
 )
@@ -1746,5 +1750,73 @@ def update_tenant_branding(request, version):
             "language": getattr(tenant, "language", "en") or "en",
             "logo": tenant.logo,
         },
+        status=status.HTTP_200_OK,
+    )
+
+
+@extend_schema(
+    request=TenantSimpleApprovalSerializer,
+    responses={
+        200: TenantSimpleApprovalSerializer,
+        400: DefaultResponseSerializer,
+        403: DefaultResponseSerializer,
+    },
+    tags=["Auth"],
+    summary="Turn simple approval on or off for the workspace",
+)
+@api_view(["PUT"])
+@permission_classes([IsAuthenticated])
+def update_tenant_simple_approval(request, version):
+    tenant = getattr(request.user, "tenant", None)
+    if not tenant:
+        return Response(
+            {"message": "User does not belong to a workspace"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if not request.user.is_superuser:
+        return Response(
+            {
+                "message": (
+                    "Only workspace administrators can change the approval "
+                    "mode"
+                )
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    serializer = TenantSimpleApprovalSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response(
+            {"message": validate_serializers_message(serializer.errors)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    turn_on = serializer.validated_data["simple_approval"]
+    with transaction.atomic():
+        # Rejecting takes the same lock, so no submission can be rejected
+        # between this count and the switch.
+        tenant = lock_simple_approval(tenant)
+        # The batch workflow has no per-submission "rejected", so switching
+        # off now would silently lose those decisions.
+        rejected = 0 if turn_on else FormData.objects.filter(
+            form__tenant=tenant,
+            is_pending=True,
+            review_status=DataApprovalStatus.rejected,
+        ).count()
+        if not rejected:
+            tenant.simple_approval = turn_on
+            tenant.save(update_fields=["simple_approval"])
+    if rejected:
+        return Response(
+            {
+                "message": (
+                    "Simple approval cannot be turned off while there are "
+                    "rejected submissions. They must be approved or deleted "
+                    "first."
+                ),
+                "rejected": rejected,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return Response(
+        {"simple_approval": tenant.simple_approval},
         status=status.HTTP_200_OK,
     )

@@ -2,6 +2,7 @@ import os
 import uuid
 import json
 from django.db import models
+from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, Questions
 from api.v1.v1_profile.models import (
@@ -59,6 +60,32 @@ class FormData(SoftDeletes):
     duration = models.IntegerField(default=0)
     submitter = models.CharField(max_length=255, default=None, null=True)
     is_pending = models.BooleanField(default=False)
+    # Last decision in simple approval mode (APR-001). NULL means nobody has
+    # decided: a waiting submission is is_pending=True with no review_status.
+    # Always NULL for data that went through a batch.
+    review_status = models.IntegerField(
+        choices=DataApprovalStatus.FieldStr.items(),
+        default=None,
+        null=True,
+    )
+    reviewed_by = models.ForeignKey(
+        to=SystemUser,
+        on_delete=models.SET_NULL,
+        related_name="form_data_reviewed",
+        default=None,
+        null=True,
+    )
+    reviewed_at = models.DateTimeField(default=None, null=True)
+    # Set on an uploaded edit in simple approval mode: the row holds only the
+    # changed answers, and approving it merges them into this record. CASCADE,
+    # because without its original the row is a fragment of a submission.
+    edit_of = models.ForeignKey(
+        to="self",
+        on_delete=models.CASCADE,
+        related_name="pending_edits",
+        default=None,
+        null=True,
+    )
     # Snapshot active at submission time. Null for submissions collected
     # before schema versioning was deployed (backward compat).
     published_version = models.ForeignKey(
@@ -154,6 +181,12 @@ class FormData(SoftDeletes):
 
     @property
     def has_approval(self):
+        return self.approver_roles().exists()
+
+    def approver_roles(self):
+        """Roles that may approve this data: approve access on its
+        administration or an ancestor, held by a user who is assigned to
+        its form or parent form."""
         # Use administration_id to avoid lazy loading issues with draft manager
         # Get the actual ID value, not the related object
         admin_id = self.administration_id
@@ -166,22 +199,17 @@ class FormData(SoftDeletes):
         if administration.parent:
             ancestors = administration.ancestors.all()
             administrations = list(ancestors) + [administration]
-        # Check if there are any user roles with approve access
+        # Find the user roles with approve access
         # for this form and administration
         forms = [self.form]
         # if the form has a parent, add the parent form
         if self.form.parent:
             forms.append(self.form.parent)
-        approvers = (
-            UserRole.objects.filter(
-                administration__in=administrations,
-                user__user_form__form__in=forms,
-                role__role_role_access__data_access=DataAccessTypes.approve,
-            )
-            .exclude(user__password__exact="")
-            .exists()
-        )
-        return approvers
+        return UserRole.objects.filter(
+            administration__in=administrations,
+            user__user_form__form__in=forms,
+            role__role_role_access__data_access=DataAccessTypes.approve,
+        ).exclude(user__password__exact="")
 
     class Meta:
         db_table = "data"
