@@ -77,6 +77,7 @@ class UserProfileTestCase(TestCase, ProfileTestHelperMixin):
                 'onboarding',
                 'is_platform_admin',
                 'is_inspecting',
+                'simple_approval',
             ]
         )
         self.assertEqual(data["email"], self.superuser.email)
