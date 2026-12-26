@@ -13,6 +13,7 @@ import { QUESTION_TYPES, store, uiText } from "../lib";
 const RawDataTable = ({
   updateCell,
   resetCell,
+  onEditingChange,
   dataLoading,
   isEditable,
   resetButton,
@@ -60,6 +61,7 @@ const RawDataTable = ({
             parentId={expanded.id}
             updateCell={updateCell}
             resetCell={resetCell}
+            onEditingChange={onEditingChange}
             disabled={!!dataLoading}
             readonly={!isEditable}
             resetButton={resetButton}

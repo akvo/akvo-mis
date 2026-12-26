@@ -1546,6 +1546,53 @@ const fr = {
   viewText: "Voir",
   webformText: "Formulaire web",
   yesText: "Oui",
+  // Simple approval
+  answersLoadFail: "Les réponses n'ont pas pu être chargées.",
+  uploadedEditHint:
+    "Il s'agit d'une modification provenant d'une feuille de calcul. Seules les réponses modifiées sont affichées, et l'approbation met à jour l'enregistrement d'origine.",
+  approveText: "Approuver",
+  reviewSubmissionsTab: "Soumissions",
+  reviewBatchesTab: "Lots",
+  reviewPendingTab: "En attente",
+  reviewRejectedTab: "Rejetées",
+  reviewDatapointCol: "Point de données",
+  reviewFormCol: "Formulaire",
+  reviewAreaCol: "Zone",
+  reviewSubmittedCol: "Soumis",
+  reviewRejectedCol: "Rejeté par",
+  reviewActionsCol: "Actions",
+  reviewFormFilter: "Tous les formulaires",
+  reviewParentPending: "Parent en attente d'approbation",
+  reviewUploadedEdit: "Modification par feuille de calcul",
+  reviewUnsavedEdits: "Enregistrez ou annulez d'abord vos modifications.",
+  reviewApproveSelected: "Approuver la sélection",
+  reviewRejectSelected: "Rejeter la sélection",
+  reviewApproveTitle: "Approuver {count} soumission(s) ?",
+  reviewApproveDesc: "Elles seront ajoutées aux données publiées.",
+  reviewRejectTitle: "Rejeter {count} soumission(s) ?",
+  reviewRejectDesc:
+    "L'auteur de la soumission sera informé par e-mail afin de pouvoir la corriger.",
+  reviewApproved: "{count} soumission(s) approuvée(s)",
+  reviewRejected: "{count} soumission(s) rejetée(s)",
+  reviewSkippedTitle: "{count} soumission(s) n'ont pas pu être traitées",
+  reviewDeleteTitle: "Supprimer {name} ?",
+  reviewDeleteDesc:
+    "La soumission et ses réponses seront supprimées. Vous ne pourrez pas annuler cette action ici.",
+  reviewDeleted: "Soumission supprimée",
+  reviewWaitingCount: "{count} soumission(s) en attente de votre vérification",
+  reviewSkipReasons: {
+    already_approved: "Elle a déjà été approuvée.",
+    already_rejected: "Elle a déjà été rejetée.",
+    deleted: "Elle a été supprimée.",
+    in_batch: "Elle fait partie d'un lot. Traitez-la dans l'onglet Lots.",
+    original_missing: "L'enregistrement qu'elle modifie n'existe plus.",
+    original_out_of_scope:
+      "L'enregistrement qu'elle modifie est en dehors de votre zone.",
+    original_pending:
+      "L'enregistrement qu'elle modifie doit d'abord être approuvé.",
+    parent_missing: "Son enregistrement initial n'existe plus.",
+    parent_pending: "Son enregistrement initial doit d'abord être approuvé.",
+  },
 };
 
 export default fr;
