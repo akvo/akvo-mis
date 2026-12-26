@@ -1488,6 +1488,51 @@ const en = {
   tourLogIssueTitle: "Log an Issue",
   tourLogIssueDesc:
     "Hit a bug, or have feedback or a suggestion? Report it here and our team will take a look.",
+  // Simple approval
+  answersLoadFail: "The answers could not be loaded.",
+  uploadedEditHint:
+    "This is an edit from a spreadsheet. Only the changed answers are listed, and approving it updates the original record.",
+  approveText: "Approve",
+  reviewSubmissionsTab: "Submissions",
+  reviewBatchesTab: "Batches",
+  reviewPendingTab: "Pending",
+  reviewRejectedTab: "Rejected",
+  reviewDatapointCol: "Datapoint",
+  reviewFormCol: "Form",
+  reviewAreaCol: "Area",
+  reviewSubmittedCol: "Submitted",
+  reviewRejectedCol: "Rejected by",
+  reviewActionsCol: "Actions",
+  reviewFormFilter: "All forms",
+  reviewParentPending: "Parent awaiting approval",
+  reviewUploadedEdit: "Spreadsheet edit",
+  reviewUnsavedEdits: "Save or undo your edits first.",
+  reviewApproveSelected: "Approve selected",
+  reviewRejectSelected: "Reject selected",
+  reviewApproveTitle: "Approve {count} submission(s)?",
+  reviewApproveDesc: "They will be added to the published data.",
+  reviewRejectTitle: "Reject {count} submission(s)?",
+  reviewRejectDesc:
+    "The submitter will be told by email, so they can correct it.",
+  reviewApproved: "{count} submission(s) approved",
+  reviewRejected: "{count} submission(s) rejected",
+  reviewSkippedTitle: "{count} submission(s) could not be processed",
+  reviewDeleteTitle: "Delete {name}?",
+  reviewDeleteDesc:
+    "The submission and its answers will be removed. You cannot undo this here.",
+  reviewDeleted: "Submission deleted",
+  reviewWaitingCount: "{count} submission(s) waiting for your review",
+  reviewSkipReasons: {
+    already_approved: "It has already been approved.",
+    already_rejected: "It has already been rejected.",
+    deleted: "It has been deleted.",
+    in_batch: "It is in a batch. Finish it in the Batches tab.",
+    original_missing: "The record it edits no longer exists.",
+    original_out_of_scope: "The record it edits is outside your area.",
+    original_pending: "The record it edits must be approved first.",
+    parent_missing: "Its registration no longer exists.",
+    parent_pending: "Its registration must be approved first.",
+  },
 };
 
 export default en;
