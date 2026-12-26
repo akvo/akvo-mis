@@ -6,10 +6,11 @@ import { validateDependency } from "../util/filter";
 /**
  * The answers of one submission, grouped the way its form is.
  *
- * Blank questions are kept so they can be answered, except the ones whose
- * conditions are not met: those were never asked. With `answeredOnly` all
- * blank questions are left out, for an uploaded edit, which holds nothing but
- * the changed answers.
+ * Every answer to a question of the form is shown, whatever the form says now:
+ * a reviewer must not publish what they cannot see. Blank questions are kept
+ * so they can be answered, except the ones whose conditions are not met: those
+ * were never asked. With `answeredOnly` all blank questions are left out, for
+ * an uploaded edit, which holds nothing but the changed answers.
  *
  * `id` is unique among repeats, so an edit touches one repeat only. The API
  * wants `questionId` and `index`.
@@ -22,54 +23,68 @@ export const transformRawData = (
   const findAnswer = (questionId, index) =>
     answers.find((a) => a.question === questionId && (a.index || 0) === index);
 
-  const isShown = (q, index) => {
+  const isMet = (index) => (dependency) => {
+    const { value } =
+      findAnswer(dependency.id, index) || findAnswer(dependency.id, 0) || {};
+    return Boolean(
+      (value || value === 0) && validateDependency(dependency, value)
+    );
+  };
+
+  const isAsked = (q, index) => {
     if (q.display_only) {
       return false;
     }
-    if (findAnswer(q.id, index)) {
+    if (!q.dependency?.length) {
       return true;
     }
-    if (answeredOnly) {
-      return false;
-    }
-    return (
-      !q.dependency?.length ||
-      q.dependency.some((d) => {
-        const { value } = findAnswer(d.id, index) || findAnswer(d.id, 0) || {};
-        return (value || value === 0) && validateDependency(d, value);
-      })
-    );
+    return q.dependency_rule?.toUpperCase() === "OR"
+      ? q.dependency.some(isMet(index))
+      : q.dependency.every(isMet(index));
   };
 
   return questionGroups
     .flatMap((qg) => {
       const ids = qg.question.map((q) => q.id);
-      const lastIndex = qg.repeatable
-        ? answers
-            .filter((a) => ids.includes(a.question))
-            .reduce((last, a) => Math.max(last, a.index || 0), 0)
-        : 0;
-      return Array.from({ length: lastIndex + 1 }, (_, index) => ({
-        ...qg,
-        id: qg.repeatable ? `${qg.id}-${index}` : qg.id,
-        label: qg.repeatable ? `${qg.label} #${index + 1}` : qg.label,
-        question: qg.question
-          .filter((q) => isShown(q, index))
-          .map((q) => {
-            const answer = findAnswer(q.id, index);
-            return {
-              ...q,
-              id: index ? `${q.id}-${index}` : q.id,
-              questionId: q.id,
-              index,
-              value: answer?.value ?? null,
-              lastValue: answer?.last_value ?? null,
-              history: answer?.history || false,
-            };
-          }),
-      }));
+      // Also when the group does not repeat (any more)
+      const lastIndex = answers
+        .filter((a) => ids.includes(a.question))
+        .reduce((last, a) => Math.max(last, a.index || 0), 0);
+      return Array.from({ length: lastIndex + 1 }, (_, index) => {
+        const isExtra = index > 0 && !qg.repeatable;
+        const title = qg.label || qg.name;
+        return {
+          ...qg,
+          id: `${qg.id}-${index}`,
+          label: qg.repeatable || isExtra ? `${title} #${index + 1}` : title,
+          question: qg.question
+            .filter(
+              (q) =>
+                findAnswer(q.id, index) ||
+                (!answeredOnly && !isExtra && isAsked(q, index))
+            )
+            .map((q) => {
+              const answer = findAnswer(q.id, index);
+              return {
+                ...q,
+                id: index ? `${q.id}-${index}` : q.id,
+                questionId: q.id,
+                index,
+                value: answer?.value ?? null,
+                lastValue: answer?.last_value ?? null,
+                history: answer?.history || false,
+              };
+            }),
+        };
+      });
     })
     .filter((group) => group.question.length);
+};
+
+/** Answers that `transformRawData` has no question for. */
+export const countHiddenAnswers = (questionGroups = [], answers = []) => {
+  const ids = questionGroups.flatMap((qg) => qg.question.map((q) => q.id));
+  return answers.filter((a) => !ids.includes(a.question)).length;
 };
 
 /**

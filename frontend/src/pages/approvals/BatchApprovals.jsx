@@ -5,7 +5,7 @@ import { api, store, uiText } from "../../lib";
 import { columnsApproval } from "./";
 import ApprovalDetails from "./ApprovalDetail";
 
-const BatchApprovals = () => {
+const BatchApprovals = ({ onDecided }) => {
   const [batches, setBatches] = useState([]);
   const [approvalTab, setApprovalTab] = useState("my-pending");
   const [totalCount, setTotalCount] = useState(0);
@@ -121,7 +121,10 @@ const BatchApprovals = () => {
               <ApprovalDetails
                 record={record}
                 approve={approvalTab === "my-pending"}
-                setReload={setReload}
+                setReload={(id) => {
+                  setReload(id);
+                  onDecided?.();
+                }}
                 expandedParentKeys={expandedKeys}
                 setExpandedParentKeys={setExpandedKeys}
                 readonly={record.approver?.status_text === "Rejected" || false}

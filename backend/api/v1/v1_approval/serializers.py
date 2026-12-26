@@ -14,7 +14,10 @@ from mis.settings import WEBDOMAIN
 from api.v1.v1_approval.constants import (
     DataApprovalStatus, allowed_batch_attach
 )
-from api.v1.v1_approval.functions import uses_simple_approval
+from api.v1.v1_approval.functions import (
+    uses_simple_approval,
+    version_of,
+)
 from api.v1.v1_approval.models import (
     DataApproval,
     DataBatch,
@@ -1024,6 +1027,7 @@ class PendingReviewSerializer(serializers.ModelSerializer):
     reviewed_by = serializers.SerializerMethodField()
     reviewed_at = serializers.SerializerMethodField()
     parent = serializers.SerializerMethodField()
+    version = serializers.SerializerMethodField()
 
     @extend_schema_field(CommonDataSerializer)
     def get_form(self, instance: FormData):
@@ -1049,6 +1053,10 @@ class PendingReviewSerializer(serializers.ModelSerializer):
             return None
         return update_date_time_format(instance.reviewed_at)
 
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_version(self, instance: FormData):
+        return version_of(instance)
+
     @extend_schema_field(ParentFormDataSerializer)
     def get_parent(self, instance: FormData):
         # A monitoring submission cannot be approved while its parent is
@@ -1072,12 +1080,21 @@ class PendingReviewSerializer(serializers.ModelSerializer):
             "reviewed_at",
             "parent",
             "edit_of",
+            "version",
         ]
 
 
 class ReviewDecisionRequestSerializer(serializers.Serializer):
     ids = serializers.ListField(
         child=serializers.IntegerField(), allow_empty=False
+    )
+    versions = serializers.DictField(
+        child=serializers.CharField(allow_blank=True),
+        required=False,
+        help_text=(
+            "The version of each submission the reviewer saw, by id. One "
+            "that was edited since is skipped."
+        ),
     )
 
 
@@ -1087,6 +1104,7 @@ class SkippedSubmissionSerializer(serializers.Serializer):
         choices=[
             "already_approved",
             "already_rejected",
+            "changed",
             "deleted",
             "in_batch",
             "original_missing",

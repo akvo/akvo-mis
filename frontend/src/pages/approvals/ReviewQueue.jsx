@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Alert, Button, Input, Modal, Select, Space, Table, Tabs } from "antd";
 import { DownCircleOutlined, LeftCircleOutlined } from "@ant-design/icons";
 import { PendingAnswers } from "../../components";
@@ -26,9 +32,10 @@ const ReviewQueue = () => {
   const [selected, setSelected] = useState([]);
   const [expandedKeys, setExpandedKeys] = useState([]);
   const [edited, setEdited] = useState({});
+  const drafts = useRef({});
   const [skipped, setSkipped] = useState([]);
   const { notify } = useNotification();
-  const { user, forms } = store.useState((s) => s);
+  const { user, forms, allForms } = store.useState((s) => s);
   const activeLang = store.useState((s) => s.language.active);
   const text = useMemo(() => uiText[activeLang], [activeLang]);
 
@@ -121,6 +128,10 @@ const ReviewQueue = () => {
     setEdited((prev) => ({ ...prev, [id]: isEdited }));
   }, []);
 
+  const refresh = () => {
+    setReload((prev) => prev + 1);
+  };
+
   const run = (request) => {
     setDeciding(true);
     setSkipped([]);
@@ -129,33 +140,43 @@ const ReviewQueue = () => {
       .finally(() => {
         setDeciding(false);
         // Also after a failure: the list may be out of date
-        setReload((prev) => prev + 1);
+        refresh();
       });
   };
 
+  // Tells the server what we saw, so it can refuse what was edited since
+  const versionsOf = (ids) =>
+    rows
+      .filter((r) => ids.includes(r.id))
+      .reduce((all, r) => ({ ...all, [r.id]: r.version }), {});
+
   const decide = (decision, ids) =>
     run(() =>
-      api.post(`pending-review/${decision}`, { ids }).then(({ data }) => {
-        if (data.updated.length) {
-          notify({
-            type: "success",
-            message: withCount(
-              decision === "approve"
-                ? text.reviewApproved
-                : text.reviewRejected,
-              data.updated.length
-            ),
-          });
-        }
-        setSelected((prev) => prev.filter((id) => !data.updated.includes(id)));
-        setSkipped(
-          data.skipped.map(({ id, reason }) => ({
-            id,
-            name: rows.find((r) => r.id === id)?.name || id,
-            reason: text.reviewSkipReasons[reason] || reason,
-          }))
-        );
-      })
+      api
+        .post(`pending-review/${decision}`, { ids, versions: versionsOf(ids) })
+        .then(({ data }) => {
+          if (data.updated.length) {
+            notify({
+              type: "success",
+              message: withCount(
+                decision === "approve"
+                  ? text.reviewApproved
+                  : text.reviewRejected,
+                data.updated.length
+              ),
+            });
+          }
+          setSelected((prev) =>
+            prev.filter((id) => !data.updated.includes(id))
+          );
+          setSkipped(
+            data.skipped.map(({ id, reason }) => ({
+              id,
+              name: rows.find((r) => r.id === id)?.name || id,
+              reason: text.reviewSkipReasons[reason] || reason,
+            }))
+          );
+        })
     );
 
   const confirmDecision = (decision, ids) => {
@@ -192,6 +213,10 @@ const ReviewQueue = () => {
     });
   };
 
+  // Without its form the answers cannot be shown
+  const isFormMissing = (row) =>
+    allForms.length > 0 && !allForms.some((f) => f.id === row.form.id);
+
   const toggle = (id) => {
     setExpandedKeys((prev) =>
       prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]
@@ -225,7 +250,7 @@ const ReviewQueue = () => {
             <Button
               type="primary"
               shape="round"
-              disabled={blocked || edited[row.id]}
+              disabled={blocked || edited[row.id] || isFormMissing(row)}
               onClick={() => decide("approve", [row.id])}
             >
               {text.approveText}
@@ -251,6 +276,7 @@ const ReviewQueue = () => {
               </Button>
             )}
             {edited[row.id] && <span>{text.reviewUnsavedEdits}</span>}
+            {isFormMissing(row) && <span>{text.reviewFormMissing}</span>}
           </Space>
         );
       },
@@ -259,6 +285,9 @@ const ReviewQueue = () => {
   ];
 
   const selectionEdited = selected.some((id) => edited[id]);
+  const selectionFormMissing = rows.some(
+    (row) => selected.includes(row.id) && isFormMissing(row)
+  );
   const bulkDisabled =
     !selected.length || selectionEdited || deciding || loading;
 
@@ -350,7 +379,9 @@ const ReviewQueue = () => {
             <PendingAnswers
               record={row}
               editable
+              drafts={drafts}
               onEditedChange={onEditedChange}
+              onSaved={refresh}
             />
           ),
           expandIcon: ({ expanded, record }) => {
@@ -371,7 +402,7 @@ const ReviewQueue = () => {
         <Button
           type="primary"
           shape="round"
-          disabled={bulkDisabled}
+          disabled={bulkDisabled || selectionFormMissing}
           onClick={() => confirmDecision("approve", selected)}
         >
           {text.reviewApproveSelected}
@@ -387,6 +418,7 @@ const ReviewQueue = () => {
           </Button>
         )}
         {selectionEdited && <span>{text.reviewUnsavedEdits}</span>}
+        {selectionFormMissing && <span>{text.reviewFormMissing}</span>}
       </Space>
     </div>
   );

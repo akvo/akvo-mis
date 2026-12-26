@@ -128,6 +128,81 @@ describe("PendingAnswers", () => {
     ).toBeInTheDocument();
   });
 
+  test("tries again after the answers could not be loaded", async () => {
+    api.get.mockRejectedValueOnce(new Error("down"));
+    render(<PendingAnswers record={{ id: 5, form: 10 }} editable />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("first")).toBeInTheDocument();
+  });
+
+  test("a saved edit is not unsaved when reloading fails", async () => {
+    const { onEditedChange } = await setup();
+    type("second", "fixed");
+    saveCell();
+    api.get.mockRejectedValue(new Error("down"));
+    fireEvent.click(saveAll());
+    await screen.findByText("The answers could not be loaded.");
+    expect(onEditedChange).toHaveBeenLastCalledWith(5, false);
+  });
+
+  test("does not save while a cell is still open", async () => {
+    await setup();
+    type("second", "fixed");
+    saveCell();
+    fireEvent.click(screen.getByText("first"));
+    expect(saveAll()).toBeDisabled();
+  });
+
+  test("keeps corrections when the row is closed by paging", async () => {
+    const drafts = { current: {} };
+    const onEditedChange = jest.fn();
+    const answersOf = () => (
+      <PendingAnswers
+        record={{ id: 5, form: 10 }}
+        editable
+        drafts={drafts}
+        onEditedChange={onEditedChange}
+      />
+    );
+    const { unmount } = render(answersOf());
+    await screen.findByText("first");
+    type("second", "fixed");
+    saveCell();
+    unmount();
+    expect(onEditedChange).toHaveBeenLastCalledWith(5, true);
+    render(answersOf());
+    expect(await screen.findByText("fixed")).toBeInTheDocument();
+    expect(saveAll()).toBeEnabled();
+  });
+
+  test("loads the answers again when the submission has changed", async () => {
+    const record = { id: 5, form: 10, version: "1" };
+    const { rerender } = render(<PendingAnswers record={record} editable />);
+    await screen.findByText("first");
+    api.get.mockResolvedValue({
+      data: [{ ...answers[0], value: "by someone else" }],
+    });
+    rerender(<PendingAnswers record={{ ...record, version: "2" }} editable />);
+    expect(await screen.findByText("by someone else")).toBeInTheDocument();
+  });
+
+  test("warns about answers it cannot show", async () => {
+    api.get.mockResolvedValue({
+      data: [...answers, { question: 99, index: 0, value: "lost" }],
+    });
+    await setup();
+    expect(
+      screen.getByText(/1 answer\(s\) cannot be shown/)
+    ).toBeInTheDocument();
+  });
+
+  test("says so when the form is not published", async () => {
+    render(<PendingAnswers record={{ id: 5, form: 77 }} editable />);
+    expect(
+      await screen.findByText(/This form is not published/)
+    ).toBeInTheDocument();
+  });
+
   test("compares an uploaded edit with its original", async () => {
     api.get.mockResolvedValue({
       data: [{ question: 2, index: 0, value: "first", last_value: "before" }],

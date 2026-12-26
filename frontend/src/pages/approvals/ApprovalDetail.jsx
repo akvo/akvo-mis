@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
 import {
   Row,
   Col,
@@ -74,6 +80,7 @@ const ApprovalDetail = ({
   const [selectedTab, setSelectedTab] = useState("data-summary");
   const [expandedRowKeys, setExpandedRowKeys] = useState([]);
   const [editedRows, setEditedRows] = useState({});
+  const drafts = useRef({});
   const [comments, setComments] = useState([]);
   const [comment, setComment] = useState("");
   const { notify } = useNotification();
@@ -233,6 +240,7 @@ const ApprovalDetail = ({
                   <PendingAnswers
                     record={record}
                     url="data"
+                    drafts={drafts}
                     editable={approve}
                     onEditedChange={onEditedChange}
                   />
