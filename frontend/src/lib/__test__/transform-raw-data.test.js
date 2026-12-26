@@ -1,4 +1,8 @@
-import { transformRawData, getChangedAnswers } from "../transformers";
+import {
+  countHiddenAnswers,
+  getChangedAnswers,
+  transformRawData,
+} from "../transformers";
 
 const group = (question, rest = {}) => ({
   id: 1,
@@ -60,6 +64,57 @@ describe("transformRawData", () => {
       )[0].question.map((q) => q.id);
     expect(ids(["no"])).toEqual([1]);
     expect(ids(["yes"])).toEqual([1, 2]);
+  });
+
+  test("follows the dependency rule, which is AND by default", () => {
+    const shown = (rest) => {
+      const dependent = question(3, {
+        dependency: [
+          { id: 1, options: ["yes"] },
+          { id: 2, options: ["yes"] },
+        ],
+        ...rest,
+      });
+      return transformRawData(
+        [group([question(1), question(2), dependent])],
+        [
+          { question: 1, index: 0, value: ["yes"] },
+          { question: 2, index: 0, value: ["no"] },
+        ]
+      )[0].question.some((q) => q.id === 3);
+    };
+    expect(shown({})).toBe(false);
+    expect(shown({ dependency_rule: "OR" })).toBe(true);
+  });
+
+  test("shows every answer that belongs to a question of the form", () => {
+    const questionGroups = [
+      group([question(1), question(2, { display_only: true })]),
+    ];
+    const answers = [
+      { question: 1, index: 0, value: "a" },
+      { question: 1, index: 1, value: "left from a repeat" },
+      { question: 2, index: 0, value: "display only" },
+    ];
+    const values = transformRawData(questionGroups, answers)
+      .flatMap((g) => g.question)
+      .map((q) => q.value);
+    expect(values).toEqual(
+      expect.arrayContaining(["a", "left from a repeat", "display only"])
+    );
+    expect(countHiddenAnswers(questionGroups, answers)).toBe(0);
+  });
+
+  test("counts answers whose question is gone", () => {
+    expect(
+      countHiddenAnswers(
+        [group([question(1)])],
+        [
+          { question: 1, index: 0, value: "a" },
+          { question: 99, index: 0, value: "b" },
+        ]
+      )
+    ).toBe(1);
   });
 
   test("lists only the answers of an uploaded edit", () => {

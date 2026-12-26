@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
 import { Table, Tabs, Button, List, Row, Col, Modal } from "antd";
 import {
   LeftCircleOutlined,
@@ -85,6 +91,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
   const [selectedTab, setSelectedTab] = useState("data-summary");
   const [expandedRowKeys, setExpandedRowKeys] = useState([]);
   const [editedRows, setEditedRows] = useState({});
+  const drafts = useRef({});
   const [comments, setComments] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [attachmentModalOpen, setAttachmentModalOpen] = useState(false);
@@ -236,6 +243,7 @@ const UploadDetail = ({ record: batch, setReload }) => {
                   <PendingAnswers
                     record={expanded}
                     url="data"
+                    drafts={drafts}
                     editable={isEditable}
                     onSaved={setReload}
                     onEditedChange={onEditedChange}

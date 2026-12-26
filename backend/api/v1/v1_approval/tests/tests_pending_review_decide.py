@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.db import close_old_connections
 from django.test import TransactionTestCase
+from django.utils import timezone
 
 from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_approval.functions import (
@@ -18,6 +19,7 @@ from api.v1.v1_profile.constants import DataAccessTypes
 from utils.email_helper import EmailTypes
 
 APPROVE = "/api/v1/pending-review/approve"
+LIST = "/api/v1/pending-review"
 REJECT = "/api/v1/pending-review/reject"
 PUBLISH_TASK = "api.v1.v1_data.tasks.publish_form_data"
 
@@ -202,6 +204,32 @@ class ApproveTestCase(DecisionTestCase):
                     skipped=[(visit, "parent_missing")],
                 )
                 self.assert_untouched(visit)
+
+    def test_item_changed_since_it_was_shown_is_skipped(self):
+        for url in (APPROVE, REJECT):
+            with self.subTest(url=url):
+                changed, same = self.make_data("a"), self.make_data("b")
+                listed = self.get(self.approver, LIST).json()["data"]
+                versions = {d["id"]: d["version"] for d in listed}
+                changed.updated = timezone.now()
+                changed.save()
+                res = self.post(self.approver, url, {
+                    "ids": [changed.id, same.id], "versions": versions,
+                })
+                self.assert_result(
+                    res, updated=[same], skipped=[(changed, "changed")]
+                )
+                self.assert_untouched(changed)
+
+    def test_version_of_an_edited_item_is_accepted(self):
+        data = self.make_data(updated=timezone.now())
+        version = self.get(
+            self.approver, LIST
+        ).json()["data"][0]["version"]
+        res = self.post(self.approver, APPROVE, {
+            "ids": [data.id], "versions": {data.id: version},
+        })
+        self.assert_result(res, updated=[data])
 
     def test_item_deleted_meanwhile_does_not_fail_the_call(self):
         gone, data = self.make_data("gone"), self.make_data()

@@ -43,6 +43,7 @@ class PendingReviewListTestCase(SimpleApprovalTestCase):
                 "reviewed_at": None,
                 "parent": None,
                 "edit_of": None,
+                "version": "",
             },
         )
 

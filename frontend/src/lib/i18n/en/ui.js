@@ -1489,9 +1489,14 @@ const en = {
   tourLogIssueDesc:
     "Hit a bug, or have feedback or a suggestion? Report it here and our team will take a look.",
   // Simple approval
+  tryAgain: "Try again",
+  reviewFormMissing:
+    "This form is not published, so its answers cannot be shown or approved.",
+  hiddenAnswersHint:
+    "{count} answer(s) cannot be shown, because their question is no longer in the form.",
   answersLoadFail: "The answers could not be loaded.",
   uploadedEditHint:
-    "This is an edit from a spreadsheet. Only the changed answers are listed, and approving it updates the original record.",
+    "This is an edit from a spreadsheet. Only the changed answers are listed. Approving it updates the original record, including its name and area.",
   approveText: "Approve",
   reviewSubmissionsTab: "Submissions",
   reviewBatchesTab: "Batches",
@@ -1523,6 +1528,7 @@ const en = {
   reviewDeleted: "Submission deleted",
   reviewWaitingCount: "{count} submission(s) waiting for your review",
   reviewSkipReasons: {
+    changed: "Somebody changed it since you opened it. Check it again.",
     already_approved: "It has already been approved.",
     already_rejected: "It has already been rejected.",
     deleted: "It has been deleted.",

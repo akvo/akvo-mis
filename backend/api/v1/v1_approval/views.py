@@ -602,7 +602,7 @@ def decide(request, decision):
             status=status.HTTP_400_BAD_REQUEST,
         )
     return Response(
-        decision(request.user, serializer.validated_data["ids"]),
+        decision(request.user, **serializer.validated_data),
         status=status.HTTP_200_OK,
     )
 

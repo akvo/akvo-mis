@@ -31,6 +31,7 @@ const item = (id, rest = {}) => ({
   reviewed_at: null,
   parent: null,
   edit_of: null,
+  version: `v${id}`,
   ...rest,
 });
 
@@ -138,6 +139,7 @@ describe("Approvals", () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("pending-review/approve", {
         ids: [1],
+        versions: { 1: "v1" },
       })
     );
     expect(await screen.findByText("1 submission(s) approved")).toBeVisible();
@@ -164,6 +166,7 @@ describe("Approvals", () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("pending-review/approve", {
         ids: [1, 2],
+        versions: { 1: "v1", 2: "v2" },
       })
     );
     const alert = await screen.findByRole("alert");
@@ -181,6 +184,7 @@ describe("Approvals", () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("pending-review/reject", {
         ids: [2],
+        versions: { 2: "v2" },
       })
     );
   });
@@ -207,6 +211,36 @@ describe("Approvals", () => {
     expect(
       screen.getByRole("button", { name: "Approve selected" })
     ).toBeDisabled();
+  });
+
+  test("does not approve answers of an unpublished form", async () => {
+    pending = [item(1, { form: { id: 77, name: "Old" } }), item(2)];
+    show();
+    await screen.findByText("Clinic 1");
+    expect(inRow("Clinic 1", "Approve")).toBeDisabled();
+    expect(inRow("Clinic 1", "Reject")).toBeEnabled();
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    expect(
+      screen.getByRole("button", { name: "Approve selected" })
+    ).toBeDisabled();
+  });
+
+  test("goes back to the first page when the last one is empty", async () => {
+    show();
+    await screen.findByText("Clinic 1");
+    const list = api.get.getMockImplementation();
+    pending = Array.from({ length: 10 }, (_, i) => item(i + 1));
+    api.get.mockImplementation((url) =>
+      url.includes("page=2")
+        ? Promise.reject({ response: { status: 404 } })
+        : list(url).then((res) => ({ data: { ...res.data, total: 11 } }))
+    );
+    fireEvent.click(screen.getByText("Rejected (0)"));
+    await waitFor(() => expect(calls("status=rejected").length).toBe(2));
+    fireEvent.click(screen.getByText(/^Pending/));
+    fireEvent.click(await screen.findByTitle("2"));
+    await waitFor(() => expect(calls("page=2").length).toBe(1));
+    expect(await screen.findByText("Clinic 10")).toBeInTheDocument();
   });
 
   test("marks a visit whose registration is still waiting", async () => {

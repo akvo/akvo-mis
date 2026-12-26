@@ -1,10 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import PropTypes from "prop-types";
 import { Alert, Button, Space, Spin } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
-import { isEqual } from "lodash";
+import { omit } from "lodash";
 import {
   api,
+  countHiddenAnswers,
   getChangedAnswers,
   store,
   transformRawData,
@@ -19,26 +26,33 @@ import RawDataTable from "./RawDataTable";
  *
  * `onEditedChange(id, edited)` reports unsaved corrections, including a cell
  * that is still open, so a screen can refuse to decide on the old answers.
+ *
+ * `drafts` is a ref of the screen that keeps the corrections by submission,
+ * so they survive paging. The answers are loaded again when `record.version`
+ * changes, which means somebody edited the submission.
  */
 const PendingAnswers = ({
   record,
   url = "pending-data",
   editable = false,
+  drafts,
   onEditedChange,
   onSaved,
   actions = null,
 }) => {
+  const { id, version } = record;
   const [answers, setAnswers] = useState(null);
-  const [groups, setGroups] = useState([]);
+  // New values by question, see the ids of transformRawData
+  const [draft, setDraft] = useState(() => drafts?.current[id] || {});
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [reload, setReload] = useState(0);
   const [openCells, setOpenCells] = useState([]);
   const { notify } = useNotification();
   const activeLang = store.useState((s) => s.language.active);
   const allForms = store.useState((s) => s.allForms);
   const text = useMemo(() => uiText[activeLang], [activeLang]);
 
-  const { id } = record;
   const formId = record.form?.id || record.form;
   const isEdit = Boolean(record.edit_of);
   const questionGroups = useMemo(
@@ -46,17 +60,14 @@ const PendingAnswers = ({
     [allForms, formId]
   );
 
-  const fetchAnswers = useCallback(
-    () => api.get(`${url}/${id}`).then((res) => res.data),
-    [url, id]
-  );
-
   useEffect(() => {
     let active = true;
-    fetchAnswers()
-      .then((data) => {
+    setFailed(false);
+    api
+      .get(`${url}/${id}`)
+      .then((res) => {
         if (active) {
-          setAnswers(data);
+          setAnswers(res.data);
         }
       })
       .catch((e) => {
@@ -68,25 +79,48 @@ const PendingAnswers = ({
     return () => {
       active = false;
     };
-  }, [fetchAnswers]);
+  }, [url, id, version, reload]);
 
-  useEffect(() => {
-    if (answers && questionGroups) {
-      setGroups(
-        transformRawData(questionGroups, answers, { answeredOnly: isEdit })
-      );
+  const groups = useMemo(() => {
+    if (!answers || !questionGroups) {
+      return [];
     }
-  }, [answers, questionGroups, isEdit]);
+    return transformRawData(questionGroups, answers, {
+      answeredOnly: isEdit,
+    }).map((group) => ({
+      ...group,
+      question: group.question.map((q) =>
+        q.id in draft ? { ...q, newValue: draft[q.id] } : q
+      ),
+    }));
+  }, [answers, questionGroups, isEdit, draft]);
+
+  const hiddenAnswers = useMemo(
+    () => countHiddenAnswers(questionGroups, answers || []),
+    [questionGroups, answers]
+  );
 
   const changes = useMemo(() => getChangedAnswers(groups), [groups]);
-  const edited = changes.length > 0 || openCells.length > 0;
+  const hasOpenCell = openCells.length > 0;
+  const edited = changes.length > 0 || hasOpenCell;
+
+  const kept = useRef(false);
+  useEffect(() => {
+    kept.current = Boolean(drafts) && changes.length > 0;
+    if (drafts) {
+      drafts.current[id] = draft;
+    }
+  }, [drafts, id, draft, changes]);
 
   useEffect(() => {
     onEditedChange?.(id, edited);
   }, [onEditedChange, id, edited]);
 
-  // Unsaved corrections are gone once the row is
-  useEffect(() => () => onEditedChange?.(id, false), [onEditedChange, id]);
+  // What the screen does not keep is gone once the row is
+  useEffect(
+    () => () => onEditedChange?.(id, kept.current),
+    [onEditedChange, id]
+  );
 
   const onEditingChange = useCallback((key, editing) => {
     setOpenCells((prev) => {
@@ -95,29 +129,13 @@ const PendingAnswers = ({
     });
   }, []);
 
-  const changeQuestion = (key, change) =>
-    setGroups((prev) =>
-      prev.map((group) => ({
-        ...group,
-        question: group.question.map((q) => (q.id === key ? change(q) : q)),
-      }))
-    );
+  const resetCell = (key) => {
+    setDraft((prev) => omit(prev, [key]));
+  };
 
-  const resetCell = (key) =>
-    changeQuestion(key, (q) => {
-      const original = { ...q };
-      delete original.newValue;
-      return original;
-    });
-
-  const updateCell = (key, _, value) =>
-    changeQuestion(key, (q) => {
-      const changed = { ...q, newValue: value };
-      if (isEqual(q.value, value)) {
-        delete changed.newValue;
-      }
-      return changed;
-    });
+  const updateCell = (key, _, value) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
 
   const handleSave = () => {
     setSaving(true);
@@ -125,13 +143,9 @@ const PendingAnswers = ({
       .put(`form-pending-data/${formId}?pending_data_id=${id}`, changes)
       .then(() => {
         notify({ type: "success", message: text.successDataUpdated });
+        setDraft({});
+        setReload((prev) => prev + 1);
         onSaved?.(id);
-        return fetchAnswers()
-          .then(setAnswers)
-          .catch((e) => {
-            console.error(e);
-            setFailed(true);
-          });
       })
       .catch((e) => {
         console.error(e);
@@ -155,7 +169,22 @@ const PendingAnswers = ({
   );
 
   if (failed) {
-    return <Alert type="error" showIcon message={text.answersLoadFail} />;
+    return (
+      <Alert
+        type="error"
+        showIcon
+        message={text.answersLoadFail}
+        action={
+          <Button size="small" onClick={() => setReload((prev) => prev + 1)}>
+            {text.tryAgain}
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (allForms.length && !questionGroups) {
+    return <Alert type="error" showIcon message={text.reviewFormMissing} />;
   }
 
   if (!answers || !questionGroups) {
@@ -172,6 +201,13 @@ const PendingAnswers = ({
   return (
     <div>
       {isEdit && <Alert type="info" showIcon message={text.uploadedEditHint} />}
+      {hiddenAnswers > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          message={text.hiddenAnswersHint.replace("{count}", hiddenAnswers)}
+        />
+      )}
       <div className="pending-data-outer">
         {groups.map((group) => (
           <div className="pending-data-wrapper" key={group.id}>
@@ -197,7 +233,7 @@ const PendingAnswers = ({
               shape="round"
               onClick={handleSave}
               loading={saving}
-              disabled={!changes.length}
+              disabled={!changes.length || hasOpenCell}
             >
               {text.saveEditButton}
             </Button>
@@ -213,6 +249,7 @@ PendingAnswers.propTypes = {
   record: PropTypes.object.isRequired,
   url: PropTypes.string,
   editable: PropTypes.bool,
+  drafts: PropTypes.shape({ current: PropTypes.object }),
   onEditedChange: PropTypes.func,
   onSaved: PropTypes.func,
   actions: PropTypes.node,
