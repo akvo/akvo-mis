@@ -213,6 +213,46 @@ describe("Approvals", () => {
     ).toBeDisabled();
   });
 
+  test("decides only on answers that are on the screen", async () => {
+    show();
+    await screen.findByText("Clinic 1");
+    const list = api.get.getMockImplementation();
+    let load;
+    api.get.mockImplementation((url) =>
+      url.startsWith("pending-data/")
+        ? new Promise((resolve) => {
+            load = () =>
+              resolve({ data: [{ question: 1, index: 0, value: "forty" }] });
+          })
+        : list(url)
+    );
+    fireEvent.click(screen.getByText("Clinic 1"));
+    await waitFor(() => expect(inRow("Clinic 1", "Approve")).toBeDisabled());
+    expect(inRow("Clinic 1", "Reject")).toBeDisabled();
+    expect(inRow("Clinic 2", "Approve")).toBeEnabled();
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    expect(
+      screen.getByRole("button", { name: "Approve selected" })
+    ).toBeDisabled();
+    load();
+    await screen.findByText("forty");
+    await waitFor(() => expect(inRow("Clinic 1", "Approve")).toBeEnabled());
+    expect(inRow("Clinic 1", "Reject")).toBeEnabled();
+  });
+
+  test("opens the answers with a button, for the keyboard", async () => {
+    show();
+    await screen.findByText("Clinic 1");
+    const toggle = inRow("Clinic 1", "Show answers");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(await screen.findByText("forty")).toBeInTheDocument();
+    expect(inRow("Clinic 1", "Show answers")).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+  });
+
   test("does not approve answers of an unpublished form", async () => {
     pending = [item(1, { form: { id: 77, name: "Old" } }), item(2)];
     show();

@@ -153,6 +153,57 @@ describe("PendingAnswers", () => {
     expect(saveAll()).toBeDisabled();
   });
 
+  test("saving one cell keeps what is typed in another", async () => {
+    await setup();
+    type("first", "still typing");
+    fireEvent.click(screen.getByText("second"));
+    fireEvent.change(screen.getByDisplayValue("second"), {
+      target: { value: "fixed" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: /^save Save$/ })[1]);
+    expect(screen.getByText("fixed")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("still typing")).toBeInTheDocument();
+  });
+
+  test("counts kept corrections as unsaved until the answers load", async () => {
+    const drafts = { current: { 5: { "1-1": "fixed" } } };
+    const onEditedChange = jest.fn();
+    const props = { record: { id: 5, form: 10 }, editable: true, drafts };
+    api.get.mockRejectedValue(new Error("down"));
+    const { unmount } = render(
+      <PendingAnswers {...props} onEditedChange={onEditedChange} />
+    );
+    expect(onEditedChange).toHaveBeenLastCalledWith(5, true);
+    await screen.findByText("The answers could not be loaded.");
+    expect(onEditedChange).toHaveBeenLastCalledWith(5, true);
+    unmount();
+    expect(onEditedChange).toHaveBeenLastCalledWith(5, true);
+  });
+
+  test("says whether the current answers are on the screen", async () => {
+    const onLoadedChange = jest.fn();
+    const record = { id: 5, form: 10, version: "1" };
+    const { rerender, unmount } = render(
+      <PendingAnswers record={record} onLoadedChange={onLoadedChange} />
+    );
+    expect(onLoadedChange).toHaveBeenLastCalledWith(5, false);
+    await screen.findByText("first");
+    expect(onLoadedChange).toHaveBeenLastCalledWith(5, true);
+    api.get.mockRejectedValue(new Error("down"));
+    rerender(
+      <PendingAnswers
+        record={{ ...record, version: "2" }}
+        onLoadedChange={onLoadedChange}
+      />
+    );
+    expect(onLoadedChange).toHaveBeenLastCalledWith(5, false);
+    await screen.findByText("The answers could not be loaded.");
+    expect(onLoadedChange).toHaveBeenLastCalledWith(5, false);
+    unmount();
+    // A closed row does not hold a decision back
+    expect(onLoadedChange).toHaveBeenLastCalledWith(5, true);
+  });
+
   test("keeps corrections when the row is closed by paging", async () => {
     const drafts = { current: {} };
     const onEditedChange = jest.fn();

@@ -29,6 +29,21 @@ describe("transformRawData", () => {
     expect(groups[2].question[1].value).toBe("c");
   });
 
+  test("stays small when a repeat has a very high number", () => {
+    const groups = transformRawData(
+      [group([question(1)], { repeatable: true })],
+      [
+        { question: 1, index: 0, value: "a" },
+        { question: 1, index: 5000000, value: "z" },
+      ]
+    );
+    expect(groups.length).toBeLessThan(100);
+    expect(groups[groups.length - 1]).toMatchObject({
+      label: "Points #5000001",
+      question: [{ index: 5000000, value: "z" }],
+    });
+  });
+
   test("gives each repeat of a question its own id", () => {
     const groups = transformRawData(
       [group([question(1)], { repeatable: true })],

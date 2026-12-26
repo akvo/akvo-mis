@@ -1636,7 +1636,9 @@ const fr = {
     "La soumission et ses réponses seront supprimées. Vous ne pourrez pas annuler cette action ici.",
   reviewDeleted: "Soumission supprimée",
   reviewWaitingCount: "{count} soumission(s) en attente de votre vérification",
+  reviewShowAnswers: "Afficher les réponses",
   reviewSkipReasons: {
+    form_unavailable: "Son formulaire n'est pas publié.",
     changed:
       "Elle a été modifiée depuis que vous l'avez ouverte. Vérifiez-la à nouveau.",
     already_approved: "Elle a déjà été approuvée.",

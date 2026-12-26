@@ -45,7 +45,6 @@ const EditableCell = ({
     QUESTION_TYPES.geotrace,
   ].includes(record?.type);
 
-  // Also undoes what was typed in a cell that is closed without saving
   const showRecordValue = useCallback(() => {
     const isBlank = (v) => !v && v !== 0;
     const newValue = isBlank(record?.newValue)
@@ -71,9 +70,13 @@ const EditableCell = ({
     );
   }, [record]);
 
+  // Not while the cell is open: saving another cell renews every record, and
+  // would undo what is typed here. Closing without saving does undo it.
   useEffect(() => {
-    showRecordValue();
-  }, [showRecordValue]);
+    if (!editing) {
+      showRecordValue();
+    }
+  }, [showRecordValue, editing]);
 
   const recordId = record?.id;
   useEffect(() => {
@@ -265,7 +268,6 @@ const EditableCell = ({
         danger
         shape="round"
         onClick={() => {
-          showRecordValue();
           setEditing(false);
         }}
       >

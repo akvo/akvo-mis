@@ -407,7 +407,13 @@ def save_data(
             ]
         ).first()
         user_adm = user_role.administration if user_role else user_adm
-    user_decendants = get_decendants(administration=user_adm)
+    user_decendants = set(get_decendants(administration=user_adm))
+    if not is_super_admin:
+        # Exports cover every area of the user, so an upload has to as well
+        for role in user.user_user_role.filter(
+            role__role_role_access__data_access=DataAccessTypes.submit
+        ).select_related("administration"):
+            user_decendants.update(get_decendants(role.administration))
     if administration not in user_decendants:
         return None
     if is_super_admin:
@@ -484,6 +490,14 @@ def save_data(
     return data
 
 
+class UnsavedRowsError(Exception):
+    """Rows of a file that could not be saved, by their row in the sheet."""
+
+    def __init__(self, rows):
+        self.rows = rows
+        super().__init__(f"Rows not saved: {rows}")
+
+
 def split_for_simple_approval(records: list):
     """Publish the uploaded rows that nobody has to review (APR-001).
 
@@ -492,7 +506,8 @@ def split_for_simple_approval(records: list):
     otherwise they would stay pending where nobody can see them.
 
     Edits always wait: approving one changes a record that is already in
-    the dataset. A workspace superadmin can review it.
+    the dataset. So do visits whose registration still waits. A workspace
+    superadmin can review both.
 
     Returns the published ids, the number of waiting rows and the emails of
     everybody who can approve them.
@@ -510,6 +525,7 @@ def split_for_simple_approval(records: list):
         for data in records
         if not approvers[data.administration_id]
         and not data.edit_of_id
+        and not (data.parent and data.parent.is_pending)
     ]
     if published:
         # `updated` is what lets a device that synced while the file was
@@ -572,12 +588,14 @@ def seed_excel_data(job: Jobs, test: bool = False):
             name=job.info.get("file"),
         )
     records = []
+    unsaved = []
     # In simple approval mode every pending row is already in the review
     # queue, so a file that fails halfway must leave none behind: the upload
     # is repeated, and its rows would be reviewed twice. In batch mode the
     # leftovers sit in a batch without approvers, as before.
     with transaction.atomic() if simple_approval else nullcontext():
-        for datapoint in datapoints:
+        # The first row of the sheet holds the column names
+        for row, datapoint in enumerate(datapoints, 2):
             data = save_data(
                 user=job.user,
                 dp=datapoint,
@@ -587,11 +605,15 @@ def seed_excel_data(job: Jobs, test: bool = False):
                 form_tenant_id=form_tenant_id,
                 parent_form_id=form.parent_id if form else None,
             )
+            if data is None:
+                unsaved.append(row)
             answer_count = data.data_answer.count() if data else 0
             if answer_count:
                 records.append(data)
             if answer_count == 0 and data:
                 data.delete()
+        if simple_approval and unsaved:
+            raise UnsavedRowsError(unsaved)
         if simple_approval:
             published, waiting, emails = split_for_simple_approval(records)
     if len(records) == 0:

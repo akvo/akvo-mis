@@ -28,7 +28,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from api.v1.v1_data.functions import answer_fields
+from api.v1.v1_data.functions import answer_fields, is_shown_repeat
 from api.v1.v1_data.models import (
     FormData,
     Answers,
@@ -568,9 +568,13 @@ class PendingDataDetailDeleteView(APIView):
         tags=["Pending Data"],
         summary="To delete pending data",
     )
+    @transaction.atomic
     def delete(self, request, pending_data_id, version):
+        # Locked, so data that is being approved meanwhile is not deleted
         instance = get_object_or_404(
-            FormData.objects.for_user(request.user),
+            FormData.objects.for_user(request.user).select_for_update(
+                of=("self",), no_key=True
+            ),
             pk=pending_data_id,
             is_pending=True,
         )
@@ -864,7 +868,7 @@ class PendingFormDataView(APIView):
         # Locked, so an edit cannot land on data being approved meanwhile.
         pending_data = get_object_or_404(
             FormData.objects.for_user(request.user).select_for_update(
-                of=("self",)
+                of=("self",), no_key=True
             ),
             pk=pending_data_id,
             is_pending=True,
@@ -899,6 +903,11 @@ class PendingFormDataView(APIView):
         ):
             return Response(
                 {"message": "Question does not belong to this form"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not all(is_shown_repeat(pending_data, c) for c in changes):
+            return Response(
+                {"message": "The submission does not have this repeat"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

@@ -205,11 +205,18 @@ class FormData(SoftDeletes):
         # if the form has a parent, add the parent form
         if self.form.parent:
             forms.append(self.form.parent)
-        return UserRole.objects.filter(
+        roles = UserRole.objects.filter(
             administration__in=administrations,
             user__user_form__form__in=forms,
             role__role_role_access__data_access=DataAccessTypes.approve,
         ).exclude(user__password__exact="")
+        if self.form.tenant_id and self.form.tenant.simple_approval:
+            # Somebody who cannot sign in cannot approve either. Batches
+            # still count them, as before simple approval (APR-001).
+            roles = roles.filter(
+                user__is_active=True, user__deleted_at__isnull=True
+            )
+        return roles
 
     class Meta:
         db_table = "data"

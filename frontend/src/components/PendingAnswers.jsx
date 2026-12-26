@@ -27,6 +27,9 @@ import RawDataTable from "./RawDataTable";
  * `onEditedChange(id, edited)` reports unsaved corrections, including a cell
  * that is still open, so a screen can refuse to decide on the old answers.
  *
+ * `onLoadedChange(id, loaded)` says whether the current answers are on the
+ * screen. A screen can hold back a decision until they are.
+ *
  * `drafts` is a ref of the screen that keeps the corrections by submission,
  * so they survive paging. The answers are loaded again when `record.version`
  * changes, which means somebody edited the submission.
@@ -37,11 +40,13 @@ const PendingAnswers = ({
   editable = false,
   drafts,
   onEditedChange,
+  onLoadedChange,
   onSaved,
   actions = null,
 }) => {
   const { id, version } = record;
   const [answers, setAnswers] = useState(null);
+  const [loaded, setLoaded] = useState(null);
   // New values by question, see the ids of transformRawData
   const [draft, setDraft] = useState(() => drafts?.current[id] || {});
   const [failed, setFailed] = useState(false);
@@ -68,6 +73,7 @@ const PendingAnswers = ({
       .then((res) => {
         if (active) {
           setAnswers(res.data);
+          setLoaded({ version, reload });
         }
       })
       .catch((e) => {
@@ -102,15 +108,20 @@ const PendingAnswers = ({
 
   const changes = useMemo(() => getChangedAnswers(groups), [groups]);
   const hasOpenCell = openCells.length > 0;
-  const edited = changes.length > 0 || hasOpenCell;
+  // Until the answers are there, a kept correction cannot be compared
+  const isReady = Boolean(answers && questionGroups);
+  const hasChanges =
+    changes.length > 0 || (!isReady && Object.keys(draft).length > 0);
+  const edited = hasChanges || hasOpenCell;
+  const isLoaded = loaded?.version === version && loaded?.reload === reload;
 
   const kept = useRef(false);
   useEffect(() => {
-    kept.current = Boolean(drafts) && changes.length > 0;
+    kept.current = Boolean(drafts) && hasChanges;
     if (drafts) {
       drafts.current[id] = draft;
     }
-  }, [drafts, id, draft, changes]);
+  }, [drafts, id, draft, hasChanges]);
 
   useEffect(() => {
     onEditedChange?.(id, edited);
@@ -121,6 +132,13 @@ const PendingAnswers = ({
     () => () => onEditedChange?.(id, kept.current),
     [onEditedChange, id]
   );
+
+  useEffect(() => {
+    onLoadedChange?.(id, isLoaded);
+  }, [onLoadedChange, id, isLoaded]);
+
+  // A closed row holds nothing back
+  useEffect(() => () => onLoadedChange?.(id, true), [onLoadedChange, id]);
 
   const onEditingChange = useCallback((key, editing) => {
     setOpenCells((prev) => {
@@ -251,6 +269,7 @@ PendingAnswers.propTypes = {
   editable: PropTypes.bool,
   drafts: PropTypes.shape({ current: PropTypes.object }),
   onEditedChange: PropTypes.func,
+  onLoadedChange: PropTypes.func,
   onSaved: PropTypes.func,
   actions: PropTypes.node,
 };

@@ -11,7 +11,7 @@ from api.v1.v1_data.models import AnswerHistory, FormData
 from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 from api.v1.v1_jobs.models import Jobs
-from api.v1.v1_jobs.seed_data import seed_excel_data
+from api.v1.v1_jobs.seed_data import UnsavedRowsError, seed_excel_data
 from api.v1.v1_jobs.validate_upload import validate
 from api.v1.v1_profile.models import Entity, EntityData
 
@@ -122,7 +122,11 @@ class BulkUploadRecordIdTestCase(SimpleApprovalTestCase):
                 with self.subTest(user=user.email, form=data.form.name):
                     before = self.snapshot(data)
                     count = FormData.objects.count()
-                    self.assertIsNone(self.seed(user, data.id))
+                    if user.is_superuser:
+                        self.assertIsNone(self.seed(user, data.id))
+                    else:
+                        with self.assertRaises(UnsavedRowsError):
+                            self.seed(user, data.id)
                     self.assertEqual(self.snapshot(data), before)
                     self.assertEqual(FormData.objects.count(), count)
         self.assertFalse(AnswerHistory.objects.exists())

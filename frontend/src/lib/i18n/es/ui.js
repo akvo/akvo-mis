@@ -1605,7 +1605,9 @@ const es = {
     "Se eliminarán el envío y sus respuestas. No podrá deshacer esta acción aquí.",
   reviewDeleted: "Envío eliminado",
   reviewWaitingCount: "{count} envío(s) esperando su revisión",
+  reviewShowAnswers: "Mostrar respuestas",
   reviewSkipReasons: {
+    form_unavailable: "Su formulario no está publicado.",
     changed: "Alguien lo modificó desde que usted lo abrió. Revíselo de nuevo.",
     already_approved: "Ya ha sido aprobado.",
     already_rejected: "Ya ha sido rechazado.",

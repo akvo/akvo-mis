@@ -12,8 +12,11 @@ from api.v1.v1_data.tasks import publish_form_data
 from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, UserForms
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
+from api.v1.v1_jobs.job import seed_data_job
 from api.v1.v1_jobs.models import Jobs
-from api.v1.v1_jobs.seed_data import save_data, seed_excel_data
+from api.v1.v1_jobs.seed_data import (
+    UnsavedRowsError, save_data, seed_excel_data,
+)
 from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_profile.models import Administration, Role, UserRole
 from api.v1.v1_users.models import SystemUser, Tenant
@@ -291,6 +294,79 @@ class SimpleApprovalUploadTestCase(TestCase):
         self.assertEqual(len(calls), 2)
         self.assertFalse(FormData.objects.exists())
         self.assertEqual(self.approver_emails(), [])
+
+    def test_an_upload_with_a_row_that_cannot_be_saved_is_refused(self):
+        # Its original was deleted after the file had been checked
+        self.make_approver("approver@acme.org", self.cawang)
+        original = self.upload()[0]
+        original.delete()
+        self.send_email.reset_mock()
+        before = FormData.objects.count()
+        df = pd.read_excel(FIXTURE, sheet_name="data")
+        df["id"] = [None, original.id]
+        with self.assertRaises(UnsavedRowsError) as error:
+            self.upload(self.write_sheet(df))
+
+        # The first data row is row 2 in the sheet
+        self.assertEqual(error.exception.rows, [3])
+        self.assertEqual(FormData.objects.count(), before)
+        self.assertEqual(self.approver_emails(), [])
+
+    def test_a_submitter_can_upload_for_all_their_areas(self):
+        self.make_approver("approver@acme.org", self.root)
+        submitter = self.make_user(
+            "both@acme.org", DataAccessTypes.submit, self.cawang, self.other
+        )
+        self.assertEqual(
+            len(self.upload(self.two_area_file(), user=submitter)), 2
+        )
+
+    def test_the_submitter_is_told_which_rows_could_not_be_saved(self):
+        job = Jobs.objects.create(
+            type=JobTypes.seed_data, status=JobStatus.on_progress,
+            user=self.submitter,
+            info={"file": "x.xlsx", "form": self.form.id},
+        )
+        attached = []
+
+        def read(**kwargs):
+            with open(kwargs["path"]) as file:
+                attached.append(file.read())
+
+        with patch(
+            "api.v1.v1_jobs.job.seed_excel_data",
+            side_effect=UnsavedRowsError([3]),
+        ), patch(
+            "api.v1.v1_jobs.job.pd.read_excel",
+            return_value=pd.DataFrame([1, 2]),
+        ), patch(
+            "api.v1.v1_jobs.job.send_email", side_effect=read
+        ) as send_email:
+            self.assertFalse(seed_data_job(job.id))
+
+        email = send_email.call_args.kwargs
+        self.assertEqual(email["type"], EmailTypes.upload_error)
+        self.assertEqual(
+            email["context"]["send_to"], [self.submitter.email]
+        )
+        self.assertIn("row 3", attached[0])
+
+    def test_visits_wait_as_long_as_their_registration(self):
+        parent = FormData.objects.create(
+            name="Registration One", form=self.form, is_pending=True,
+            administration=self.cawang, created_by=self.submitter,
+        )
+        question = self.child_form.form_questions.filter(
+            type=QuestionTypes.text
+        ).first()
+        [visit] = self.upload(
+            self.write_sheet(
+                [{question.name: "0812", "parent_id": parent.id}]
+            ),
+            form=self.child_form,
+        )
+        self.assertTrue(FormData.objects.get(pk=visit.id).is_pending)
+        self.assertEqual(self.published_ids(), [])
 
     def test_superadmin_upload_is_published_as_before(self):
         self.make_approver("approver@acme.org", self.cawang)
