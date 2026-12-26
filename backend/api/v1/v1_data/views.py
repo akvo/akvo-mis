@@ -9,6 +9,7 @@ from wsgiref.util import FileWrapper
 from django.conf import settings
 from django.utils import timezone
 from django.http import HttpResponse
+from django.db import transaction
 from django.db.models import Q, Count, Exists, Max, OuterRef, Subquery
 from django.db.models.functions import Coalesce
 from django_q.tasks import async_task
@@ -49,6 +50,10 @@ from api.v1.v1_forms.models import Forms, Questions
 from api.v1.v1_profile.models import Administration
 from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_approval.constants import DataApprovalStatus
+from api.v1.v1_approval.functions import (
+    review_scope,
+    uses_simple_approval,
+)
 from mis.settings import REST_FRAMEWORK
 from utils.custom_permissions import (
     IsEditor,
@@ -536,12 +541,11 @@ class PendingDataDetailDeleteView(APIView):
             pk=pending_data_id,
             is_pending=True,
         )
-        # Get the last data from the last children
-        last_data = (
-            data.parent.children.filter(is_pending=False).last()
-            if data.parent
-            else None
-        )
+        # Compare an uploaded edit with the record it edits, and any other
+        # monitoring data with the last approved visit
+        last_data = data.edit_of
+        if not last_data and data.parent:
+            last_data = data.parent.children.filter(is_pending=False).last()
         # Find the original FormData if this is an update
         if not last_data:
             last_data = FormData.objects.filter(
@@ -569,7 +573,15 @@ class PendingDataDetailDeleteView(APIView):
             pk=pending_data_id,
             is_pending=True,
         )
-        if instance.created_by_id != request.user.id:
+        # In simple approval mode a superadmin may clear out submissions that
+        # can never be approved, such as an edit whose original is gone.
+        # Rejected ones would otherwise block switching the mode off.
+        may_clear = (
+            request.user.is_superuser
+            and uses_simple_approval(instance.form)
+            and not hasattr(instance, "data_batch_list")
+        )
+        if instance.created_by_id != request.user.id and not may_clear:
             return Response(
                 {"message": "You are not allowed to perform this action"},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -843,15 +855,32 @@ class PendingFormDataView(APIView):
         ],
         summary="Edit pending form data",
     )
+    @transaction.atomic
     def put(self, request, form_id, version):
         get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
         pending_data_id = request.GET["pending_data_id"]
         user = request.user
+        # Locked, so an edit cannot land on data being approved meanwhile.
         pending_data = get_object_or_404(
-            FormData.objects.for_user(request.user),
+            FormData.objects.for_user(request.user).select_for_update(
+                of=("self",)
+            ),
             pk=pending_data_id,
             is_pending=True,
         )
+        is_reviewer = (
+            review_scope(user).filter(pk=pending_data.pk).exists()
+        )
+        if not is_reviewer and hasattr(pending_data, "data_batch_list"):
+            # A batch is anchored at one item's area, so its approvers may
+            # be deciding on data outside their own.
+            batch = pending_data.data_batch_list.batch
+            is_reviewer = batch.batch_approval.filter(user=user).exists()
+        if not is_reviewer and pending_data.created_by_id != user.id:
+            return Response(
+                {"message": "You are not allowed to perform this action"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = SubmitFormDataAnswerSerializer(
             data=request.data, many=True
         )
@@ -863,30 +892,40 @@ class PendingFormDataView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        changes = serializer.validated_data
+        if any(
+            c["question"].form_id != pending_data.form_id for c in changes
+        ):
+            return Response(
+                {"message": "Question does not belong to this form"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        pending_answers = request.data
-        # move current pending_answer to answer_history
-        for answer in pending_answers:
-            form_answer = Answers.objects.get(
-                data=pending_data, question=answer.get("question")
-            )
-            AnswerHistory.objects.create(
-                data=form_answer.data,
-                question=form_answer.question,
-                name=form_answer.name,
-                value=form_answer.value,
-                options=form_answer.options,
-                created_by=user,
-            )
-            # prepare updated answer
-            question_id = answer.get("question")
-            question = Questions.objects.get(id=question_id)
-            name, value, option = answer_fields(
-                question, answer.get("value")
-            )
-            # Update answer
-            form_answer.data = pending_data
-            form_answer.question = question
+        for change in changes:
+            question = change["question"]
+            index = change.get("index") or 0
+            form_answer = Answers.objects.filter(
+                data=pending_data, question=question, index=index
+            ).first()
+            if form_answer:
+                # move the current answer to answer_history
+                AnswerHistory.objects.create(
+                    data=pending_data,
+                    question=question,
+                    name=form_answer.name,
+                    value=form_answer.value,
+                    options=form_answer.options,
+                    created_by=user,
+                )
+            else:
+                # the question was left blank until now
+                form_answer = Answers(
+                    data=pending_data,
+                    question=question,
+                    index=index,
+                    created_by=user,
+                )
+            name, value, option = answer_fields(question, change["value"])
             form_answer.name = name
             form_answer.value = value
             form_answer.options = option
@@ -895,6 +934,14 @@ class PendingFormDataView(APIView):
         # update datapoint
         pending_data.updated = timezone.now()
         pending_data.updated_by = user
+        if (
+            not is_reviewer
+            and pending_data.review_status == DataApprovalStatus.rejected
+        ):
+            # Corrected by its submitter, so it needs another look
+            pending_data.review_status = None
+            pending_data.reviewed_by = None
+            pending_data.reviewed_at = None
         pending_data.save()
         if (
             hasattr(pending_data, "data_batch_list")
