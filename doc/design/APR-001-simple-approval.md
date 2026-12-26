@@ -145,7 +145,8 @@ nothing: if it fails partway, none of its rows reach the queue.
 | PUT | `/api/v1/form-pending-data/<form>?pending_data_id=` | Edit (existing) | Submitter, approver or superadmin |
 
 The user profile response gains `simple_approval`, which the frontend uses to
-choose the screen. `GET /form-pending-data/<form>` gains `review_status`.
+choose the screen. `GET /form-pending-data/<form>` gains `review_status`
+and `edit_of`.
 
 ### Who can review what
 
@@ -243,7 +244,9 @@ Someone who is both submitter and approver counts as the **approver**.
   the UI can explain it. Some rejected items can never be approved, such as an
   edit whose original was deleted, so a superadmin may delete un-batched
   pending data while simple approval is on. Otherwise, waiting items become ordinary un-batched
-  pending data that the submitter can batch.
+  pending data that the submitter can batch. Batches do not merge uploaded
+  edits: they publish them as separate records, as before this feature. The
+  confirmation says so.
 
 ---
 
@@ -277,11 +280,20 @@ Approvals                                   [Pending (12)] [Rejected (3)]
 - The Control Center panel shows the pending count and the latest items.
 - A *Batches* tab appears only while the user has unfinished batches.
 
-**Submissions (task 4)**: *Create batch* and row selection are hidden. Each row
-has a *Pending review* or *Rejected* tag, and both can be edited.
+**Submissions (task 4)**, on the page and in the Control Center panel:
 
-**Settings (task 4)**: a *Simple approval* card next to Branding, visible to
-superadmins, with a confirmation that explains the effect.
+- *Create batch* and row selection are hidden. Each row has a *Pending review*
+  or *Rejected* tag, and a *Spreadsheet edit* tag for an uploaded edit. All of
+  them can be edited.
+- The batch tabs appear only for forms the user has batches for.
+- The web form, the thank-you page, the approvals panel and the tour do not
+  mention batches or subordinate approvers.
+
+**Settings (task 4)**: one row per setting. *Simple approval* is a switch below
+Branding, visible to superadmins, with a confirmation that explains the
+effect. When rejected submissions block switching off, it says how many and
+links to them (`/control-center/approvals?status=rejected`). Other signed-in
+users see a change of mode after reloading the page.
 
 All new text goes into the `en`, `fr` and `es` files.
 

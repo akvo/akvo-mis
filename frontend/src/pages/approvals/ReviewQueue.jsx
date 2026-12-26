@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { Alert, Button, Input, Modal, Select, Space, Table, Tabs } from "antd";
 import { DownCircleOutlined, LeftCircleOutlined } from "@ant-design/icons";
+import { useSearchParams } from "react-router-dom";
 import { PendingAnswers } from "../../components";
 import AdministrationDropdownLocal from "../../components/filters/AdministrationDropdownLocal";
 import { api, store, uiText } from "../../lib";
@@ -21,7 +22,11 @@ const withCount = (message, count) => message.replace("{count}", count);
 
 /** Submissions waiting for the user's review, in simple approval mode. */
 const ReviewQueue = () => {
-  const [tab, setTab] = useState(PENDING);
+  // Settings links straight to the rejected submissions
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(
+    searchParams.get("status") === REJECTED ? REJECTED : PENDING
+  );
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState({});
   const [reload, setReload] = useState(0);

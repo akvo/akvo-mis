@@ -1547,6 +1547,57 @@ const fr = {
   webformText: "Formulaire web",
   yesText: "Oui",
   // Simple approval
+  simpleApprovalTitle: "Approbation simple",
+  simpleApprovalDesc:
+    "Un seul approbateur examine chaque soumission séparément. Pas de lots ni de niveaux d'approbation.",
+  simpleApprovalTurnOn: "Activer",
+  simpleApprovalTurnOff: "Désactiver",
+  simpleApprovalOnTitle: "Activer l'approbation simple ?",
+  simpleApprovalOffTitle: "Désactiver l'approbation simple ?",
+  simpleApprovalOnEffects: [
+    "Les approbateurs examinent chaque soumission séparément, et un seul approbateur suffit.",
+    "Les soumissions en attente qui ne sont pas dans un lot vont directement aux approbateurs.",
+    "Les lots déjà ouverts sont terminés selon l'ancienne méthode.",
+    "Les autres utilisateurs verront le changement après avoir rechargé la page.",
+  ],
+  simpleApprovalOffEffects: [
+    "Les soumissionnaires doivent de nouveau regrouper leurs soumissions en lots, et chaque niveau d'approbation doit les approuver.",
+    "Les soumissions en attente reviennent à leurs soumissionnaires, qui doivent les mettre dans un lot.",
+    "Traitez d'abord les modifications par feuille de calcul en attente : approuvées dans un lot, elles deviennent des enregistrements distincts au lieu de modifier l'original.",
+    "Les autres utilisateurs verront le changement après avoir rechargé la page.",
+  ],
+  simpleApprovalIsOn: "L'approbation simple est activée",
+  simpleApprovalIsOff: "L'approbation simple est désactivée",
+  simpleApprovalBlocked:
+    "L'approbation simple ne peut pas être désactivée tant qu'il reste {count} soumission(s) rejetée(s). Approuvez-les ou supprimez-les d'abord.",
+  simpleApprovalShowRejected: "Afficher les soumissions rejetées",
+  formDescriptionSimple: (
+    <p>
+      Veuillez remplir le formulaire web ci-dessous avec les réponses
+      pertinentes. Vous devrez répondre à toutes les questions obligatoires
+      avant de pouvoir soumettre.
+    </p>
+  ),
+  formSuccessSubTitleSimple:
+    "Un approbateur l'examinera avant son ajout aux données publiées. Si personne ne doit l'examiner, elle est publiée immédiatement.",
+  finishSubmissionReviewBtn: "Terminer et aller aux soumissions",
+  panelApprovalsDescSimple: (
+    <Fragment>
+      C&apos;est ici que vous :
+      <ul>
+        <li>Consultez les soumissions en attente de votre examen</li>
+        <li>
+          Les approuvez ou les rejetez, une par une ou plusieurs à la fois
+        </li>
+      </ul>
+    </Fragment>
+  ),
+  tourReviewStep1DescSimple:
+    "Les soumissions en attente de votre décision arrivent ici. Ouvrez-en une pour vérifier ses réponses, puis approuvez-la ou rejetez-la.",
+  reviewStatusCol: "Statut",
+  reviewPendingTag: "En attente d'examen",
+  reviewOpenBatches: "Lots en attente d'approbation",
+  reviewApprovedBatches: "Lots approuvés",
   tryAgain: "Réessayer",
   reviewFormMissing:
     "Ce formulaire n'est pas publié ; ses réponses ne peuvent donc être ni affichées ni approuvées.",

@@ -100,7 +100,15 @@ const PanelApprovals = () => {
           <img src="/assets/approval.png" width={100} height={100} />
         </div>
       </div>
-      <DescriptionPanel description={<div>{text.panelApprovalsDesc}</div>} />
+      <DescriptionPanel
+        description={
+          <div>
+            {simpleApproval
+              ? text.panelApprovalsDescSimple
+              : text.panelApprovalsDesc}
+          </div>
+        }
+      />
       {simpleApproval ? (
         <p>{text.reviewWaitingCount.replace("{count}", total)}</p>
       ) : (

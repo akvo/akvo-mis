@@ -576,4 +576,28 @@ describe("OnboardingTour Component", () => {
 
     panel.remove();
   });
+
+  test.each([
+    [true, false],
+    [false, true],
+  ])(
+    "with simple approval %s, mentions subordinate approvers: %s",
+    (simple_approval, mentioned) => {
+      store.update((s) => {
+        s.user.simple_approval = simple_approval;
+        s.tourOpen = true;
+        s.tourGoal = "review";
+        s.tourStep = 1;
+      });
+      render(
+        <BrowserRouter>
+          <OnboardingTour />
+        </BrowserRouter>
+      );
+      expect(screen.getByText("Your pending approvals")).toBeInTheDocument();
+      expect(Boolean(screen.queryByText(/subordinate approvers/))).toBe(
+        mentioned
+      );
+    }
+  );
 });
