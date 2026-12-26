@@ -51,6 +51,7 @@ from api.v1.v1_profile.models import Administration
 from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_approval.functions import (
+    reopen_corrected_batch,
     review_scope,
     uses_simple_approval,
 )
@@ -947,19 +948,7 @@ class PendingFormDataView(APIView):
             hasattr(pending_data, "data_batch_list")
             and not pending_data.data_batch_list.batch.approved
         ):
-            # If this pending data is part of a batch,
-            # update the batch approval status as pending
-            approvals = pending_data.data_batch_list.batch.batch_approval.all()
-            for approval in approvals:
-                # Reset the approval status to pending if it was rejected
-                if approval.status == DataApprovalStatus.rejected:
-                    approval.status = DataApprovalStatus.pending
-                # If the approval is by the user, set it to approved
-                if approval.user == request.user:
-                    approval.status = DataApprovalStatus.approved
-                # Update the approval timestamp
-                approval.updated = timezone.now()
-                approval.save()
+            reopen_corrected_batch(pending_data.data_batch_list.batch, user)
         return Response(
             {"message": "update success"}, status=status.HTTP_200_OK
         )

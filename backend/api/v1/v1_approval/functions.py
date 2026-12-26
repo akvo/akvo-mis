@@ -299,3 +299,44 @@ def notify_rejection(reviewer: SystemUser, submissions: list):
             },
             type=EmailTypes.submission_rejection,
         )
+
+
+def reopen_corrected_batch(batch, user):
+    """Update the approvals of an open batch after `user` corrected an answer.
+
+    Rejected approvals wait for a decision again. When a higher level had
+    rejected the batch, a correction by an approver below sends it back up,
+    so it counts as their approval. In any other case they still have to
+    approve: that also finishes the batch, which a correction does not do.
+    A lower level number is a higher level.
+    """
+    approvals = list(
+        batch.batch_approval.select_related("administration__level")
+    )
+    approved = {
+        a.administration.level.level
+        for a in approvals
+        if a.status == DataApprovalStatus.approved
+    }
+    # Levels that have to decide again
+    rejected = {
+        a.administration.level.level
+        for a in approvals
+        if a.status == DataApprovalStatus.rejected
+    } - approved
+    for approval in approvals:
+        if approval.status == DataApprovalStatus.rejected:
+            approval.status = DataApprovalStatus.pending
+        elif (
+            approval.status == DataApprovalStatus.pending
+            and approval.user_id == user.id
+            and any(
+                level < approval.administration.level.level
+                for level in rejected
+            )
+        ):
+            approval.status = DataApprovalStatus.approved
+        else:
+            continue
+        approval.updated = timezone.now()
+        approval.save(update_fields=["status", "updated"])

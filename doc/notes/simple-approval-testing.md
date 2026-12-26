@@ -156,6 +156,21 @@ Batches have always worked that way.
 | 9.2 | As submitter, open *Submissions* | Two extra tabs: *Batches awaiting approval* and *Approved batches* |
 | 9.3 | Approve the batch in the *Batches* tab | It is published. The approver's *Batches* tab is gone |
 
+## Part 10: Correcting an answer inside a batch
+
+An approver can correct an answer in a batch, and must then still click
+*Approve*. Saving the correction no longer counts as approving, except in 10.3.
+Test this with the switch off.
+
+| # | Do this | Expect |
+|---|---|---|
+| 10.1 | Switch off. As the approver, open a batch, go to *Raw Data*, correct an answer and save it | The batch stays in *My Pending* |
+| 10.2 | Write a note and click *Approve* | The batch leaves the list. When it was the last approver, the data is published with the corrected answer |
+| 10.3 | With two approval levels: the lower approver approves, the higher one rejects, and the lower one corrects an answer | The batch goes straight back to the higher approver. The lower approver does not need to click *Approve* again |
+
+Batches that got stuck by this before appear again in the list of the approvers
+who decide last.
+
 ---
 
 ## With the switch on or off
@@ -168,13 +183,6 @@ These changes apply in both modes:
 - Waiting data can be edited only by its submitter, an approver for it, or a
   superadmin.
 - Settings shows one row per setting.
-
-## Known issue
-
-If an approver **corrects an answer inside a batch**, their approval is counted
-when they save. Clicking *Approve* afterwards does nothing, and the batch is
-never finished. This happened before simple approval too. In part 9, approve
-the batch without correcting it.
 
 ## Reporting a problem
 

@@ -132,6 +132,10 @@ const ApprovalDetail = ({
       })
       .catch((e) => {
         console.error(e);
+        notify({
+          type: "error",
+          message: e?.response?.data?.message || text.errorSomething,
+        });
         setApproving(null);
       });
   };
