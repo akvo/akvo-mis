@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from "react";
 import "./style.scss";
-import { Layout, Row, Col, Card, Button } from "antd";
+import { Layout, Row, Button } from "antd";
+import { TeamOutlined } from "@ant-design/icons";
 import { config, store, uiText } from "../../lib";
 import { Link } from "react-router-dom";
 import { Breadcrumbs, DescriptionPanel } from "../../components";
 import Sidebar from "../../components/sidebar";
 import { Can } from "../../components/can";
 import BrandingModal from "./BrandingModal";
+import SettingRow from "./SettingRow";
+import SimpleApprovalSetting from "./SimpleApprovalSetting";
 
 const SHOW_ORGANISATIONS_PANEL = false;
 
@@ -40,87 +43,52 @@ const Settings = () => {
             />
           </div>
           <div style={{ padding: 24 }}>
-            <Row gutter={[16, 16]}>
+            <div className="setting-list">
               {SHOW_ORGANISATIONS_PANEL && (
                 <Can I="manage" a="master-data">
-                  <Col className="card-wrapper" span={12}>
-                    <Card bordered={false} style={{ paddingBottom: 20 }}>
-                      <div className="row">
-                        <div className="flex-1">
-                          <h2>{text.orgPanelTitle}</h2>
-                          <span>{text.orgPanelDescription}</span>
-                          <Link
-                            to="/control-center/master-data/organisations"
-                            className="explore"
-                          >
-                            <Button type="primary" shape="round">
-                              {text.orgPanelButton}
-                            </Button>
-                          </Link>
-                        </div>
-                        <div>
-                          <img
-                            src="/assets/personal-information.png"
-                            width={100}
-                            height={100}
-                          />
-                        </div>
-                      </div>
-                    </Card>
-                  </Col>
+                  <SettingRow
+                    icon={<TeamOutlined />}
+                    title={text.orgPanelTitle}
+                    description={text.orgPanelDescription}
+                    action={
+                      <Link to="/control-center/master-data/organisations">
+                        <Button type="primary" shape="round">
+                          {text.orgPanelButton}
+                        </Button>
+                      </Link>
+                    }
+                  />
                 </Can>
               )}
               <Can I="manage" a="all">
-                <Col className="card-wrapper" span={12}>
-                  <Card
-                    bordered={false}
-                    hoverable
-                    style={{ paddingBottom: 20 }}
-                  >
-                    <div className="row">
-                      <div className="flex-1">
-                        <h2>{text.brandingPanelTitle}</h2>
-                        <span>{text.brandingPanelDescription}</span>
-                        <div className="explore" style={{ marginTop: 16 }}>
-                          <Button
-                            type="primary"
-                            shape="round"
-                            onClick={() => {
-                              setBrandingOpen(true);
-                            }}
-                          >
-                            {text.brandingPanelButton}
-                          </Button>
-                        </div>
-                      </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          width: 75,
-                          height: 75,
-                        }}
-                      >
-                        <img
-                          src={tenant?.logo || config.siteLogo}
-                          alt="Workspace Logo"
-                          style={{
-                            maxWidth: 100,
-                            maxHeight: 65,
-                            objectFit: "contain",
-                          }}
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src = config.siteLogo;
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </Card>
-                </Col>
+                <SettingRow
+                  icon={
+                    <img
+                      src={tenant?.logo || config.siteLogo}
+                      alt="Workspace Logo"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = config.siteLogo;
+                      }}
+                    />
+                  }
+                  title={text.brandingPanelTitle}
+                  description={text.brandingPanelDescription}
+                  action={
+                    <Button
+                      type="primary"
+                      shape="round"
+                      onClick={() => {
+                        setBrandingOpen(true);
+                      }}
+                    >
+                      {text.brandingPanelButton}
+                    </Button>
+                  }
+                />
+                <SimpleApprovalSetting />
               </Can>
-            </Row>
+            </div>
           </div>
         </Layout>
       </Layout>

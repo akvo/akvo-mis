@@ -1,4 +1,4 @@
-import { Row, Col, Tag, Popover, Button } from "antd";
+import { Row, Col, Tag, Popover, Button, Space } from "antd";
 import {
   FileTextFilled,
   InfoCircleOutlined,
@@ -198,6 +198,35 @@ export const columnsPending = [
     width: 100,
   },
 ];
+
+const REJECTED = 3;
+
+/** columnsPending with the review status, for simple approval mode. */
+export const columnsPendingReview = (text) =>
+  columnsPending.flatMap((column) =>
+    column.key === "name"
+      ? [
+          column,
+          {
+            title: text.reviewStatusCol,
+            dataIndex: "review_status",
+            key: "review_status",
+            render: (status, row) => (
+              <Space size={2} wrap>
+                {status === REJECTED ? (
+                  <Tag color="red">{text.reviewRejectedTab}</Tag>
+                ) : (
+                  <Tag color="gold">{text.reviewPendingTag}</Tag>
+                )}
+                {row.edit_of && (
+                  <Tag color="blue">{text.reviewUploadedEdit}</Tag>
+                )}
+              </Space>
+            ),
+          },
+        ]
+      : [column]
+  );
 
 export const columnsRawData = [
   {
