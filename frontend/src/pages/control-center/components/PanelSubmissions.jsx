@@ -49,6 +49,11 @@ const PanelSubmissions = () => {
     }
   }, [showBatchTabs]);
 
+  // Another form or tab may not have this many pages
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedForm, selectedTab]);
+
   useEffect(() => {
     let url = `form-pending-data/${selectedForm}/?page=${currentPage}`;
     if (selectedTab === "pending-data") {

@@ -26,6 +26,9 @@ const useHasBatches = (formId, enabled) => {
       })
       .catch((e) => {
         console.error(e);
+        if (active) {
+          setHasBatches(false);
+        }
       });
     return () => {
       active = false;

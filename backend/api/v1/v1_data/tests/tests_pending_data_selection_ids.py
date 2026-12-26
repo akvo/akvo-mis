@@ -106,6 +106,7 @@ class PendingDataSelectionIDsTestCase(TestCase, ProfileTestHelperMixin):
                 "answer_history",
                 "parent",
                 "review_status",
+                "edit_of",
             ]
         )
         self.assertEqual(
