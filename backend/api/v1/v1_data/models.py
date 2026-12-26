@@ -2,6 +2,7 @@ import os
 import uuid
 import json
 from django.db import models
+from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Forms, Questions
 from api.v1.v1_profile.models import (
@@ -59,6 +60,22 @@ class FormData(SoftDeletes):
     duration = models.IntegerField(default=0)
     submitter = models.CharField(max_length=255, default=None, null=True)
     is_pending = models.BooleanField(default=False)
+    # Last decision in simple approval mode (APR-001). NULL means nobody has
+    # decided: a waiting submission is is_pending=True with no review_status.
+    # Always NULL for data that went through a batch.
+    review_status = models.IntegerField(
+        choices=DataApprovalStatus.FieldStr.items(),
+        default=None,
+        null=True,
+    )
+    reviewed_by = models.ForeignKey(
+        to=SystemUser,
+        on_delete=models.SET_NULL,
+        related_name="form_data_reviewed",
+        default=None,
+        null=True,
+    )
+    reviewed_at = models.DateTimeField(default=None, null=True)
     # Snapshot active at submission time. Null for submissions collected
     # before schema versioning was deployed (backward compat).
     published_version = models.ForeignKey(

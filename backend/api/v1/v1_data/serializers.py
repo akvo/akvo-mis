@@ -620,6 +620,7 @@ class ListPendingFormDataSerializer(serializers.ModelSerializer):
             "created",
             "answer_history",
             "parent",
+            "review_status",
         ]
 
 
