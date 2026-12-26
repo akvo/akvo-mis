@@ -277,9 +277,14 @@ def validate_sheet_name(file: str):
     return xl.sheet_names
 
 
-def validate_data_id(col, data_id, collect_data_ids=[]):
+def validate_data_id(col, data_id, form, collect_data_ids=[]):
+    # Only a record of the uploaded form can be edited. The form belongs to
+    # the uploader's workspace, so this also keeps other workspaces out; the
+    # async worker has no request to scope the lookup by.
     default = {"error": ExcelError.value, "cell": col}
-    if data_id and not FormData.objects.filter(id=data_id).exists():
+    if data_id and not FormData.objects.filter(
+        id=data_id, form_id=form
+    ).exists():
         msg = ValidationText.invalid_data_id.value.replace(
             "--data_id--", str(data_id)
         )
@@ -388,7 +393,7 @@ def validate(form: int, administration: int, file: str):
                     ix = i + 2
                     data_id = None if pd.isnull(data_id) else data_id
                     errors = validate_data_id(
-                        f"{col}{ix}", data_id, collect_data_ids
+                        f"{col}{ix}", data_id, form, collect_data_ids
                     )
                     if errors:
                         data_error.append(errors)

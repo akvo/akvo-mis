@@ -215,11 +215,15 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
             answer.name = aw
             if q.extra and q.extra.get("type") == "entity" and administration:
                 entity_adm = Administration.objects.get(pk=administration)
+                # Lists are per workspace, and the worker has no request to
+                # scope the lookup by.
                 entity = Entity.objects.filter(
-                    name=q.extra.get("name")
+                    name=q.extra.get("name"), tenant_id=tenant_id
                 ).first()
                 if not entity:
-                    entity = Entity.objects.create(name=q.extra.get("name"))
+                    entity = Entity.objects.create(
+                        name=q.extra.get("name"), tenant_id=tenant_id
+                    )
                 entity_data = EntityData.objects.filter(
                     entity=entity, name=aw
                 ).first()
@@ -310,14 +314,21 @@ def save_data(
     form_id: int,
     batch: DataBatch = None,
     form_tenant_id=None,
-    is_child_form=False,
+    parent_form_id=None,
 ):
     # form_tenant_id scopes administration-name resolution and the submitter's
     # subtree in the async worker, which has no request context and therefore
     # no tenant-filtered managers (JOB-580). It is the same for every row in a
     # job, so seed_excel_data looks it up once and passes it in.
+    # parent_form_id is only set when the form is a monitoring form.
     is_super_admin = user.is_superuser
     data_id = None if pd.isnull(dp.get("data_id")) else dp.get("data_id")
+    # Validation refuses such a row already. Checked again before anything is
+    # changed, because everything below updates the record by its bare id.
+    if data_id and not FormData.objects.filter(
+        pk=data_id, form_id=form_id
+    ).exists():
+        return None
     temp = collect_answers(
         user=user, dp=dp, qs=qs, data_id=data_id, tenant_id=form_tenant_id
     )
@@ -339,19 +350,28 @@ def save_data(
         else int(raw_parent_id)
     )
     parent = None
-    if parent_id and not data_id:
-        parent = FormData.objects.filter(pk=parent_id).first()
+    if parent_form_id and not data_id:
+        # Only a record of the parent form, which is in the same workspace.
+        # A registration has no parent, whatever its file says.
+        parent = FormData.objects.filter(
+            pk=parent_id, form_id=parent_form_id
+        ).first()
+        if parent is None:
+            return None
     if parent is None:
         # Resolve the registration (parent-less) datapoint that shares this
         # uuid. Monitoring children share their registration parent's uuid, so
         # an unfiltered .first() could return a sibling child instead — on the
         # non-superadmin edit path that sibling would become the new row's
         # parent. parent__isnull=True pins it to the registration (JOB-580
-        # review).
+        # review). The form keeps out a record of another workspace that has
+        # the same uuid.
         parent = FormData.objects.filter(
-            uuid=data_uuid, parent__isnull=True
+            uuid=data_uuid,
+            parent__isnull=True,
+            form_id=parent_form_id or form_id,
         ).first()
-    if is_child_form and parent is not None:
+    if parent_form_id and parent is not None:
         # A monitoring child always sits at its registration parent's place,
         # and the child sheet carries no administration/geo — so inherit both
         # on create AND edit. Without the edit case, an edit row's
@@ -565,7 +585,7 @@ def seed_excel_data(job: Jobs, test: bool = False):
                 form_id=form_id,
                 batch=batch,
                 form_tenant_id=form_tenant_id,
-                is_child_form=is_child_form,
+                parent_form_id=form.parent_id if form else None,
             )
             answer_count = data.data_answer.count() if data else 0
             if answer_count:
