@@ -1,9 +1,11 @@
 import math
 import os
+from contextlib import nullcontext
 
 import pandas as pd
 import numpy as np
 
+from django.db import transaction
 from django.utils import timezone
 from api.v1.v1_data.models import (
     Answers,
@@ -447,12 +449,19 @@ def save_data(
     return data
 
 
-def submit_for_simple_approval(records: list, form: Forms, user: SystemUser):
-    """Send freshly uploaded rows to simple approval (APR-001).
+def split_for_simple_approval(records: list, edited_ids: set):
+    """Publish the uploaded rows that nobody has to review (APR-001).
 
     Rows somebody can approve wait in the review queue. The others are
     published, as a web or mobile submission without an approver is;
     otherwise they would stay pending where nobody can see them.
+
+    Edits always wait. An edit row holds only the changed answers, under the
+    original's uuid, so publishing it would replace the original's datapoint
+    file with a partial one. A workspace superadmin can review it.
+
+    Returns the published ids, the number of waiting rows and the emails of
+    everybody who can approve them.
     """
     # Rows of one file mostly share a few administrations, so look the
     # approvers up once per administration rather than once per row.
@@ -462,26 +471,20 @@ def submit_for_simple_approval(records: list, form: Forms, user: SystemUser):
             approvers[data.administration_id] = set(
                 data.approver_roles().values_list("user__email", flat=True)
             )
-    waiting = [d for d in records if approvers[d.administration_id]]
     published = [
-        d.id for d in records if not approvers[d.administration_id]
+        data.id
+        for data in records
+        if not approvers[data.administration_id]
+        and data.id not in edited_ids
     ]
     if published:
-        FormData.objects.filter(id__in=published).update(is_pending=False)
-        async_task("api.v1.v1_data.tasks.publish_form_data", published)
-    if waiting:
-        send_email(
-            context={
-                "send_to": sorted(set().union(*approvers.values())),
-                "user": user,
-                "listing": [
-                    {"name": "Questionnaire", "value": form.name},
-                    {"name": "Number of Records", "value": len(waiting)},
-                    {"name": "Submitter", "value": user.name},
-                ],
-            },
-            type=EmailTypes.pending_approval,
+        # `updated` is what lets a device that synced while the file was
+        # still being seeded pick these rows up.
+        FormData.objects.filter(id__in=published).update(
+            is_pending=False, updated=timezone.now()
         )
+    emails = sorted(set().union(*approvers.values()))
+    return published, len(records) - len(published), emails
 
 
 def seed_excel_data(job: Jobs, test: bool = False):
@@ -523,7 +526,10 @@ def seed_excel_data(job: Jobs, test: bool = False):
     df = df.rename(columns=columns)
     datapoints = df.to_dict("records")
     batch = None
-    simple_approval = bool(form) and uses_simple_approval(form)
+    # Superadmin uploads are published directly in both modes.
+    simple_approval = bool(
+        form and not is_super_admin and uses_simple_approval(form)
+    )
     if not is_super_admin and not simple_approval:
         batch = DataBatch.objects.create(
             form_id=form_id,
@@ -532,21 +538,33 @@ def seed_excel_data(job: Jobs, test: bool = False):
             name=job.info.get("file"),
         )
     records = []
-    for datapoint in datapoints:
-        data = save_data(
-            user=job.user,
-            dp=datapoint,
-            qs=questions,
-            form_id=form_id,
-            batch=batch,
-            form_tenant_id=form_tenant_id,
-            is_child_form=is_child_form,
-        )
-        answer_count = data.data_answer.count() if data else 0
-        if answer_count:
-            records.append(data)
-        if answer_count == 0 and data:
-            data.delete()
+    edited_ids = set()
+    # In simple approval mode every pending row is already in the review
+    # queue, so a file that fails halfway must leave none behind: the upload
+    # is repeated, and its rows would be reviewed twice. In batch mode the
+    # leftovers sit in a batch without approvers, as before.
+    with transaction.atomic() if simple_approval else nullcontext():
+        for datapoint in datapoints:
+            data = save_data(
+                user=job.user,
+                dp=datapoint,
+                qs=questions,
+                form_id=form_id,
+                batch=batch,
+                form_tenant_id=form_tenant_id,
+                is_child_form=is_child_form,
+            )
+            answer_count = data.data_answer.count() if data else 0
+            if answer_count:
+                records.append(data)
+                if not pd.isnull(datapoint.get("data_id")):
+                    edited_ids.add(data.id)
+            if answer_count == 0 and data:
+                data.delete()
+        if simple_approval:
+            published, waiting, emails = split_for_simple_approval(
+                records, edited_ids
+            )
     if len(records) == 0:
         form = Forms.objects.filter(pk=int(form_id)).first()
         if not test:
@@ -583,8 +601,21 @@ def seed_excel_data(job: Jobs, test: bool = False):
             "api.v1.v1_jobs.job.generate_registration_datapoint_files",
             [r.id for r in records],
         )
-    if simple_approval and not is_super_admin:
-        submit_for_simple_approval(records=records, form=form, user=job.user)
+    if simple_approval and published:
+        async_task("api.v1.v1_data.tasks.publish_form_data", published)
+    if simple_approval and waiting and emails:
+        send_email(
+            context={
+                "send_to": emails,
+                "user": job.user,
+                "listing": [
+                    {"name": "Questionnaire", "value": form.name},
+                    {"name": "Number of Records", "value": waiting},
+                    {"name": "Submitter", "value": job.user.name},
+                ],
+            },
+            type=EmailTypes.pending_approval,
+        )
     approvers = batch.approvers() if batch else []
     if approvers:
         # Assign approvers so the batch can move through the approval workflow.
