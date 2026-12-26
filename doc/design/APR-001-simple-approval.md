@@ -262,6 +262,11 @@ Approvals                                   [Pending (12)] [Rejected (3)]
 - The answer view and inline editor are extracted from `ApprovalDetail.jsx`
   and shared, not copied. There are no comment or attachment panels.
 - Monitoring rows with an unpublished parent show "parent awaiting approval".
+- A submission with unsaved corrections, or an answer still being edited,
+  cannot be approved or rejected.
+- Only the changed answers of an uploaded edit are listed, next to the
+  original values.
+- Superadmins can delete an item, after confirming.
 - The Control Center panel shows the pending count and the latest items.
 - A *Batches* tab appears only while the user has unfinished batches.
 
