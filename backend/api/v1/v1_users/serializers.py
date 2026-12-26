@@ -873,6 +873,7 @@ class UserSerializer(serializers.ModelSerializer):
     last_login = serializers.SerializerMethodField()
     passcode = serializers.SerializerMethodField()
     is_inspecting = serializers.SerializerMethodField()
+    simple_approval = serializers.SerializerMethodField()
 
     @extend_schema_field(UserAdministrationSerializer)
     def get_administration(self, instance: SystemUser):
@@ -978,6 +979,12 @@ class UserSerializer(serializers.ModelSerializer):
         """
         return bool(getattr(instance, "is_inspecting", False))
 
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_simple_approval(self, instance: SystemUser):
+        # Which approval screens to show (APR-001). A tenant-less account
+        # keeps the batch workflow.
+        return bool(instance.tenant_id and instance.tenant.simple_approval)
+
     @extend_schema_field(OpenApiTypes.STR)
     def get_subdomain(self, instance: SystemUser):
         # The address this session belongs to. The frontend compares it
@@ -1018,6 +1025,7 @@ class UserSerializer(serializers.ModelSerializer):
             # have nothing to do with being an operator.
             "is_platform_admin",
             "is_inspecting",
+            "simple_approval",
         ]
 
 
@@ -1182,6 +1190,10 @@ class TenantBrandingSerializer(serializers.Serializer):
         max_length=255, required=False, allow_null=True, allow_blank=True,
         default=None
     )
+
+
+class TenantSimpleApprovalSerializer(serializers.Serializer):
+    simple_approval = serializers.BooleanField()
 
 
 class ResendActivationSerializer(serializers.Serializer):

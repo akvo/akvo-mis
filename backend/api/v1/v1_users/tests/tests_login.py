@@ -78,6 +78,8 @@ class LoginUserTestCase(TestCase):
                 # Always false here: only a session opened with an
                 # inspection token reports true.
                 "is_inspecting",
+                # Tells the frontend which approval screens to show.
+                "simple_approval",
                 "token",
                 "invite",
                 "expiration_time",
