@@ -14,6 +14,7 @@ from mis.settings import WEBDOMAIN
 from api.v1.v1_approval.constants import (
     DataApprovalStatus, allowed_batch_attach
 )
+from api.v1.v1_approval.functions import uses_simple_approval
 from api.v1.v1_approval.models import (
     DataApproval,
     DataBatch,
@@ -689,6 +690,13 @@ class CreateBatchSerializer(serializers.Serializer):
             raise ValidationError(
                 {"data": "No form found for this batch"}
             )
+        if any(uses_simple_approval(d.form) for d in attrs.get("data")):
+            raise ValidationError({
+                "data": (
+                    "This workspace uses simple approval. Submissions are "
+                    "reviewed without a batch."
+                )
+            })
         # Get form from the data that have form parent_id is None
         find_form = list(
             set(
