@@ -84,6 +84,7 @@ simple mode, mobile app changes.
 | `FormData` | `review_status = IntegerField(null=True, default=None, choices=DataApprovalStatus)` | Last decision |
 | `FormData` | `reviewed_by = FK(SystemUser, SET_NULL, null=True)` | Who decided |
 | `FormData` | `reviewed_at = DateTimeField(null=True)` | When |
+| `FormData` | `edit_of = FK(self, CASCADE, null=True)` | The record an uploaded edit changes (D-7) |
 
 Schema migrations only. All columns are nullable or defaulted, so existing
 rows need no backfill.
@@ -177,7 +178,8 @@ including submit-only ones.
       "review_status": null,
       "reviewed_by": null,
       "reviewed_at": null,
-      "parent": null
+      "parent": null,
+      "edit_of": null
     }
   ]
 }
@@ -209,7 +211,11 @@ including submit-only ones.
   and sends no second email.
 - **Monitoring data** can be approved only when its parent is published or is
   approved in the same call.
+- **Uploaded edits** are merged into the record they edit (D-7).
 - IDs outside the user's scope return 404 for the whole call.
+- Items that cannot be decided are skipped with a reason: `already_approved`,
+  `already_rejected`, `deleted`, `in_batch`, `parent_missing`, `parent_pending`,
+  `original_missing`, `original_out_of_scope` or `original_pending`.
 - Both endpoints return 400 when the switch is off.
 
 ### Edit
@@ -230,7 +236,9 @@ Someone who is both submitter and approver counts as the **approver**.
   it matches the queue's definition. Data already in an open batch finishes in
   the batch workflow, and the batch screens stay reachable until it does.
 - **Off**: refused with 400 while rejected items exist, including the count so
-  the UI can explain it. Otherwise, waiting items become ordinary un-batched
+  the UI can explain it. Some rejected items can never be approved, such as an
+  edit whose original was deleted, so a superadmin may delete un-batched
+  pending data while simple approval is on. Otherwise, waiting items become ordinary un-batched
   pending data that the submitter can batch.
 
 ---
@@ -313,8 +321,8 @@ Edits are the exception. An uploaded edit is stored as a new row holding only
 the changed answers, under the original's uuid. Publishing it writes a partial
 datapoint file over the original's, so it waits for a person.
 
-The same overwrite happens today when a batch with such a row is approved. The
-review API (task 2) has to handle approving these rows without it.
+The same overwrite happens today when a batch with such a row is approved.
+Simple mode avoids it by merging the edit (D-7).
 
 ### D-5: The switch is a `Tenant` column
 
@@ -324,15 +332,31 @@ workspace chooses for itself.
 ### D-6: Two fixes to the edit endpoint apply in both modes
 
 - **Access**: `PUT /form-pending-data` accepts any logged-in user of the
-  workspace. It will require the submitter, an approver of that submission, or
-  a superadmin.
+  workspace. It will require the submitter, an approver of that submission or
+  of its batch, or a superadmin.
 - **Repeated questions**: answers are looked up without the repeat index, and
   the UI does not send one. Both will include `index`, defaulting to 0.
 
 These are the only behaviour changes for workspaces with the switch off.
 
+Answering a question that was left blank now works too. It used to fail with a
+server error.
+
 `AnswerHistory` has no repeat index. History for repeated questions will not
 say which repeat changed. This is left out of scope.
+
+### D-7: Approving an uploaded edit changes the original
+
+An uploaded edit is stored as its own row with only the changed answers, and
+nothing said which record it edits. Publishing the row would leave two records
+in the dataset, one of them partial.
+
+**Decision** (2026-12-26): `edit_of` records the original, and approval merges
+the edit into it, as a superadmin's upload already does. Replaced answers move
+to history, and the edit row is soft-deleted, keeping who approved it.
+
+Approval only merges into a record of the same form that the reviewer may
+review.
 
 ---
 
