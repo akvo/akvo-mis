@@ -58,6 +58,8 @@ const oldBatch = {
 let pending;
 let openBatches;
 let approvedBatches;
+let total;
+let failBatches;
 
 const calls = (path) =>
   api.get.mock.calls.map(([url]) => url).filter((url) => url.includes(path));
@@ -115,16 +117,21 @@ beforeEach(() => {
   pending = [item(1), item(2, { review_status: REJECTED })];
   openBatches = [];
   approvedBatches = [];
+  total = null;
+  failBatches = false;
   setUp(true);
   api.get.mockImplementation((url) => {
     const page = (data) =>
       Promise.resolve({
-        data: { current: 1, total: data.length, total_page: 1, data },
+        data: { current: 1, total: total || data.length, total_page: 1, data },
       });
     if (url.includes("form-pending-data")) {
       return page(pending);
     }
     if (url.includes("batch/")) {
+      if (failBatches) {
+        return Promise.reject(new Error(url));
+      }
       return page(
         url.includes("approved=true") ? approvedBatches : openBatches
       );
@@ -185,6 +192,38 @@ describe.each(PAGES)("%s", (_, Page) => {
     });
     expect(await screen.findByText("Clinic 1")).toBeInTheDocument();
     expect(screen.queryByText("Batches awaiting approval")).toBeNull();
+  });
+
+  test("starts at the first page of another form", async () => {
+    pending = Array.from({ length: 10 }, (_, i) => item(i + 1));
+    total = 20;
+    show(Page);
+    await screen.findByText("Clinic 1");
+    fireEvent.click(screen.getByTitle("2"));
+    await waitFor(() =>
+      expect(calls("form-pending-data/10/?page=2")).toHaveLength(1)
+    );
+    store.update((s) => {
+      s.selectedForm = 11;
+    });
+    await waitFor(() =>
+      expect(calls("form-pending-data/11").pop()).toContain("page=1")
+    );
+  });
+
+  test("hides the batch tabs when the check for batches fails", async () => {
+    openBatches = [oldBatch];
+    show(Page);
+    expect(
+      await screen.findByText("Batches awaiting approval")
+    ).toBeInTheDocument();
+    failBatches = true;
+    store.update((s) => {
+      s.selectedForm = 11;
+    });
+    await waitFor(() =>
+      expect(screen.queryByText("Batches awaiting approval")).toBeNull()
+    );
   });
 
   test("keeps batching when simple approval is off", async () => {
