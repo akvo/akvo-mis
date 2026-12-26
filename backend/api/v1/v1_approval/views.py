@@ -20,7 +20,17 @@ from api.v1.v1_approval.models import (
     DataBatchAttachments,
 )
 from api.v1.v1_approval.constants import DataApprovalStatus
+from api.v1.v1_approval.functions import (
+    NOT_SIMPLE_APPROVAL,
+    approve_submissions,
+    reject_submissions,
+    reviewable_by,
+)
 from api.v1.v1_approval.serializers import (
+    PendingReviewFilterSerializer,
+    PendingReviewSerializer,
+    ReviewDecisionRequestSerializer,
+    ReviewDecisionResponseSerializer,
     ApproveDataRequestSerializer,
     ListBatchSerializer,
     CreateBatchSerializer,
@@ -36,6 +46,7 @@ from api.v1.v1_forms.constants import (
     QuestionTypes
 )
 from api.v1.v1_forms.models import Questions
+from api.v1.v1_profile.models import Administration
 from api.v1.v1_users.models import SystemUser
 from api.v1.v1_data.models import Answers, FormData
 from mis.settings import REST_FRAMEWORK
@@ -499,3 +510,122 @@ def update_batch_attachments(request, version, attachment_id):
         data=serializer.data,
         status=status.HTTP_200_OK
     )
+
+
+@extend_schema(
+    parameters=[PendingReviewFilterSerializer],
+    responses={
+        (200, "application/json"): inline_serializer(
+            "PendingReviewResponse",
+            fields={
+                "current": serializers.IntegerField(),
+                "total": serializers.IntegerField(),
+                "total_page": serializers.IntegerField(),
+                "data": PendingReviewSerializer(many=True),
+            },
+        )
+    },
+    tags=["Simple Approval"],
+    summary="Submissions waiting for the user's review",
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, IsApprover])
+def list_pending_review(request, version):
+    tenant = request.user.tenant
+    if not tenant or not tenant.simple_approval:
+        return Response(
+            {"message": NOT_SIMPLE_APPROVAL},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    serializer = PendingReviewFilterSerializer(data=request.GET)
+    if not serializer.is_valid():
+        return Response(
+            {"message": validate_serializers_message(serializer.errors)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    filters = serializer.validated_data
+    queryset = reviewable_by(request.user)
+    if filters["status"] == PendingReviewFilterSerializer.REJECTED:
+        queryset = queryset.filter(review_status=DataApprovalStatus.rejected)
+    else:
+        queryset = queryset.filter(review_status__isnull=True)
+    if filters.get("form"):
+        queryset = queryset.filter(
+            Q(form_id=filters["form"]) | Q(form__parent_id=filters["form"])
+        )
+    if filters.get("administration"):
+        area = get_object_or_404(
+            Administration.objects.for_user(request.user),
+            pk=filters["administration"],
+        )
+        queryset = queryset.filter(
+            Q(administration_id=area.id)
+            | Q(
+                administration__path__startswith=(
+                    f"{area.path or ''}{area.id}."
+                )
+            )
+        )
+    if filters.get("search"):
+        queryset = queryset.filter(
+            Q(name__icontains=filters["search"])
+            | Q(parent__name__icontains=filters["search"])
+        )
+    queryset = queryset.select_related(
+        "form", "administration", "created_by", "reviewed_by", "parent"
+    ).order_by("-created", "-id")
+    paginator = PageNumberPagination()
+    instance = paginator.paginate_queryset(queryset, request)
+    page = paginator.page
+    return Response(
+        {
+            "current": page.number,
+            "total": page.paginator.count,
+            "total_page": page.paginator.num_pages,
+            "data": PendingReviewSerializer(instance=instance, many=True).data,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+def decide(request, decision):
+    """Validate the ids and apply approve_ or reject_submissions."""
+    if not request.user.tenant:
+        return Response(
+            {"message": NOT_SIMPLE_APPROVAL},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    serializer = ReviewDecisionRequestSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response(
+            {"message": validate_serializers_message(serializer.errors)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return Response(
+        decision(request.user, serializer.validated_data["ids"]),
+        status=status.HTTP_200_OK,
+    )
+
+
+@extend_schema(
+    request=ReviewDecisionRequestSerializer,
+    responses={200: ReviewDecisionResponseSerializer},
+    tags=["Simple Approval"],
+    summary="Approve and publish submissions",
+)
+@api_view(["POST"])
+@permission_classes([IsAuthenticated, IsApprover])
+def approve_pending_review(request, version):
+    return decide(request, approve_submissions)
+
+
+@extend_schema(
+    request=ReviewDecisionRequestSerializer,
+    responses={200: ReviewDecisionResponseSerializer},
+    tags=["Simple Approval"],
+    summary="Reject submissions",
+)
+@api_view(["POST"])
+@permission_classes([IsAuthenticated, IsApprover])
+def reject_pending_review(request, version):
+    return decide(request, reject_submissions)

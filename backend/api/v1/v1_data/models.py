@@ -76,6 +76,16 @@ class FormData(SoftDeletes):
         null=True,
     )
     reviewed_at = models.DateTimeField(default=None, null=True)
+    # Set on an uploaded edit in simple approval mode: the row holds only the
+    # changed answers, and approving it merges them into this record. CASCADE,
+    # because without its original the row is a fragment of a submission.
+    edit_of = models.ForeignKey(
+        to="self",
+        on_delete=models.CASCADE,
+        related_name="pending_edits",
+        default=None,
+        null=True,
+    )
     # Snapshot active at submission time. Null for submissions collected
     # before schema versioning was deployed (backward compat).
     published_version = models.ForeignKey(

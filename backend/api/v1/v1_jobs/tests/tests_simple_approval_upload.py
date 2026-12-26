@@ -223,6 +223,55 @@ class SimpleApprovalUploadTestCase(TestCase):
         )
         self.assertEqual(self.published_ids(), [])
 
+    def test_an_edit_knows_which_record_it_edits(self):
+        original = self.upload()[0]
+        self.assertIsNone(original.edit_of)
+        df = pd.read_excel(FIXTURE, sheet_name="data").head(1)
+        df["id"] = original.id
+        df["phone"] = 55555
+        records = self.upload(self.write_sheet(df))
+        self.assertEqual(records[0].edit_of, original)
+
+    def test_an_edit_of_a_waiting_edit_points_at_the_original(self):
+        # Pointing at the first edit would lose the second change: that row
+        # is gone once it is merged.
+        original = self.upload()[0]
+        df = pd.read_excel(FIXTURE, sheet_name="data").head(1)
+        target = original
+        for phone in (55555, 66666):
+            df["id"], df["phone"] = target.id, phone
+            target = self.upload(self.write_sheet(df))[0]
+            self.assertEqual(target.edit_of, original)
+
+    def test_a_monitoring_edit_knows_which_visit_it_edits(self):
+        common = {
+            "administration": self.cawang, "created_by": self.submitter,
+        }
+        parent = FormData.objects.create(
+            name="Registration One", form=self.form, **common
+        )
+        visit, _ = [
+            FormData.objects.create(
+                name=name, form=self.child_form, parent=parent,
+                uuid=parent.uuid, **common,
+            )
+            for name in ("Visit 1", "Visit 2")
+        ]
+        question = self.child_form.form_questions.filter(
+            type=QuestionTypes.text
+        ).first()
+        records = self.upload(
+            self.write_sheet([{
+                "id": visit.id,
+                question.name: "08123456789",
+                "administration": None,
+                "geolocation": None,
+                "parent_id": parent.id,
+            }]),
+            form=self.child_form,
+        )
+        self.assertEqual(records[0].edit_of, visit)
+
     def test_a_failed_upload_leaves_nothing_in_the_queue(self):
         self.make_approver("approver@acme.org", self.cawang)
         calls = []

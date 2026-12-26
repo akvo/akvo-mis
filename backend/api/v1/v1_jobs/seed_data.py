@@ -293,6 +293,16 @@ def get_decendants(administration: Administration):
     return descendants
 
 
+def original_id(data_id) -> int:
+    """The record an uploaded edit finally changes.
+
+    The id may belong to an edit that is itself still waiting. That row goes
+    away once it is merged, and a change pointing at it would be lost.
+    """
+    edited = FormData.objects.filter(pk=int(data_id)).first()
+    return (edited and edited.edit_of_id) or int(data_id)
+
+
 def save_data(
     user: SystemUser,
     dp: dict,
@@ -417,6 +427,11 @@ def save_data(
             uuid=data_uuid,
             parent=parent,
             is_pending=True,
+            # Approving an edit in simple approval mode merges it into the
+            # record it edits (APR-001). Batches do not use this.
+            edit_of_id=(
+                original_id(data_id) if data_id and not batch else None
+            ),
         )
         # DataBatchList is a through model (OneToOneField to FormData), so the
         # entry must be created explicitly. batch.batch_data_list.add(data)
@@ -449,16 +464,15 @@ def save_data(
     return data
 
 
-def split_for_simple_approval(records: list, edited_ids: set):
+def split_for_simple_approval(records: list):
     """Publish the uploaded rows that nobody has to review (APR-001).
 
     Rows somebody can approve wait in the review queue. The others are
     published, as a web or mobile submission without an approver is;
     otherwise they would stay pending where nobody can see them.
 
-    Edits always wait. An edit row holds only the changed answers, under the
-    original's uuid, so publishing it would replace the original's datapoint
-    file with a partial one. A workspace superadmin can review it.
+    Edits always wait: approving one changes a record that is already in
+    the dataset. A workspace superadmin can review it.
 
     Returns the published ids, the number of waiting rows and the emails of
     everybody who can approve them.
@@ -475,7 +489,7 @@ def split_for_simple_approval(records: list, edited_ids: set):
         data.id
         for data in records
         if not approvers[data.administration_id]
-        and data.id not in edited_ids
+        and not data.edit_of_id
     ]
     if published:
         # `updated` is what lets a device that synced while the file was
@@ -538,7 +552,6 @@ def seed_excel_data(job: Jobs, test: bool = False):
             name=job.info.get("file"),
         )
     records = []
-    edited_ids = set()
     # In simple approval mode every pending row is already in the review
     # queue, so a file that fails halfway must leave none behind: the upload
     # is repeated, and its rows would be reviewed twice. In batch mode the
@@ -557,14 +570,10 @@ def seed_excel_data(job: Jobs, test: bool = False):
             answer_count = data.data_answer.count() if data else 0
             if answer_count:
                 records.append(data)
-                if not pd.isnull(datapoint.get("data_id")):
-                    edited_ids.add(data.id)
             if answer_count == 0 and data:
                 data.delete()
         if simple_approval:
-            published, waiting, emails = split_for_simple_approval(
-                records, edited_ids
-            )
+            published, waiting, emails = split_for_simple_approval(records)
     if len(records) == 0:
         form = Forms.objects.filter(pk=int(form_id)).first()
         if not test:
