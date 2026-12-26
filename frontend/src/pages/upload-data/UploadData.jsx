@@ -153,6 +153,11 @@ const UploadData = () => {
   };
 
   const handleChange = (e) => {
+    // With simple approval, new rows that nobody can approve are published
+    if (user?.simple_approval) {
+      setFormId(e);
+      return;
+    }
     // check only for data entry role
     api.get(`form/check-approver/${e}`).then((res) => {
       if (!res.data.count) {
