@@ -395,6 +395,8 @@ review.
 
 ## 11. Testing Strategy
 
+Testers follow [`simple-approval-testing.md`](../notes/simple-approval-testing.md).
+
 | Task | Must cover |
 |---|---|
 | 1 | Submit and upload with the switch on and off; upload with and without an approver; batch creation refused; switch permissions; switching off blocked by rejected items |
