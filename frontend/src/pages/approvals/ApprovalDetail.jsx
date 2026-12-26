@@ -9,12 +9,10 @@ import {
   Button,
   Space,
   List,
-  Spin,
 } from "antd";
 import {
   LeftCircleOutlined,
   DownCircleOutlined,
-  LoadingOutlined,
   PaperClipOutlined,
 } from "@ant-design/icons";
 import {
@@ -22,16 +20,12 @@ import {
   store,
   config,
   uiText,
-  QUESTION_TYPES,
   APPROVAL_STATUS_APPROVED,
   APPROVAL_STATUS_REJECTED,
   columnsRawData,
-  transformRawData,
 } from "../../lib";
-import { RawDataTable } from "../../components";
-import { isEqual, flatten } from "lodash";
+import { PendingAnswers } from "../../components";
 import { useNotification } from "../../util/hooks";
-import { getForms } from "../../util/form";
 import { getTimeDifferenceText } from "../../util/date";
 const { TextArea } = Input;
 const { TabPane } = Tabs;
@@ -76,19 +70,16 @@ const ApprovalDetail = ({
   const [rawValues, setRawValues] = useState([]);
   const [columns, setColumns] = useState(summaryColumns);
   const [loading, setLoading] = useState(true);
-  const [dataLoading, setDataLoading] = useState(null);
-  const [saving, setSaving] = useState(null);
   const [approving, setApproving] = useState(null);
   const [selectedTab, setSelectedTab] = useState("data-summary");
   const [expandedRowKeys, setExpandedRowKeys] = useState([]);
+  const [editedRows, setEditedRows] = useState({});
   const [comments, setComments] = useState([]);
   const [comment, setComment] = useState("");
-  const [questionGroups, setQuestionGroups] = useState([]);
   const { notify } = useNotification();
   const [checkedState, setCheckedState] = useState(
     new Array(batch.form?.approval_instructions?.action.length).fill(false)
   );
-  const [resetButton, setresetButton] = useState({});
   const [attachments, setAttachments] = useState([]);
   const { language } = store.useState((s) => s);
   const { approvalsLiteral } = config;
@@ -108,55 +99,6 @@ const ApprovalDetail = ({
     }
     return !checkedState.every(Boolean);
   }, [batch, checkedState]);
-
-  const handleSave = (data) => {
-    setSaving(data.id);
-    const formData = [];
-    data.data.map((rd) => {
-      rd.question.map((rq) => {
-        if (
-          (rq.newValue || rq.newValue === 0) &&
-          !isEqual(rq.value, rq.newValue)
-        ) {
-          let value = rq.newValue;
-          if (rq.type === QUESTION_TYPES.number) {
-            value =
-              parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
-          }
-          formData.push({ question: rq.id, value: value });
-        }
-      });
-    });
-    api
-      .put(
-        `form-pending-data/${batch.form?.id}?pending_data_id=${data.id}`,
-        formData
-      )
-      .then(() => {
-        fetchData(data.id, questionGroups);
-        notify({
-          type: "success",
-          message: "Data updated",
-        });
-        const resetObj = {};
-        formData.map((d) => {
-          resetObj[d.question] = false;
-        });
-        setresetButton({ ...resetButton, ...resetObj });
-        const indexToUpdate = rawValues.findIndex((row) => row.id === data.id);
-        if (indexToUpdate !== -1) {
-          const updatedRawValues = [...rawValues];
-          updatedRawValues[indexToUpdate].edited = false;
-          setRawValues(updatedRawValues);
-        }
-      })
-      .catch((e) => {
-        console.error(e);
-      })
-      .finally(() => {
-        setSaving(null);
-      });
-  };
 
   const handleApprove = (batch, status) => {
     setApproving(status);
@@ -193,6 +135,10 @@ const ApprovalDetail = ({
       setComments(res.data);
     });
   }, [batch]);
+
+  const onEditedChange = useCallback((id, edited) => {
+    setEditedRows((prev) => ({ ...prev, [id]: edited }));
+  }, []);
 
   const handleTabSelect = (e) => {
     if (loading) {
@@ -233,8 +179,6 @@ const ApprovalDetail = ({
           setRawValues(
             res.data.map((x) => ({
               key: x.id,
-              data: [],
-              loading: false,
               ...x,
             }))
           );
@@ -246,121 +190,6 @@ const ApprovalDetail = ({
         });
     }
   }, [selectedTab, batch]);
-
-  const updateCell = (key, parentId, value) => {
-    setresetButton({ ...resetButton, [key]: true });
-    let prev = JSON.parse(JSON.stringify(rawValues));
-    prev = prev.map((rI) => {
-      let hasEdits = false;
-      const data = rI.data.map((rd) => ({
-        ...rd,
-        question: rd.question.map((rq) => {
-          if (rq.id === key && rI.id === parentId) {
-            if (
-              isEqual(rq.value, value) &&
-              (rq.newValue || rq.newValue === 0)
-            ) {
-              delete rq.newValue;
-            } else {
-              rq.newValue = value;
-            }
-            const edited = !isEqual(rq.value, value);
-            if (edited && !hasEdits) {
-              hasEdits = true;
-            }
-            return rq;
-          }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
-            hasEdits = true;
-          }
-          return rq;
-        }),
-      }));
-      return {
-        ...rI,
-        data,
-        edited: hasEdits,
-      };
-    });
-    setRawValues(prev);
-  };
-
-  const resetCell = (key, parentId) => {
-    let prev = JSON.parse(JSON.stringify(rawValues));
-    prev = prev.map((rI) => {
-      let hasEdits = false;
-      const data = rI.data.map((rd) => ({
-        ...rd,
-        question: rd.question.map((rq) => {
-          if (rq.id === key && rI.id === parentId) {
-            delete rq.newValue;
-            return rq;
-          }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
-            hasEdits = true;
-          }
-          return rq;
-        }),
-      }));
-      return {
-        ...rI,
-        data,
-        edited: hasEdits,
-      };
-    });
-    setRawValues(prev);
-  };
-
-  const initData = (record) => {
-    setRawValues((rv) =>
-      rv.map((rI) => (rI.id === record?.id ? { ...rI, loading: true } : rI))
-    );
-    const qg = getForms().find((f) => f.id === record?.form).content
-      .question_group;
-    setQuestionGroups(qg);
-    fetchData(record?.id, qg);
-  };
-
-  const fetchData = (recordId, questionGroups) => {
-    setDataLoading(recordId);
-    api
-      .get(`data/${recordId}`)
-      .then((res) => {
-        const data = transformRawData(questionGroups, res.data);
-        setRawValues((rv) =>
-          rv.map((rI) =>
-            rI.id === recordId ? { ...rI, data, loading: false } : rI
-          )
-        );
-      })
-      .catch((e) => {
-        console.error(e);
-        setRawValues((rv) =>
-          rv.map((rI) => (rI.id === recordId ? { ...rI, loading: false } : rI))
-        );
-      })
-      .finally(() => {
-        setDataLoading(null);
-      });
-  };
-
-  const isEdited = (id) => {
-    return (
-      !!flatten(
-        rawValues.find((d) => d.id === id)?.data?.map((g) => g.question)
-      )?.filter(
-        (d) => (d.newValue || d.newValue === 0) && !isEqual(d.value, d.newValue)
-      )?.length || false
-    );
-  };
 
   const handleCheckboxChange = (position) => {
     const updatedCheckedState = checkedState.map((item, index) =>
@@ -400,63 +229,14 @@ const ApprovalDetail = ({
           selectedTab === "raw-data"
             ? {
                 expandedRowKeys,
-                expandedRowRender: (record) => {
-                  return (
-                    <div>
-                      {record.loading ? (
-                        <Space
-                          style={{ paddingTop: 18, color: "#9e9e9e" }}
-                          size="middle"
-                        >
-                          <Spin
-                            indicator={
-                              <LoadingOutlined
-                                style={{ color: "#1b91ff" }}
-                                spin
-                              />
-                            }
-                          />
-                          <span>{text.loadingText}</span>
-                        </Space>
-                      ) : (
-                        <div className={`pending-data-outer`}>
-                          <div className="save-edit-button">
-                            <Button
-                              onClick={() => handleSave(record)}
-                              type="primary"
-                              shape="round"
-                              loading={record.id === saving}
-                              disabled={
-                                !approve ||
-                                selectedTab !== "raw-data" ||
-                                record.id === dataLoading ||
-                                isEdited(record.id) === false
-                              }
-                            >
-                              {text.saveEditButton}
-                            </Button>
-                          </div>
-                          {record.data
-                            ?.filter((r) => r?.question?.length)
-                            ?.map((r, rI) => (
-                              <div className="pending-data-wrapper" key={rI}>
-                                <h3>{r.label}</h3>
-                                <RawDataTable
-                                  updateCell={updateCell}
-                                  resetCell={resetCell}
-                                  dataLoading={dataLoading}
-                                  isEditable={approve}
-                                  resetButton={resetButton}
-                                  expanded={record}
-                                  questions={r.question}
-                                />
-                              </div>
-                            ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                },
+                expandedRowRender: (record) => (
+                  <PendingAnswers
+                    record={record}
+                    url="data"
+                    editable={approve}
+                    onEditedChange={onEditedChange}
+                  />
+                ),
                 expandIcon: ({ expanded, onExpand, record }) =>
                   expanded ? (
                     <DownCircleOutlined
@@ -470,9 +250,6 @@ const ApprovalDetail = ({
                     <LeftCircleOutlined
                       onClick={(e) => {
                         setExpandedRowKeys([record.id]);
-                        if (!record.data?.length) {
-                          initData(record);
-                        }
                         onExpand(record, e);
                       }}
                       style={{ color: "#404797", fontSize: "19px" }}
@@ -488,9 +265,6 @@ const ApprovalDetail = ({
                 prevExpandedKeys.filter((key) => key !== record.id)
               );
             } else {
-              if (!record.data?.length) {
-                initData(record);
-              }
               setExpandedRowKeys((prevExpandedKeys) => [
                 ...prevExpandedKeys,
                 record.id,
@@ -498,10 +272,11 @@ const ApprovalDetail = ({
             }
           },
         })}
-        rowClassName={(record) => {
-          const rowEdited = record.edited ? "row-edited" : "row-normal sticky";
-          return `expandable-row ${rowEdited}`;
-        }}
+        rowClassName={(record) =>
+          `expandable-row ${
+            editedRows[record.id] ? "row-edited" : "row-normal sticky"
+          }`
+        }
         expandRowByClick
       />
       {attachments.length > 0 && (

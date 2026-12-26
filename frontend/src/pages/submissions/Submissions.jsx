@@ -355,7 +355,6 @@ const Submissions = () => {
                         handleDelete={handleDelete}
                         deleting={deleting}
                         setEditedRecord={setEditedRecord}
-                        editedRecord={editedRecord}
                       />
                     );
                   }
