@@ -243,7 +243,13 @@ class ListPendingFormDataSerializer(serializers.ModelSerializer):
 
 class ApproveDataRequestSerializer(serializers.Serializer):
     approval = CustomPrimaryKeyRelatedField(
-        queryset=DataApproval.objects.none()
+        queryset=DataApproval.objects.none(),
+        error_messages={
+            "does_not_exist": (
+                "This batch is not waiting for your decision. "
+                "Reload the page to see its current status."
+            ),
+        },
     )
     status = CustomChoiceField(
         choices=[DataApprovalStatus.approved, DataApprovalStatus.rejected]
