@@ -1,9 +1,11 @@
 import math
 import os
+from contextlib import nullcontext
 
 import pandas as pd
 import numpy as np
 
+from django.db import transaction
 from django.utils import timezone
 from api.v1.v1_data.models import (
     Answers,
@@ -28,6 +30,7 @@ from api.v1.v1_approval.models import (
     DataApproval,
 )
 from api.v1.v1_approval.constants import DataApprovalStatus
+from api.v1.v1_approval.functions import uses_simple_approval
 from utils.email_helper import send_email, EmailTypes
 from django_q.tasks import async_task
 from uuid import uuid4
@@ -212,11 +215,15 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
             answer.name = aw
             if q.extra and q.extra.get("type") == "entity" and administration:
                 entity_adm = Administration.objects.get(pk=administration)
+                # Lists are per workspace, and the worker has no request to
+                # scope the lookup by.
                 entity = Entity.objects.filter(
-                    name=q.extra.get("name")
+                    name=q.extra.get("name"), tenant_id=tenant_id
                 ).first()
                 if not entity:
-                    entity = Entity.objects.create(name=q.extra.get("name"))
+                    entity = Entity.objects.create(
+                        name=q.extra.get("name"), tenant_id=tenant_id
+                    )
                 entity_data = EntityData.objects.filter(
                     entity=entity, name=aw
                 ).first()
@@ -290,6 +297,16 @@ def get_decendants(administration: Administration):
     return descendants
 
 
+def original_id(data_id) -> int:
+    """The record an uploaded edit finally changes.
+
+    The id may belong to an edit that is itself still waiting. That row goes
+    away once it is merged, and a change pointing at it would be lost.
+    """
+    edited = FormData.objects.filter(pk=int(data_id)).first()
+    return (edited and edited.edit_of_id) or int(data_id)
+
+
 def save_data(
     user: SystemUser,
     dp: dict,
@@ -297,14 +314,21 @@ def save_data(
     form_id: int,
     batch: DataBatch = None,
     form_tenant_id=None,
-    is_child_form=False,
+    parent_form_id=None,
 ):
     # form_tenant_id scopes administration-name resolution and the submitter's
     # subtree in the async worker, which has no request context and therefore
     # no tenant-filtered managers (JOB-580). It is the same for every row in a
     # job, so seed_excel_data looks it up once and passes it in.
+    # parent_form_id is only set when the form is a monitoring form.
     is_super_admin = user.is_superuser
     data_id = None if pd.isnull(dp.get("data_id")) else dp.get("data_id")
+    # Validation refuses such a row already. Checked again before anything is
+    # changed, because everything below updates the record by its bare id.
+    if data_id and not FormData.objects.filter(
+        pk=data_id, form_id=form_id
+    ).exists():
+        return None
     temp = collect_answers(
         user=user, dp=dp, qs=qs, data_id=data_id, tenant_id=form_tenant_id
     )
@@ -326,19 +350,28 @@ def save_data(
         else int(raw_parent_id)
     )
     parent = None
-    if parent_id and not data_id:
-        parent = FormData.objects.filter(pk=parent_id).first()
+    if parent_form_id and not data_id:
+        # Only a record of the parent form, which is in the same workspace.
+        # A registration has no parent, whatever its file says.
+        parent = FormData.objects.filter(
+            pk=parent_id, form_id=parent_form_id
+        ).first()
+        if parent is None:
+            return None
     if parent is None:
         # Resolve the registration (parent-less) datapoint that shares this
         # uuid. Monitoring children share their registration parent's uuid, so
         # an unfiltered .first() could return a sibling child instead — on the
         # non-superadmin edit path that sibling would become the new row's
         # parent. parent__isnull=True pins it to the registration (JOB-580
-        # review).
+        # review). The form keeps out a record of another workspace that has
+        # the same uuid.
         parent = FormData.objects.filter(
-            uuid=data_uuid, parent__isnull=True
+            uuid=data_uuid,
+            parent__isnull=True,
+            form_id=parent_form_id or form_id,
         ).first()
-    if is_child_form and parent is not None:
+    if parent_form_id and parent is not None:
         # A monitoring child always sits at its registration parent's place,
         # and the child sheet carries no administration/geo — so inherit both
         # on create AND edit. Without the edit case, an edit row's
@@ -374,7 +407,13 @@ def save_data(
             ]
         ).first()
         user_adm = user_role.administration if user_role else user_adm
-    user_decendants = get_decendants(administration=user_adm)
+    user_decendants = set(get_decendants(administration=user_adm))
+    if not is_super_admin:
+        # Exports cover every area of the user, so an upload has to as well
+        for role in user.user_user_role.filter(
+            role__role_role_access__data_access=DataAccessTypes.submit
+        ).select_related("administration"):
+            user_decendants.update(get_decendants(role.administration))
     if administration not in user_decendants:
         return None
     if is_super_admin:
@@ -414,13 +453,20 @@ def save_data(
             uuid=data_uuid,
             parent=parent,
             is_pending=True,
+            # Approving an edit in simple approval mode merges it into the
+            # record it edits (APR-001). Batches do not use this.
+            edit_of_id=(
+                original_id(data_id) if data_id and not batch else None
+            ),
         )
         # DataBatchList is a through model (OneToOneField to FormData), so the
         # entry must be created explicitly. batch.batch_data_list.add(data)
         # raises TypeError (expects a DataBatchList, not a FormData) and aborts
         # the whole seed after the first datapoint — leaving a datapoint with
         # no answers behind.
-        DataBatchList.objects.create(batch=batch, data=data)
+        # There is no batch in simple approval mode (APR-001).
+        if batch:
+            DataBatchList.objects.create(batch=batch, data=data)
 
     # Always create Answers objects (not PendingAnswers)
     answer_to_create = []
@@ -442,6 +488,53 @@ def save_data(
     if answer_history_list:
         AnswerHistory.objects.bulk_create(answer_history_list)
     return data
+
+
+class UnsavedRowsError(Exception):
+    """Rows of a file that could not be saved, by their row in the sheet."""
+
+    def __init__(self, rows):
+        self.rows = rows
+        super().__init__(f"Rows not saved: {rows}")
+
+
+def split_for_simple_approval(records: list):
+    """Publish the uploaded rows that nobody has to review (APR-001).
+
+    Rows somebody can approve wait in the review queue. The others are
+    published, as a web or mobile submission without an approver is;
+    otherwise they would stay pending where nobody can see them.
+
+    Edits always wait: approving one changes a record that is already in
+    the dataset. So do visits whose registration still waits. A workspace
+    superadmin can review both.
+
+    Returns the published ids, the number of waiting rows and the emails of
+    everybody who can approve them.
+    """
+    # Rows of one file mostly share a few administrations, so look the
+    # approvers up once per administration rather than once per row.
+    approvers = {}
+    for data in records:
+        if data.administration_id not in approvers:
+            approvers[data.administration_id] = set(
+                data.approver_roles().values_list("user__email", flat=True)
+            )
+    published = [
+        data.id
+        for data in records
+        if not approvers[data.administration_id]
+        and not data.edit_of_id
+        and not (data.parent and data.parent.is_pending)
+    ]
+    if published:
+        # `updated` is what lets a device that synced while the file was
+        # still being seeded pick these rows up.
+        FormData.objects.filter(id__in=published).update(
+            is_pending=False, updated=timezone.now()
+        )
+    emails = sorted(set().union(*approvers.values()))
+    return published, len(records) - len(published), emails
 
 
 def seed_excel_data(job: Jobs, test: bool = False):
@@ -483,7 +576,11 @@ def seed_excel_data(job: Jobs, test: bool = False):
     df = df.rename(columns=columns)
     datapoints = df.to_dict("records")
     batch = None
-    if not is_super_admin:
+    # Superadmin uploads are published directly in both modes.
+    simple_approval = bool(
+        form and not is_super_admin and uses_simple_approval(form)
+    )
+    if not is_super_admin and not simple_approval:
         batch = DataBatch.objects.create(
             form_id=form_id,
             administration_id=job.info.get("administration"),
@@ -491,21 +588,34 @@ def seed_excel_data(job: Jobs, test: bool = False):
             name=job.info.get("file"),
         )
     records = []
-    for datapoint in datapoints:
-        data = save_data(
-            user=job.user,
-            dp=datapoint,
-            qs=questions,
-            form_id=form_id,
-            batch=batch,
-            form_tenant_id=form_tenant_id,
-            is_child_form=is_child_form,
-        )
-        answer_count = data.data_answer.count() if data else 0
-        if answer_count:
-            records.append(data)
-        if answer_count == 0 and data:
-            data.delete()
+    unsaved = []
+    # In simple approval mode every pending row is already in the review
+    # queue, so a file that fails halfway must leave none behind: the upload
+    # is repeated, and its rows would be reviewed twice. In batch mode the
+    # leftovers sit in a batch without approvers, as before.
+    with transaction.atomic() if simple_approval else nullcontext():
+        # The first row of the sheet holds the column names
+        for row, datapoint in enumerate(datapoints, 2):
+            data = save_data(
+                user=job.user,
+                dp=datapoint,
+                qs=questions,
+                form_id=form_id,
+                batch=batch,
+                form_tenant_id=form_tenant_id,
+                parent_form_id=form.parent_id if form else None,
+            )
+            if data is None:
+                unsaved.append(row)
+            answer_count = data.data_answer.count() if data else 0
+            if answer_count:
+                records.append(data)
+            if answer_count == 0 and data:
+                data.delete()
+        if simple_approval and unsaved:
+            raise UnsavedRowsError(unsaved)
+        if simple_approval:
+            published, waiting, emails = split_for_simple_approval(records)
     if len(records) == 0:
         form = Forms.objects.filter(pk=int(form_id)).first()
         if not test:
@@ -541,6 +651,21 @@ def seed_excel_data(job: Jobs, test: bool = False):
         async_task(
             "api.v1.v1_jobs.job.generate_registration_datapoint_files",
             [r.id for r in records],
+        )
+    if simple_approval and published:
+        async_task("api.v1.v1_data.tasks.publish_form_data", published)
+    if simple_approval and waiting and emails:
+        send_email(
+            context={
+                "send_to": emails,
+                "user": job.user,
+                "listing": [
+                    {"name": "Questionnaire", "value": form.name},
+                    {"name": "Number of Records", "value": waiting},
+                    {"name": "Submitter", "value": job.user.name},
+                ],
+            },
+            type=EmailTypes.pending_approval,
         )
     approvers = batch.approvers() if batch else []
     if approvers:

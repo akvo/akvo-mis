@@ -14,6 +14,11 @@ from mis.settings import WEBDOMAIN
 from api.v1.v1_approval.constants import (
     DataApprovalStatus, allowed_batch_attach
 )
+from api.v1.v1_approval.functions import (
+    lock_simple_approval,
+    uses_simple_approval,
+    version_of,
+)
 from api.v1.v1_approval.models import (
     DataApproval,
     DataBatch,
@@ -239,7 +244,13 @@ class ListPendingFormDataSerializer(serializers.ModelSerializer):
 
 class ApproveDataRequestSerializer(serializers.Serializer):
     approval = CustomPrimaryKeyRelatedField(
-        queryset=DataApproval.objects.none()
+        queryset=DataApproval.objects.none(),
+        error_messages={
+            "does_not_exist": (
+                "This batch is not waiting for your decision. "
+                "Reload the page to see its current status."
+            ),
+        },
     )
     status = CustomChoiceField(
         choices=[DataApprovalStatus.approved, DataApprovalStatus.rejected]
@@ -614,6 +625,12 @@ class BatchListRequestSerializer(serializers.Serializer):
     )
 
 
+SIMPLE_NO_BATCH = (
+    "This workspace uses simple approval. Submissions are reviewed without "
+    "a batch."
+)
+
+
 class CreateBatchSerializer(serializers.Serializer):
     name = CustomCharField()
     comment = CustomCharField(required=False)
@@ -689,6 +706,10 @@ class CreateBatchSerializer(serializers.Serializer):
             raise ValidationError(
                 {"data": "No form found for this batch"}
             )
+        if any(uses_simple_approval(d.form) for d in attrs.get("data")):
+            raise ValidationError({
+                "data": SIMPLE_NO_BATCH
+            })
         # Get form from the data that have form parent_id is None
         find_form = list(
             set(
@@ -710,6 +731,23 @@ class CreateBatchSerializer(serializers.Serializer):
                     )
                 })
         return attrs
+
+    def lock_and_recheck(self, data):
+        """The mode or the data may have changed since the validation.
+
+        Takes the same locks as a review decision, in the same order.
+        """
+        tenant = data[0].form.tenant
+        if tenant and lock_simple_approval(tenant).simple_approval:
+            raise ValidationError({"detail": {"data": [SIMPLE_NO_BATCH]}})
+        ids = {d.id for d in data}
+        pending = FormData.objects.select_for_update(no_key=True).filter(
+            pk__in=ids, is_pending=True
+        ).order_by("pk")
+        if len(pending) != len(ids):
+            raise ValidationError({
+                "detail": {"data": ["One or more data items are not pending."]}
+            })
 
     def create(self, validated_data):
         form_id = validated_data.get("data")[0].form_id
@@ -748,7 +786,7 @@ class CreateBatchSerializer(serializers.Serializer):
             if (
                 data.administration.level.level > user_adm_level
             ):
-                adm_path = user_role.administration.id
+                adm_path = f"{user_role.administration.id}."
                 if user_role.administration.path:
                     adm_path = "{0}{1}.".format(
                         user_role.administration.path,
@@ -763,8 +801,8 @@ class CreateBatchSerializer(serializers.Serializer):
                             )]
                         }
                     })
-        # try:
         with transaction.atomic():
+            self.lock_and_recheck(validated_data.get("data"))
             # Anchor the batch at the data's own administration, not the
             # submitter's role administration. A submitter who also holds a
             # higher-level role would otherwise elevate the batch above the
@@ -994,3 +1032,117 @@ class BatchAttachmentsSerializer(serializers.ModelSerializer):
             "created",
         ]
         read_only_fields = ["id", "name", "file_path", "created"]
+
+
+class PendingReviewFilterSerializer(serializers.Serializer):
+    PENDING = "pending"
+    REJECTED = "rejected"
+
+    status = serializers.ChoiceField(
+        choices=[PENDING, REJECTED], default=PENDING
+    )
+    form = serializers.IntegerField(required=False)
+    administration = serializers.IntegerField(required=False)
+    search = serializers.CharField(required=False, allow_blank=True)
+
+
+class PendingReviewSerializer(serializers.ModelSerializer):
+    form = serializers.SerializerMethodField()
+    administration = serializers.ReadOnlyField(source="administration.name")
+    created_by = serializers.SerializerMethodField()
+    created = serializers.SerializerMethodField()
+    reviewed_by = serializers.SerializerMethodField()
+    reviewed_at = serializers.SerializerMethodField()
+    parent = serializers.SerializerMethodField()
+    version = serializers.SerializerMethodField()
+
+    @extend_schema_field(CommonDataSerializer)
+    def get_form(self, instance: FormData):
+        return {"id": instance.form_id, "name": instance.form.name}
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_created_by(self, instance: FormData):
+        return instance.created_by.get_full_name()
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_created(self, instance: FormData):
+        return update_date_time_format(instance.created)
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_reviewed_by(self, instance: FormData):
+        if not instance.reviewed_by:
+            return None
+        return instance.reviewed_by.get_full_name()
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_reviewed_at(self, instance: FormData):
+        if not instance.reviewed_at:
+            return None
+        return update_date_time_format(instance.reviewed_at)
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_version(self, instance: FormData):
+        return version_of(instance)
+
+    @extend_schema_field(ParentFormDataSerializer)
+    def get_parent(self, instance: FormData):
+        # A monitoring submission cannot be approved while its parent is
+        # still pending; the client needs that to say so.
+        if not instance.parent:
+            return None
+        return ParentFormDataSerializer(instance=instance.parent).data
+
+    class Meta:
+        model = FormData
+        fields = [
+            "id",
+            "uuid",
+            "name",
+            "form",
+            "administration",
+            "created_by",
+            "created",
+            "review_status",
+            "reviewed_by",
+            "reviewed_at",
+            "parent",
+            "edit_of",
+            "version",
+        ]
+
+
+class ReviewDecisionRequestSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(), allow_empty=False
+    )
+    versions = serializers.DictField(
+        child=serializers.CharField(allow_blank=True),
+        required=False,
+        help_text=(
+            "The version of each submission the reviewer saw, by id. One "
+            "that was edited since is skipped."
+        ),
+    )
+
+
+class SkippedSubmissionSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    reason = serializers.ChoiceField(
+        choices=[
+            "already_approved",
+            "already_rejected",
+            "changed",
+            "deleted",
+            "in_batch",
+            "original_missing",
+            "original_out_of_scope",
+            "original_pending",
+            "parent_missing",
+            "parent_pending",
+        ]
+    )
+
+
+class ReviewDecisionResponseSerializer(serializers.Serializer):
+    updated = serializers.ListField(child=serializers.IntegerField())
+    skipped = SkippedSubmissionSerializer(many=True)

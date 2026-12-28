@@ -587,6 +587,13 @@ const es = {
   consoleFLNewTemplate: "Nueva plantilla",
   consoleFLFromWorkspace: "Seleccionar desde un espacio existente",
   consoleFLFromScratch: "Desde cero (Creador de formularios)",
+  consoleFLFromImport: "Importar desde un archivo",
+  consoleFLImportTitle: "Importar plantilla",
+  consoleFLAssignCategories: "Asignar categorías (opcional)",
+  consoleFLImportUpdateExisting: (name) =>
+    `Coincide con una plantilla existente y la actualizará: ${name}`,
+  consoleFLCategorySaveError:
+    "No se pudieron guardar las categorías. Inténtalo de nuevo.",
   consoleFLEditButton: "Editar en el creador",
   consoleFLAddMonitoring: "Añadir un formulario de seguimiento",
   consoleFLBack: "Volver a la biblioteca",
@@ -1510,6 +1517,108 @@ const es = {
   viewText: "Ver",
   webformText: "Formulario web",
   yesText: "Sí",
+  // Simple approval
+  simpleApprovalTitle: "Aprobación simple",
+  simpleApprovalDesc:
+    "Un aprobador revisa cada envío por separado. Sin lotes ni niveles de aprobación.",
+  simpleApprovalTurnOn: "Activar",
+  simpleApprovalTurnOff: "Desactivar",
+  simpleApprovalOnTitle: "¿Activar la aprobación simple?",
+  simpleApprovalOffTitle: "¿Desactivar la aprobación simple?",
+  simpleApprovalOnEffects: [
+    "Los aprobadores revisan cada envío por separado y basta con un aprobador.",
+    "Los envíos en espera que no están en un lote van directamente a los aprobadores.",
+    "Los lotes que ya están abiertos se terminan de la forma anterior.",
+    "Los demás verán el cambio después de recargar la página.",
+  ],
+  simpleApprovalOffEffects: [
+    "Los remitentes deben volver a agrupar sus envíos en lotes, y cada nivel de aprobación debe aprobarlos.",
+    "Los envíos en espera vuelven a sus remitentes, que deben ponerlos en un lote.",
+    "Decida primero sobre las ediciones de hojas de cálculo en espera: aprobadas en un lote, se convierten en registros separados en lugar de cambiar el original.",
+    "Los demás verán el cambio después de recargar la página.",
+  ],
+  simpleApprovalIsOn: "La aprobación simple está activada",
+  simpleApprovalIsOff: "La aprobación simple está desactivada",
+  simpleApprovalBlocked:
+    "La aprobación simple no se puede desactivar mientras haya {count} envío(s) rechazado(s). Apruébelos o elimínelos primero.",
+  simpleApprovalShowRejected: "Mostrar los envíos rechazados",
+  formDescriptionSimple: (
+    <p>
+      Por favor, complete el formulario web a continuación con las respuestas
+      pertinentes. Deberá responder todas las preguntas obligatorias antes de
+      poder enviar.
+    </p>
+  ),
+  formSuccessSubTitleSimple:
+    "Un aprobador lo revisará antes de añadirlo a los datos publicados. Si nadie tiene que revisarlo, se publica de inmediato.",
+  finishSubmissionReviewBtn: "Finalizar e ir a los envíos",
+  panelApprovalsDescSimple: (
+    <Fragment>
+      Aquí es donde usted :
+      <ul>
+        <li>Ve los envíos que esperan su revisión</li>
+        <li>Los aprueba o rechaza, uno por uno o varios a la vez</li>
+      </ul>
+    </Fragment>
+  ),
+  tourReviewStep1DescSimple:
+    "Los envíos que esperan su decisión llegan aquí. Abra uno para comprobar sus respuestas y luego apruébelo o rechácelo.",
+  reviewStatusCol: "Estado",
+  reviewPendingTag: "Pendiente de revisión",
+  reviewOpenBatches: "Lotes pendientes de aprobación",
+  reviewApprovedBatches: "Lotes aprobados",
+  tryAgain: "Intentar de nuevo",
+  reviewFormMissing:
+    "Este formulario no está publicado, por lo que sus respuestas no se pueden mostrar ni aprobar.",
+  hiddenAnswersHint:
+    "No se pueden mostrar {count} respuesta(s), porque su pregunta ya no está en el formulario.",
+  answersLoadFail: "No se pudieron cargar las respuestas.",
+  uploadedEditHint:
+    "Esta es una edición de una hoja de cálculo. Solo se muestran las respuestas modificadas. Al aprobarla se actualiza el registro original, incluidos su nombre y su área.",
+  approveText: "Aprobar",
+  reviewSubmissionsTab: "Envíos",
+  reviewBatchesTab: "Lotes",
+  reviewPendingTab: "Pendientes",
+  reviewRejectedTab: "Rechazados",
+  reviewDatapointCol: "Punto de datos",
+  reviewFormCol: "Formulario",
+  reviewAreaCol: "Área",
+  reviewSubmittedCol: "Enviado",
+  reviewRejectedCol: "Rechazado por",
+  reviewActionsCol: "Acciones",
+  reviewFormFilter: "Todos los formularios",
+  reviewParentPending: "Registro principal pendiente de aprobación",
+  reviewUploadedEdit: "Edición por hoja de cálculo",
+  reviewUnsavedEdits: "Primero guarde o deshaga sus cambios.",
+  reviewApproveSelected: "Aprobar selección",
+  reviewRejectSelected: "Rechazar selección",
+  reviewApproveTitle: "¿Aprobar {count} envío(s)?",
+  reviewApproveDesc: "Se añadirán a los datos publicados.",
+  reviewRejectTitle: "¿Rechazar {count} envío(s)?",
+  reviewRejectDesc:
+    "Se avisará por correo electrónico a quien lo envió para que pueda corregirlo.",
+  reviewApproved: "{count} envío(s) aprobado(s)",
+  reviewRejected: "{count} envío(s) rechazado(s)",
+  reviewSkippedTitle: "No se pudieron procesar {count} envío(s)",
+  reviewDeleteTitle: "¿Eliminar {name}?",
+  reviewDeleteDesc:
+    "Se eliminarán el envío y sus respuestas. No podrá deshacer esta acción aquí.",
+  reviewDeleted: "Envío eliminado",
+  reviewWaitingCount: "{count} envío(s) esperando su revisión",
+  reviewShowAnswers: "Mostrar respuestas",
+  reviewSkipReasons: {
+    form_unavailable: "Su formulario no está publicado.",
+    changed: "Alguien lo modificó desde que usted lo abrió. Revíselo de nuevo.",
+    already_approved: "Ya ha sido aprobado.",
+    already_rejected: "Ya ha sido rechazado.",
+    deleted: "Ha sido eliminado.",
+    in_batch: "Está en un lote. Termínelo en la pestaña Lotes.",
+    original_missing: "El registro que modifica ya no existe.",
+    original_out_of_scope: "El registro que modifica está fuera de su área.",
+    original_pending: "El registro que modifica debe aprobarse primero.",
+    parent_missing: "Su registro inicial ya no existe.",
+    parent_pending: "Su registro inicial debe aprobarse primero.",
+  },
 };
 
 export default es;

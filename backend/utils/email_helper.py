@@ -28,6 +28,7 @@ class EmailTypes:
     data_rejection = "data_rejection"
     batch_approval = "batch_approval"
     batch_rejection = "batch_rejection"
+    submission_rejection = "submission_rejection"
     inform_batch_rejection_approver = "inform_batch_rejection_approver"
     pending_approval = "pending_approval"
     upload_error = "upload_error"
@@ -50,6 +51,7 @@ class EmailTypes:
         data_rejection: "data_rejection",
         batch_approval: "batch_approval",
         batch_rejection: "batch_rejection",
+        submission_rejection: "submission_rejection",
         inform_batch_rejection_approver: "inform_batch_rejection_approver",
         pending_approval: "pending_approval",
         upload_error: "upload_error",
@@ -334,6 +336,20 @@ def email_context(context: dict, type: str):
                 "subject": "Batch Rejected",
                 "image": f"{WEBDOMAIN}/email-icons/close-circle.png",
                 "failed_text": "Your submission batch has been rejected",
+                "align": "left",
+                "explore_button": True,
+            }
+        )
+    if type == EmailTypes.submission_rejection:
+        context.update(
+            {
+                "subject": "Submission Rejected",
+                "image": f"{WEBDOMAIN}/email-icons/close-circle.png",
+                "failed_text": "Your submission has been rejected",
+                "extend_body": """
+            You can correct it on the Submissions page. It will then be
+            reviewed again.
+            """,
                 "align": "left",
                 "explore_button": True,
             }

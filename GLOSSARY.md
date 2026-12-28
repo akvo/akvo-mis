@@ -33,3 +33,9 @@ _Avoid_: Load report, import log
 **Ambiguous Administration**:
 A state where spreadsheet locations cannot be placed in the hierarchy with certainty, which blocks the affected form from Apply until the user resolves it.
 _Avoid_: Unmatched location, admin conflict
+
+## Dashboards
+
+**External Source**:
+A table of rows a tenant keeps in MIS for dashboard widgets, pasted as JSON or uploaded as CSV, not collected through forms. Widgets read it through a field mapping; the filter bar does not apply.
+_Avoid_: Dataset, data source (the form-based widget data), integration

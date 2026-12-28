@@ -6,9 +6,16 @@ import {
   CreateBatchModal,
   DataFilters,
 } from "../../../components";
-import { api, columnsBatch, columnsPending, store, uiText } from "../../../lib";
+import {
+  api,
+  columnsBatch,
+  columnsPending,
+  columnsPendingReview,
+  store,
+  uiText,
+} from "../../../lib";
 import { Link } from "react-router-dom";
-import { useNotification } from "../../../util/hooks";
+import { useHasBatches, useNotification } from "../../../util/hooks";
 import { isEmpty, without, union, xor, uniq } from "lodash";
 
 const { TabPane } = Tabs;
@@ -31,6 +38,21 @@ const PanelSubmissions = () => {
 
   const { notify } = useNotification();
   const { selectedForm, user } = store.useState((state) => state);
+  const simpleApproval = Boolean(user?.simple_approval);
+  const hasBatches = useHasBatches(selectedForm, simpleApproval);
+  const showBatchTabs = !simpleApproval || hasBatches;
+
+  // The batch tabs are gone, for example for a form without batches
+  useEffect(() => {
+    if (!showBatchTabs) {
+      setSelectedTab("pending-data");
+    }
+  }, [showBatchTabs]);
+
+  // Another form or tab may not have this many pages
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedForm, selectedTab]);
 
   useEffect(() => {
     let url = `form-pending-data/${selectedForm}/?page=${currentPage}`;
@@ -168,12 +190,14 @@ const PanelSubmissions = () => {
         dataSource={dataset}
         columns={
           pane === "pending-data"
-            ? [...columnsPending]
+            ? simpleApproval
+              ? columnsPendingReview(text)
+              : [...columnsPending]
             : [...columnsBatch, Table.EXPAND_COLUMN]
         }
         onChange={handlePageChange}
         rowSelection={
-          pane === "pending-data"
+          !simpleApproval && pane === "pending-data"
             ? {
                 selectedRowKeys: selectedRowKeys,
                 onSelect: onSelectTableRow,
@@ -182,7 +206,7 @@ const PanelSubmissions = () => {
                   disabled: record?.disabled,
                 }),
               }
-            : false
+            : null
         }
         pagination={{
           current: currentPage,
@@ -231,17 +255,32 @@ const PanelSubmissions = () => {
           activeKey={selectedTab}
           defaultActiveKey={selectedTab}
           onChange={setSelectedTab}
-          tabBarExtraContent={btnBatchSelected}
+          tabBarExtraContent={simpleApproval ? null : btnBatchSelected}
         >
-          <TabPane tab={text.uploadsTab1} key={"pending-data"}>
+          <TabPane
+            tab={simpleApproval ? text.reviewSubmissionsTab : text.uploadsTab1}
+            key={"pending-data"}
+          >
             <DataTable pane="pending-data" />
           </TabPane>
-          <TabPane tab={text.uploadsTab2} key={"pending-batch"}>
-            <DataTable pane="pending-batch" />
-          </TabPane>
-          <TabPane tab={text.uploadsTab3} key={"approved-batch"}>
-            <DataTable pane="approved-batch" />
-          </TabPane>
+          {showBatchTabs && (
+            <TabPane
+              tab={simpleApproval ? text.reviewOpenBatches : text.uploadsTab2}
+              key={"pending-batch"}
+            >
+              <DataTable pane="pending-batch" />
+            </TabPane>
+          )}
+          {showBatchTabs && (
+            <TabPane
+              tab={
+                simpleApproval ? text.reviewApprovedBatches : text.uploadsTab3
+              }
+              key={"approved-batch"}
+            >
+              <DataTable pane="approved-batch" />
+            </TabPane>
+          )}
         </Tabs>
         <Link to="/control-center/data/submissions">
           <Button className="view-all" type="primary" shape="round">

@@ -18,9 +18,21 @@ const CATEGORIES = {
         {
           id: 901,
           name: "JMP Core WASH Household",
-          children: [{ id: 902, name: "WASH Monitoring Visit" }],
+          description: "Household WASH survey",
+          children: [
+            {
+              id: 902,
+              name: "WASH Monitoring Visit",
+              description: "Quarterly follow-up visit",
+            },
+          ],
         },
-        { id: 905, name: "Water Point Mapping", children: [] },
+        {
+          id: 905,
+          name: "Water Point Mapping",
+          description: null,
+          children: [],
+        },
       ],
     },
   ],
@@ -74,6 +86,25 @@ describe("Onboarding starter-forms wizard (LP-004)", () => {
     // The monitoring child name shows beneath its parent as a read-only tree
     // row (the family with no children renders none).
     expect(screen.getByText("WASH Monitoring Visit")).toBeInTheDocument();
+  });
+
+  test("a template's description is shown on hover (Tailwind tooltip)", async () => {
+    renderWizard();
+    fireEvent.click(await screen.findByText("WASH"));
+    fireEvent.click(screen.getByText("Continue"));
+    // Parent + child descriptions render as role=tooltip elements (revealed on
+    // hover/focus via CSS group-hover, no antd).
+    expect(screen.getByText("Household WASH survey")).toHaveAttribute(
+      "role",
+      "tooltip"
+    );
+    expect(screen.getByText("Quarterly follow-up visit")).toHaveAttribute(
+      "role",
+      "tooltip"
+    );
+    // Only rows with a description render a tooltip; the description-less
+    // "Water Point Mapping" renders none.
+    expect(screen.getAllByRole("tooltip")).toHaveLength(2);
   });
 
   test("skip auto-advances past the forms step and renumbers to 7", async () => {

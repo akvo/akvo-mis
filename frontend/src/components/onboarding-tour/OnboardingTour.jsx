@@ -589,7 +589,15 @@ const OnboardingTour = () => {
 
         <div className="tour-step-indicator">{stepLabel}</div>
         <h3 className="tour-title">{text[currentStepConfig.titleKey]}</h3>
-        <p className="tour-body-text">{text[currentStepConfig.descKey]}</p>
+        <p className="tour-body-text">
+          {
+            text[
+              (authUser?.simple_approval &&
+                currentStepConfig.descKeySimpleApproval) ||
+                currentStepConfig.descKey
+            ]
+          }
+        </p>
 
         {currentStepConfig.illustration === "form" && (
           <div className="tour-wireframe-card">

@@ -1,62 +1,116 @@
 import moment from "moment";
+import { isEqual, range, uniq } from "lodash";
 import { QUESTION_TYPES } from "./constants";
+import { validateDependency } from "../util/filter";
 
-export const transformRawData = (questionGroups = [], answers = []) => {
-  const data = questionGroups
-    .map((qg) => {
-      if (qg?.repeatable) {
-        const requiredQuestion = qg.question.find((q) => q.required);
-        const totalRepeat =
-          answers.filter((d) => d.question === requiredQuestion?.id)?.length ||
-          1;
-        return Array.from({ length: totalRepeat }, (_, i) => ({
+// Repeats without any answer are listed up to here, so they can be filled in
+const MAX_BLANK_REPEATS = 50;
+
+/**
+ * The answers of one submission, grouped the way its form is.
+ *
+ * Every answer to a question of the form is shown, whatever the form says now:
+ * a reviewer must not publish what they cannot see. Blank questions are kept
+ * so they can be answered, except the ones whose conditions are not met: those
+ * were never asked. With `answeredOnly` all blank questions are left out, for
+ * an uploaded edit, which holds nothing but the changed answers.
+ *
+ * `id` is unique among repeats, so an edit touches one repeat only. The API
+ * wants `questionId` and `index`.
+ */
+export const transformRawData = (
+  questionGroups = [],
+  answers = [],
+  { answeredOnly = false } = {}
+) => {
+  const findAnswer = (questionId, index) =>
+    answers.find((a) => a.question === questionId && (a.index || 0) === index);
+
+  const isMet = (index) => (dependency) => {
+    const { value } =
+      findAnswer(dependency.id, index) || findAnswer(dependency.id, 0) || {};
+    return Boolean(
+      (value || value === 0) && validateDependency(dependency, value)
+    );
+  };
+
+  const isAsked = (q, index) => {
+    if (q.display_only) {
+      return false;
+    }
+    if (!q.dependency?.length) {
+      return true;
+    }
+    return q.dependency_rule?.toUpperCase() === "OR"
+      ? q.dependency.some(isMet(index))
+      : q.dependency.every(isMet(index));
+  };
+
+  return questionGroups
+    .flatMap((qg) => {
+      const ids = qg.question.map((q) => q.id);
+      // Also when the group does not repeat (any more)
+      const answered = answers
+        .filter((a) => ids.includes(a.question))
+        .map((a) => a.index || 0);
+      const lastIndex = answered.reduce((last, i) => Math.max(last, i), 0);
+      const indices = uniq([
+        ...range(Math.min(lastIndex + 1, MAX_BLANK_REPEATS)),
+        ...answered,
+      ]).sort((a, b) => a - b);
+      return indices.map((index) => {
+        const isExtra = index > 0 && !qg.repeatable;
+        const title = qg.label || qg.name;
+        return {
           ...qg,
-          id: `${qg.id}-${i}`,
-          label: `${qg.label} #${i + 1}`,
-          question: qg.question.map((q) => {
-            const findValue = answers.find(
-              (d) => d.question === q.id && d.index === i
-            )?.value;
-            const findOldValue = answers.find(
-              (d) => d.question === q.id && d.index === i
-            )?.last_value;
-            const historyValue =
-              answers.find((d) => d.question === q.id && d.index === i)
-                ?.history || false;
-            return {
-              ...q,
-              value: findValue || findValue === 0 ? findValue : null,
-              lastValue:
-                findOldValue || findOldValue === 0 ? findOldValue : null,
-              history: historyValue,
-            };
-          }),
-        }));
-      }
-      return [
-        {
-          ...qg,
-          question: qg.question.map((q) => {
-            const findValue = answers.find((d) => d.question === q.id)?.value;
-            const findOldValue = answers.find(
-              (d) => d.question === q.id
-            )?.last_value;
-            const historyValue =
-              answers.find((d) => d.question === q.id)?.history || false;
-            return {
-              ...q,
-              value: findValue || findValue === 0 ? findValue : null,
-              lastValue:
-                findOldValue || findOldValue === 0 ? findOldValue : null,
-              history: historyValue,
-            };
-          }),
-        },
-      ];
+          id: `${qg.id}-${index}`,
+          label: qg.repeatable || isExtra ? `${title} #${index + 1}` : title,
+          question: qg.question
+            .filter(
+              (q) =>
+                findAnswer(q.id, index) ||
+                (!answeredOnly && !isExtra && isAsked(q, index))
+            )
+            .map((q) => {
+              const answer = findAnswer(q.id, index);
+              return {
+                ...q,
+                id: index ? `${q.id}-${index}` : q.id,
+                questionId: q.id,
+                index,
+                value: answer?.value ?? null,
+                lastValue: answer?.last_value ?? null,
+                history: answer?.history || false,
+              };
+            }),
+        };
+      });
     })
-    .flat();
-  return data;
+    .filter((group) => group.question.length);
 };
+
+/** Answers that `transformRawData` has no question for. */
+export const countHiddenAnswers = (questionGroups = [], answers = []) => {
+  const ids = questionGroups.flatMap((qg) => qg.question.map((q) => q.id));
+  return answers.filter((a) => !ids.includes(a.question)).length;
+};
+
+/**
+ * The unsaved corrections in groups made by `transformRawData`, as
+ * `PUT /form-pending-data` expects them.
+ */
+export const getChangedAnswers = (groups = []) =>
+  groups
+    .flatMap((group) => group.question)
+    .filter(
+      (q) => (q.newValue || q.newValue === 0) && !isEqual(q.value, q.newValue)
+    )
+    .map((q) => ({
+      question: q.questionId,
+      index: q.index,
+      value:
+        q.type === QUESTION_TYPES.number ? parseFloat(q.newValue) : q.newValue,
+    }));
 
 export const transformValue = (question, value, forApi = false, index = 0) => {
   // Type can be either a string or an object with type property

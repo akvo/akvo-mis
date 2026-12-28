@@ -1446,6 +1446,49 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         resp["Content-Disposition"] = f'attachment; filename="{filename}"'
         return resp
 
+    def _curator_template_flag(self, request):
+        """FB-019: read the curator-only ``as_template`` flag and enforce
+        ``IsCurator``. Returns ``(as_template, forbidden_response_or_None)``;
+        shared by the JSON and XLSForm import actions."""
+        as_template = str(request.data.get("as_template", "")).lower() in (
+            "true",
+            "1",
+        )
+        if as_template and not IsCurator().has_permission(request, self):
+            return as_template, Response(status=status.HTTP_403_FORBIDDEN)
+        return as_template, None
+
+    def _import_match_info(self, request, form_id, incoming_name):
+        """FB-007/FB-019: describe the existing form a create_or_update import
+        would overwrite. ``for_user``-scoped, so a curator can only ever match
+        a tenant-less template. Same shape for JSON and XLSForm preflight."""
+        empty = {"exists": False, "form": None, "name_mismatch": False}
+        if form_id is None:
+            return empty
+        existing = (
+            Forms.objects.for_user(request.user).filter(id=form_id).first()
+        )
+        if not existing:
+            return empty
+        submission_count = (
+            existing.form_data.count()
+            if hasattr(existing, "form_data")
+            else 0
+        )
+        return {
+            "exists": True,
+            "form": {
+                "id": existing.id,
+                "name": existing.name,
+                "status": FormStatus.FieldStr.get(existing.status),
+                "submission_count": submission_count,
+                "updated": (
+                    existing.updated.isoformat() if existing.updated else None
+                ),
+            },
+            "name_mismatch": existing.name != incoming_name,
+        }
+
     @extend_schema(
         tags=["Manage Forms"],
         summary="Validate an import file without writing (preflight, FB-007)",
@@ -1489,34 +1532,9 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
 
         # Match check
         file_form_id = norm.get("form_id")
-        match_info = {"exists": False, "form": None, "name_mismatch": False}
-        if file_form_id is not None:
-            existing = (
-                Forms.objects.for_user(request.user)
-                .filter(id=file_form_id)
-                .first()
-            )
-            if existing:
-                submission_count = (
-                    existing.form_data.count()
-                    if hasattr(existing, "form_data")
-                    else 0
-                )
-                match_info = {
-                    "exists": True,
-                    "form": {
-                        "id": existing.id,
-                        "name": existing.name,
-                        "status": FormStatus.FieldStr.get(existing.status),
-                        "submission_count": submission_count,
-                        "updated": (
-                            existing.updated.isoformat()
-                            if existing.updated
-                            else None
-                        ),
-                    },
-                    "name_mismatch": (existing.name != norm.get("name")),
-                }
+        match_info = self._import_match_info(
+            request, file_form_id, norm.get("name")
+        )
 
         # Parent resolution info
         is_monitoring = norm.get("type") == FormTypes.monitoring
@@ -1603,6 +1621,14 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
         errors, warnings = validate_xlsform_preflight(parsed)
         is_valid = len(errors) == 0
 
+        # FB-019: an akvo export carries the pk as settings
+        # form_id="form_{id}", so a template re-import is an id-lock update.
+        # Surface the match (same shape as the JSON preflight) so the curator
+        # is warned before a re-upload overwrites a live template.
+        match_info = self._import_match_info(
+            request, parsed.get("form_id"), parsed.get("form_name")
+        )
+
         return Response(
             {
                 "valid": is_valid,
@@ -1614,6 +1640,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                     "default_language": parsed.get("default_language"),
                     "languages": parsed.get("languages"),
                 },
+                "match": match_info,
                 "question_count": parsed.get("total_questions", 0),
                 "group_count": parsed.get("total_groups", 0),
                 "skipped_count": len(parsed.get("skipped_rows", [])),
@@ -1657,6 +1684,17 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 {"message": "mode must be create_or_update or create_copy"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        # FB-019: curator-only import as a Library template. Uses the normal
+        # create_or_update semantics — the file's form id is preserved on first
+        # import and the matching template is updated in place on re-import
+        # (library env-sync); the job tags the registration root
+        # meta.template=true. Gated beyond form_create (which a curator passes)
+        # by IsCurator; the in-body form_edit gate below still guards the
+        # update path (a curator passes it via the FB-018 bypass).
+        as_template, forbidden = self._curator_template_flag(request)
+        if forbidden:
+            return forbidden
 
         parent_id = request.data.get("parent_id")
         if parent_id:
@@ -1717,6 +1755,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 "mode": mode,
                 "parent_id": parent_id,
                 "form_id": file_form_id,
+                "as_template": as_template,
             },
         )
         task_id = async_task(
@@ -1793,6 +1832,14 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # FB-019: curator-only import as a Library template. With as_template
+        # the XLSForm job switches to create_or_update (id-lock via settings
+        # form_id); a workspace import stays create_copy. Only the tag + this
+        # gate are new.
+        as_template, forbidden = self._curator_template_flag(request)
+        if forbidden:
+            return forbidden
+
         # Server-side pre-validation
         try:
             parsed = parse_xlsform(file_obj)
@@ -1826,6 +1873,7 @@ class FormBuilderViewSet(viewsets.ModelViewSet):
                 "file": filename,
                 "form_type": form_type,
                 "parent_id": parent_id,
+                "as_template": as_template,
             },
         )
         task_id = async_task(

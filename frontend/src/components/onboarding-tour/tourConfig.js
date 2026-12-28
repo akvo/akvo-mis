@@ -205,6 +205,7 @@ export const TOUR_PATHS = Object.freeze({
       fallbackSelector: '[data-tour="sidebar-data"]',
       titleKey: "tourReviewStep1Title",
       descKey: "tourReviewStep1Desc",
+      descKeySimpleApproval: "tourReviewStep1DescSimple",
       permission: (ability) =>
         ability.can("manage", "approvals") || ability.can("read", "approvals"),
     },

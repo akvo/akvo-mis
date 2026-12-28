@@ -1,24 +1,20 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Table, Tabs, Button, Space, List, Spin, Row, Col, Modal } from "antd";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
+import { Table, Tabs, Button, List, Row, Col, Modal } from "antd";
 import {
   LeftCircleOutlined,
   DownCircleOutlined,
-  LoadingOutlined,
   PaperClipOutlined,
 } from "@ant-design/icons";
-import {
-  api,
-  columnsRawData,
-  QUESTION_TYPES,
-  store,
-  uiText,
-  transformRawData,
-} from "../../lib";
-import { ApproverDetailTable, RawDataTable } from "../../components";
-import { isEqual, flatten } from "lodash";
+import { api, columnsRawData, store, uiText } from "../../lib";
+import { ApproverDetailTable, PendingAnswers } from "../../components";
 import { useNotification } from "../../util/hooks";
 import { getTimeDifferenceText } from "../../util/date";
-import { getForms } from "../../util/form";
 import UploadAttachmentModal from "./UploadAttachmentModal";
 const { TabPane } = Tabs;
 
@@ -92,13 +88,11 @@ const UploadDetail = ({ record: batch, setReload }) => {
   const [rawValues, setRawValues] = useState([]);
   const [columns, setColumns] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [dataLoading, setDataLoading] = useState(null);
-  const [saving, setSaving] = useState(null);
   const [selectedTab, setSelectedTab] = useState("data-summary");
   const [expandedRowKeys, setExpandedRowKeys] = useState([]);
+  const [editedRows, setEditedRows] = useState({});
+  const drafts = useRef({});
   const [comments, setComments] = useState([]);
-  const [questionGroups, setQuestionGroups] = useState([]);
-  const [resetButton, setresetButton] = useState({});
   const [attachments, setAttachments] = useState([]);
   const [attachmentModalOpen, setAttachmentModalOpen] = useState(false);
   const [editAttachment, setEditAttachment] = useState(null);
@@ -109,53 +103,6 @@ const UploadDetail = ({ record: batch, setReload }) => {
   const text = useMemo(() => {
     return uiText[activeLang];
   }, [activeLang]);
-
-  const handleSave = (data) => {
-    setSaving(data.id);
-    const formData = [];
-    data.data.map((rd) => {
-      rd.question.map((rq) => {
-        if (
-          (rq.newValue || rq.newValue === 0) &&
-          !isEqual(rq.value, rq.newValue)
-        ) {
-          let value = rq.newValue;
-          if (rq.type === QUESTION_TYPES.number) {
-            value =
-              parseFloat(value) % 1 !== 0 ? parseFloat(value) : parseInt(value);
-          }
-          formData.push({
-            question: rq.id,
-            value: value,
-          });
-        }
-      });
-    });
-    api
-      .put(
-        `form-pending-data/${batch.form?.id}?pending_data_id=${data.id}`,
-        formData
-      )
-      .then(() => {
-        fetchData(data.id, questionGroups);
-        setReload(data.id);
-        notify({
-          type: "success",
-          message: "Data updated",
-        });
-        const resetObj = {};
-        formData.map((d) => {
-          resetObj[d.question] = false;
-        });
-        setresetButton({ ...resetButton, ...resetObj });
-      })
-      .catch((e) => {
-        console.error(e);
-      })
-      .finally(() => {
-        setSaving(null);
-      });
-  };
 
   const fetchAttachments = useCallback(async () => {
     try {
@@ -182,6 +129,10 @@ const UploadDetail = ({ record: batch, setReload }) => {
   useEffect(() => {
     fetchComments();
   }, [fetchComments]);
+
+  const onEditedChange = useCallback((id, edited) => {
+    setEditedRows((prev) => ({ ...prev, [id]: edited }));
+  }, []);
 
   const handleTabSelect = (e) => {
     if (loading) {
@@ -223,8 +174,6 @@ const UploadDetail = ({ record: batch, setReload }) => {
           setRawValues(
             res.data.map((x) => ({
               key: x.id,
-              data: [],
-              loading: false,
               ...x,
             }))
           );
@@ -268,121 +217,6 @@ const UploadDetail = ({ record: batch, setReload }) => {
     });
   };
 
-  const updateCell = (key, parentId, value) => {
-    setresetButton({ ...resetButton, [key]: true });
-    let prev = JSON.parse(JSON.stringify(rawValues));
-    prev = prev.map((rI) => {
-      let hasEdits = false;
-      const data = rI.data.map((rd) => ({
-        ...rd,
-        question: rd.question.map((rq) => {
-          if (rq.id === key && rI.id === parentId) {
-            if (
-              isEqual(rq.value, value) &&
-              (rq.newValue || rq.newValue === 0)
-            ) {
-              delete rq.newValue;
-            } else {
-              rq.newValue = value;
-            }
-            const edited = !isEqual(rq.value, value);
-            if (edited && !hasEdits) {
-              hasEdits = true;
-            }
-            return rq;
-          }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
-            hasEdits = true;
-          }
-          return rq;
-        }),
-      }));
-      return {
-        ...rI,
-        data,
-        edited: hasEdits,
-      };
-    });
-    setRawValues(prev);
-  };
-
-  const resetCell = (key, parentId) => {
-    let prev = JSON.parse(JSON.stringify(rawValues));
-    prev = prev.map((rI) => {
-      let hasEdits = false;
-      const data = rI.data.map((rd) => ({
-        ...rd,
-        question: rd.question.map((rq) => {
-          if (rq.id === key && rI.id === parentId) {
-            delete rq.newValue;
-            return rq;
-          }
-          if (
-            (rq.newValue || rq.newValue === 0) &&
-            !isEqual(rq.value, rq.newValue) &&
-            !hasEdits
-          ) {
-            hasEdits = true;
-          }
-          return rq;
-        }),
-      }));
-      return {
-        ...rI,
-        data,
-        edited: hasEdits,
-      };
-    });
-    setRawValues(prev);
-  };
-
-  const initData = (record) => {
-    setRawValues((rv) =>
-      rv.map((rI) => (rI.id === record?.id ? { ...rI, loading: true } : rI))
-    );
-    const qg = getForms().find((f) => f.id === record?.form).content
-      .question_group;
-    setQuestionGroups(qg);
-    fetchData(record?.id, qg);
-  };
-
-  const fetchData = (recordId, questionGroups) => {
-    setDataLoading(recordId);
-    api
-      .get(`data/${recordId}`)
-      .then((res) => {
-        const data = transformRawData(questionGroups, res.data);
-        setRawValues((rv) =>
-          rv.map((rI) =>
-            rI.id === recordId ? { ...rI, data, loading: false } : rI
-          )
-        );
-      })
-      .catch((e) => {
-        console.error(e);
-        setRawValues((rv) =>
-          rv.map((rI) => (rI.id === recordId ? { ...rI, loading: false } : rI))
-        );
-      })
-      .finally(() => {
-        setDataLoading(null);
-      });
-  };
-
-  const isEdited = (id) => {
-    return (
-      !!flatten(
-        rawValues.find((d) => d.id === id)?.data?.map((g) => g.question)
-      )?.filter(
-        (d) => (d.newValue || d.newValue === 0) && !isEqual(d.value, d.newValue)
-      )?.length || false
-    );
-  };
-
   const isEditable =
     (batch.approvers || []).filter((a) => a.status_text === "Rejected").length >
     0;
@@ -405,63 +239,16 @@ const UploadDetail = ({ record: batch, setReload }) => {
           selectedTab === "raw-data"
             ? {
                 expandedRowKeys,
-                expandedRowRender: (expanded) => {
-                  return (
-                    <>
-                      {expanded.loading ? (
-                        <Space
-                          style={{ paddingTop: 18, color: "#9e9e9e" }}
-                          size="middle"
-                        >
-                          <Spin
-                            indicator={
-                              <LoadingOutlined
-                                style={{ color: "#1b91ff" }}
-                                spin
-                              />
-                            }
-                          />
-                          <span>{text.loadingText}</span>
-                        </Space>
-                      ) : (
-                        <div className={`pending-data-outer`}>
-                          {expanded.data
-                            ?.filter((r) => r?.question?.length)
-                            ?.map((r, rI) => (
-                              <div className="pending-data-wrapper" key={rI}>
-                                <h3>{r.label}</h3>
-                                <RawDataTable
-                                  updateCell={updateCell}
-                                  resetCell={resetCell}
-                                  dataLoading={dataLoading}
-                                  isEditable={isEditable}
-                                  resetButton={resetButton}
-                                  expanded={expanded}
-                                  questions={r.question}
-                                />
-                              </div>
-                            ))}
-                        </div>
-                      )}
-                      {isEditable && !expanded.loading && (
-                        <div className="pending-data-action-reject">
-                          <Button
-                            onClick={() => handleSave(expanded)}
-                            type="primary"
-                            loading={expanded.id === saving}
-                            disabled={
-                              expanded.id === dataLoading ||
-                              isEdited(expanded.id) === false
-                            }
-                            shape="round"
-                          >
-                            Save Edits
-                          </Button>
-                        </div>
-                      )}
-                    </>
-                  );
-                },
+                expandedRowRender: (expanded) => (
+                  <PendingAnswers
+                    record={expanded}
+                    url="data"
+                    drafts={drafts}
+                    editable={isEditable}
+                    onSaved={setReload}
+                    onEditedChange={onEditedChange}
+                  />
+                ),
                 expandIcon: ({ expanded, onExpand, record }) =>
                   expanded ? (
                     <DownCircleOutlined
@@ -475,9 +262,6 @@ const UploadDetail = ({ record: batch, setReload }) => {
                     <LeftCircleOutlined
                       onClick={(e) => {
                         setExpandedRowKeys([record.id]);
-                        if (!record.data?.length) {
-                          initData(record);
-                        }
                         onExpand(record, e);
                       }}
                       style={{ color: "#404797", fontSize: "19px" }}
@@ -493,9 +277,6 @@ const UploadDetail = ({ record: batch, setReload }) => {
                 prevExpandedKeys.filter((key) => key !== record.id)
               );
             } else {
-              if (!record.data?.length) {
-                initData(record);
-              }
               setExpandedRowKeys((prevExpandedKeys) => [
                 ...prevExpandedKeys,
                 record.id,
@@ -503,14 +284,11 @@ const UploadDetail = ({ record: batch, setReload }) => {
             }
           },
         })}
-        rowClassName={(record) => {
-          const rowEdited =
-            (record.newValue || record.newValue === 0) &&
-            !isEqual(record.value, record.newValue)
-              ? "row-edited"
-              : "row-normal sticky";
-          return `expandable-row ${rowEdited}`;
-        }}
+        rowClassName={(record) =>
+          `expandable-row ${
+            editedRows[record.id] ? "row-edited" : "row-normal sticky"
+          }`
+        }
         expandRowByClick
       />
       {attachments.length > 0 && (

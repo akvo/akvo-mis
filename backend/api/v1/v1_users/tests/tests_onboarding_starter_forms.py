@@ -27,15 +27,18 @@ def _template(
     categories=(),
     status=FormStatus.published,
     published_children=1,
+    description=None,
 ):
     """A library registration template: tenant-less, meta.template, published.
 
     Mirrors the real shape (a question group + question, and N published
     monitoring children) so the catalogue counts and clone are exercised for
-    real, not against empty shells.
+    real, not against empty shells. Each child gets a description so the
+    catalogue's hover-description projection is exercised.
     """
     reg = Forms.objects.create(
         name=name,
+        description=description,
         type=FormTypes.registration,
         status=status,
         tenant=None,
@@ -55,6 +58,7 @@ def _template(
     for i in range(published_children):
         child = Forms.objects.create(
             name=f"{name} Monitoring {i}",
+            description=f"{name} Monitoring {i} description",
             type=FormTypes.monitoring,
             status=FormStatus.published,
             tenant=None,
@@ -90,7 +94,10 @@ class FormLibraryEndpointTestCase(TestCase):
             name="Agriculture", slug="agriculture"
         )
         _template(
-            "JMP WASH Household", categories=[wash], published_children=1
+            "JMP WASH Household",
+            categories=[wash],
+            published_children=1,
+            description="Household WASH survey",
         )
         _template(
             "Water Point Mapping", categories=[wash], published_children=0
@@ -124,14 +131,21 @@ class FormLibraryEndpointTestCase(TestCase):
             [c["name"] for c in farm_children],
             ["Farm Census Monitoring 0", "Farm Census Monitoring 1"],
         )
-        # Never the question structure -- names / ids only.
+        # Descriptions ride along (shown on hover), but never the question
+        # structure -- id / name / description only, on templates and children.
+        jmp = wash_templates["JMP WASH Household"]
+        self.assertEqual(set(jmp), {"id", "name", "description", "children"})
+        self.assertEqual(jmp["description"], "Household WASH survey")
         self.assertEqual(
-            set(wash_templates["JMP WASH Household"]),
-            {"id", "name", "children"},
+            set(jmp["children"][0]), {"id", "name", "description"}
         )
         self.assertEqual(
-            set(wash_templates["JMP WASH Household"]["children"][0]),
-            {"id", "name"},
+            jmp["children"][0]["description"],
+            "JMP WASH Household Monitoring 0 description",
+        )
+        # A template without its own description still carries the key (null).
+        self.assertIsNone(
+            wash_templates["Water Point Mapping"]["description"]
         )
 
     def test_empty_and_uncategorised_are_omitted(self):

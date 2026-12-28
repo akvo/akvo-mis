@@ -86,12 +86,37 @@ class PendingDataListTestCase(TestCase, ProfileTestHelperMixin):
                 "created",
                 "answer_history",
                 "parent",
+                "review_status",
+                "edit_of",
             ]
         )
         self.assertEqual(
             res["data"][0]["created_by"],
             self.submitter.get_full_name()
         )
+
+    def test_uploaded_edit_names_the_record_it_edits(self):
+        original = FormData.objects.create(
+            name="Original",
+            form=self.parent_form,
+            created_by=self.submitter,
+            administration=self.administration,
+        )
+        edit = FormData.objects.create(
+            name="Edit",
+            form=self.parent_form,
+            created_by=self.submitter,
+            administration=self.administration,
+            is_pending=True,
+            edit_of=original,
+        )
+        response = self.client.get(
+            f"/api/v1/form-pending-data/{self.parent_form.id}/",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        edit_of = {d["id"]: d["edit_of"] for d in response.json()["data"]}
+        self.assertEqual(edit_of[edit.id], original.id)
+        self.assertIsNone(edit_of[self.data.id])
 
     def test_pending_registration_data_list(self):
         registration_data = FormData.objects.create(

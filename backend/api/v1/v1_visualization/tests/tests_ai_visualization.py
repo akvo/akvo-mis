@@ -470,25 +470,21 @@ class AIVisualizationTestCase(TestCase, ProfileTestHelperMixin):
         metadata, sources_map = extract_family_metadata(
             self.root.id, self.user
         )
+
+        # Both widgets use group_by="option", which validation only accepts on
+        # an option/multiple_option question that actually has options. Picking
+        # a number question here (it was in the old filter) gets the widget
+        # dropped, so the selection — and the test — was order-dependent.
+        option_types = (QuestionTypes.option, QuestionTypes.multiple_option)
         m_q_id = next(
             qid
             for qid, q in sources_map[self.monitoring.id].items()
-            if q["type"]
-            in (
-                QuestionTypes.option,
-                QuestionTypes.multiple_option,
-                QuestionTypes.number,
-            )
+            if q["type"] in option_types and q.get("option_count", 0) > 0
         )
         r_q_id = next(
             qid
             for qid, q in sources_map[self.root.id].items()
-            if q["type"]
-            in (
-                QuestionTypes.option,
-                QuestionTypes.multiple_option,
-                QuestionTypes.number,
-            )
+            if q["type"] in option_types and q.get("option_count", 0) > 0
         )
         raw_widgets = [
             # Monitoring bar chart without measure

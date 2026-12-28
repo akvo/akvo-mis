@@ -44,3 +44,19 @@ def finalize_batch_approval(batch_id: int):
             if not dl.data.form.parent:
                 dl.data.save_to_file
     refresh_materialized_data()
+
+
+def publish_form_data(data_ids: list):
+    """Run the side-effects of publishing submissions outside a batch.
+
+    The caller has already flipped is_pending. Like finalize_batch_approval,
+    this refreshes the materialized views once however many submissions
+    there are, monitoring-only lists included.
+    """
+    if not settings.TEST_ENV:
+        registrations = FormData.objects.filter(
+            id__in=data_ids, form__parent__isnull=True
+        ).select_related("form")
+        for data in registrations.iterator():
+            data.save_to_file
+    refresh_materialized_data()

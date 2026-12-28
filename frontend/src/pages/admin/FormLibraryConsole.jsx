@@ -25,6 +25,7 @@ import { useNotification } from "../../util/hooks";
 import { FormStatusTag } from "../form-builder/components";
 import FormLibraryPreview from "../form-library/FormLibraryPreview";
 import ManageCategoriesModal from "./ManageCategoriesModal";
+import ImportFormModal from "../form-builder/components/ImportFormModal";
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -45,6 +46,7 @@ const FormLibraryConsole = () => {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [previewFormId, setPreviewFormId] = useState(null);
   const [expandedKeys, setExpandedKeys] = useState([]);
   const [savingCatId, setSavingCatId] = useState(null);
@@ -196,14 +198,17 @@ const FormLibraryConsole = () => {
   const newTemplateItems = [
     { key: "promote", label: text.consoleFLFromWorkspace },
     { key: "scratch", label: text.consoleFLFromScratch },
+    { key: "import", label: text.consoleFLFromImport },
   ];
 
   const onNewTemplateClick = (info) => {
-    navigate(
-      info.key === "promote"
-        ? "/admin/form-library/promote"
-        : "/admin/form-library/create"
-    );
+    if (info.key === "import") {
+      setImportOpen(true);
+    } else if (info.key === "promote") {
+      navigate("/admin/form-library/promote");
+    } else {
+      navigate("/admin/form-library/create");
+    }
   };
 
   const columns = [
@@ -381,6 +386,20 @@ const FormLibraryConsole = () => {
         canUse={false}
         onClose={() => setPreviewFormId(null)}
         onUse={() => setPreviewFormId(null)}
+      />
+      <ImportFormModal
+        asTemplate
+        open={importOpen}
+        text={text}
+        categories={categories}
+        title={text.consoleFLImportTitle}
+        onImported={loadTemplates}
+        onEdit={(id) => navigate(`/admin/form-library/${id}/edit`)}
+        onClose={() => {
+          setImportOpen(false);
+          loadTemplates();
+          loadCategories();
+        }}
       />
     </div>
   );

@@ -30,7 +30,7 @@ from api.v1.v1_visualization.functions import refresh_materialized_data
 from api.v1.v1_jobs.constants import JobStatus, JobTypes
 
 from api.v1.v1_jobs.models import Jobs
-from api.v1.v1_jobs.seed_data import seed_excel_data
+from api.v1.v1_jobs.seed_data import UnsavedRowsError, seed_excel_data
 from api.v1.v1_jobs.validate_upload import validate
 from api.v1.v1_jobs.constants import DataDownloadTypes
 from api.v1.v1_profile.models import (
@@ -756,6 +756,27 @@ def job_generate_data_download(job_id, **kwargs):
         return _generate_excel_download(job, **kwargs)
 
 
+def _latest_monitoring_children(main_fd, child_forms):
+    """Latest non-pending submission per child form for a parent datapoint.
+
+    The datapoint report has one column per parent, so each monitoring form
+    must contribute a single inspection. Picking the most recent submission
+    keeps the report matching the current inspection instead of merging
+    answers (and photos/captions) from every past one.
+    ponytail: latest-per-form mirrors the Excel monitoring export default.
+    """
+    children = []
+    for child_form in child_forms:
+        latest = (
+            main_fd.children.filter(form=child_form, is_pending=False)
+            .order_by("-created")
+            .first()
+        )
+        if latest:
+            children.append(latest)
+    return children
+
+
 def transform_form_data_for_report(
     form: Forms,
     selection_ids: list = None,
@@ -812,11 +833,18 @@ def transform_form_data_for_report(
         form_data_instances = list(main_form_data)
 
         question_groups = []
+        # Remember which form each group belongs to, so the report can label
+        # a section with its monitoring form name. Without it, groups from
+        # different monitoring forms stack in one column with no divider and
+        # a reader reads one form's answers as another form's inspection.
+        group_form_names = {}
         for f in forms:
             form_question_groups = f.form_question_group.order_by(
                 "order"
             ).all()
-            question_groups.extend(form_question_groups)
+            for qg in form_question_groups:
+                question_groups.append(qg)
+                group_form_names[qg.id] = f.name
 
         result = []
 
@@ -839,16 +867,14 @@ def transform_form_data_for_report(
                         answers.extend(
                             q.question_answer.filter(data=main_fd).all()
                         )
-                        # Also check child FormData for this group
-                        for child_form in child_forms:
-                            for child_fd in main_fd.children.filter(
-                                form=child_form, is_pending=False
-                            ).all():
-                                answers.extend(
-                                    q.question_answer.filter(
-                                        data=child_fd
-                                    ).all()
-                                )
+                        # Latest submission per monitoring form only, so a
+                        # datapoint's past inspections don't inflate the count.
+                        for child_fd in _latest_monitoring_children(
+                            main_fd, child_forms
+                        ):
+                            answers.extend(
+                                q.question_answer.filter(data=child_fd).all()
+                            )
                     # Find max index for this parent
                     indices = [
                         a.index
@@ -866,6 +892,7 @@ def transform_form_data_for_report(
                             f"{question_group.label or question_group.name} "
                             f"[{repeat_idx + 1}]"
                         ),
+                        "form_name": group_form_names[question_group.id],
                         "questions": [],
                     }
                     for question in questions:
@@ -878,18 +905,17 @@ def transform_form_data_for_report(
                                 data=main_fd, index=repeat_idx
                             ).first()
                             if not answer:
-                                # Search ALL children, not just the last one
-                                for child_form in child_forms:
-                                    for child_fd in main_fd.children.filter(
-                                        form=child_form, is_pending=False
-                                    ).all():
-                                        answer = (
-                                            question.question_answer.filter(
-                                                data=child_fd, index=repeat_idx
-                                            ).first()
-                                        )
-                                        if answer:
-                                            break
+                                # Only the latest inspection per monitoring
+                                # form, so photos/captions aren't pulled from
+                                # earlier submissions of the same datapoint.
+                                for child_fd in _latest_monitoring_children(
+                                    main_fd, child_forms
+                                ):
+                                    answer = (
+                                        question.question_answer.filter(
+                                            data=child_fd, index=repeat_idx
+                                        ).first()
+                                    )
                                     if answer:
                                         break
                             if answer:
@@ -960,6 +986,7 @@ def transform_form_data_for_report(
                 # Non-repeatable group: original logic
                 group_data = {
                     "name": question_group.label or question_group.name,
+                    "form_name": group_form_names[question_group.id],
                     "questions": [],
                 }
                 for question in questions:
@@ -967,12 +994,13 @@ def transform_form_data_for_report(
                     all_form_data_ids = []
                     for main_fd in main_form_data:
                         all_form_data_ids.append(main_fd.id)
-                        for child_form in child_forms:
-                            # Include ALL children, not just the last one
-                            for child_fd in main_fd.children.filter(
-                                form=child_form, is_pending=False
-                            ).all():
-                                all_form_data_ids.append(child_fd.id)
+                        # Latest submission per monitoring form only: older
+                        # inspections of the same datapoint must not leak into
+                        # this column (last-write-wins would show stale data).
+                        for child_fd in _latest_monitoring_children(
+                            main_fd, child_forms
+                        ):
+                            all_form_data_ids.append(child_fd.id)
                     answers = question.question_answer.filter(
                         data__id__in=all_form_data_ids
                     ).select_related("data")
@@ -1186,6 +1214,22 @@ def seed_data_job(job_id):
     try:
         job = Jobs.objects.get(pk=job_id)
         result = seed_excel_data(job)
+    except UnsavedRowsError as error:
+        send_upload_errors(
+            job,
+            [
+                {
+                    "cell": f"row {row}",
+                    "error_message": (
+                        "This row could not be saved, so nothing was. Its "
+                        "record or registration may have been deleted, or "
+                        "is outside your area."
+                    ),
+                }
+                for row in error.rows
+            ],
+        )
+        return False
     except Exception:
         # logger.exception attaches the full traceback (and feeds it to
         # Sentry), so a seed failure is no longer a bare "Unknown error …"
@@ -1267,6 +1311,37 @@ def seed_data_job_result(task):
     send_email(context=data, type=EmailTypes.new_request)
 
 
+def send_upload_errors(job, errors):
+    """Email the uploader why nothing of the file was saved."""
+    form = Forms.objects.filter(pk=int(job.info.get("form"))).first()
+    file = job.info.get("file")
+    df = pd.read_excel(f"./tmp/{file}", sheet_name="data")
+    error_list = pd.DataFrame(errors)
+    error_list = error_list[
+        list(filter(lambda x: x != "error", list(error_list)))
+    ]
+    error_file = f"./tmp/error-{job.id}.csv"
+    error_list.to_csv(error_file, index=False)
+    data = {
+        "send_to": [job.user.email],
+        "user": job.user,
+        "listing": [
+            {
+                "name": "Upload Date",
+                "value": job.created.strftime("%m-%d-%Y, %H:%M:%S"),
+            },
+            {"name": "Questionnaire", "value": form.name},
+            {"name": "Number of Records", "value": df.shape[0]},
+        ],
+    }
+    send_email(
+        context=data,
+        type=EmailTypes.upload_error,
+        path=error_file,
+        content_type="text/csv",
+    )
+
+
 def validate_excel(job_id):
     job = Jobs.objects.get(pk=job_id)
     storage.download(f"upload/{job.info.get('file')}")
@@ -1277,34 +1352,7 @@ def validate_excel(job_id):
     )
 
     if len(data):
-        form_id = job.info.get("form")
-        form = Forms.objects.filter(pk=int(form_id)).first()
-        file = job.info.get("file")
-        df = pd.read_excel(f"./tmp/{file}", sheet_name="data")
-        error_list = pd.DataFrame(data)
-        error_list = error_list[
-            list(filter(lambda x: x != "error", list(error_list)))
-        ]
-        error_file = f"./tmp/error-{job_id}.csv"
-        error_list.to_csv(error_file, index=False)
-        data = {
-            "send_to": [job.user.email],
-            "user": job.user,
-            "listing": [
-                {
-                    "name": "Upload Date",
-                    "value": job.created.strftime("%m-%d-%Y, %H:%M:%S"),
-                },
-                {"name": "Questionnaire", "value": form.name},
-                {"name": "Number of Records", "value": df.shape[0]},
-            ],
-        }
-        send_email(
-            context=data,
-            type=EmailTypes.upload_error,
-            path=error_file,
-            content_type="text/csv",
-        )
+        send_upload_errors(job, data)
         return False
     return True
 

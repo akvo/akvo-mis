@@ -25,6 +25,7 @@ from api.v1.v1_users.views import (
     configure_project,
     tenant_info,
     update_tenant_branding,
+    update_tenant_simple_approval,
 )
 from api.v1.v1_users.admin_views import (
     activate_tenant,
@@ -120,6 +121,10 @@ urlpatterns = [
     re_path(r"^(?P<version>(v1))/login", login),
     re_path(r"^(?P<version>(v1))/tenant-info$", tenant_info),
     re_path(r"^(?P<version>(v1))/tenant/branding$", update_tenant_branding),
+    re_path(
+        r"^(?P<version>(v1))/tenant/simple-approval$",
+        update_tenant_simple_approval,
+    ),
     re_path(r"^(?P<version>(v1))/register/activate$", activate_account),
     re_path(r"^(?P<version>(v1))/register/configure$", configure_project),
     re_path(

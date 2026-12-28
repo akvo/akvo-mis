@@ -31,6 +31,16 @@ def refresh_form_config():
     call_command("clear_cache")
 
 
+def _tag_template_if_requested(form, info):
+    """FB-019: a curator import flagged as_template tags the registration
+    root meta.template=True so it surfaces in the Form Library catalog.
+    Monitoring children are reached via the parent FK and stay untagged.
+    """
+    if info.get("as_template") and form.parent_id is None:
+        form.meta = {**(form.meta or {}), "template": True}
+        form.save(update_fields=["meta"])
+
+
 def import_form_job(job_id):
     """Background task: parse, validate, and import a form definition file.
 
@@ -77,6 +87,7 @@ def import_form_job(job_id):
         form, action = import_form_definition(
             norm, user, mode=mode, parent_id=parent_id
         )
+        _tag_template_if_requested(form, info)
     except Exception as exc:
         job.status = JobStatus.failed
         job.result = json.dumps(
@@ -154,10 +165,15 @@ def import_xlsform_job(job_id):
         job.save(update_fields=["status", "result"])
         return
 
+    # FB-019: a curator template import honours the settings form_id (id-lock,
+    # parity with JSON) via create_or_update; workspace XLSForm import keeps
+    # create_copy (always fresh) — it lacks the update-path form_edit gate.
+    xls_mode = "create_or_update" if info.get("as_template") else "create_copy"
     try:
         form, action = import_form_definition(
-            norm, user, mode="create_copy", parent_id=parent_id
+            norm, user, mode=xls_mode, parent_id=parent_id
         )
+        _tag_template_if_requested(form, info)
     except Exception as exc:
         job.status = JobStatus.failed
         job.result = json.dumps(

@@ -594,6 +594,13 @@ const fr = {
   consoleFLNewTemplate: "Nouveau modèle",
   consoleFLFromWorkspace: "Sélectionner depuis un espace existant",
   consoleFLFromScratch: "À partir de zéro (Générateur de formulaires)",
+  consoleFLFromImport: "Importer depuis un fichier",
+  consoleFLImportTitle: "Importer un modèle",
+  consoleFLAssignCategories: "Attribuer des catégories (facultatif)",
+  consoleFLImportUpdateExisting: (name) =>
+    `Correspond à un modèle existant et le mettra à jour : ${name}`,
+  consoleFLCategorySaveError:
+    "Impossible d'enregistrer les catégories. Veuillez réessayer.",
   consoleFLEditButton: "Modifier dans le générateur",
   consoleFLAddMonitoring: "Ajouter un formulaire de suivi",
   consoleFLBack: "Retour à la bibliothèque",
@@ -1539,6 +1546,113 @@ const fr = {
   viewText: "Voir",
   webformText: "Formulaire web",
   yesText: "Oui",
+  // Simple approval
+  simpleApprovalTitle: "Approbation simple",
+  simpleApprovalDesc:
+    "Un seul approbateur examine chaque soumission séparément. Pas de lots ni de niveaux d'approbation.",
+  simpleApprovalTurnOn: "Activer",
+  simpleApprovalTurnOff: "Désactiver",
+  simpleApprovalOnTitle: "Activer l'approbation simple ?",
+  simpleApprovalOffTitle: "Désactiver l'approbation simple ?",
+  simpleApprovalOnEffects: [
+    "Les approbateurs examinent chaque soumission séparément, et un seul approbateur suffit.",
+    "Les soumissions en attente qui ne sont pas dans un lot vont directement aux approbateurs.",
+    "Les lots déjà ouverts sont terminés selon l'ancienne méthode.",
+    "Les autres utilisateurs verront le changement après avoir rechargé la page.",
+  ],
+  simpleApprovalOffEffects: [
+    "Les soumissionnaires doivent de nouveau regrouper leurs soumissions en lots, et chaque niveau d'approbation doit les approuver.",
+    "Les soumissions en attente reviennent à leurs soumissionnaires, qui doivent les mettre dans un lot.",
+    "Traitez d'abord les modifications par feuille de calcul en attente : approuvées dans un lot, elles deviennent des enregistrements distincts au lieu de modifier l'original.",
+    "Les autres utilisateurs verront le changement après avoir rechargé la page.",
+  ],
+  simpleApprovalIsOn: "L'approbation simple est activée",
+  simpleApprovalIsOff: "L'approbation simple est désactivée",
+  simpleApprovalBlocked:
+    "L'approbation simple ne peut pas être désactivée tant qu'il reste {count} soumission(s) rejetée(s). Approuvez-les ou supprimez-les d'abord.",
+  simpleApprovalShowRejected: "Afficher les soumissions rejetées",
+  formDescriptionSimple: (
+    <p>
+      Veuillez remplir le formulaire web ci-dessous avec les réponses
+      pertinentes. Vous devrez répondre à toutes les questions obligatoires
+      avant de pouvoir soumettre.
+    </p>
+  ),
+  formSuccessSubTitleSimple:
+    "Un approbateur l'examinera avant son ajout aux données publiées. Si personne ne doit l'examiner, elle est publiée immédiatement.",
+  finishSubmissionReviewBtn: "Terminer et aller aux soumissions",
+  panelApprovalsDescSimple: (
+    <Fragment>
+      C&apos;est ici que vous :
+      <ul>
+        <li>Consultez les soumissions en attente de votre examen</li>
+        <li>
+          Les approuvez ou les rejetez, une par une ou plusieurs à la fois
+        </li>
+      </ul>
+    </Fragment>
+  ),
+  tourReviewStep1DescSimple:
+    "Les soumissions en attente de votre décision arrivent ici. Ouvrez-en une pour vérifier ses réponses, puis approuvez-la ou rejetez-la.",
+  reviewStatusCol: "Statut",
+  reviewPendingTag: "En attente d'examen",
+  reviewOpenBatches: "Lots en attente d'approbation",
+  reviewApprovedBatches: "Lots approuvés",
+  tryAgain: "Réessayer",
+  reviewFormMissing:
+    "Ce formulaire n'est pas publié ; ses réponses ne peuvent donc être ni affichées ni approuvées.",
+  hiddenAnswersHint:
+    "{count} réponse(s) ne peuvent pas être affichées, car leur question ne figure plus dans le formulaire.",
+  answersLoadFail: "Les réponses n'ont pas pu être chargées.",
+  uploadedEditHint:
+    "Il s'agit d'une modification provenant d'une feuille de calcul. Seules les réponses modifiées sont affichées. L'approbation met à jour l'enregistrement d'origine, y compris son nom et sa zone.",
+  approveText: "Approuver",
+  reviewSubmissionsTab: "Soumissions",
+  reviewBatchesTab: "Lots",
+  reviewPendingTab: "En attente",
+  reviewRejectedTab: "Rejetées",
+  reviewDatapointCol: "Point de données",
+  reviewFormCol: "Formulaire",
+  reviewAreaCol: "Zone",
+  reviewSubmittedCol: "Soumis",
+  reviewRejectedCol: "Rejeté par",
+  reviewActionsCol: "Actions",
+  reviewFormFilter: "Tous les formulaires",
+  reviewParentPending: "Parent en attente d'approbation",
+  reviewUploadedEdit: "Modification par feuille de calcul",
+  reviewUnsavedEdits: "Enregistrez ou annulez d'abord vos modifications.",
+  reviewApproveSelected: "Approuver la sélection",
+  reviewRejectSelected: "Rejeter la sélection",
+  reviewApproveTitle: "Approuver {count} soumission(s) ?",
+  reviewApproveDesc: "Elles seront ajoutées aux données publiées.",
+  reviewRejectTitle: "Rejeter {count} soumission(s) ?",
+  reviewRejectDesc:
+    "L'auteur de la soumission sera informé par e-mail afin de pouvoir la corriger.",
+  reviewApproved: "{count} soumission(s) approuvée(s)",
+  reviewRejected: "{count} soumission(s) rejetée(s)",
+  reviewSkippedTitle: "{count} soumission(s) n'ont pas pu être traitées",
+  reviewDeleteTitle: "Supprimer {name} ?",
+  reviewDeleteDesc:
+    "La soumission et ses réponses seront supprimées. Vous ne pourrez pas annuler cette action ici.",
+  reviewDeleted: "Soumission supprimée",
+  reviewWaitingCount: "{count} soumission(s) en attente de votre vérification",
+  reviewShowAnswers: "Afficher les réponses",
+  reviewSkipReasons: {
+    form_unavailable: "Son formulaire n'est pas publié.",
+    changed:
+      "Elle a été modifiée depuis que vous l'avez ouverte. Vérifiez-la à nouveau.",
+    already_approved: "Elle a déjà été approuvée.",
+    already_rejected: "Elle a déjà été rejetée.",
+    deleted: "Elle a été supprimée.",
+    in_batch: "Elle fait partie d'un lot. Traitez-la dans l'onglet Lots.",
+    original_missing: "L'enregistrement qu'elle modifie n'existe plus.",
+    original_out_of_scope:
+      "L'enregistrement qu'elle modifie est en dehors de votre zone.",
+    original_pending:
+      "L'enregistrement qu'elle modifie doit d'abord être approuvé.",
+    parent_missing: "Son enregistrement initial n'existe plus.",
+    parent_pending: "Son enregistrement initial doit d'abord être approuvé.",
+  },
 };
 
 export default fr;

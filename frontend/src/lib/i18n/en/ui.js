@@ -1368,6 +1368,12 @@ const en = {
   consoleFLNewTemplate: "New template",
   consoleFLFromWorkspace: "Select from an existing workspace",
   consoleFLFromScratch: "From scratch (Form Builder)",
+  consoleFLFromImport: "Import from file",
+  consoleFLImportTitle: "Import template",
+  consoleFLAssignCategories: "Assign categories (optional)",
+  consoleFLImportUpdateExisting: (name) =>
+    `This matches an existing template and will update it: ${name}`,
+  consoleFLCategorySaveError: "Could not save categories. Please try again.",
   consoleFLEditButton: "Edit in Form Builder",
   consoleFLAddMonitoring: "Add monitoring form",
   consoleFLBack: "Back to library",
@@ -1482,6 +1488,107 @@ const en = {
   tourLogIssueTitle: "Log an Issue",
   tourLogIssueDesc:
     "Hit a bug, or have feedback or a suggestion? Report it here and our team will take a look.",
+  // Simple approval
+  simpleApprovalTitle: "Simple approval",
+  simpleApprovalDesc:
+    "One approver reviews each submission on its own. No batches or approval levels.",
+  simpleApprovalTurnOn: "Turn on",
+  simpleApprovalTurnOff: "Turn off",
+  simpleApprovalOnTitle: "Turn on simple approval?",
+  simpleApprovalOffTitle: "Turn off simple approval?",
+  simpleApprovalOnEffects: [
+    "Approvers review each submission on its own, and one approver is enough.",
+    "Submissions that are waiting and not in a batch go straight to the approvers.",
+    "Batches that are already open are still finished the old way.",
+    "Others see the change after they reload the page.",
+  ],
+  simpleApprovalOffEffects: [
+    "Submitters must group their submissions into batches again, and every approval level must approve them.",
+    "Waiting submissions go back to their submitters, who must put them in a batch.",
+    "Decide on waiting spreadsheet edits first: approved in a batch, they become separate records instead of changing the original.",
+    "Others see the change after they reload the page.",
+  ],
+  simpleApprovalIsOn: "Simple approval is on",
+  simpleApprovalIsOff: "Simple approval is off",
+  simpleApprovalBlocked:
+    "Simple approval cannot be turned off while there are {count} rejected submission(s). Approve or delete them first.",
+  simpleApprovalShowRejected: "Show rejected submissions",
+  formDescriptionSimple: (
+    <p>
+      Please fill up the webform below with relevant responses. You will need to
+      answer all mandatory questions before you can submit.
+    </p>
+  ),
+  formSuccessSubTitleSimple:
+    "An approver will review it before it is added to the published data. If nobody has to review it, it is published right away.",
+  finishSubmissionReviewBtn: "Finish and Go to Submissions",
+  panelApprovalsDescSimple: (
+    <Fragment>
+      This is where you :
+      <ul>
+        <li>View submissions awaiting your review</li>
+        <li>Approve or reject them, one by one or several at once</li>
+      </ul>
+    </Fragment>
+  ),
+  tourReviewStep1DescSimple:
+    "Submissions waiting for your decision land here. Open one to check its answers, then approve or reject it.",
+  reviewStatusCol: "Status",
+  reviewPendingTag: "Pending review",
+  reviewOpenBatches: "Batches awaiting approval",
+  reviewApprovedBatches: "Approved batches",
+  tryAgain: "Try again",
+  reviewFormMissing:
+    "This form is not published, so its answers cannot be shown or approved.",
+  hiddenAnswersHint:
+    "{count} answer(s) cannot be shown, because their question is no longer in the form.",
+  answersLoadFail: "The answers could not be loaded.",
+  uploadedEditHint:
+    "This is an edit from a spreadsheet. Only the changed answers are listed. Approving it updates the original record, including its name and area.",
+  approveText: "Approve",
+  reviewSubmissionsTab: "Submissions",
+  reviewBatchesTab: "Batches",
+  reviewPendingTab: "Pending",
+  reviewRejectedTab: "Rejected",
+  reviewDatapointCol: "Datapoint",
+  reviewFormCol: "Form",
+  reviewAreaCol: "Area",
+  reviewSubmittedCol: "Submitted",
+  reviewRejectedCol: "Rejected by",
+  reviewActionsCol: "Actions",
+  reviewFormFilter: "All forms",
+  reviewParentPending: "Parent awaiting approval",
+  reviewUploadedEdit: "Spreadsheet edit",
+  reviewUnsavedEdits: "Save or undo your edits first.",
+  reviewApproveSelected: "Approve selected",
+  reviewRejectSelected: "Reject selected",
+  reviewApproveTitle: "Approve {count} submission(s)?",
+  reviewApproveDesc: "They will be added to the published data.",
+  reviewRejectTitle: "Reject {count} submission(s)?",
+  reviewRejectDesc:
+    "The submitter will be told by email, so they can correct it.",
+  reviewApproved: "{count} submission(s) approved",
+  reviewRejected: "{count} submission(s) rejected",
+  reviewSkippedTitle: "{count} submission(s) could not be processed",
+  reviewDeleteTitle: "Delete {name}?",
+  reviewDeleteDesc:
+    "The submission and its answers will be removed. You cannot undo this here.",
+  reviewDeleted: "Submission deleted",
+  reviewWaitingCount: "{count} submission(s) waiting for your review",
+  reviewShowAnswers: "Show answers",
+  reviewSkipReasons: {
+    form_unavailable: "Its form is not published.",
+    changed: "Somebody changed it since you opened it. Check it again.",
+    already_approved: "It has already been approved.",
+    already_rejected: "It has already been rejected.",
+    deleted: "It has been deleted.",
+    in_batch: "It is in a batch. Finish it in the Batches tab.",
+    original_missing: "The record it edits no longer exists.",
+    original_out_of_scope: "The record it edits is outside your area.",
+    original_pending: "The record it edits must be approved first.",
+    parent_missing: "Its registration no longer exists.",
+    parent_pending: "Its registration must be approved first.",
+  },
 };
 
 export default en;

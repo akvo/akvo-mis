@@ -49,6 +49,10 @@ const Forms = () => {
   }, [activeLang]);
 
   const redirectToBatch = !authUser.is_superuser;
+  const simpleApproval = Boolean(authUser.simple_approval);
+  const formDescription = simpleApproval
+    ? text.formDescriptionSimple
+    : text.formDescription;
 
   const pagePath = [
     {
@@ -493,12 +497,9 @@ const Forms = () => {
         <Row justify="center" gutter={[16, 16]}>
           <Col span={24} className="webform">
             <Space>
-              <Breadcrumbs
-                pagePath={pagePath}
-                description={text.formDescription}
-              />
+              <Breadcrumbs pagePath={pagePath} description={formDescription} />
             </Space>
-            <DescriptionPanel description={text.formDescription} />
+            <DescriptionPanel description={formDescription} />
           </Col>
         </Row>
       </div>
@@ -532,7 +533,9 @@ const Forms = () => {
               title={text?.formSuccessTitle}
               subTitle={
                 redirectToBatch
-                  ? text?.formSuccessSubTitle
+                  ? simpleApproval
+                    ? text?.formSuccessSubTitleSimple
+                    : text?.formSuccessSubTitle
                   : text?.formSuccessSubTitleForAdmin
               }
               extra={[
@@ -562,7 +565,9 @@ const Forms = () => {
                     key="batch-button"
                     onClick={() => navigate("/control-center/data/submissions")}
                   >
-                    {text.finishSubmissionBatchBtn}
+                    {simpleApproval
+                      ? text.finishSubmissionReviewBtn
+                      : text.finishSubmissionBatchBtn}
                   </Button>
                 ),
               ]}

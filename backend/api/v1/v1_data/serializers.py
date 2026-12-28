@@ -7,6 +7,7 @@ from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
+from api.v1.v1_approval.functions import uses_simple_approval
 from api.v1.v1_data.models import (
     FormData,
     Answers,
@@ -620,6 +621,8 @@ class ListPendingFormDataSerializer(serializers.ModelSerializer):
             "created",
             "answer_history",
             "parent",
+            "review_status",
+            "edit_of",
         ]
 
 
@@ -719,6 +722,18 @@ class SubmitPendingFormSerializer(serializers.Serializer):
             if existing:
                 return existing
 
+        # In one transaction, or an approver could publish the submission
+        # before its answers are there.
+        with transaction.atomic():
+            obj_data, created = self.save_submission(data, validated_data)
+        if created and not obj_data.is_pending:
+            # Refresh materialized view via async task
+            async_task("api.v1.v1_data.tasks.seed_approved_data", obj_data)
+        return obj_data
+
+    def save_submission(self, data, validated_data):
+        """Returns the submission, and False if a retry had saved it."""
+        submission_key = data.get("submission_key")
         # check user role and form type
         user = self.context.get("user")
         is_super_admin = user.is_superuser
@@ -726,9 +741,8 @@ class SubmitPendingFormSerializer(serializers.Serializer):
         direct_to_data = is_super_admin
 
         try:
-            # The savepoint keeps a losing INSERT from poisoning an outer
-            # transaction, so the recovery query below can still run. Without
-            # it this breaks the moment ATOMIC_REQUESTS is turned on.
+            # The savepoint keeps a losing INSERT from poisoning the outer
+            # transaction, so the recovery query below can still run.
             with transaction.atomic():
                 obj_data = self.fields.get("data").create(data)
         except IntegrityError:
@@ -736,7 +750,10 @@ class SubmitPendingFormSerializer(serializers.Serializer):
             # real guard; the lookup above can be passed by both racers.
             if not submission_key:
                 raise
-            return FormData._base_manager.get(submission_key=submission_key)
+            return (
+                FormData._base_manager.get(submission_key=submission_key),
+                False,
+            )
         # If the form is a child form, it should have a parent
         if data.get("uuid") and obj_data.form.parent:
             obj_data.uuid = data["uuid"]
@@ -752,7 +769,14 @@ class SubmitPendingFormSerializer(serializers.Serializer):
                 obj_data.administration = parent_data.administration
             obj_data.save()
 
-        if not direct_to_data and obj_data.has_approval:
+        # Without batches, a visit nobody can approve waits for its
+        # registration. A superadmin can review both.
+        waits_for_parent = (
+            obj_data.parent
+            and obj_data.parent.is_pending
+            and uses_simple_approval(obj_data.form)
+        )
+        if not direct_to_data and (obj_data.has_approval or waits_for_parent):
             # If the form has approval
             obj_data.is_pending = True
             obj_data.save()
@@ -779,11 +803,7 @@ class SubmitPendingFormSerializer(serializers.Serializer):
 
         Answers.objects.bulk_create(answers)
 
-        if not obj_data.is_pending:
-            # Refresh materialized view via async task
-            async_task("api.v1.v1_data.tasks.seed_approved_data", obj_data)
-
-        return obj_data
+        return obj_data, True
 
     def represent(self, instance, validated_data):
         """

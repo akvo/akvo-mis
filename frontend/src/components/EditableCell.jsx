@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Button, DatePicker, Input, Select, Row, Col, Image } from "antd";
 import {
   config,
@@ -21,6 +21,7 @@ const EditableCell = ({
   parentId,
   updateCell,
   resetCell,
+  onEditingChange,
   pendingData,
   disabled = false,
   readonly = false,
@@ -44,35 +45,49 @@ const EditableCell = ({
     QUESTION_TYPES.geotrace,
   ].includes(record?.type);
 
-  useEffect(() => {
-    if (
-      record &&
-      (record.newValue ||
-        record.newValue === 0 ||
-        record.value ||
-        record.value === 0)
-    ) {
-      const newValue =
-        record.newValue || record.newValue === 0
-          ? record.newValue
-          : record.value;
-
-      setValue(
-        record.type === QUESTION_TYPES.date
-          ? moment(newValue).format("YYYY-MM-DD")
-          : record.type === QUESTION_TYPES.geo
-          ? newValue?.join(", ")
-          : newValue
-      );
-      setOldValue(
-        record?.lastValue && record.type === QUESTION_TYPES.date
-          ? moment(record.lastValue).format("YYYY-MM-DD")
-          : record.type === QUESTION_TYPES.geo
-          ? record?.lastValue?.join(", ")
-          : record.lastValue
-      );
+  const showRecordValue = useCallback(() => {
+    const isBlank = (v) => !v && v !== 0;
+    const newValue = isBlank(record?.newValue)
+      ? record?.value
+      : record.newValue;
+    if (isBlank(newValue)) {
+      setValue(null);
+      return;
     }
+    setValue(
+      record.type === QUESTION_TYPES.date
+        ? moment(newValue).format("YYYY-MM-DD")
+        : record.type === QUESTION_TYPES.geo
+        ? newValue?.join(", ")
+        : newValue
+    );
+    setOldValue(
+      record?.lastValue && record.type === QUESTION_TYPES.date
+        ? moment(record.lastValue).format("YYYY-MM-DD")
+        : record.type === QUESTION_TYPES.geo
+        ? record?.lastValue?.join(", ")
+        : record.lastValue
+    );
   }, [record]);
+
+  // Not while the cell is open: saving another cell renews every record, and
+  // would undo what is typed here. Closing without saving does undo it.
+  useEffect(() => {
+    if (!editing) {
+      showRecordValue();
+    }
+  }, [showRecordValue, editing]);
+
+  const recordId = record?.id;
+  useEffect(() => {
+    if (!editing) {
+      return () => {};
+    }
+    onEditingChange?.(recordId, true);
+    return () => {
+      onEditingChange?.(recordId, false);
+    };
+  }, [onEditingChange, recordId, editing]);
 
   const notEditable =
     [
@@ -206,7 +221,7 @@ const EditableCell = ({
     ) : record.type === QUESTION_TYPES.date ? (
       <DatePicker
         size="small"
-        value={moment(value)}
+        value={value ? moment(value) : null}
         format="YYYY-MM-DD"
         animation={false}
         onChange={(d, ds) => {
@@ -317,7 +332,7 @@ const EditableCell = ({
 
 EditableCell.propTypes = {
   record: PropTypes.shape({
-    id: PropTypes.number.isRequired,
+    id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
     type: PropTypes.string.isRequired,
     value: PropTypes.oneOfType([PropTypes.any, PropTypes.oneOf([null])]),
     option: PropTypes.array,
@@ -327,6 +342,7 @@ EditableCell.propTypes = {
   parentId: PropTypes.number.isRequired,
   updateCell: PropTypes.func,
   resetCell: PropTypes.func,
+  onEditingChange: PropTypes.func,
   pendingData: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
   disabled: PropTypes.bool,
   readonly: PropTypes.bool,

@@ -117,8 +117,9 @@ endpoint**, **no new tenant-creation path**.
 ### 4.1 `GET /register/form-library`
 
 Read-only projection over `library_registration_qs()` grouped by `FormCategory`.
-Each template carries its published monitoring children as `{id, name}` (the
-tree rows). Returns **only** names/ids — never question structure.
+Each template and each published monitoring child is `{id, name, description}`
+(the tree rows; the **description is shown on hover**). Returns **only**
+ids/names/descriptions — never question structure.
 
 ```jsonc
 // 200
@@ -128,8 +129,11 @@ tree rows). Returns **only** names/ids — never question structure.
       "id": 4, "name": "WASH", "slug": "wash",
       "templates": [
         { "id": 901, "name": "JMP Core WASH Household",
-          "children": [ { "id": 902, "name": "WASH Monitoring Visit" } ] },
-        { "id": 905, "name": "Water Point Mapping", "children": [] }
+          "description": "Household WASH survey",
+          "children": [ { "id": 902, "name": "WASH Monitoring Visit",
+                          "description": "Quarterly follow-up visit" } ] },
+        { "id": 905, "name": "Water Point Mapping",
+          "description": null, "children": [] }
       ]
     },
     { "id": 7, "name": "Agriculture", "slug": "agriculture", "templates": [ … ] }
@@ -139,8 +143,10 @@ tree rows). Returns **only** names/ids — never question structure.
 
 - Source query: `library_registration_qs()` (published, tenant-less, registration
   roots) joined to `categories`; `children` = each template's published
-  monitoring forms as `{id, name}`, ordered by id (filtered off a `children`
-  prefetch in Python — the catalogue is small, no serializer).
+  monitoring forms as `{id, name, description}`, ordered by id (filtered off a
+  `children` prefetch in Python — the catalogue is small, no serializer).
+- `description` is the form's own `Forms.description` (nullable); the wizard
+  shows it as a Tailwind `group-hover` tooltip on the tree row (no antd).
 - Categories with **zero** published templates are **omitted** (nothing to pick).
 - Caching: the catalogue changes rarely; cache with a short TTL / low-rate throttle
   like the LP-002 subdomain helper. No tenant data, so no isolation concern.
@@ -214,6 +220,13 @@ flowchart LR
   checkbox (R3) → `data.template_ids`, with its monitoring children's names
   listed beneath it (display-only, not independently selectable; ticking the
   parent selects the whole family). Pure form names, no role labels, no badge.
+  Each row's **description shows on hover/focus** via a pure-Tailwind
+  `group`/`group-hover` tooltip (brand-tinted, `role="tooltip"`, no antd; only
+  rendered when the form has a description) — added 2026-12-14. The tooltip is
+  the reusable `components/HoverTooltip.jsx`: a long description is capped
+  (`max-h-48`) and **scrolls inside the box** (body is `block` — inline elements
+  ignore `max-height`/`overflow`), with a downward caret kept outside the scroll
+  box so `overflow` cannot clip it (2026-12-15).
   **When the chosen path offers no templates** (the "Something else / skip" tile,
   or a category with none) the step is **auto-skipped** — `advance`/`back` jump
   straight between step 1 and step 3 — rather than showing a dead empty screen
@@ -295,7 +308,7 @@ flowchart LR
 
 | Test | Coverage |
 |------|----------|
-| Unit (backend) | `GET /register/form-library`: groups published templates by category; omits empty categories; excludes drafts + workspace forms; each template lists its published monitoring children as `{id, name}` (not schema). |
+| Unit (backend) | `GET /register/form-library`: groups published templates by category; omits empty categories; excludes drafts + workspace forms; each template + child is `{id, name, description}` (description shown on hover; never schema). |
 | Unit (backend) | `validate_meta`: accepts `template_ids` list ≤10 ints; rejects non-list / non-int / >10; `meta` size/key bounds still enforced. |
 | Integration (backend) | configure with `meta.template_ids=[valid, invalid, draft]` → only the valid published template family cloned into the tenant (new ids, `status=draft`, children re-pointed, `import_count+1`); invalid/draft ids skipped; response 200. |
 | Integration (backend) | configure clone failure (simulate `clone_family` raise) → configuration still succeeds, workspace configured, 200. (`HTTP_HOST` override per CLAUDE.md.) |

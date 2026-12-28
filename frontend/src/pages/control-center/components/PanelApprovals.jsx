@@ -3,14 +3,18 @@ import { Table, Tabs, Row, Button } from "antd";
 import { api, store, config, uiText } from "../../../lib";
 import { Link } from "react-router-dom";
 import { columnsApproval } from "../../approvals";
+import { reviewColumns } from "../../approvals/reviewColumns";
 import "./style.scss";
 import { DescriptionPanel } from "../../../components";
 
 const PanelApprovals = () => {
   const [approvalsPending, setApprovalsPending] = useState([]);
   const [approvalTab, setApprovalTab] = useState("my-pending");
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const { user: authUser, levels } = store.useState((s) => s);
+
+  const simpleApproval = Boolean(authUser?.simple_approval);
 
   const { approvalsLiteral } = config;
 
@@ -41,6 +45,30 @@ const PanelApprovals = () => {
   }, [authUser, text, approvalsText]);
 
   useEffect(() => {
+    if (!simpleApproval) {
+      return;
+    }
+    setLoading(true);
+    api
+      .get("pending-review?status=pending&page=1")
+      .then((res) => {
+        setApprovalsPending(
+          res.data.data.slice(0, 5).map((d) => ({ ...d, key: d.id }))
+        );
+        setTotal(res.data.total);
+      })
+      .catch((e) => {
+        console.error(e);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [simpleApproval]);
+
+  useEffect(() => {
+    if (simpleApproval) {
+      return;
+    }
     setLoading(true);
     let url = "/form-pending-batch/?page=1";
     if (approvalTab === "subordinate") {
@@ -60,7 +88,7 @@ const PanelApprovals = () => {
         console.error(e);
         setLoading(false);
       });
-  }, [approvalTab]);
+  }, [approvalTab, simpleApproval]);
 
   return (
     <div id="panel-approvals">
@@ -72,16 +100,28 @@ const PanelApprovals = () => {
           <img src="/assets/approval.png" width={100} height={100} />
         </div>
       </div>
-      <DescriptionPanel description={<div>{text.panelApprovalsDesc}</div>} />
-      <Tabs
-        defaultActiveKey={approvalTab}
-        items={panelItems}
-        onChange={setApprovalTab}
+      <DescriptionPanel
+        description={
+          <div>
+            {simpleApproval
+              ? text.panelApprovalsDescSimple
+              : text.panelApprovalsDesc}
+          </div>
+        }
       />
+      {simpleApproval ? (
+        <p>{text.reviewWaitingCount.replace("{count}", total)}</p>
+      ) : (
+        <Tabs
+          defaultActiveKey={approvalTab}
+          items={panelItems}
+          onChange={setApprovalTab}
+        />
+      )}
       <Table
         dataSource={approvalsPending}
         loading={loading}
-        columns={columnsApproval(levels)}
+        columns={simpleApproval ? reviewColumns(text) : columnsApproval(levels)}
         pagination={{ position: ["none", "none"] }}
         scroll={{ y: 270 }}
       />
