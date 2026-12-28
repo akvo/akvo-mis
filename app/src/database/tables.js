@@ -67,6 +67,9 @@ const tables = [
       locallyCreated: 'TINYINT DEFAULT 0',
       submissionKey: 'TEXT',
       sendToWeb: 'TINYINT DEFAULT 0',
+      // Server FormData.id for downloaded monitoring rows (APP-631). Dedup /
+      // mark-and-sweep key; NULL for registration and local-born rows.
+      dataId: 'INTEGER',
     },
   },
   {

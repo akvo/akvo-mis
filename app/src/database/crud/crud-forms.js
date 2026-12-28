@@ -128,6 +128,22 @@ const formsQuery = () => ({
     const rows = await sql.getFirstRow(db, 'forms', { id });
     return rows;
   },
+  /**
+   * Latest version of every monitoring (child) form on the device — the forms the
+   * full monitoring sync loops over (APP-631). `formId` is the backend Forms.id to
+   * call the download endpoint with; `id` is the local FK rows are stored under.
+   */
+  selectLatestMonitoringForms: async (db) => {
+    const rows = await sql.safeExecuteQuery(
+      db,
+      `SELECT id, formId, parentId, name FROM forms
+        WHERE latest = 1 AND parentId IS NOT NULL
+        ORDER BY name ASC`,
+      [],
+      'selectLatestMonitoringForms',
+    );
+    return rows || [];
+  },
   selectFormByIdAndVersion: async (db, { id: formId, version }) => {
     const rows = await sql.getFilteredRows(db, 'forms', { formId, version });
     return rows;

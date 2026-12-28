@@ -19,6 +19,7 @@ import {
   markFormGeometryComplete,
   markFormGeometryReady,
 } from './geometry-index-writer';
+import { downloadMonitoringMedia } from './sync-monitoring';
 import notification from './notification';
 import cascades from './cascades';
 import crudJobs from '../database/crud/crud-jobs';
@@ -395,7 +396,9 @@ const processBatch = async (
         // Persist the server file paths locally so previews keep working
         // after the uploaded local copies are removed below
         await crudDataPoints.updateJson(db, d.id, answerValues);
-        await crudDataPoints.markSynced(db, d.id);
+        // Capture the server FormData.id so a device's own monitoring round is
+        // reconciled with the copy it later downloads, not duplicated (APP-631).
+        await crudDataPoints.markSynced(db, d.id, res.data?.id);
         // Uploaded local copies are no longer needed — free the storage
         const uploadedForThis = [...photos, ...attachments].filter((f) => f?.dataID === d.id);
         await Promise.all(
@@ -705,6 +708,17 @@ const syncDatapointsBackground = async () => {
     }
 
     formCache.clear();
+
+    // Best-effort top-up of the monitoring photo queue (APP-631 Stage B). The
+    // full answer re-pull stays foreground-only (OQ-3); here we only drain
+    // photos, which is resumable and idempotent (skip-if-exists), so a killed
+    // run just continues next time. Isolated so a media failure never fails the
+    // registration sync.
+    try {
+      await downloadMonitoringMedia(db, session.id);
+    } catch (err) {
+      Sentry.captureException(err);
+    }
   } catch (err) {
     Sentry.captureException(err);
   } finally {

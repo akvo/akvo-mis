@@ -33,7 +33,20 @@ import {
 import { tables, openDatabase } from './src/database';
 import { recoverPendingSubmissions, refreshStorageWarning } from './src/lib/submission-fallback';
 import sql from './src/database/sql';
-import { m03, m04, m05, m06, m07, m08, m09, m10, m11, m12, m13 } from './src/database/migrations';
+import {
+  m03,
+  m04,
+  m05,
+  m06,
+  m07,
+  m08,
+  m09,
+  m10,
+  m11,
+  m12,
+  m13,
+  m14,
+} from './src/database/migrations';
 
 export const setNotificationHandler = () =>
   Notifications.setNotificationHandler({
@@ -351,6 +364,13 @@ const migrateDbIfNeeded = async (db) => {
       await txDb.execAsync('PRAGMA user_version = 13');
     });
     currentDbVersion = 13;
+  }
+  if (currentDbVersion === 13) {
+    await sql.withTransaction(db, async (txDb) => {
+      await m14.up(txDb);
+      await txDb.execAsync('PRAGMA user_version = 14');
+    });
+    currentDbVersion = 14;
   }
 
   // Every DATABASE_VERSION bump sends exactly one launch down this path. Without

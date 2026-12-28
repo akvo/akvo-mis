@@ -99,6 +99,7 @@ const dataPointsQuery = () => ({
       locallyCreated,
       submissionKey,
       sendToWeb,
+      dataId,
     },
   ) => {
     try {
@@ -115,6 +116,7 @@ const dataPointsQuery = () => ({
       const submissionKeyVal = submissionKey ? { submissionKey } : {};
       // Truthy-only, so an edit can never silently unset the flag.
       const sendToWebVal = sendToWeb ? { sendToWeb: 1 } : {};
+      const dataIdVal = dataId ? { dataId } : {};
 
       const dataToInsert = {
         form,
@@ -135,6 +137,7 @@ const dataPointsQuery = () => ({
         ...locallyCreatedVal,
         ...submissionKeyVal,
         ...sendToWebVal,
+        ...dataIdVal,
       };
 
       const res = await sql.insertRow(db, 'datapoints', dataToInsert);
@@ -200,14 +203,21 @@ const dataPointsQuery = () => ({
    * already-serialised json. locallyCreated is an immutable origin flag and is
    * deliberately NOT touched: a device-created row stays locallyCreated = 1
    * after syncing, so "device data that reached the server" remains queryable.
+   *
+   * `serverId` (the FormData.id POST /sync returns) is stamped into dataId when
+   * given, so a device's own monitoring round can be reconciled with the copy
+   * it later downloads instead of duplicating (APP-631 OQ-5). Written only when
+   * present, so a row that already has a dataId is never cleared.
    */
-  markSynced: async (db, id) => {
+  markSynced: async (db, id, serverId = null) => {
+    const dataIdVal = serverId ? { dataId: serverId } : {};
     const res = await sql.updateRow(
       db,
       'datapoints',
       { id },
       {
         syncedAt: new Date().toISOString(),
+        ...dataIdVal,
       },
     );
     return res;
@@ -284,6 +294,108 @@ const dataPointsQuery = () => ({
     );
     return res;
   },
+  getByDataId: async (db, { dataId }) => {
+    if (!dataId) {
+      return null;
+    }
+    return sql.getFirstRow(db, 'datapoints', { dataId });
+  },
+  /**
+   * Upsert a downloaded monitoring datapoint keyed by the server FormData.id
+   * (dataId). Monitoring rounds of one plot share uuid AND form, so dataId is
+   * the only per-round key (APP-631 OQ-5). Downloaded rows are submitted = 1,
+   * locallyCreated = 0, syncedAt = the server's last_updated. Returns the local
+   * row id.
+   */
+  upsertMonitoringByDataId: async (
+    db,
+    { dataId, uuid, user, form, administrationId, name, geo, json, syncedAt, repeats },
+  ) => {
+    const existing = await sql.getFirstRow(db, 'datapoints', { dataId });
+    const jsonVal = json ? JSON.stringify(json).replace(/'/g, "''") : null;
+    if (existing) {
+      await sql.updateRow(
+        db,
+        'datapoints',
+        { id: existing.id },
+        {
+          json: jsonVal,
+          name,
+          syncedAt: syncedAt || new Date().toISOString(),
+          ...(repeats ? { repeats } : {}),
+        },
+      );
+      return existing.id;
+    }
+    return sql.insertRow(db, 'datapoints', {
+      dataId,
+      uuid,
+      user,
+      form,
+      name,
+      submitted: 1,
+      locallyCreated: 0,
+      duration: 0,
+      createdAt: new Date().toISOString(),
+      submittedAt: new Date().toISOString(),
+      syncedAt: syncedAt || new Date().toISOString(),
+      json: jsonVal,
+      ...(administrationId ? { administrationId } : {}),
+      ...(geo ? { geo } : {}),
+      ...(repeats ? { repeats } : {}),
+    });
+  },
+  /**
+   * Mark-and-sweep for a monitoring form (APP-631 D-15): after a full re-pull,
+   * remove the DOWNLOADED rows (locallyCreated = 0) of this form whose dataId is
+   * no longer in the server's set, so server-side deletions propagate. Scoped to
+   * locallyCreated = 0 so a device's own unsynced work is never deleted. Returns
+   * the swept rows' json strings so the caller can clean orphaned local media.
+   */
+  sweepMonitoringByForm: async (db, { form, keepDataIds = [] }) => {
+    if (!form) {
+      return [];
+    }
+    const placeholders = keepDataIds.map(() => '?').join(', ');
+    const keepClause = keepDataIds.length ? `AND dataId NOT IN (${placeholders})` : '';
+    const doomed = await sql.safeExecuteQuery(
+      db,
+      `SELECT id, json FROM datapoints
+        WHERE form = ? AND locallyCreated = 0 AND dataId IS NOT NULL ${keepClause}`,
+      [form, ...keepDataIds],
+      'sweepMonitoringByForm.select',
+    );
+    if (doomed?.length) {
+      // No geometry_index cleanup: monitoring downloads never write that index
+      // (registration-only, design D-17), so there is nothing to sweep there.
+      await sql.withTransaction(db, async (txDb) => {
+        await doomed.reduce(async (prev, row) => {
+          await prev;
+          await sql.deleteRow(txDb, 'datapoints', row.id);
+        }, Promise.resolve());
+      });
+    }
+    return (doomed || []).map((r) => r.json);
+  },
+  /**
+   * Downloaded monitoring rows that still hold a remote (http) media value in
+   * their answers — the implicit photo-download queue (APP-631 Stage B). Keying
+   * off the json keeps the queue resumable with no extra table: a row drops out
+   * once every media value is rewritten to a local file:// path.
+   */
+  selectMonitoringRemoteMedia: async (db, user) =>
+    sql.safeExecuteQuery(
+      db,
+      `SELECT dp.id, dp.json
+         FROM datapoints dp
+         JOIN forms f ON dp.form = f.id
+        WHERE f.parentId IS NOT NULL
+          AND dp.locallyCreated = 0
+          AND dp.user = ?
+          AND dp.json LIKE '%http%'`,
+      [user],
+      'selectMonitoringRemoteMedia',
+    ),
   totalSavedData: async (db, formDBId, uuid = null) => {
     try {
       if (uuid) {

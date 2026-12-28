@@ -1,0 +1,171 @@
+/**
+ * Real-SQL tests for the full monitoring sync crud (APP-631, mobile Task 2). These run the
+ * ACTUAL SQL against in-memory SQLite (better-sqlite3), so they catch dedup/sweep bugs.
+ *
+ * Invariants under test:
+ *  - A downloaded monitoring row is keyed by the server id (dataId), so two rounds of the same
+ *    plot (shared uuid + form) are DISTINCT rows — not collapsed.
+ *  - Re-upserting the same dataId updates in place (no duplicate on re-sync).
+ *  - Mark-and-sweep deletes downloaded rows the server no longer has, KEEPS rows still present,
+ *    and never touches locallyCreated = 1 (the device's own work) or NULL-dataId rows.
+ *  - markSynced stamps the server id into dataId (so a device's own synced round reconciles).
+ *  - selectMonitoringRemoteMedia returns only downloaded child-form rows with an http media value.
+ */
+import { makeInMemoryDb, createCrudSchema } from '../../test-helpers/in-memory-db';
+import crudDataPoints from '../crud-datapoints';
+
+let db;
+const USER = 7;
+const REG_FORM = 1; // local forms.id of the registration form
+const MON_FORM = 2; // local forms.id of the monitoring (child) form
+const PLOT_UUID = 'plot-aaaa';
+
+const seedForms = () => {
+  db.raw.exec(`
+    INSERT INTO forms (id, formId, parentId, latest, name) VALUES
+      (${REG_FORM}, 1001, NULL, 1, 'Registration'),
+      (${MON_FORM}, 1002, 1001, 1, 'Monitoring');
+  `);
+};
+
+const upsertRound = (dataId, name, answers = { 101: 'x' }) =>
+  crudDataPoints.upsertMonitoringByDataId(db, {
+    dataId,
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    administrationId: 19,
+    name,
+    json: answers,
+    syncedAt: '2026-11-30T08:00:00Z',
+  });
+
+const countMonitoringRows = async () =>
+  (await db.getFirstAsync(`SELECT COUNT(*) AS c FROM datapoints WHERE form = ${MON_FORM}`)).c;
+
+beforeEach(() => {
+  db = makeInMemoryDb();
+  createCrudSchema(db);
+  seedForms();
+});
+
+afterEach(() => {
+  db.raw.close();
+});
+
+test('two rounds of one plot are distinct rows, keyed by dataId', async () => {
+  await upsertRound(5001, 'Round 1');
+  await upsertRound(5002, 'Round 2');
+  expect(await countMonitoringRows()).toBe(2);
+
+  const r1 = await crudDataPoints.getByDataId(db, { dataId: 5001 });
+  const r2 = await crudDataPoints.getByDataId(db, { dataId: 5002 });
+  expect(r1.uuid).toBe(PLOT_UUID);
+  expect(r2.uuid).toBe(PLOT_UUID);
+  expect(r1.form).toBe(MON_FORM);
+  expect(r1.id).not.toBe(r2.id);
+  // Downloaded rows: submitted + not locally created.
+  expect(r1.submitted).toBe(1);
+  expect(r1.locallyCreated).toBe(0);
+});
+
+test('re-upserting the same dataId updates in place (no duplicate)', async () => {
+  await upsertRound(5001, 'Round 1', { 101: 'old' });
+  const firstId = (await crudDataPoints.getByDataId(db, { dataId: 5001 })).id;
+
+  await upsertRound(5001, 'Round 1 edited', { 101: 'new' });
+  expect(await countMonitoringRows()).toBe(1);
+
+  const row = await crudDataPoints.getByDataId(db, { dataId: 5001 });
+  expect(row.id).toBe(firstId);
+  expect(row.name).toBe('Round 1 edited');
+  expect(JSON.parse(row.json)[101]).toBe('new');
+});
+
+test('mark-and-sweep removes server-deleted rounds, keeps the rest', async () => {
+  await upsertRound(5001, 'Round 1');
+  await upsertRound(5002, 'Round 2');
+  await upsertRound(5003, 'Round 3');
+
+  // Server now only reports 5001 and 5003 — 5002 was deleted server-side.
+  const swept = await crudDataPoints.sweepMonitoringByForm(db, {
+    form: MON_FORM,
+    keepDataIds: [5001, 5003],
+  });
+
+  expect(swept.length).toBe(1);
+  expect(await crudDataPoints.getByDataId(db, { dataId: 5002 })).toBeFalsy();
+  expect(await crudDataPoints.getByDataId(db, { dataId: 5001 })).toBeTruthy();
+  expect(await crudDataPoints.getByDataId(db, { dataId: 5003 })).toBeTruthy();
+});
+
+test('empty keep set sweeps every downloaded row of the form', async () => {
+  await upsertRound(5001, 'Round 1');
+  await upsertRound(5002, 'Round 2');
+  await crudDataPoints.sweepMonitoringByForm(db, { form: MON_FORM, keepDataIds: [] });
+  expect(await countMonitoringRows()).toBe(0);
+});
+
+test('sweep never deletes locally-created rows or NULL-dataId rows', async () => {
+  // A device-created monitoring round (locallyCreated = 1, no dataId yet).
+  await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'My unsynced round',
+    submitted: 1,
+    locallyCreated: 1,
+    json: { 101: 'mine' },
+  });
+  // A downloaded round that the server still has.
+  await upsertRound(5001, 'Downloaded');
+
+  // Sweep with a keep set that does NOT include anything.
+  await crudDataPoints.sweepMonitoringByForm(db, { form: MON_FORM, keepDataIds: [] });
+
+  // The local row survives (locallyCreated = 1); the downloaded one is swept.
+  const rows = await db.getAllAsync(`SELECT * FROM datapoints WHERE form = ${MON_FORM}`);
+  expect(rows.length).toBe(1);
+  expect(rows[0].locallyCreated).toBe(1);
+  expect(rows[0].name).toBe('My unsynced round');
+});
+
+test('markSynced stamps the server id into dataId when provided', async () => {
+  const localId = await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Mine',
+    submitted: 1,
+    locallyCreated: 1,
+    json: { 101: 'v' },
+  });
+  await crudDataPoints.markSynced(db, localId, 9999);
+  const row = await crudDataPoints.selectDataPointById(db, { id: localId });
+  expect(row.dataId).toBe(9999);
+  expect(row.syncedAt).toBeTruthy();
+});
+
+test('selectMonitoringRemoteMedia returns only downloaded child rows with http media', async () => {
+  // Downloaded monitoring row WITH a remote photo.
+  await upsertRound(5001, 'With photo', {
+    101: 'text',
+    310: 'https://example.com/images/well.jpg',
+  });
+  // Downloaded monitoring row with only a local file (already fetched) — excluded.
+  await upsertRound(5002, 'Local only', { 310: 'file:///local/well.jpg' });
+  // A registration row with http media — excluded (parent form).
+  await crudDataPoints.saveDataPoint(db, {
+    uuid: 'reg-uuid',
+    user: USER,
+    form: REG_FORM,
+    name: 'Reg',
+    submitted: 1,
+    locallyCreated: 0,
+    json: { 9: 'https://example.com/images/reg.jpg' },
+  });
+
+  const rows = await crudDataPoints.selectMonitoringRemoteMedia(db, USER);
+  expect(rows.length).toBe(1);
+  expect(JSON.parse(rows[0].json)[310]).toContain('https://');
+});

@@ -19,6 +19,7 @@ import {
   geometryIndexNeedsFullPull,
   recordGeometryTotal,
 } from '../lib/sync-datapoints';
+import { downloadMonitoringMedia, syncMonitoringDatapoints } from '../lib/sync-monitoring';
 import {
   jobStatus,
   MAX_ATTEMPT,
@@ -513,6 +514,42 @@ const SyncService = () => {
     }
   }, [db]);
 
+  // Phase 3 (APP-631): full monitoring datapoint sync + offline photos. Runs
+  // after registration download, independent and non-blocking — any failure is
+  // swallowed to Sentry so it never fails the sequence or the geometry phase.
+  const onSyncMonitoring = useCallback(async () => {
+    try {
+      DatapointSyncState.update((s) => {
+        s.syncingFormId = null;
+        s.formProgress = {};
+      });
+      await syncMonitoringDatapoints(db, userId, {
+        onFormStart: (formId) => {
+          DatapointSyncState.update((s) => {
+            s.syncingFormId = formId;
+            if (!s.formProgress[formId]) {
+              s.formProgress[formId] = { total: 0, processed: 0 };
+            }
+          });
+        },
+        onFormProgress: (formId, processed, total) => {
+          DatapointSyncState.update((s) => {
+            s.formProgress[formId] = { total, processed };
+          });
+        },
+      });
+      // Stage B: photos/attachments for offline viewing (resumable, idempotent).
+      await downloadMonitoringMedia(db, userId);
+    } catch (error) {
+      Sentry.captureException(error);
+    } finally {
+      DatapointSyncState.update((s) => {
+        s.syncingFormId = null;
+        s.formProgress = {};
+      });
+    }
+  }, [db, userId]);
+
   const runSyncSequence = useCallback(async () => {
     if (syncLockRef.current) {
       return;
@@ -555,6 +592,21 @@ const SyncService = () => {
         Sentry.captureException(error);
       }
 
+      // Phase 3: Download monitoring datapoints (full sync) + photos (APP-631)
+      UIState.update((s) => {
+        s.statusBar = {
+          type: SYNC_STATUS.on_progress,
+          bgColor: '#2563eb',
+          icon: 'cloud-download',
+          syncPhase: 'downloading',
+        };
+      });
+      try {
+        await onSyncMonitoring();
+      } catch (error) {
+        Sentry.captureException(error);
+      }
+
       // Uploaded photos are deleted on success, so this is the moment a low-storage
       // warning can legitimately stand down — and what makes "sync now to free
       // space" visibly true rather than just advice.
@@ -573,7 +625,7 @@ const SyncService = () => {
     } finally {
       syncLockRef.current = false;
     }
-  }, [onSync, onSyncDataPoint]);
+  }, [onSync, onSyncDataPoint, onSyncMonitoring]);
 
   useEffect(() => {
     const unsubsDataSync = DatapointSyncState.subscribe(
