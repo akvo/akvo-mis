@@ -9,7 +9,7 @@
  *  - Mark-and-sweep deletes downloaded rows the server no longer has, KEEPS rows still present,
  *    and never touches locallyCreated = 1 (the device's own work) or NULL-dataId rows.
  *  - markSynced stamps the server id into dataId (so a device's own synced round reconciles).
- *  - selectMonitoringRemoteMedia returns only downloaded child-form rows with an http media value.
+ *  - selectDownloadedRemoteMedia returns downloaded rows (registration + monitoring) with http media.
  */
 import { makeInMemoryDb, createCrudSchema } from '../../test-helpers/in-memory-db';
 import crudDataPoints from '../crud-datapoints';
@@ -176,15 +176,16 @@ test('markSynced stamps the server id into dataId when provided', async () => {
   expect(row.syncedAt).toBeTruthy();
 });
 
-test('selectMonitoringRemoteMedia returns only downloaded child rows with http media', async () => {
+test('selectDownloadedRemoteMedia returns downloaded rows (registration + monitoring) with http media', async () => {
   // Downloaded monitoring row WITH a remote photo.
   await upsertRound(5001, 'With photo', {
     101: 'text',
     310: 'https://example.com/images/well.jpg',
   });
-  // Downloaded monitoring row with only a local file (already fetched) — excluded.
+  // Downloaded row with only a local file (already fetched) — excluded.
   await upsertRound(5002, 'Local only', { 310: 'file:///local/well.jpg' });
-  // A registration row with http media — excluded (parent form).
+  // Downloaded REGISTRATION row with http media — now INCLUDED: registration
+  // photos need offline caching too, not just monitoring ones.
   await crudDataPoints.saveDataPoint(db, {
     uuid: 'reg-uuid',
     user: USER,
@@ -195,7 +196,9 @@ test('selectMonitoringRemoteMedia returns only downloaded child rows with http m
     json: { 9: 'https://example.com/images/reg.jpg' },
   });
 
-  const rows = await crudDataPoints.selectMonitoringRemoteMedia(db, USER);
-  expect(rows.length).toBe(1);
-  expect(JSON.parse(rows[0].json)[310]).toContain('https://');
+  const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, USER);
+  expect(rows.length).toBe(2);
+  const values = rows.flatMap((r) => Object.values(JSON.parse(r.json)));
+  expect(values).toContain('https://example.com/images/well.jpg');
+  expect(values).toContain('https://example.com/images/reg.jpg');
 });

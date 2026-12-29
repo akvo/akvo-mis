@@ -19,7 +19,7 @@ import {
   geometryIndexNeedsFullPull,
   recordGeometryTotal,
 } from '../lib/sync-datapoints';
-import { downloadMonitoringMedia, syncMonitoringDatapoints } from '../lib/sync-monitoring';
+import { downloadDatapointMedia, syncMonitoringDatapoints } from '../lib/sync-monitoring';
 import {
   jobStatus,
   MAX_ATTEMPT,
@@ -539,7 +539,7 @@ const SyncService = () => {
         },
       });
       // Stage B: photos/attachments for offline viewing (resumable, idempotent).
-      await downloadMonitoringMedia(db, userId);
+      await downloadDatapointMedia(db, userId);
     } catch (error) {
       Sentry.captureException(error);
     } finally {

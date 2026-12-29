@@ -3,6 +3,7 @@ import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { Button } from '@rneui/themed';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
+import * as FileSystem from 'expo-file-system';
 import { AuthState, UserState, FormState, UIState, DatapointSyncState } from '../store';
 import { api, cascades, i18n } from '../lib';
 import { openDatabase } from '../database';
@@ -72,6 +73,16 @@ const LogoutButton = () => {
     });
 
     await cascades.dropFiles();
+    // Truncating datapoints orphans every downloaded and user-captured photo
+    // or attachment (both live in these two dirs), so wipe them wholesale —
+    // otherwise media accumulates across logins. Mirrors cascades.dropFiles().
+    await Promise.all(
+      ['images', 'attachments'].map((sub) =>
+        FileSystem.deleteAsync(`${FileSystem.documentDirectory}${sub}`, {
+          idempotent: true,
+        }).catch(() => null),
+      ),
+    );
     await db.closeAsync();
     api.setToken(null);
 

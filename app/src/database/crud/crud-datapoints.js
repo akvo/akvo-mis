@@ -385,23 +385,23 @@ const dataPointsQuery = () => ({
     return (doomed || []).map((r) => r.json);
   },
   /**
-   * Downloaded monitoring rows that still hold a remote (http) media value in
-   * their answers — the implicit photo-download queue (APP-631 Stage B). Keying
-   * off the json keeps the queue resumable with no extra table: a row drops out
-   * once every media value is rewritten to a local file:// path.
+   * Downloaded rows (registration AND monitoring) that still hold a remote
+   * (http) media value in their answers — the implicit photo-download queue
+   * (APP-631 Stage B). Not scoped to child forms: registration datapoints carry
+   * photos too, and without this their images only ever load online. Keying off
+   * the json keeps the queue resumable with no extra table: a row drops out once
+   * every media value is rewritten to a local file:// path.
    */
-  selectMonitoringRemoteMedia: async (db, user) =>
+  selectDownloadedRemoteMedia: async (db, user) =>
     sql.safeExecuteQuery(
       db,
-      `SELECT dp.id, dp.json
-         FROM datapoints dp
-         JOIN forms f ON dp.form = f.id
-        WHERE f.parentId IS NOT NULL
-          AND dp.locallyCreated = 0
-          AND dp.user = ?
-          AND dp.json LIKE '%http%'`,
+      `SELECT id, json
+         FROM datapoints
+        WHERE locallyCreated = 0
+          AND user = ?
+          AND json LIKE '%http%'`,
       [user],
-      'selectMonitoringRemoteMedia',
+      'selectDownloadedRemoteMedia',
     ),
   totalSavedData: async (db, formDBId, uuid = null) => {
     try {

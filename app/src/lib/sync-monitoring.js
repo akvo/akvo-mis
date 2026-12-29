@@ -178,10 +178,10 @@ export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
           [form.id],
           'syncMonitoringDatapoints.count',
         );
-        const total = counted?.[0]?.total ?? '?';
+        const onDeviceTotal = counted?.[0]?.total ?? '?';
         console.warn(
           `[sync-monitoring] ${form.name || form.formId}: ` +
-            `pulled ${processed} / swept ${sweptJson.length} / total ${total}`,
+            `pulled ${processed} / swept ${sweptJson.length} / total ${onDeviceTotal}`,
         );
       }
     } catch (error) {
@@ -192,14 +192,15 @@ export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
 };
 
 /**
- * Stage B — download photos/attachments for downloaded monitoring rows and
- * rewrite each answer to its local path. Resumable and idempotent: it only
- * looks at rows that still hold a remote media value and skips files already on
- * disk, so an interrupted run simply continues. Safe to call from both the
- * foreground sync and the background task against the same rows.
+ * Stage B — download photos/attachments for downloaded datapoints (registration
+ * AND monitoring) and rewrite each answer to its local path. Resumable and
+ * idempotent: it only looks at rows that still hold a remote media value and
+ * skips files already on disk, so an interrupted run simply continues. Safe to
+ * call from both the foreground sync and the background task against the same
+ * rows.
  */
-export const downloadMonitoringMedia = async (db, user) => {
-  const rows = await crudDataPoints.selectMonitoringRemoteMedia(db, user);
+export const downloadDatapointMedia = async (db, user) => {
+  const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, user);
   if (!rows?.length) {
     return;
   }

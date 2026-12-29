@@ -19,7 +19,7 @@ import {
   markFormGeometryComplete,
   markFormGeometryReady,
 } from './geometry-index-writer';
-import { downloadMonitoringMedia } from './sync-monitoring';
+import { downloadDatapointMedia } from './sync-monitoring';
 import notification from './notification';
 import cascades from './cascades';
 import crudJobs from '../database/crud/crud-jobs';
@@ -709,13 +709,13 @@ const syncDatapointsBackground = async () => {
 
     formCache.clear();
 
-    // Best-effort top-up of the monitoring photo queue (APP-631 Stage B). The
-    // full answer re-pull stays foreground-only (OQ-3); here we only drain
-    // photos, which is resumable and idempotent (skip-if-exists), so a killed
-    // run just continues next time. Isolated so a media failure never fails the
-    // registration sync.
+    // Best-effort top-up of the photo queue (APP-631 Stage B) for every
+    // downloaded datapoint, registration and monitoring alike. The full answer
+    // re-pull stays foreground-only (OQ-3); here we only drain photos, which is
+    // resumable and idempotent (skip-if-exists), so a killed run just continues
+    // next time. Isolated so a media failure never fails the registration sync.
     try {
-      await downloadMonitoringMedia(db, session.id);
+      await downloadDatapointMedia(db, session.id);
     } catch (err) {
       Sentry.captureException(err);
     }
