@@ -356,15 +356,22 @@ const dataPointsQuery = () => ({
     if (!form) {
       return [];
     }
-    const placeholders = keepDataIds.map(() => '?').join(', ');
-    const keepClause = keepDataIds.length ? `AND dataId NOT IN (${placeholders})` : '';
-    const doomed = await sql.safeExecuteQuery(
+    // Do NOT build `dataId NOT IN (<every seen id>)`: one bound parameter per
+    // kept id overflows SQLite's host-parameter limit on a large form (e.g.
+    // ~1000 monitoring rounds), the SELECT throws, the sweep is skipped, and
+    // the previous generation's rows survive — accumulating on every re-sync.
+    // Fetch the form's downloaded rows with a single parameter and filter
+    // against a Set in JS instead. Number() both sides so an INTEGER column
+    // value never misses a numeric-string keep id.
+    const keep = new Set(keepDataIds.map((id) => Number(id)));
+    const rows = await sql.safeExecuteQuery(
       db,
-      `SELECT id, json FROM datapoints
-        WHERE form = ? AND locallyCreated = 0 AND dataId IS NOT NULL ${keepClause}`,
-      [form, ...keepDataIds],
+      `SELECT id, dataId, json FROM datapoints
+        WHERE form = ? AND locallyCreated = 0 AND dataId IS NOT NULL`,
+      [form],
       'sweepMonitoringByForm.select',
     );
+    const doomed = (rows || []).filter((row) => !keep.has(Number(row.dataId)));
     if (doomed?.length) {
       // No geometry_index cleanup: monitoring downloads never write that index
       // (registration-only, design D-17), so there is nothing to sweep there.

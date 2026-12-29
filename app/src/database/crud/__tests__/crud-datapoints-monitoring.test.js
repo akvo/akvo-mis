@@ -99,6 +99,36 @@ test('mark-and-sweep removes server-deleted rounds, keeps the rest', async () =>
   expect(await crudDataPoints.getByDataId(db, { dataId: 5003 })).toBeTruthy();
 });
 
+test('sweeps a previous generation at scale (keep set larger than any SQL param limit)', async () => {
+  // Regression: the user regenerated server data, so the device holds a previous
+  // generation of downloaded rounds (old dataIds) plus the current one. A large
+  // `dataId NOT IN (<every seen id>)` used to overflow SQLite's host-parameter
+  // limit and throw, skipping the sweep — the old generation then accumulated on
+  // every re-sync (923 = 500 current + 423 orphans). The sweep must handle a
+  // keep set far larger than that limit and remove exactly the orphans.
+  const orphanIds = Array.from({ length: 423 }, (_, i) => 100000 + i);
+  await orphanIds.reduce(async (p, id) => {
+    await p;
+    await upsertRound(id, `orphan-${id}`);
+  }, Promise.resolve());
+  const currentIds = Array.from({ length: 1001 }, (_, i) => 900000 + i);
+  await currentIds.reduce(async (p, id) => {
+    await p;
+    await upsertRound(id, `current-${id}`);
+  }, Promise.resolve());
+  expect(await countMonitoringRows()).toBe(1424);
+
+  const swept = await crudDataPoints.sweepMonitoringByForm(db, {
+    form: MON_FORM,
+    keepDataIds: currentIds,
+  });
+
+  expect(swept.length).toBe(423);
+  expect(await countMonitoringRows()).toBe(1001);
+  expect(await crudDataPoints.getByDataId(db, { dataId: 100000 })).toBeFalsy();
+  expect(await crudDataPoints.getByDataId(db, { dataId: 900000 })).toBeTruthy();
+});
+
 test('empty keep set sweeps every downloaded row of the form', async () => {
   await upsertRound(5001, 'Round 1');
   await upsertRound(5002, 'Round 2');

@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import * as FileSystem from 'expo-file-system';
 import { crudDataPoints, crudForms } from '../database/crud';
+import sql from '../database/sql';
 import api from './api';
 
 /**
@@ -125,42 +126,68 @@ export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
     if (onFormStart) {
       onFormStart(form.formId);
     }
-    const seenDataIds = [];
-    let processed = 0;
-    let total = 0;
+    // Isolated per form: a failure on one form (a bad page, a dropped
+    // connection) must not abort the whole loop and leave the remaining forms
+    // un-synced. The sweep runs only after a full pull of THIS form, so a
+    // partial pull is skipped here rather than sweeping against an incomplete
+    // seen-set (which would delete rows that still exist on the server).
+    try {
+      const seenDataIds = [];
+      let processed = 0;
+      let total = 0;
 
-    await fetchMonitoringDatapointsPageByPage(
-      form.formId,
-      async (pageData, page, totalPage, pageTotal) => {
-        total = pageTotal;
-        await pageData.reduce(async (prevItem, item) => {
-          await prevItem;
-          await crudDataPoints.upsertMonitoringByDataId(db, {
-            dataId: item.id,
-            uuid: item.uuid,
-            user,
-            form: form.id,
-            administrationId: item.administration_id,
-            name: item.name,
-            json: item.answers,
-            syncedAt: item.last_updated,
-          });
-          seenDataIds.push(item.id);
-          processed += 1;
-          if (onFormProgress) {
-            onFormProgress(form.formId, processed, total);
-          }
-        }, Promise.resolve());
-      },
-    );
+      await fetchMonitoringDatapointsPageByPage(
+        form.formId,
+        async (pageData, page, totalPage, pageTotal) => {
+          total = pageTotal;
+          await pageData.reduce(async (prevItem, item) => {
+            await prevItem;
+            await crudDataPoints.upsertMonitoringByDataId(db, {
+              dataId: item.id,
+              uuid: item.uuid,
+              user,
+              form: form.id,
+              administrationId: item.administration_id,
+              name: item.name,
+              json: item.answers,
+              syncedAt: item.last_updated,
+            });
+            seenDataIds.push(item.id);
+            processed += 1;
+            if (onFormProgress) {
+              onFormProgress(form.formId, processed, total);
+            }
+          }, Promise.resolve());
+        },
+      );
 
-    // Full set is in hand: drop downloaded rows the server no longer has, and
-    // free their local media (design D-15).
-    const sweptJson = await crudDataPoints.sweepMonitoringByForm(db, {
-      form: form.id,
-      keepDataIds: seenDataIds,
-    });
-    await cleanupSweptMedia(db, sweptJson);
+      // Full set is in hand: drop downloaded rows the server no longer has, and
+      // free their local media (design D-15).
+      const sweptJson = await crudDataPoints.sweepMonitoringByForm(db, {
+        form: form.id,
+        keepDataIds: seenDataIds,
+      });
+      await cleanupSweptMedia(db, sweptJson);
+
+      if (__DEV__) {
+        // Dev-only reconciliation trace: confirms a re-sync converges (pulled ==
+        // server set, swept == stale generations dropped, total == on-device rows).
+        const counted = await sql.safeExecuteQuery(
+          db,
+          `SELECT COUNT(*) AS total FROM datapoints WHERE form = ?`,
+          [form.id],
+          'syncMonitoringDatapoints.count',
+        );
+        const total = counted?.[0]?.total ?? '?';
+        console.warn(
+          `[sync-monitoring] ${form.name || form.formId}: ` +
+            `pulled ${processed} / swept ${sweptJson.length} / total ${total}`,
+        );
+      }
+    } catch (error) {
+      Sentry.captureMessage(`[sync-monitoring] form ${form.formId} sync failed`);
+      Sentry.captureException(error);
+    }
   }, Promise.resolve());
 };
 

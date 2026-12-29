@@ -46,6 +46,7 @@ import {
   m12,
   m13,
   m14,
+  m15,
 } from './src/database/migrations';
 
 export const setNotificationHandler = () =>
@@ -371,6 +372,13 @@ const migrateDbIfNeeded = async (db) => {
       await txDb.execAsync('PRAGMA user_version = 14');
     });
     currentDbVersion = 14;
+  }
+  if (currentDbVersion === 14) {
+    await sql.withTransaction(db, async (txDb) => {
+      await m15.up(txDb);
+      await txDb.execAsync('PRAGMA user_version = 15');
+    });
+    currentDbVersion = 15;
   }
 
   // Every DATABASE_VERSION bump sends exactly one launch down this path. Without
