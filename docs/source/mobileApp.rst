@@ -460,8 +460,10 @@ current.
 
 **4. Existing datapoints are downloaded.** The bar reads *"Downloading datapoints… 60%"*.
 The app fetches the registration datapoints for your assigned area — **these are the
-datapoints you will be able to monitor**. Only what is new or changed since your last sync
-is downloaded.
+datapoints you will be able to monitor** — along with the monitoring visits and the photos
+and files already recorded against them, so the full history is available offline. Only what
+is new or changed since your last sync is downloaded. See
+:ref:`Monitoring history and offline photos<mobile_offline_data>`.
 
 .. note::
     Two safety rules apply to the download. A datapoint on your phone that has unsent
@@ -473,6 +475,65 @@ is downloaded.
 
 If the bar turns red (*"Unable to sync. Please try again."*), nothing has been deleted.
 The failed items stay in the queue and are retried on the next automatic or manual sync.
+
+
+.. _mobile_offline_data:
+
+Monitoring history and offline photos
+-------------------------------------
+
+Earlier versions brought down only the **registration** datapoints you needed in order to
+start a monitoring visit. The app now also brings down the **monitoring submissions** other
+people have already made against those datapoints, together with the **photos and files**
+attached to them. The result: in the field, with no signal, you can open a datapoint and
+read its full history — every past visit and every photo — not just its registration
+details.
+
+This happens as part of the normal :ref:`sync<mobile_sync_detail>`; you do not have to do
+anything special. The sections below only matter when you want to **watch** the download or
+**control** how much is pulled onto the phone.
+
+**On the home screen during a download.** Each form card gains a
+:bolditalic:`Total datapoints on device` line, counting everything stored locally for that
+form, and its **sub-forms** row carries a green :bolditalic:`… Synced` badge summarising the
+monitoring records held against it. While the download runs, these counts climb, a spinner
+turns on the sync button, and the blue :bolditalic:`Downloading datapoints…` bar sits at the
+bottom of the screen.
+
+.. image:: ../assets/mobile-monitoring-sync-1.jpeg
+    :alt: Home screen while monitoring datapoints and photos download
+    :width: 50%
+
+Photos and files are heavy, so the app lets you decide when they come down. Open
+:bolditalic:`Settings` from the bottom bar and tap :bolditalic:`Offline data`.
+
+.. image:: ../assets/mobile-monitoring-sync-offline-data-2.jpeg
+    :alt: Settings menu with the Offline data entry
+    :width: 50%
+
+The :bolditalic:`Offline data` page has one switch and one button.
+
+.. image:: ../assets/mobile-monitoring-sync-offline-data-3.jpeg
+    :alt: Offline data settings page
+    :width: 50%
+
+* :bolditalic:`Download media while syncing` — when **on** (the default), photos and files
+  are fetched automatically as part of every sync, so your offline copy is always complete.
+  Turn it **off** to keep syncs light and fast — useful on a weak or metered connection — and
+  fetch the media yourself later.
+* :bolditalic:`N photos & files to download` — how many attachments are still missing from
+  this device. The line beneath it, :bolditalic:`N not available on the server`, counts
+  attachments that can never be fetched because the server no longer holds the original file;
+  these are skipped, not retried.
+* :bolditalic:`Download now` — fetches all the pending photos and files immediately, in one
+  go, whatever the switch is set to. Use it when you reach Wi-Fi before heading out. It is
+  disabled while the phone is offline.
+
+.. important::
+    With :bolditalic:`Download media while syncing` **off**, a datapoint's photos are *not*
+    stored on the phone. The app can still show them, but only by streaming from the server,
+    so they appear **only while you are online**. Before you travel out of signal, either
+    leave the switch on or tap :bolditalic:`Download now` while you still have a connection.
 
 
 Where your data goes on the server
@@ -554,6 +615,17 @@ Language
 ========
 
 Switch the application interface language between English and French.
+
+
+============
+Offline data
+============
+
+Controls whether the photos and files attached to downloaded datapoints are cached on this
+device for offline viewing. It holds the :bolditalic:`Download media while syncing` switch
+and a :bolditalic:`Download now` button to fetch pending media on demand. The full
+explanation, including what happens when the switch is off, is under
+:ref:`Monitoring history and offline photos<mobile_offline_data>`.
 
 
 ===========================
