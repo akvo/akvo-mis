@@ -32,6 +32,7 @@ def _materialize_one(filename):
         return
     source = DUMMY_IMAGE_SOURCE
     tmp = f"./tmp/{filename}"
+    downloaded = False
     try:
         resp = requests.get(DUMMY_IMAGE_REMOTE, timeout=15)
         resp.raise_for_status()
@@ -39,9 +40,20 @@ def _materialize_one(filename):
         with open(tmp, "wb") as fh:
             fh.write(resp.content)
         source = tmp
+        downloaded = True
     except requests.RequestException:
         source = DUMMY_IMAGE_SOURCE
-    storage.upload(source, folder="images", filename=filename)
+    try:
+        storage.upload(source, folder="images", filename=filename)
+    finally:
+        # storage.upload copies; the temp download is dead weight once stored.
+        # Leaving it behind piled up copies that --clean never touched and
+        # could exhaust disk over a long stress run.
+        if downloaded:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 
 def materialize_dummy_images(tenant=None):

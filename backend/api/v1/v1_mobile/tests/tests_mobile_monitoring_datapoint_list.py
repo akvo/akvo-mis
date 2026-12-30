@@ -167,6 +167,49 @@ class MobileMonitoringDatapointListTestCase(
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.json()["total"], 2)
 
+    def test_keyset_pagination_is_deletion_safe(self):
+        # 11 more rounds -> 13 completed monitoring rows for this plot/form,
+        # enough to span two pages at the default page_size of 10.
+        extra = [
+            self._make_monitoring(name=f"Round {i}") for i in range(3, 14)
+        ]
+        all_ids = {
+            self.round1.id, self.round2.id, *[e.id for e in extra]
+        }
+        self.assertEqual(len(all_ids), 13)
+
+        token = self._token()
+        res1 = self._get(self.monitoring_form.id, token)
+        body1 = res1.json()
+        self.assertEqual(body1["total"], 13)
+        page1_ids = [row["id"] for row in body1["data"]]
+        self.assertEqual(len(page1_ids), 10)
+        next_cursor = body1["next"]
+        self.assertIsNotNone(next_cursor)
+
+        # A row already returned on page 1 is deleted between requests. Offset
+        # paging would shift the window and skip a page-2 row; keyset must not.
+        FormData.objects.get(id=page1_ids[0]).delete()  # soft delete
+
+        res2 = self.client.get(
+            "/api/v1/device/monitoring-datapoint-list/"
+            f"{self.monitoring_form.id}?last_id={next_cursor}",
+            follow=True,
+            content_type="application/json",
+            **{"HTTP_AUTHORIZATION": f"Bearer {token}"},
+        )
+        body2 = res2.json()
+        page2_ids = [row["id"] for row in body2["data"]]
+        # Page 2 is exactly the surviving rows with id < cursor: the mid-pull
+        # deletion did not shift it, so no row is skipped. next is null (last).
+        self.assertEqual(
+            set(page2_ids), {i for i in all_ids if i < next_cursor}
+        )
+        self.assertIsNone(body2["next"])
+        # Union of both pages covers every row (the deleted one was still seen
+        # on page 1), so a mark-and-sweep would not drop valid history.
+        self.assertEqual(set(page1_ids) | set(page2_ids), all_ids)
+
     def test_pending_excluded(self):
         self._make_monitoring(name="Round 3 pending", is_pending=True)
         token = self._token()

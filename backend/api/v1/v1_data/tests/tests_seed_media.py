@@ -44,8 +44,8 @@ class MaterializeOneTestCase(TestCase):
         with patch(f"{SEED_MEDIA}.storage") as storage, patch(
             f"{SEED_MEDIA}.requests"
         ) as req, patch(f"{SEED_MEDIA}.os.makedirs"), patch(
-            "builtins.open", mock_open()
-        ) as mopen:
+            f"{SEED_MEDIA}.os.remove"
+        ) as remove, patch("builtins.open", mock_open()) as mopen:
             storage.check.return_value = False
             req.get.return_value = resp
             req.RequestException = requests.RequestException
@@ -59,11 +59,13 @@ class MaterializeOneTestCase(TestCase):
                 folder="images",
                 filename=f"{DUMMY_PREFIX}x.jpg",
             )
+            # The temp download is removed after upload so it does not pile up.
+            remove.assert_called_once_with(f"./tmp/{DUMMY_PREFIX}x.jpg")
 
     def test_falls_back_to_bundled_source_when_offline(self):
         with patch(f"{SEED_MEDIA}.storage") as storage, patch(
             f"{SEED_MEDIA}.requests"
-        ) as req:
+        ) as req, patch(f"{SEED_MEDIA}.os.remove") as remove:
             storage.check.return_value = False
             req.RequestException = requests.RequestException
             req.get.side_effect = requests.RequestException("no internet")
@@ -76,6 +78,8 @@ class MaterializeOneTestCase(TestCase):
                 folder="images",
                 filename=f"{DUMMY_PREFIX}x.jpg",
             )
+            # Nothing downloaded, so the bundled source must not be deleted.
+            remove.assert_not_called()
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)

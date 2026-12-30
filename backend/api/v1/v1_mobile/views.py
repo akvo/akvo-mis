@@ -40,7 +40,7 @@ from drf_spectacular.utils import (
     inline_serializer,
 )
 
-from utils.custom_pagination import Pagination
+from utils.custom_pagination import KeysetPagination, Pagination
 from .serializers import (
     MobileAssignmentFormsSerializer,
     MobileApkSerializer,
@@ -976,16 +976,21 @@ def get_monitoring_datapoint_download_list(request, version, form_id):
             "question__question_group__order", "question__order"
         ),
     )
+    # Keyset pagination over the immutable pk (not OFFSET): a full per-form
+    # re-pull feeds the device's mark-and-sweep (D-15), and offset paging would
+    # skip a sibling row if one is deleted between page requests, so the sweep
+    # would delete valid local history. Walking `-id` with `?last_id=` is
+    # unaffected by deletions elsewhere in the set.
     queryset = (
         FormData.objects.for_user(assignment.user)
         .filter(accessible_administration_q(assignment.user))
         .filter(admin_scope)
         .filter(form_id=monitoring_form.pk, is_pending=False)
-        .order_by("-created")
+        .order_by("-id")
         .prefetch_related(answers_prefetch)
     )
 
-    paginator = Pagination()
+    paginator = KeysetPagination()
     instance = paginator.paginate_queryset(queryset, request)
     return paginator.get_paginated_response(
         MobileMonitoringDataPointSerializer(instance, many=True).data
