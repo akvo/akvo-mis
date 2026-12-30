@@ -6,7 +6,7 @@ import * as FileSystem from 'expo-file-system';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Sentry from '@sentry/react-native';
 import MIME_TYPES from '../../lib/mime_types';
-import { resolveLocalMedia } from '../../lib/media-path';
+import { isMissingMedia, resolveLocalMedia } from '../../lib/media-path';
 import useTheme from '../../lib/theme';
 import getStyles from './styles';
 
@@ -19,6 +19,7 @@ const AttachmentView = ({
   reattachLabel = '',
   openLabel = '',
   openFailedText = '',
+  serverMissingText = '',
   isReattaching = false,
   processingLabel = '',
 }) => {
@@ -92,7 +93,14 @@ const AttachmentView = ({
     }
   };
 
-  let content = (
+  // 404/410 from the server (APP-649): the file is gone — show a plain note.
+  const isServerMissing = isMissingMedia(uri);
+
+  let content = isServerMissing ? (
+    <Text style={styles.missingText} testID={`attachment-server-missing-${index}`}>
+      {serverMissingText}
+    </Text>
+  ) : (
     <View style={{ width: '100%' }}>
       <Text
         testID={`text-answer-${index}`}
@@ -108,7 +116,7 @@ const AttachmentView = ({
       />
     </View>
   );
-  if (fileMissing) {
+  if (!isServerMissing && fileMissing) {
     content = (
       <View>
         <Text style={styles.missingText} testID={`attachment-missing-${index}`}>

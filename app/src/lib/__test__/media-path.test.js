@@ -1,5 +1,12 @@
 import * as FileSystem from 'expo-file-system';
-import { isRemoteMedia, localSubDir, localUriFor, resolveLocalMedia } from '../media-path';
+import {
+  MISSING_PREFIX,
+  isMissingMedia,
+  isRemoteMedia,
+  localSubDir,
+  localUriFor,
+  resolveLocalMedia,
+} from '../media-path';
 
 jest.mock('expo-file-system', () => ({
   documentDirectory: 'file:///doc/',
@@ -22,6 +29,15 @@ describe('media-path', () => {
     expect(isRemoteMedia('http://host/other/file_1.jpg')).toBe(false); // not a media dir
     expect(isRemoteMedia(null)).toBe(false);
     expect(isRemoteMedia(42)).toBe(false);
+  });
+
+  it('a missing marker is not remote (never re-downloaded) and is detected as missing', () => {
+    const marked = `${MISSING_PREFIX}${IMG}`;
+    expect(isRemoteMedia(marked)).toBe(false); // excluded from the download/pending set
+    expect(isMissingMedia(marked)).toBe(true);
+    expect(isMissingMedia(IMG)).toBe(false);
+    expect(isMissingMedia('file:///doc/images/x.jpg')).toBe(false);
+    expect(isMissingMedia(null)).toBe(false);
   });
 
   it('localUriFor maps to documentDirectory/<sub>/<basename>, dropping the query', () => {

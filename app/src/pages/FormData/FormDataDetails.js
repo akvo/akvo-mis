@@ -226,6 +226,7 @@ const FormDataDetails = ({ navigation, route }) => {
             retakeLabel={trans.buttonReattachFile}
             loadFailedText={trans.photoLoadFailedText}
             tryAgainLabel={trans.buttonTryAgain}
+            serverMissingText={trans.mediaNotOnServerText}
             onRetake={canRetake ? () => handleReattach(q.id, q.rule) : null}
             isRetaking={retakingKey === q.id}
             processingLabel={trans.compressingImage}
@@ -242,6 +243,7 @@ const FormDataDetails = ({ navigation, route }) => {
           reattachLabel={trans.buttonReattachFile}
           openLabel={trans.openFileButton}
           openFailedText={trans.openFileFailedText}
+          serverMissingText={trans.mediaNotOnServerText}
           onReattach={canRetake ? () => handleReattach(q.id, q.rule) : null}
           isReattaching={retakingKey === q.id}
           processingLabel={trans.compressingImage}
@@ -264,6 +266,7 @@ const FormDataDetails = ({ navigation, route }) => {
           galleryLabel={trans.buttonFromGallery}
           loadFailedText={trans.photoLoadFailedText}
           tryAgainLabel={trans.buttonTryAgain}
+          serverMissingText={trans.mediaNotOnServerText}
           onRetake={isPhoto ? () => handleRetake(q.id) : null}
           onPickGallery={isPhoto ? () => handlePickFromGallery(q.id) : null}
           isRetaking={retakingKey === q.id}

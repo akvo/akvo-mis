@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { Image, Button } from '@rneui/themed';
 import { api } from '../../lib';
-import { isRemoteMedia, resolveLocalMedia } from '../../lib/media-path';
+import { isMissingMedia, isRemoteMedia, resolveLocalMedia } from '../../lib/media-path';
 import useTheme from '../../lib/theme';
 import getStyles from './styles';
 
@@ -28,6 +28,7 @@ const ImageView = ({
   galleryLabel = '',
   loadFailedText = '',
   tryAgainLabel = '',
+  serverMissingText = '',
   isRetaking = false,
   processingLabel = '',
 }) => {
@@ -92,7 +93,15 @@ const ImageView = ({
     setReloadKey((k) => k + 1);
   };
 
-  let content = (
+  // The server returned 404/410 for this file (APP-649): it is gone, not a
+  // connectivity blip, so show a plain "not on server" note and no Try again.
+  const isServerMissing = isMissingMedia(uri);
+
+  let content = isServerMissing ? (
+    <Text style={styles.missingText} testID={`${imageTestID}-server-missing`}>
+      {serverMissingText}
+    </Text>
+  ) : (
     // Keyed on the uri too, so a replacement photo is fetched fresh rather than
     // served from the cached decode of the previous one
     <Image

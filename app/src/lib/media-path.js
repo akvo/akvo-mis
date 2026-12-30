@@ -11,11 +11,21 @@ import * as FileSystem from 'expo-file-system';
 
 const MEDIA_PATHS = ['/images/', '/attachments/'];
 
+// Marker written over a media answer whose file the server returned 404/410 for
+// (APP-649). It wraps the original URL (`missing://<url>`) so the reference is
+// kept — a later full re-pull can re-check it — while `isRemoteMedia` returns
+// false for it, so it is never re-downloaded and never counted as "pending".
+export const MISSING_PREFIX = 'missing://';
+
 // A remote media answer: an http(s) URL under /images/ or /attachments/.
 export const isRemoteMedia = (value) =>
   typeof value === 'string' &&
   /^https?:\/\//.test(value) &&
   MEDIA_PATHS.some((p) => value.includes(p));
+
+// A media answer marked missing-on-server (not downloadable, not retryable).
+export const isMissingMedia = (value) =>
+  typeof value === 'string' && value.startsWith(MISSING_PREFIX);
 
 export const localSubDir = (url) => (url.includes('/attachments/') ? 'attachments' : 'images');
 
