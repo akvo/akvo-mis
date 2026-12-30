@@ -253,6 +253,17 @@ const Home = ({ navigation, route }) => {
     return unsubscribe;
   }, [navigation, getUserForms]);
 
+  // While a sync is running, monitoring rows are inserted continuously but the
+  // card counts/badge only refresh on focus — so progress was only visible by
+  // leaving and returning. Poll the same refresh every 3s during a sync.
+  useEffect(() => {
+    if (!syncLoading && !datapointSyncRunning) {
+      return () => {};
+    }
+    const id = setInterval(getUserForms, 3000);
+    return () => clearInterval(id);
+  }, [syncLoading, datapointSyncRunning, getUserForms]);
+
   useEffect(() => {
     if (!updateDialogVisible) {
       return () => {};
