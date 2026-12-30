@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import * as Sentry from '@sentry/react-native';
 import * as Network from 'expo-network';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -7,7 +8,7 @@ import { BaseLayout, MessageNote, SettingRow, SettingSection } from '../../compo
 import { UIState, UserState, BuildParamsState } from '../../store';
 import { i18n } from '../../lib';
 import useTheme from '../../lib/theme';
-import { crudConfig } from '../../database/crud';
+import { crudConfig, crudUsers } from '../../database/crud';
 import { countMedia, downloadDatapointMedia } from '../../lib/sync-monitoring';
 
 // APP-649 — Offline data. Hosts the "download media while syncing" toggle and an
@@ -34,27 +35,50 @@ const OfflineData = () => {
   });
   const [ran, setRan] = useState(false);
   const [wifiBlocked, setWifiBlocked] = useState(false);
+  // Has the user ever completed a sync? Null = unknown (before first query), so
+  // we don't flash a status line until we know. lastSyncedAt is set on the first
+  // successful sync (Home.js), so a fresh login reads null here.
+  const [hasSynced, setHasSynced] = useState(null);
 
   const refreshCounts = useCallback(async () => {
     try {
-      setCounts(await countMedia(db, userId));
+      const [media, activeUser] = await Promise.all([
+        countMedia(db, userId),
+        crudUsers.getActiveUser(db),
+      ]);
+      setCounts(media);
+      setHasSynced(Boolean(activeUser?.lastSyncedAt));
     } catch (err) {
       Sentry.captureException(err);
     }
   }, [db, userId]);
 
-  useEffect(() => {
-    refreshCounts();
-  }, [refreshCounts]);
+  // Re-tally on every focus, not just first mount: a background/foreground sync
+  // downloads media while this screen is away, so returning to it must reflect
+  // the new on-disk state instead of a stale "N to download".
+  useFocusEffect(
+    useCallback(() => {
+      refreshCounts();
+    }, [refreshCounts]),
+  );
 
   const handleToggle = async (value) => {
     const tinyIntVal = value ? 1 : 0;
+    const prev = downloadMediaOnSync;
+    // Optimistic UI update for a snappy switch...
     BuildParamsState.update((s) => {
       s.downloadMediaOnSync = tinyIntVal;
     });
     try {
       await crudConfig.updateConfig(db, { downloadMediaOnSync: tinyIntVal });
     } catch (err) {
+      // ...but the sync gate reads this value from the DB, not from state. If the
+      // write fails the two would diverge — the toggle shows OFF while a sync
+      // still auto-downloads (it reads the stale DB ON). Revert so the UI never
+      // promises a deferral the gate won't honor.
+      BuildParamsState.update((s) => {
+        s.downloadMediaOnSync = prev;
+      });
       Sentry.captureException(err);
     }
   };
@@ -92,6 +116,17 @@ const OfflineData = () => {
   };
 
   const hasPending = counts.pending > 0;
+  // Three states, not two: "N to download", "all downloaded", and — before the
+  // first sync — "nothing synced yet" (so a fresh login does not claim every
+  // media file is downloaded when none exist). Null hasSynced = still loading.
+  let statusText = '';
+  if (hasPending) {
+    statusText = `${counts.pending} ${trans.offlineMediaPendingText}`;
+  } else if (hasSynced) {
+    statusText = trans.offlineMediaAllDownloaded;
+  } else if (hasSynced === false) {
+    statusText = trans.offlineMediaNoSync;
+  }
   const barPct = progress.total ? Math.round((progress.processed / progress.total) * 100) : 0;
   const showResult = !downloading && ran;
   // Offline: nothing can be fetched, so the button is dead — disable it and say why.
@@ -123,9 +158,7 @@ const OfflineData = () => {
 
           <View style={styles.card}>
             <Text style={[styles.pending, { color: theme.text.primary }]} testID="offline-pending">
-              {hasPending
-                ? `${counts.pending} ${trans.offlineMediaPendingText}`
-                : trans.offlineMediaAllDownloaded}
+              {statusText}
             </Text>
 
             {counts.missing > 0 && (
@@ -194,7 +227,10 @@ const OfflineData = () => {
           </View>
 
           <View style={styles.note}>
-            <MessageNote lines={[trans.offlineDataNote]} testID="offline-data-note" />
+            <MessageNote
+              lines={[downloadMediaOnSync === 1 ? trans.offlineDataNoteOn : trans.offlineDataNote]}
+              testID="offline-data-note"
+            />
           </View>
         </ScrollView>
       </BaseLayout.Content>

@@ -305,8 +305,11 @@ const uiText = {
     offlineMediaSyncDesc: 'Automatically download photos and files during sync',
     offlineMediaPendingText: 'photos & files to download',
     offlineMediaAllDownloaded: 'All media is downloaded',
+    offlineMediaNoSync: 'No data synced yet',
     offlineDownloadNow: 'Download now',
     offlineDownloadingText: 'Downloading…',
+    offlineSyncingDataText: 'Syncing',
+    offlineDownloadingPhotosText: 'Downloading photos',
     offlineDownloadedLabel: 'downloaded',
     offlineMissingLabel: 'not on server',
     offlineFailedLabel: 'failed',
@@ -315,6 +318,8 @@ const uiText = {
     offlineWifiBlockedText: 'Connect to Wi-Fi to download media',
     offlineDataNote:
       'With syncing off, media downloads only when you tap Download now. Deferred photos show only while you are online.',
+    offlineDataNoteOn:
+      'Media downloads automatically during each sync. Tap Download now to fetch any deferred photos right away.',
     checkAppUpdate: 'Check app update',
   },
   fr: {
@@ -619,8 +624,11 @@ const uiText = {
       'Télécharger automatiquement les photos et fichiers pendant la synchronisation',
     offlineMediaPendingText: 'photos et fichiers à télécharger',
     offlineMediaAllDownloaded: 'Tous les médias sont téléchargés',
+    offlineMediaNoSync: 'Aucune donnée synchronisée',
     offlineDownloadNow: 'Télécharger maintenant',
     offlineDownloadingText: 'Téléchargement…',
+    offlineSyncingDataText: 'Synchronisation',
+    offlineDownloadingPhotosText: 'Téléchargement des photos',
     offlineDownloadedLabel: 'téléchargés',
     offlineMissingLabel: 'absents du serveur',
     offlineFailedLabel: 'échoués',
@@ -629,6 +637,8 @@ const uiText = {
     offlineWifiBlockedText: 'Connectez-vous au Wi-Fi pour télécharger les médias',
     offlineDataNote:
       "Lorsque la synchronisation des médias est désactivée, les médias ne se téléchargent qu'en appuyant sur Télécharger maintenant. Les photos différées ne s'affichent que lorsque vous êtes en ligne.",
+    offlineDataNoteOn:
+      'Les médias se téléchargent automatiquement à chaque synchronisation. Appuyez sur Télécharger maintenant pour récupérer immédiatement les photos différées.',
     checkAppUpdate: 'Vérifier les mises à jour',
   },
 };

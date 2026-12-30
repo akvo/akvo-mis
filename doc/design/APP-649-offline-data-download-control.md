@@ -135,6 +135,28 @@ same work runs **inline** so the download still happens — just without survivi
 completes, e.g. APP-648 dummy photos). **Decision**: surface `missing` as a separate
 "N not available on the server" line so the pending count does not look permanently stuck.
 
+### D-8: Pending keys off the file on disk, not the answer string (post-release)
+`countMedia` originally counted an answer as pending whenever its json value was still an
+`http://` URL. But a registration re-pull rewrites each answer **straight from the server**
+([sync-datapoints.js](../../app/src/lib/sync-datapoints.js) `updateByUUID`, `json: answers`),
+clobbering an already-rewritten `file://` path back to the server URL — even though the photo
+is on disk. Counting the URL alone left the screen stuck on "N photos & files to download"
+with every file already present. **Decision** (2026-12-30): `countMedia` stats the
+deterministic local path for each remote media answer and counts it pending **only if the
+file is absent**. This mirrors the display resolver (`resolveLocalMedia`) and the downloader
+(`downloadMediaFile`), whose single source of truth is also the file on disk
+([APP-649 offline photo reliability](APP-649-offline-photo-reliability.md) Pillar 1).
+
+### D-9: The toggle must persist before the UI claims it (post-release)
+The sync gate reads `downloadMediaOnSync` from the **DB**, not from `BuildParamsState`.
+`handleToggle` updated the in-memory store optimistically (snappy switch) and wrote the DB
+after. If that write failed or lagged, the toggle showed **OFF while the gate still read ON**,
+so a sync kept auto-downloading media — the reported "toggle off is not working". On-device
+tracing confirmed the gate itself was correct (`cfg.downloadMediaOnSync=0 → gateAllowed=false`);
+the defect was the UI/DB divergence. **Decision** (2026-12-30): on a write failure, **revert**
+the optimistic `BuildParamsState` update so the toggle can never promise a deferral the
+DB-backed gate will not honour. UI and gate stay in lockstep.
+
 ---
 
 ## 6. UI
@@ -157,13 +179,22 @@ Offline data
         deferred photos show only while you are online.
 ```
 
-- Pending count 0 → show "All media downloaded", disable the button.
+- **Three status states, not two** (post-release): before the first sync the screen shows
+  **"No data synced yet"** (keyed off `users.lastSyncedAt`, null until the first successful
+  sync), so a fresh login does not claim every media file is downloaded when none exist.
+  After a sync: pending > 0 → "N photos & files to download"; pending 0 → "All media is
+  downloaded", button disabled.
+- The count **re-tallies on screen focus** (`useFocusEffect`), not only on mount — a
+  background/foreground sync downloads media while the screen is away, so returning to it must
+  reflect the new on-disk state instead of a stale count.
+- The footer note **reflects the toggle**: ON → "Media downloads automatically during each
+  sync…"; OFF → "With syncing off, media downloads only when you tap Download now…".
 - The determinate bar shows **only while a download is running**; the result line replaces it
   when done.
 - Device offline → button disabled + an "offline" hint (nothing can be fetched).
 - On cellular with Sync Wi-Fi on → "Connect to Wi-Fi to download" (D-3).
 - New i18n keys (en + fr) for the title, toggle label/description, pending/missing/empty/wifi
-  messages and the result labels.
+  messages, the toggle-aware note variants, the "No data synced yet" line and the result labels.
 
 ---
 
@@ -227,6 +258,25 @@ flowchart TD
 - Per-form or per-assignment media selection (download only form X's photos). Future, if asked.
 - A download schedule / "only at night". Future.
 - Deleting already-downloaded media to reclaim space (separate storage-management feature).
+
+---
+
+## 11. Post-release fixes (2026-12-30)
+
+Found and fixed during device verification of the shipped feature:
+
+| Fix | Detail |
+|---|---|
+| **Keyset pagination client** | Stage A (`fetchMonitoringDatapointsPageByPage`) still paged `?page=N` and read `current`/`total_page`, but the backend endpoint had moved to keyset pagination (`?last_id=`, `{ data, next, total }`). The missing fields made `page = NaN + 1`, an **infinite `?page=NaN` loop** that pegged the CPU and never advanced. Rewritten to the keyset contract, with an anti-loop guard that stops if the cursor fails to decrease. (Endpoint is APP-631's; client fixed here.) |
+| **Media download timeout** | `downloadMediaFile` wraps each transfer in a 60 s cancellable timeout (`createDownloadResumable` + `Promise.race`), so a flapping link turns into a transient per-file error instead of hanging Stage B (and the foreground-service notification) forever. Added axios request timeouts (30 s default, 120 s for the multipart photo upload). |
+| **Notification** | One foreground notification spans two very different-scaled stages, so it shows a **percentage per stage** and throttles `updateNotification` to actual text changes (Stage A fired hundreds of updates/sec for the same string). |
+| **`countMedia` disk-truth** | See **D-8** — pending now keys off the file on disk, not the answer string. |
+| **Toggle UI/DB consistency** | See **D-9** — `handleToggle` reverts the optimistic UI if the DB write fails, fixing "toggle off still auto-downloads". |
+
+Device-verified 2026-12-30: with the toggle OFF, an on-screen trace confirmed
+`cfg.downloadMediaOnSync = 0 (number) → gateAllowed = false`; the sync pulled answer data
+only and left media deferred ("N photos & files to download", Download now enabled), and
+turning it ON resumed automatic download.
 
 ---
 

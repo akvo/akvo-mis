@@ -133,3 +133,13 @@ YAGNI held. On-demand/deferred download and a visible progress bar later arrived
 through the toggle in
 [APP-649 offline data download control](APP-649-offline-data-download-control.md),
 still without a dedicated queue table.
+
+### Follow-up (2026-12-30): the counter now obeys the same rule
+
+The Offline-data **counter** (`countMedia`) had kept the old json-string test — it counted an
+answer as pending whenever its value was still an `http://` URL. That reintroduced the very
+coupling Pillar 1 removed: a registration re-pull rewrites the answer back to the server URL
+even though the file is on disk, so the screen read "N to download" with everything present.
+`countMedia` now stats the deterministic local path and counts pending **iff the file is
+absent** — the same single source of truth (the file on disk) that the display resolver uses.
+See D-8 in [the download-control doc](APP-649-offline-data-download-control.md).

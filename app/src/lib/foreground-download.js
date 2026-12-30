@@ -1,7 +1,7 @@
 import BackgroundService from 'react-native-background-actions';
 import * as Sentry from '@sentry/react-native';
-import { crudConfig } from '../database/crud';
 import { downloadDatapointMedia, syncMonitoringDatapoints } from './sync-monitoring';
+import { autoMediaDownloadAllowed } from './media-gate';
 import { DatapointSyncState, UIState } from '../store';
 import i18n from './i18n';
 
@@ -31,10 +31,23 @@ const notificationOptions = (trans) => ({
 });
 
 const buildTask = (db, userId, trans) => async () => {
-  const setDesc = (processed, total) => {
-    BackgroundService.updateNotification({
-      taskDesc: `${trans.offlineDownloadingText} ${processed}/${total}`,
-    }).catch(() => {});
+  // One notification, two very differently-scaled stages (datapoints of the
+  // current form vs photos). Showing a percentage keeps the figure meaningful
+  // and comparable across both, instead of a raw count whose denominator keeps
+  // changing — a Stage-A "946/21" used to read as an inverted fraction.
+  // Only push the notification when the visible text actually changes. Stage A
+  // fires a progress callback per datapoint (hundreds per form); without this
+  // the service re-notifies many times a second for the same "… 42%" string,
+  // burning CPU for no visible change.
+  let lastDesc = null;
+  const setDesc = (label, processed, total) => {
+    const pct = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;
+    const desc = `${label} ${pct}%`;
+    if (desc === lastDesc) {
+      return;
+    }
+    lastDesc = desc;
+    BackgroundService.updateNotification({ taskDesc: desc }).catch(() => {});
   };
 
   // Stage A: monitoring datapoint JSON.
@@ -51,19 +64,23 @@ const buildTask = (db, userId, trans) => async () => {
         }
       });
     },
-    onFormProgress: (formId, processed, total) => {
+    onFormProgress: (formId, processed, total, formName) => {
       DatapointSyncState.update((s) => {
         s.formProgress[formId] = { total, processed };
       });
-      setDesc(processed, total);
+      const label = `${trans.offlineSyncingDataText} ${formName || ''}`.trim();
+      setDesc(label, processed, total);
     },
   });
 
-  // Stage B: photos/attachments — skipped when the user deferred media (Offline
-  // data setting); `!== 0` keeps a missing column (pre-migration) downloading.
-  const cfg = await crudConfig.getConfig(db);
-  if (cfg?.downloadMediaOnSync !== 0) {
-    await downloadDatapointMedia(db, userId, (processed, total) => setDesc(processed, total));
+  // Stage B: photos/attachments — this is an AUTOMATIC download, so it honors
+  // both the Offline data toggle and the Wi-Fi-only preference. (The manual
+  // "Download now" in Settings calls downloadDatapointMedia directly and is not
+  // gated, because the user asked for it explicitly.)
+  if (await autoMediaDownloadAllowed(db)) {
+    await downloadDatapointMedia(db, userId, (processed, total) =>
+      setDesc(trans.offlineDownloadingPhotosText, processed, total),
+    );
   }
 };
 

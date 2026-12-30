@@ -247,6 +247,27 @@ const dataPointsQuery = () => ({
     return res;
   },
   /**
+   * Merge a few keys into a row's json, re-reading the current value first so a
+   * concurrent write to the row's OTHER keys is preserved. Used by the media
+   * drain to write back only the keys it rewrote (local file:// paths / missing
+   * markers), rather than a stale whole-answers snapshot that could revert newer
+   * answers pulled by a monitoring sync running at the same time.
+   */
+  mergeAnswers: async (db, id, updates) => {
+    if (!updates || !Object.keys(updates).length) {
+      return false;
+    }
+    const row = await sql.getFirstRow(db, 'datapoints', { id });
+    const current = row?.json ? JSON.parse(row.json.replace(/''/g, "'")) : {};
+    const merged = { ...current, ...updates };
+    return sql.updateRow(
+      db,
+      'datapoints',
+      { id },
+      { json: JSON.stringify(merged).replace(/'/g, "''") },
+    );
+  },
+  /**
    * Answers for a handful of datapoints, by local row id.
    *
    * GEO-006 D-5 keeps coordinates out of `geometry_index`, so GEO-007 reads them back from here
@@ -327,6 +348,42 @@ const dataPointsQuery = () => ({
       );
       return existing.id;
     }
+    // Upgrade reconciliation: before this feature a device's own synced
+    // monitoring rounds were stored with dataId NULL (the column did not exist).
+    // On the first full pull they would otherwise be re-inserted as downloaded
+    // twins — duplicates, with the originals never swept (the sweep spares
+    // locallyCreated = 1). Adopt one such orphan for this plot+form instead:
+    // stamp it with the server dataId and turn it into a downloaded row. Rounds
+    // of one plot share uuid+form and the server content overwrites it anyway,
+    // so which orphan maps to which round does not matter — only that we never
+    // create more rows than the server has.
+    const orphan = await sql.safeGetFirstRow(
+      db,
+      `SELECT id FROM datapoints
+        WHERE uuid = ? AND form = ? AND dataId IS NULL
+          AND locallyCreated = 1 AND submitted = 1 AND syncedAt IS NOT NULL
+        ORDER BY id ASC LIMIT 1`,
+      [uuid, form],
+      'upsertMonitoringByDataId.adoptOrphan',
+    );
+    if (orphan) {
+      await sql.updateRow(
+        db,
+        'datapoints',
+        { id: orphan.id },
+        {
+          dataId,
+          name,
+          json: jsonVal,
+          locallyCreated: 0,
+          syncedAt: syncedAt || new Date().toISOString(),
+          ...(administrationId ? { administrationId } : {}),
+          ...(geo ? { geo } : {}),
+          ...(repeats ? { repeats } : {}),
+        },
+      );
+      return orphan.id;
+    }
     return sql.insertRow(db, 'datapoints', {
       dataId,
       uuid,
@@ -385,21 +442,29 @@ const dataPointsQuery = () => ({
     return (doomed || []).map((r) => r.json);
   },
   /**
-   * Downloaded rows (registration AND monitoring) that still hold a remote
-   * (http) media value in their answers — the implicit photo-download queue
-   * (APP-631 Stage B). Not scoped to child forms: registration datapoints carry
-   * photos too, and without this their images only ever load online. Keying off
-   * the json keeps the queue resumable with no extra table: a row drops out once
-   * every media value is rewritten to a local file:// path.
+   * Settled rows (registration AND monitoring) that still hold a remote (http)
+   * media value in their answers — the implicit photo-download queue (APP-631
+   * Stage B). Includes BOTH server-downloaded rows (locallyCreated = 0) AND the
+   * user's OWN synced submissions (locallyCreated = 1, syncedAt set): after an
+   * upload the local photo files are deleted and a later full sync rewrites the
+   * answers to server http URLs, so without this a collector cannot view their
+   * own submitted photos offline. Drafts (submitted = 0) and pending uploads
+   * (syncedAt NULL) are excluded — their files are still local. Not scoped to
+   * child forms: registration datapoints carry photos too. Keying off the json
+   * keeps the queue resumable with no extra table: a row drops out once every
+   * media value is rewritten to a local file:// path.
    */
   selectDownloadedRemoteMedia: async (db, user) =>
     sql.safeExecuteQuery(
       db,
       `SELECT id, json
          FROM datapoints
-        WHERE locallyCreated = 0
-          AND user = ?
-          AND json LIKE '%http%'`,
+        WHERE user = ?
+          AND json LIKE '%http%'
+          AND (
+            locallyCreated = 0
+            OR (submitted = 1 AND syncedAt IS NOT NULL)
+          )`,
       [user],
       'selectDownloadedRemoteMedia',
     ),

@@ -20,6 +20,7 @@ import {
   markFormGeometryReady,
 } from './geometry-index-writer';
 import { downloadDatapointMedia, syncMonitoringDatapoints } from './sync-monitoring';
+import { autoMediaDownloadAllowed } from './media-gate';
 import notification from './notification';
 import cascades from './cascades';
 import crudJobs from '../database/crud/crud-jobs';
@@ -219,6 +220,10 @@ const handleOnUploadFiles = async (
       type: fileType,
     });
     return api.post(apiURL, formData, {
+      // A photo/attachment can be several MB; on a slow link the 30s default
+      // (see api.js config) would abort a legitimately-in-progress upload.
+      // ponytail: 2 min per file; raise only if real-world uploads need longer.
+      timeout: 120000,
       headers: {
         Accept: 'application/json',
         'Content-Type': 'multipart/form-data',
@@ -731,12 +736,12 @@ const syncDatapointsBackground = async () => {
       } catch (err) {
         Sentry.captureException(err);
       }
-      // Stage B: photos/attachments. Respects the Offline data setting — when the
-      // user defers media, the background net must not re-download behind their
-      // back. `!== 0` keeps a missing column (pre-migration) downloading.
+      // Stage B: photos/attachments. Automatic, so it honors both the Offline
+      // data toggle and the Wi-Fi-only preference — media is the heavy part of a
+      // sync, and the background net must not pull it behind the user's back or
+      // over cellular. The manual "Download now" bypasses this gate.
       try {
-        const mediaCfg = await crudConfig.getConfig(db);
-        if (mediaCfg?.downloadMediaOnSync !== 0) {
+        if (await autoMediaDownloadAllowed(db)) {
           await downloadDatapointMedia(db, session.id);
         }
       } catch (err) {

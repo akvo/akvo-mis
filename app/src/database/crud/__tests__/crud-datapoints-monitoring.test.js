@@ -176,6 +176,54 @@ test('markSynced stamps the server id into dataId when provided', async () => {
   expect(row.syncedAt).toBeTruthy();
 });
 
+test('a pre-existing own synced round (dataId NULL) is adopted on first pull, not duplicated', async () => {
+  // A round submitted + synced by a PRIOR app version: own row, synced, no
+  // dataId (the column did not exist then).
+  const ownId = await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Legacy round',
+    submitted: 1,
+    locallyCreated: 1,
+    json: { 101: 'v' },
+  });
+  await crudDataPoints.markSynced(db, ownId); // syncedAt set, dataId stays NULL
+
+  // The first full pull returns that same round from the server (with its id).
+  await upsertRound(6001, 'Legacy round');
+
+  // Adopted in place: still ONE row, now a downloaded row carrying the server id
+  // (instead of a second, duplicate downloaded twin).
+  expect(await countMonitoringRows()).toBe(1);
+  const row = await crudDataPoints.selectDataPointById(db, { id: ownId });
+  expect(row.dataId).toBe(6001);
+  expect(row.locallyCreated).toBe(0);
+});
+
+test('adoption consumes one orphan per round; extra server rounds insert new rows', async () => {
+  // One legacy orphan, two server rounds for the same plot.
+  const ownId = await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Legacy',
+    submitted: 1,
+    locallyCreated: 1,
+    json: { 101: 'v' },
+  });
+  await crudDataPoints.markSynced(db, ownId);
+
+  await upsertRound(6001, 'Round A');
+  await upsertRound(6002, 'Round B');
+
+  // One adopted, one inserted — exactly two rows, no duplicate of the orphan.
+  expect(await countMonitoringRows()).toBe(2);
+  const adopted = await crudDataPoints.selectDataPointById(db, { id: ownId });
+  expect([6001, 6002]).toContain(adopted.dataId);
+  expect(adopted.locallyCreated).toBe(0);
+});
+
 test('selectDownloadedRemoteMedia returns downloaded rows (registration + monitoring) with http media', async () => {
   // Downloaded monitoring row WITH a remote photo.
   await upsertRound(5001, 'With photo', {
@@ -201,4 +249,73 @@ test('selectDownloadedRemoteMedia returns downloaded rows (registration + monito
   const values = rows.flatMap((r) => Object.values(JSON.parse(r.json)));
   expect(values).toContain('https://example.com/images/well.jpg');
   expect(values).toContain('https://example.com/images/reg.jpg');
+});
+
+test('selectDownloadedRemoteMedia includes the user own synced submissions, not drafts or pending', async () => {
+  // Own submission, synced, now holding server http media (local originals are
+  // deleted after upload and a later sync rewrites the answers to server URLs).
+  // Without this it can never be viewed offline again.
+  const syncedId = await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Mine synced',
+    submitted: 1,
+    locallyCreated: 1,
+    json: { 310: 'https://example.com/images/mine.jpg' },
+  });
+  await crudDataPoints.markSynced(db, syncedId, 7777);
+
+  // A draft (submitted = 0) — excluded.
+  await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Draft',
+    submitted: 0,
+    locallyCreated: 1,
+    json: { 310: 'https://example.com/images/draft.jpg' },
+  });
+
+  // A pending upload (own, submitted, NOT yet synced) — excluded; files still local.
+  await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Pending',
+    submitted: 1,
+    locallyCreated: 1,
+    json: { 310: 'https://example.com/images/pending.jpg' },
+  });
+
+  const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, USER);
+  const values = rows.flatMap((r) => Object.values(JSON.parse(r.json)));
+  expect(values).toContain('https://example.com/images/mine.jpg');
+  expect(values).not.toContain('https://example.com/images/draft.jpg');
+  expect(values).not.toContain('https://example.com/images/pending.jpg');
+});
+
+test('mergeAnswers rewrites only the given keys, preserving a concurrent update to others', async () => {
+  const id = await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Row',
+    submitted: 1,
+    locallyCreated: 0,
+    json: { 101: 'original', 310: 'https://example.com/images/a.jpg' },
+  });
+  // A concurrent writer corrects a NON-media answer after the media drain read
+  // its snapshot but before it writes back.
+  await crudDataPoints.updateJson(db, id, {
+    101: 'corrected',
+    310: 'https://example.com/images/a.jpg',
+  });
+  // The drain merges only the media key it rewrote.
+  await crudDataPoints.mergeAnswers(db, id, { 310: 'file:///local/a.jpg' });
+
+  const row = await crudDataPoints.selectDataPointById(db, { id });
+  // selectDataPointById returns json already parsed.
+  expect(row.json['310']).toBe('file:///local/a.jpg'); // media rewritten
+  expect(row.json['101']).toBe('corrected'); // concurrent update NOT clobbered
 });
