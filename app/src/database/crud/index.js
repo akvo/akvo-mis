@@ -1,5 +1,5 @@
 import crudConfig from './crud-config';
-import crudDataPoints from './crud-datapoints';
+import crudDataPoints, { parseAnswers } from './crud-datapoints';
 import crudForms from './crud-forms';
 import crudGeometryIndex from './crud-geometry-index';
 import crudJobs from './crud-jobs';
@@ -9,6 +9,7 @@ import crudUsers from './crud-users';
 
 export {
   crudDataPoints,
+  parseAnswers,
   crudForms,
   crudUsers,
   crudConfig,

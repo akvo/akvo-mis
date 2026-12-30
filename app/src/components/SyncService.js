@@ -41,6 +41,10 @@ const SyncService = () => {
   const onSyncLockRef = useRef(false);
   const onSyncDirtyRef = useRef(false);
   const syncFailureCount = useRef(0);
+  // Guards the fire-and-forget media download so a second sync does not start a
+  // concurrent pass. The downloads are idempotent (skip files already on disk),
+  // so this only avoids wasted work, not corruption.
+  const mediaDownloadRef = useRef(false);
 
   const onSync = useCallback(async () => {
     if (onSyncLockRef.current) {
@@ -538,8 +542,20 @@ const SyncService = () => {
           });
         },
       });
-      // Stage B: photos/attachments for offline viewing (resumable, idempotent).
-      await downloadDatapointMedia(db, userId);
+      // Stage B: photos/attachments for offline viewing. Fire-and-forget — the
+      // media tail can be minutes on a large monitoring set, and the display now
+      // resolves a downloaded file on its own (APP-649), so blocking the sync on
+      // it only pins the UI for no benefit. Resumable + idempotent: anything this
+      // pass does not finish is retried by the next sync and the OS background
+      // task. Guarded so overlapping syncs do not run concurrent passes.
+      if (!mediaDownloadRef.current) {
+        mediaDownloadRef.current = true;
+        downloadDatapointMedia(db, userId)
+          .catch((error) => Sentry.captureException(error))
+          .finally(() => {
+            mediaDownloadRef.current = false;
+          });
+      }
     } catch (error) {
       Sentry.captureException(error);
     } finally {
@@ -557,9 +573,12 @@ const SyncService = () => {
     syncLockRef.current = true;
 
     try {
-      // Prevent premature success statusBar from syncFormSubmission
+      // Prevent premature success statusBar from syncFormSubmission. `syncing`
+      // spans the whole sequence (cleared only in finally); `inProgress` is a
+      // per-phase flag that Phase 2 clears before the monitoring pull.
       DatapointSyncState.update((s) => {
         s.inProgress = true;
+        s.syncing = true;
       });
 
       // Phase 1: Upload submitted datapoints
@@ -624,6 +643,11 @@ const SyncService = () => {
       });
     } finally {
       syncLockRef.current = false;
+      // Always clears, even if a phase threw — so the button can never strand
+      // in the "syncing" state (fixes the stuck spinner on a second tap).
+      DatapointSyncState.update((s) => {
+        s.syncing = false;
+      });
     }
   }, [onSync, onSyncDataPoint, onSyncMonitoring]);
 

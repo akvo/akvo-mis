@@ -44,6 +44,14 @@ const Home = ({ navigation, route }) => {
   const [syncDisabled, setSyncDisabled] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
 
+  // Disable the sync button for the WHOLE sync sequence. `syncing` is owned by
+  // SyncService.runSyncSequence (start → finally), so it spans registration
+  // upload/download AND the monitoring pull + photo download that follow —
+  // unlike `inProgress`, which a single phase clears mid-sequence, re-enabling
+  // the button while monitoring is still downloading and letting a second tap
+  // strand the state. A selector re-renders on every value, so it also catches a
+  // sync already running at mount or started by SyncService's own job pickup.
+  const datapointSyncRunning = DatapointSyncState.useState((s) => s.syncing);
   const locationIsGranted = UserState.useState((s) => s.locationIsGranted);
   const gpsAccuracyLevel = BuildParamsState.useState((s) => s.gpsAccuracyLevel);
   const gpsInterval = BuildParamsState.useState((s) => s.gpsInterval);
@@ -375,7 +383,7 @@ const Home = ({ navigation, route }) => {
         UIState.update((s) => {
           s.triggerSync = false;
         });
-        if (!syncLoading && !syncDisabled && isOnline) {
+        if (!syncLoading && !datapointSyncRunning && !syncDisabled && isOnline) {
           handleOnSync();
         }
       },
@@ -439,7 +447,7 @@ const Home = ({ navigation, route }) => {
       <SyncButton
         pending={pendingCount}
         online={isOnline}
-        syncing={syncLoading}
+        syncing={syncLoading || datapointSyncRunning}
         onPress={handleOnSync}
       />
       <ConfirmDialog

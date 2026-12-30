@@ -561,8 +561,9 @@ export const defineSyncFormVersionTask = () =>
  */
 const syncDatapointsBackground = async () => {
   const db = await openDatabase();
+  let session;
   try {
-    const session = await crudUsers.getActiveUser(db);
+    session = await crudUsers.getActiveUser(db);
     if (!session?.token) {
       return;
     }
@@ -708,20 +709,25 @@ const syncDatapointsBackground = async () => {
     }
 
     formCache.clear();
-
-    // Best-effort top-up of the photo queue (APP-631 Stage B) for every
-    // downloaded datapoint, registration and monitoring alike. The full answer
-    // re-pull stays foreground-only (OQ-3); here we only drain photos, which is
-    // resumable and idempotent (skip-if-exists), so a killed run just continues
-    // next time. Isolated so a media failure never fails the registration sync.
-    try {
-      await downloadDatapointMedia(db, session.id);
-    } catch (err) {
-      Sentry.captureException(err);
-    }
   } catch (err) {
     Sentry.captureException(err);
   } finally {
+    // APP-649: drain photos/attachments on EVERY background tick, independent of
+    // the registration-sync job above. In the common steady state (registration
+    // synced, no active job) that job logic returns early, so the monitoring
+    // photos never got a background drain and offline photos depended entirely on
+    // the foreground fire-and-forget download — which dies the moment the app is
+    // backgrounded or goes offline mid-batch. Draining here makes the OS-scheduled
+    // task the safety net: resumable + idempotent (skip-if-exists), so each ~15-min
+    // tick makes progress until every synced photo is on disk, across app restarts
+    // and offline gaps. Isolated so a media failure never fails the sync task.
+    if (session?.id) {
+      try {
+        await downloadDatapointMedia(db, session.id);
+      } catch (err) {
+        Sentry.captureException(err);
+      }
+    }
     await db.closeAsync();
   }
 };

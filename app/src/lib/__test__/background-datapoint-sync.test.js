@@ -2,6 +2,7 @@ import * as TaskManager from 'expo-task-manager';
 import { defineSyncDatapointBackgroundTask } from '../background-task';
 import { crudForms, crudSyncQueue, crudUsers } from '../../database/crud';
 import { formsOwingFullPull, markFormGeometryReady } from '../geometry-index-writer';
+import { downloadDatapointMedia } from '../sync-monitoring';
 import crudJobs from '../../database/crud/crud-jobs';
 import {
   completeDatapointSync,
@@ -43,6 +44,9 @@ jest.mock('../geometry-index-writer', () => ({
   formsOwingFullPull: jest.fn(),
   markFormGeometryComplete: jest.fn(),
   markFormGeometryReady: jest.fn(),
+}));
+jest.mock('../sync-monitoring', () => ({
+  downloadDatapointMedia: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('../api', () => ({ setToken: jest.fn() }));
 jest.mock('../notification', () => ({}));
@@ -91,6 +95,19 @@ describe('background datapoint sync with a complete queue', () => {
     geometryIndexNeedsFullPull.mockResolvedValue(false);
     await runTask();
     expect(completeDatapointSync).toHaveBeenCalledWith(expect.anything(), job, { full: false });
+  });
+
+  /**
+   * APP-649: the steady state (registration synced, no active job) returns early
+   * before the old media drain, so monitoring photos never got a background pull.
+   * The drain now runs on every tick regardless, so offline photos complete across
+   * app restarts even when nothing else is syncing.
+   */
+  it('drains media on every tick even with no active sync job', async () => {
+    crudJobs.getActiveJob.mockResolvedValue(null);
+    await runTask();
+    expect(fetchFormDatapointsPageByPage).not.toHaveBeenCalled();
+    expect(downloadDatapointMedia).toHaveBeenCalledWith(expect.anything(), 1);
   });
 
   it('continues an incomplete form in the mode its pull started in', async () => {

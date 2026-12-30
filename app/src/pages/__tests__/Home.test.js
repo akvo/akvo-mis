@@ -276,4 +276,36 @@ describe('Homepage', () => {
 
     expect(DatapointSyncState.getRawState().inProgress).toBeFalsy();
   });
+
+  // APP-649 — the button stays disabled for the WHOLE sequence. `inProgress` is
+  // cleared when registration finishes, but monitoring is still downloading, so
+  // the button must track `syncing` (owned start→finally) and not re-enable here.
+  it('disables the sync button while syncing even after inProgress clears', async () => {
+    act(() => {
+      UserState.update((s) => {
+        s.id = 1;
+        s.syncWifiOnly = 0;
+      });
+      UIState.update((s) => {
+        s.online = true;
+      });
+      DatapointSyncState.update((s) => {
+        s.syncing = true;
+        s.inProgress = false;
+      });
+    });
+
+    const { getByTestId } = render(<HomePage navigation={mockNavigation} />);
+
+    await waitFor(() => {
+      expect(getByTestId('home-sync-button').props.accessibilityState.disabled).toBe(true);
+    });
+    expect(getByTestId('home-sync-spinner')).toBeDefined();
+
+    act(() => {
+      DatapointSyncState.update((s) => {
+        s.syncing = false;
+      });
+    });
+  });
 });

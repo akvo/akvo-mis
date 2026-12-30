@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/react-native';
 import * as FileSystem from 'expo-file-system';
-import { crudDataPoints, crudForms } from '../database/crud';
-import sql from '../database/sql';
+import { crudDataPoints, crudForms, parseAnswers } from '../database/crud';
 import api from './api';
+import { isRemoteMedia, localSubDir, localUriFor } from './media-path';
 
 /**
  * APP-631 — full ("naked") monitoring sync (mobile Task 2).
@@ -21,19 +21,6 @@ import api from './api';
 const MONITORING_PAGE_SIZE = 100;
 // Mirror the upload path's UPLOAD_CONCURRENCY: a few parallel downloads, not a flood.
 const MEDIA_CONCURRENCY = 3;
-const MEDIA_PATHS = ['/images/', '/attachments/'];
-
-const isRemoteMedia = (value) =>
-  typeof value === 'string' &&
-  /^https?:\/\//.test(value) &&
-  MEDIA_PATHS.some((p) => value.includes(p));
-
-const localSubDir = (url) => (url.includes('/attachments/') ? 'attachments' : 'images');
-
-const localUriFor = (url) => {
-  const base = url.split('/').pop().split('?')[0];
-  return `${FileSystem.documentDirectory}${localSubDir(url)}/${base}`;
-};
 
 const chunk = (items, size) =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
@@ -55,8 +42,18 @@ const downloadMediaFile = async (url) => {
   await ensureDir(sub);
   const localUri = localUriFor(url);
   const { exists } = await FileSystem.getInfoAsync(localUri);
-  if (!exists) {
-    await FileSystem.downloadAsync(url, localUri);
+  if (exists) {
+    return localUri;
+  }
+  // downloadAsync does NOT reject on an HTTP error — a missing file served as a
+  // 404 (or an unreachable host) still writes its error body to localUri. Left
+  // unchecked that broken file is stored as the answer AND satisfies the
+  // exists-check above, so it is never retried. Reject on non-2xx, delete the
+  // partial file, and keep the remote URL so the next sync tries again.
+  const { status } = await FileSystem.downloadAsync(url, localUri);
+  if (status < 200 || status >= 300) {
+    await FileSystem.deleteAsync(localUri, { idempotent: true }).catch(() => null);
+    throw new Error(`media download failed (${status}) for ${url}`);
   }
   return localUri;
 };
@@ -89,7 +86,7 @@ export const fetchMonitoringDatapointsPageByPage = async (backendFormId, onPageR
 const cleanupSweptMedia = async (db, jsonStrings) => {
   await (jsonStrings || []).reduce(async (prev, raw) => {
     await prev;
-    const answers = crudDataPoints.parseAnswers(raw);
+    const answers = parseAnswers(raw);
     if (!answers) {
       return;
     }
@@ -168,22 +165,6 @@ export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
         keepDataIds: seenDataIds,
       });
       await cleanupSweptMedia(db, sweptJson);
-
-      if (__DEV__) {
-        // Dev-only reconciliation trace: confirms a re-sync converges (pulled ==
-        // server set, swept == stale generations dropped, total == on-device rows).
-        const counted = await sql.safeExecuteQuery(
-          db,
-          `SELECT COUNT(*) AS total FROM datapoints WHERE form = ?`,
-          [form.id],
-          'syncMonitoringDatapoints.count',
-        );
-        const onDeviceTotal = counted?.[0]?.total ?? '?';
-        console.warn(
-          `[sync-monitoring] ${form.name || form.formId}: ` +
-            `pulled ${processed} / swept ${sweptJson.length} / total ${onDeviceTotal}`,
-        );
-      }
     } catch (error) {
       Sentry.captureMessage(`[sync-monitoring] form ${form.formId} sync failed`);
       Sentry.captureException(error);
@@ -202,11 +183,13 @@ export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
 export const downloadDatapointMedia = async (db, user) => {
   const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, user);
   if (!rows?.length) {
-    return;
+    return { rows: 0, downloaded: 0, failed: 0 };
   }
+  let downloaded = 0;
+  let failed = 0;
   await rows.reduce(async (prevRow, row) => {
     await prevRow;
-    const answers = crudDataPoints.parseAnswers(row.json);
+    const answers = parseAnswers(row.json);
     if (!answers) {
       return;
     }
@@ -222,7 +205,9 @@ export const downloadDatapointMedia = async (db, user) => {
           try {
             answers[key] = await downloadMediaFile(url);
             changed = true;
+            downloaded += 1;
           } catch (error) {
+            failed += 1;
             Sentry.captureMessage(`[sync-monitoring] media download failed: ${url}`);
             Sentry.captureException(error);
           }
@@ -233,4 +218,5 @@ export const downloadDatapointMedia = async (db, user) => {
       await crudDataPoints.updateJson(db, row.id, answers);
     }
   }, Promise.resolve());
+  return { rows: rows.length, downloaded, failed };
 };

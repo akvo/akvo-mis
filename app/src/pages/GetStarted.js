@@ -8,6 +8,9 @@ import {
   TextInput,
   StatusBar,
   Dimensions,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -65,24 +68,37 @@ const GetStarted = ({ navigation }) => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.bg.surfacePrimary }]}>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: theme.bg.surfacePrimary }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <StatusBar
         barStyle={theme.statusBar.style === 'light' ? 'light-content' : 'dark-content'}
         backgroundColor="transparent"
         translucent
       />
-      <Image source={heroImage} style={styles.heroImage} resizeMode="cover" />
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Image source={heroImage} style={styles.heroImage} resizeMode="cover" />
 
-      <View style={[styles.textCard, { backgroundColor: theme.bg.surfaceElevated3 }]}>
-        <Text style={[styles.title, { color: theme.text.primary }]}>{trans.getStartedTitle1}</Text>
-        <Text style={[styles.title, { color: theme.text.highlight }]}>
-          {trans.getStartedTitle2}
-        </Text>
-        <Text style={[styles.title, { color: theme.text.primary }]}>{trans.getStartedTitle3}</Text>
-        <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
-          {trans.getStartedSubTitle}
-        </Text>
-      </View>
+        <View style={[styles.textCard, { backgroundColor: theme.bg.surfaceElevated3 }]}>
+          <Text style={[styles.title, { color: theme.text.primary }]}>
+            {trans.getStartedTitle1}
+          </Text>
+          <Text style={[styles.title, { color: theme.text.highlight }]}>
+            {trans.getStartedTitle2}
+          </Text>
+          <Text style={[styles.title, { color: theme.text.primary }]}>
+            {trans.getStartedTitle3}
+          </Text>
+          <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
+            {trans.getStartedSubTitle}
+          </Text>
+        </View>
+      </ScrollView>
 
       <View
         style={[
@@ -122,13 +138,17 @@ const GetStarted = ({ navigation }) => {
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    gap: 8,
+  },
+  scrollContent: {
+    flexGrow: 1,
     gap: 8,
   },
   heroImage: {

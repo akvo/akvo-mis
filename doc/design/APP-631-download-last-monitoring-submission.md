@@ -33,6 +33,26 @@
 
 ---
 
+## 0.1 As-built reconciliation — 2026-12-30 (AUTHORITATIVE for shipped behaviour)
+
+> Records where the shipped code (Tasks 1–2) refines §0's plan. Task 3 (benchmarks) is still pending. Where this section and a decision below disagree, this section describes what actually runs.
+
+**Endpoint (as implemented)**: `GET /api/v1/device/monitoring-datapoint-list/{form_id}?page=N&page_size=100` — full set, no cursor, answers inline, media answers carry the server URL (matches §6 / D-11). The `/last-monitoring/` contract in §4 was never built.
+
+**Mobile modules**:
+- `app/src/lib/sync-monitoring.js` — `syncMonitoringDatapoints` (Stage A, per-form full pull + mark-and-sweep), `downloadDatapointMedia` (Stage B, returns `{ rows, downloaded, failed }`), `fetchMonitoringDatapointsPageByPage` (async-recursive pager, depth 1).
+- `app/src/lib/media-path.js` (new) — `isRemoteMedia` / `localSubDir` / `localUriFor` / `resolveLocalMedia`. The downloader and the display compute a media file's local path with the **same** rules, so "is this photo available offline" is a single fact: the file on disk.
+- crud (`crud-datapoints.js`): `upsertMonitoringByDataId`, `sweepMonitoringByForm`, `selectDownloadedRemoteMedia`, `countJsonReferences`, `updateJson`; `parseAnswers` is a standalone export reused by the sync (not a method on `crudDataPoints` — calling it as one threw and silently aborted the drain; fixed).
+
+**Stage B delivery — reverses D-12/OQ-3's "foreground is the guarantee"**: the **background task is the guarantee**, the foreground is best-effort.
+- Foreground (`SyncService`): Stage B is **fire-and-forget**, non-blocking, guarded by `mediaDownloadRef` against overlap. The media tail can run minutes on a large set, and the display resolves a downloaded file on its own, so blocking the sync on it only pins the UI.
+- Background (`background-task.js`): `downloadDatapointMedia` drains on **every** OS tick in a `finally`, independent of the registration-sync job (which returns early in steady state, so photos never got a background drain before). Resumable + idempotent (skip-if-exists), so each ~15-min tick makes progress across restarts and offline gaps.
+- Display: `ImageView` / `AttachmentView` call `resolveLocalMedia`, swapping an http answer to its downloaded file at render time. Offline viewing therefore does **not** depend on the answer json being rewritten — the Stage B `updateJson` rewrite is an optimisation; the on-disk file is the source of truth.
+
+**Sync button**: a new `DatapointSyncState.syncing` flag (owned by `runSyncSequence`, start → `finally`) disables the Home sync button across the WHOLE sequence (registration + monitoring pull + photo download), fixing the stuck/concurrent-tap state that per-phase `inProgress` allowed.
+
+---
+
 ## 1. Context & Problem Statement
 
 ```
@@ -338,6 +358,7 @@ APP-631's goal is the in-form hint, not a history view, so these rows are read o
    - Refresh storage-warning after a drain.
 
 **Background + foreground (in v1 scope, 2026-12-28)**: the queue is drained **both** in the foreground sync **and** by a **background drainer** (`expo-background-fetch`, reusing `syncDatapointsBackground`'s registration). The foreground drain is the **guarantee**; the background drain is **best-effort top-up** (Android throttles/kills background fetch — ≥~15 min, no guarantee), so the design never *depends* on it completing. Because the queue is persistent + idempotent (skip-if-exists), both drainers are safe to run against the same queue.
+> **As-built (2026-12-30) — reversed, see §0.1**: shipped the opposite split. The foreground drain is fire-and-forget (the media tail is too long to block the UI), and the **background tick is the guarantee**, draining on every tick. Offline display no longer depends on the drain at all — `resolveLocalMedia` swaps to the on-disk file at render time.
 **Impact**: new photo-queue table/state + a drainer callable from both `SyncService` (foreground) and the background task; `DOWNLOAD_CONCURRENCY` constant; detail view already handles local media paths (reuse). Watch device storage on large syncs.
 
 ### D-13: Benchmark-gated rollout
@@ -422,7 +443,7 @@ Notes: real-SQL crud tests use the better-sqlite3 in-memory harness; jest runs i
 ## 10. Open Questions
 - [x] **OQ-1 — RESOLVED (2026-12-08)**: `Forms.id` **is** the stable identity across versions. Publishing keeps the same `Forms` row and snapshots into `FormPublishedVersion` (`functions.py` `store_version_snapshot` / `create_published_version`). `(uuid, form_id)` grouping spans rounds correctly; D-8 unchanged.
 - [x] **OQ-2 — RESOLVED (2026-12-08)**: `assignment.forms` is a plain M2M of **explicitly assigned** forms and **does** include monitoring (child) forms when assigned; the serializer enforces the parent registration is assigned too. `filter(parent__isnull=False)` is exactly right — no `Forms.children` derivation.
-- [x] **OQ-3 — RESOLVED (2026-12-08; amended 2026-12-28)**: the monitoring **answer-data** download runs **foreground only** (only `SyncService`; the answer-data path in `syncDatapointsBackground` is untouched). The **photo-download queue** (D-12) is drained in **both** foreground and a background drainer in v1 scope — foreground is the guarantee, background is best-effort top-up. Both are safe on the same idempotent queue.
+- [x] **OQ-3 — RESOLVED (2026-12-08; amended 2026-12-28)**: the monitoring **answer-data** download runs **foreground only** (only `SyncService`; the answer-data path in `syncDatapointsBackground` is untouched). The **photo-download queue** (D-12) is drained in **both** foreground and a background drainer in v1 scope — foreground is the guarantee, background is best-effort top-up. Both are safe on the same idempotent queue. *(As-built 2026-12-30: this split was reversed — foreground is fire-and-forget, the background tick is the guarantee. See §0.1.)*
 - [x] **OQ-4 — RESOLVED (2026-12-08) by D-10**: the per-form endpoint removes the payload-ceiling concern by construction — each request is scoped to one monitoring form and paginated, so no giant cross-form response. No `answers=false` probe needed. The device's assigned monitoring forms come from the `/auth` `formsUrl` (`parentId != null`) and are also stored locally (`crud-forms`, `parentId IS NOT NULL`).
 
 - [x] **OQ-5 — RESOLVED (2026-12-28): add a `datapoints.dataId` (server FormData.id) column.** The existing `downloadDatapointsJson` keys a downloaded datapoint by **`uuid` + `form`** and **deliberately lets SQLite assign the local `id`** ([sync-datapoints.js:243-245](../../app/src/lib/sync-datapoints.js#L243-L245): reusing the backend id as the local PK would overwrite an unrelated local row). For full monitoring sync that fails two ways: (1) `uuid + form` is shared by every round of a plot, so update-by-uuid would collapse all rounds into one row; (2) on upload `markSynced` discards `res.data.id` ([background-task.js:393-398](../../app/src/lib/background-task.js#L393-L398)), so a device's own synced round carries no server id and its downloaded copy duplicates. **Resolution**: add nullable `datapoints.dataId` (see §3), match/upsert downloaded monitoring rows on it, and **capture `res.data.id` into it on upload**. This is also the mark-and-sweep key (D-15). SQLite still assigns the local PK — no id-space collision.

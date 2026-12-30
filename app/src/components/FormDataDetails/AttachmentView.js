@@ -6,6 +6,7 @@ import * as FileSystem from 'expo-file-system';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Sentry from '@sentry/react-native';
 import MIME_TYPES from '../../lib/mime_types';
+import { resolveLocalMedia } from '../../lib/media-path';
 import useTheme from '../../lib/theme';
 import getStyles from './styles';
 
@@ -26,24 +27,33 @@ const AttachmentView = ({
   const theme = useTheme();
   const styles = getStyles(theme);
   const [fileMissing, setFileMissing] = useState(false);
+  // Resolve a downloaded remote attachment to its local file so it opens OFFLINE;
+  // a non-downloaded remote uri stays open-in-browser (APP-649).
+  const [resolvedUri, setResolvedUri] = useState(uri);
 
   useEffect(() => {
     let active = true;
-    if (uri?.startsWith('file://')) {
-      FileSystem.getInfoAsync(uri)
-        .then(({ exists }) => {
+    resolveLocalMedia(uri)
+      .then((resolved) => {
+        if (!active) {
+          return null;
+        }
+        setResolvedUri(resolved);
+        if (!resolved?.startsWith('file://')) {
+          setFileMissing(false);
+          return null;
+        }
+        return FileSystem.getInfoAsync(resolved).then(({ exists }) => {
           if (active) {
             setFileMissing(!exists);
           }
-        })
-        .catch(() => {
-          if (active) {
-            setFileMissing(true);
-          }
         });
-    } else {
-      setFileMissing(false);
-    }
+      })
+      .catch(() => {
+        if (active) {
+          setFileMissing(true);
+        }
+      });
     return () => {
       active = false;
     };
@@ -51,17 +61,17 @@ const AttachmentView = ({
 
   const openFileManager = async () => {
     try {
-      // Server-hosted file: the browser downloads or displays it.
-      if (!uri.startsWith('file://') || Platform.OS !== 'android') {
-        await Linking.openURL(uri);
+      // Server-hosted file not downloaded: the browser downloads or displays it.
+      if (!resolvedUri.startsWith('file://') || Platform.OS !== 'android') {
+        await Linking.openURL(resolvedUri);
         return;
       }
       // A raw file:// uri cannot cross an app boundary on Android (API 24+) — it
       // raises FileUriExposedException. getContentUriAsync wraps it in a
       // FileProvider content:// uri, and the read-permission flag lets the
       // receiving app actually open it.
-      const contentUri = await FileSystem.getContentUriAsync(uri);
-      const extension = uri.split('/').pop().split('.').pop().toLowerCase();
+      const contentUri = await FileSystem.getContentUriAsync(resolvedUri);
+      const extension = resolvedUri.split('/').pop().split('.').pop().toLowerCase();
       await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
         data: contentUri,
         flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
@@ -72,7 +82,7 @@ const AttachmentView = ({
     } catch (error) {
       // Thrown when no installed app can handle the type — a dead end for the user
       // either way, so say so instead of failing silently.
-      Sentry.captureMessage(`[AttachmentView] no handler for attachment: ${uri}`);
+      Sentry.captureMessage(`[AttachmentView] no handler for attachment: ${resolvedUri}`);
       Sentry.captureException(error);
       if (Platform.OS === 'android') {
         ToastAndroid.show(openFailedText, ToastAndroid.LONG);
@@ -88,7 +98,7 @@ const AttachmentView = ({
         testID={`text-answer-${index}`}
         style={{ color: theme.buttonGhost.color, textDecorationLine: 'underline' }}
       >
-        {uri.split('/').pop()}
+        {resolvedUri.split('/').pop()}
       </Text>
       <Button
         title={openLabel}
