@@ -1,8 +1,9 @@
 # APP-649 — Offline photo reliability (monitoring + registration)
 
-**Status:** Proposed
+**Status:** Implemented (Pillar 1 + 2), device-verified 2026-12-30
 **Area:** Mobile app — datapoint media (photos, attachments, signatures)
-**Related:** APP-631 full monitoring sync, APP-648 dummy photo materialisation
+**Related:** APP-631 full monitoring sync, APP-648 dummy photo materialisation,
+[APP-649 offline data download control](APP-649-offline-data-download-control.md)
 
 ---
 
@@ -122,9 +123,13 @@ json got rewritten.
   monitoring and registration datapoints → photos load. Confirm the `media:`
   trace shows `downloaded > 0`.
 
-## Open question (one fact to confirm)
+## Resolution (2026-12-30)
 
-Does the device download actually succeed? The `media: … downloaded D / failed F`
-line answers it. The plan is robust either way:
-- `D > 0` (files on disk) → Pillar 1 alone fixes the display offline.
-- `F > 0` → fix the download error first; Pillar 1 then makes it stick.
+Pillars 1 + 2 shipped. Device verification confirmed the download succeeds
+(`downloaded > 0`, files on disk) and never-opened-online datapoints render their
+photos offline, so Pillar 1's filesystem resolver is what carries correctness.
+**Pillar 3 (media_queue table) was not built** — Pillar 1 + 2 proved sufficient, so
+YAGNI held. On-demand/deferred download and a visible progress bar later arrived
+through the toggle in
+[APP-649 offline data download control](APP-649-offline-data-download-control.md),
+still without a dedicated queue table.
