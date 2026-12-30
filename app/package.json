@@ -57,7 +57,7 @@
     "pullstate": "^1.25.0",
     "react": "19.0.0",
     "react-native": "0.79.6",
-    "react-native-background-actions": "^3.0.1",
+    "react-native-background-actions": "^4.3.0",
     "react-native-element-dropdown": "^2.9.0",
     "react-native-keyboard-aware-scroll-view": "^0.9.5",
     "react-native-material-menu": "^2.0.0",

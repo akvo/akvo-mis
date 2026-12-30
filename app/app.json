@@ -61,6 +61,7 @@
       "expo-document-picker",
       "expo-asset",
       "expo-background-task",
+      "./plugins/with-foreground-service-data-sync",
       [
         "expo-media-library",
         {

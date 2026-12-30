@@ -1,8 +1,8 @@
 import * as TaskManager from 'expo-task-manager';
 import { defineSyncDatapointBackgroundTask } from '../background-task';
-import { crudForms, crudSyncQueue, crudUsers } from '../../database/crud';
+import { crudForms, crudSyncQueue, crudUsers, crudConfig } from '../../database/crud';
 import { formsOwingFullPull, markFormGeometryReady } from '../geometry-index-writer';
-import { downloadDatapointMedia } from '../sync-monitoring';
+import { downloadDatapointMedia, syncMonitoringDatapoints } from '../sync-monitoring';
 import crudJobs from '../../database/crud/crud-jobs';
 import {
   completeDatapointSync,
@@ -20,7 +20,7 @@ jest.mock('../../database', () => ({
 jest.mock('../../database/crud', () => ({
   crudForms: { selectLatestFormVersion: jest.fn() },
   crudDataPoints: {},
-  crudConfig: {},
+  crudConfig: { getConfig: jest.fn() },
   crudUsers: { getActiveUser: jest.fn() },
   crudSyncQueue: {
     getIncompleteForms: jest.fn(),
@@ -47,6 +47,7 @@ jest.mock('../geometry-index-writer', () => ({
 }));
 jest.mock('../sync-monitoring', () => ({
   downloadDatapointMedia: jest.fn(() => Promise.resolve()),
+  syncMonitoringDatapoints: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('../api', () => ({ setToken: jest.fn() }));
 jest.mock('../notification', () => ({}));
@@ -69,6 +70,8 @@ describe('background datapoint sync with a complete queue', () => {
     crudSyncQueue.getIncompleteForms.mockResolvedValue([]);
     crudForms.selectLatestFormVersion.mockResolvedValue([{ formId: 5 }, { formId: 6 }]);
     formsOwingFullPull.mockResolvedValue(new Set());
+    // Default: media download on (undefined column also counts as on).
+    crudConfig.getConfig.mockResolvedValue({ downloadMediaOnSync: 1 });
   });
 
   /**
@@ -108,6 +111,26 @@ describe('background datapoint sync with a complete queue', () => {
     await runTask();
     expect(fetchFormDatapointsPageByPage).not.toHaveBeenCalled();
     expect(downloadDatapointMedia).toHaveBeenCalledWith(expect.anything(), 1);
+  });
+
+  // APP-649 (Option B): Stage A monitoring JSON must also advance on every
+  // background tick, not just Stage B media — otherwise monitoring data stops
+  // the moment the app is backgrounded. Runs regardless of the media setting.
+  it('pulls monitoring datapoints on every tick, even with media deferred', async () => {
+    crudJobs.getActiveJob.mockResolvedValue(null);
+    crudConfig.getConfig.mockResolvedValue({ downloadMediaOnSync: 0 });
+    await runTask();
+    expect(syncMonitoringDatapoints).toHaveBeenCalledWith(expect.anything(), 1);
+    expect(downloadDatapointMedia).not.toHaveBeenCalled();
+  });
+
+  // APP-649: with the Offline data toggle off, the background net must not
+  // re-download media behind the user's back.
+  it('skips the media drain when downloadMediaOnSync is 0', async () => {
+    crudJobs.getActiveJob.mockResolvedValue(null);
+    crudConfig.getConfig.mockResolvedValue({ downloadMediaOnSync: 0 });
+    await runTask();
+    expect(downloadDatapointMedia).not.toHaveBeenCalled();
   });
 
   it('continues an incomplete form in the mode its pull started in', async () => {

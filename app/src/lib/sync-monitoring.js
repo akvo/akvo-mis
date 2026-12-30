@@ -2,7 +2,13 @@ import * as Sentry from '@sentry/react-native';
 import * as FileSystem from 'expo-file-system';
 import { crudDataPoints, crudForms, parseAnswers } from '../database/crud';
 import api from './api';
-import { isRemoteMedia, localSubDir, localUriFor } from './media-path';
+import {
+  MISSING_PREFIX,
+  isMissingMedia,
+  isRemoteMedia,
+  localSubDir,
+  localUriFor,
+} from './media-path';
 
 /**
  * APP-631 — full ("naked") monitoring sync (mobile Task 2).
@@ -21,6 +27,9 @@ import { isRemoteMedia, localSubDir, localUriFor } from './media-path';
 const MONITORING_PAGE_SIZE = 100;
 // Mirror the upload path's UPLOAD_CONCURRENCY: a few parallel downloads, not a flood.
 const MEDIA_CONCURRENCY = 3;
+// The file is not on the server (gone/never stored). Permanent — stop retrying,
+// mark the answer missing. Everything else (5xx, timeout, offline) is transient.
+const PERMANENT_MEDIA_STATUSES = new Set([404, 410]);
 
 const chunk = (items, size) =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
@@ -53,7 +62,10 @@ const downloadMediaFile = async (url) => {
   const { status } = await FileSystem.downloadAsync(url, localUri);
   if (status < 200 || status >= 300) {
     await FileSystem.deleteAsync(localUri, { idempotent: true }).catch(() => null);
-    throw new Error(`media download failed (${status}) for ${url}`);
+    const error = new Error(`media download failed (${status}) for ${url}`);
+    error.status = status;
+    error.permanent = PERMANENT_MEDIA_STATUSES.has(status);
+    throw error;
   }
   return localUri;
 };
@@ -180,43 +192,86 @@ export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
  * call from both the foreground sync and the background task against the same
  * rows.
  */
-export const downloadDatapointMedia = async (db, user) => {
+export const downloadDatapointMedia = async (db, user, onProgress) => {
   const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, user);
   if (!rows?.length) {
-    return { rows: 0, downloaded: 0, failed: 0 };
+    return { rows: 0, downloaded: 0, missing: 0, failed: 0 };
   }
   let downloaded = 0;
+  let missing = 0;
   let failed = 0;
+  let processed = 0;
   await rows.reduce(async (prevRow, row) => {
     await prevRow;
     const answers = parseAnswers(row.json);
-    if (!answers) {
-      return;
+    const remoteEntries = answers
+      ? Object.entries(answers).filter(([, v]) => isRemoteMedia(v))
+      : [];
+    if (remoteEntries.length) {
+      let changed = false;
+      await chunk(remoteEntries, MEDIA_CONCURRENCY).reduce(async (prevChunk, group) => {
+        await prevChunk;
+        await Promise.all(
+          group.map(async ([key, url]) => {
+            try {
+              answers[key] = await downloadMediaFile(url);
+              changed = true;
+              downloaded += 1;
+            } catch (error) {
+              if (error?.permanent) {
+                // The file is gone from the server (404/410). Mark the answer
+                // missing so it drops out of "pending" and is never retried — by
+                // this drain, the next sync, or the background task. The original
+                // URL is kept inside the marker so a later re-pull can re-check it.
+                answers[key] = `${MISSING_PREFIX}${url}`;
+                changed = true;
+                missing += 1;
+              } else {
+                // Transient (offline / 5xx / timeout): keep the URL and retry later.
+                failed += 1;
+                Sentry.captureMessage(`[sync-monitoring] media download failed: ${url}`);
+                Sentry.captureException(error);
+              }
+            }
+          }),
+        );
+      }, Promise.resolve());
+      if (changed) {
+        await crudDataPoints.updateJson(db, row.id, answers);
+      }
     }
-    const remoteEntries = Object.entries(answers).filter(([, v]) => isRemoteMedia(v));
-    if (!remoteEntries.length) {
-      return;
-    }
-    let changed = false;
-    await chunk(remoteEntries, MEDIA_CONCURRENCY).reduce(async (prevChunk, group) => {
-      await prevChunk;
-      await Promise.all(
-        group.map(async ([key, url]) => {
-          try {
-            answers[key] = await downloadMediaFile(url);
-            changed = true;
-            downloaded += 1;
-          } catch (error) {
-            failed += 1;
-            Sentry.captureMessage(`[sync-monitoring] media download failed: ${url}`);
-            Sentry.captureException(error);
-          }
-        }),
-      );
-    }, Promise.resolve());
-    if (changed) {
-      await crudDataPoints.updateJson(db, row.id, answers);
+    processed += 1;
+    // Optional: drives the Offline data screen's progress bar. Sync/background
+    // callers omit it, so their behaviour is unchanged.
+    if (onProgress) {
+      onProgress(processed, rows.length, { downloaded, missing, failed });
     }
   }, Promise.resolve());
-  return { rows: rows.length, downloaded, failed };
+  return { rows: rows.length, downloaded, missing, failed };
+};
+
+/**
+ * Tally this user's downloaded-media answers: `pending` still need downloading
+ * (retryable http URLs), `missing` are server-404 markers (not downloadable).
+ * The Offline data screen shows both; `pending === 0` is what disables the
+ * "Download now" button, so permanently-missing files no longer block it.
+ * `missing://…` markers still match the `LIKE '%http%'` row scan (the URL is
+ * embedded) but the JS filters below separate them. // ponytail: harmless
+ * re-scan of missing rows; tighten the SQL only if it ever shows up.
+ */
+export const countMedia = async (db, user) => {
+  const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, user);
+  return (rows || []).reduce(
+    (acc, row) => {
+      const answers = parseAnswers(row.json);
+      if (!answers) {
+        return acc;
+      }
+      const values = Object.values(answers);
+      acc.pending += values.filter(isRemoteMedia).length;
+      acc.missing += values.filter(isMissingMedia).length;
+      return acc;
+    },
+    { pending: 0, missing: 0 },
+  );
 };

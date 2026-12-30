@@ -19,7 +19,7 @@ import {
   markFormGeometryComplete,
   markFormGeometryReady,
 } from './geometry-index-writer';
-import { downloadDatapointMedia } from './sync-monitoring';
+import { downloadDatapointMedia, syncMonitoringDatapoints } from './sync-monitoring';
 import notification from './notification';
 import cascades from './cascades';
 import crudJobs from '../database/crud/crud-jobs';
@@ -712,18 +712,33 @@ const syncDatapointsBackground = async () => {
   } catch (err) {
     Sentry.captureException(err);
   } finally {
-    // APP-649: drain photos/attachments on EVERY background tick, independent of
-    // the registration-sync job above. In the common steady state (registration
-    // synced, no active job) that job logic returns early, so the monitoring
-    // photos never got a background drain and offline photos depended entirely on
-    // the foreground fire-and-forget download — which dies the moment the app is
-    // backgrounded or goes offline mid-batch. Draining here makes the OS-scheduled
-    // task the safety net: resumable + idempotent (skip-if-exists), so each ~15-min
-    // tick makes progress until every synced photo is on disk, across app restarts
-    // and offline gaps. Isolated so a media failure never fails the sync task.
-    if (session?.id) {
+    // APP-649: make the OS background tick the safety net for the WHOLE monitoring
+    // pipeline, independent of the registration-sync job above (which returns early
+    // in the steady state). The foreground path (SyncService) is the only other
+    // place these run, so without this both stages stop the moment the app is
+    // backgrounded or goes offline mid-batch. Each ~15-min tick advances whatever
+    // is left; the pipeline is resumable + idempotent, so progress survives app
+    // restarts and offline gaps. Each stage is isolated so one failing never fails
+    // the task or blocks the other.
+    // ponytail: Stage A re-pulls a form from scratch if a tick is killed mid-form
+    //   (monitoring has no page cursor) — fine at a 15-min cadence; add a per-form
+    //   resume cursor only if large forms prove too slow to finish in one tick.
+    if (session?.token) {
+      api.setToken(session.token);
+      // Stage A: monitoring datapoint JSON — always; not gated by the media setting.
       try {
-        await downloadDatapointMedia(db, session.id);
+        await syncMonitoringDatapoints(db, session.id);
+      } catch (err) {
+        Sentry.captureException(err);
+      }
+      // Stage B: photos/attachments. Respects the Offline data setting — when the
+      // user defers media, the background net must not re-download behind their
+      // back. `!== 0` keeps a missing column (pre-migration) downloading.
+      try {
+        const mediaCfg = await crudConfig.getConfig(db);
+        if (mediaCfg?.downloadMediaOnSync !== 0) {
+          await downloadDatapointMedia(db, session.id);
+        }
       } catch (err) {
         Sentry.captureException(err);
       }

@@ -11,3 +11,4 @@ export * as m12 from './12_create_geometry_index';
 export * as m13 from './13_add_darkModePreference_to_config';
 export * as m14 from './14_add_dataId_to_datapoints';
 export * as m15 from './15_add_datapoints_indexes';
+export * as m16 from './16_add_downloadMediaOnSync_to_config';

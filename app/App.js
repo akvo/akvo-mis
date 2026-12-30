@@ -47,6 +47,7 @@ import {
   m13,
   m14,
   m15,
+  m16,
 } from './src/database/migrations';
 
 export const setNotificationHandler = () =>
@@ -188,6 +189,9 @@ const handleInitConfig = async (db) => {
       s.geoLocationTimeout = configExist.geoLocationTimeout;
       s.imageQuality = configExist.imageQuality || 'low';
       s.saveToGallery = configExist.saveToGallery || 0;
+      // APP-649: only an explicit 0 defers media; a missing column (pre-migration)
+      // stays ON, matching the sync gate's `!== 0`.
+      s.downloadMediaOnSync = configExist.downloadMediaOnSync === 0 ? 0 : 1;
       // `validatePolygonShape` / `validatePolygonArea` are deliberately NOT restored, and the
       // columns are deliberately still there. Polygon severity is the form author's call from
       // 2026-09-21 (`geoConfig.validateShape` / `validateArea`), so a leftover device value must
@@ -380,6 +384,13 @@ const migrateDbIfNeeded = async (db) => {
     });
     currentDbVersion = 15;
   }
+  if (currentDbVersion === 15) {
+    await sql.withTransaction(db, async (txDb) => {
+      await m16.up(txDb);
+      await txDb.execAsync('PRAGMA user_version = 16');
+    });
+    currentDbVersion = 16;
+  }
 
   // Every DATABASE_VERSION bump sends exactly one launch down this path. Without
   // this, the upgrade launch never sets the server URL, token or user id, and the
@@ -433,14 +444,19 @@ const App = () => {
         }
       }, Promise.resolve());
 
-      // The two sync tasks are re-registered even when absent, because
-      // a 403 unregisters them: the device stops polling once its
-      // person is deactivated. Without this, reopening the app after
-      // reactivation would find nothing to refresh and sync would stay
-      // dead. The datapoint task is left alone -- it is registered by
-      // choice, and forcing it on would re-enable something switched
-      // off deliberately.
-      await [SYNC_FORM_VERSION_TASK_NAME, SYNC_FORM_SUBMISSION_TASK_NAME]
+      // All three tasks are (re-)registered when absent. The two sync tasks need
+      // it because a 403 unregisters them (the device stops polling once its person
+      // is deactivated); without re-registering, reopening after reactivation would
+      // leave sync dead. The datapoint background task needs it for a different
+      // reason (APP-649): it was defined but had NO initial registration path
+      // anywhere, so it never ran — the whole background monitoring + media drain
+      // was dead. The 403 flow never unregisters it, so there is nothing
+      // "switched off deliberately" to respect; force it on so the OS tick runs.
+      await [
+        SYNC_FORM_VERSION_TASK_NAME,
+        SYNC_FORM_SUBMISSION_TASK_NAME,
+        SYNC_DATAPOINT_BACKGROUND_TASK_NAME,
+      ]
         .filter((name) => !registered.includes(name))
         .reduce(async (prev, name) => {
           await prev;

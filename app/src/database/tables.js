@@ -27,6 +27,7 @@ const tables = [
       imageQuality: "VARCHAR(20) DEFAULT 'low'",
       updateSkippedUntil: 'DATETIME',
       saveToGallery: 'TINYINT DEFAULT 0',
+      downloadMediaOnSync: 'TINYINT DEFAULT 1',
       validatePolygonShape: 'TINYINT DEFAULT 1',
       validatePolygonArea: 'TINYINT DEFAULT 1',
       geometryIndexReady: 'TINYINT DEFAULT 0',

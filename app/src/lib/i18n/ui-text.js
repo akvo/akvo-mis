@@ -300,6 +300,21 @@ const uiText = {
     appearanceDark: 'Dark',
     languageNote:
       'Switching the language also changes question text when the form has a translation. Forms without one stay in their original language.',
+    offlineDataTitle: 'Offline data',
+    offlineMediaSyncLabel: 'Download media while syncing',
+    offlineMediaSyncDesc: 'Automatically download photos and files during sync',
+    offlineMediaPendingText: 'photos & files to download',
+    offlineMediaAllDownloaded: 'All media is downloaded',
+    offlineDownloadNow: 'Download now',
+    offlineDownloadingText: 'Downloading…',
+    offlineDownloadedLabel: 'downloaded',
+    offlineMissingLabel: 'not on server',
+    offlineFailedLabel: 'failed',
+    offlineMediaMissingText: 'not available on the server',
+    mediaNotOnServerText: 'This file is not available on the server.',
+    offlineWifiBlockedText: 'Connect to Wi-Fi to download media',
+    offlineDataNote:
+      'With syncing off, media downloads only when you tap Download now. Deferred photos show only while you are online.',
     checkAppUpdate: 'Check app update',
   },
   fr: {
@@ -598,6 +613,22 @@ const uiText = {
     appearanceDark: 'Sombre',
     languageNote:
       "Changer la langue modifie aussi le texte des questions lorsque le formulaire est traduit. Les formulaires sans traduction restent dans leur langue d'origine.",
+    offlineDataTitle: 'Données hors ligne',
+    offlineMediaSyncLabel: 'Télécharger les médias lors de la synchronisation',
+    offlineMediaSyncDesc:
+      'Télécharger automatiquement les photos et fichiers pendant la synchronisation',
+    offlineMediaPendingText: 'photos et fichiers à télécharger',
+    offlineMediaAllDownloaded: 'Tous les médias sont téléchargés',
+    offlineDownloadNow: 'Télécharger maintenant',
+    offlineDownloadingText: 'Téléchargement…',
+    offlineDownloadedLabel: 'téléchargés',
+    offlineMissingLabel: 'absents du serveur',
+    offlineFailedLabel: 'échoués',
+    offlineMediaMissingText: 'non disponibles sur le serveur',
+    mediaNotOnServerText: "Ce fichier n'est pas disponible sur le serveur.",
+    offlineWifiBlockedText: 'Connectez-vous au Wi-Fi pour télécharger les médias',
+    offlineDataNote:
+      "Lorsque la synchronisation des médias est désactivée, les médias ne se téléchargent qu'en appuyant sur Télécharger maintenant. Les photos différées ne s'affichent que lorsque vous êtes en ligne.",
     checkAppUpdate: 'Vérifier les mises à jour',
   },
 };

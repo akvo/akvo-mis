@@ -8839,10 +8839,10 @@ react-is@^19.0.0:
   resolved "https://registry.npmjs.org/react-is/-/react-is-19.1.0.tgz"
   integrity sha512-Oe56aUPnkHyyDxxkvqtd7KkdQP5uIUfHxd5XTb3wE9d/kRnZLmKbDB0GWk919tdQ+mxxPtG6EAs6RMT6i1qtHg==
 
-react-native-background-actions@^3.0.1:
-  version "3.0.1"
-  resolved "https://registry.npmjs.org/react-native-background-actions/-/react-native-background-actions-3.0.1.tgz"
-  integrity sha512-xlEjUM2PP+OEQQkr9Z4c4+dRIzhbCh1xAeakL8FKGDib2a3dki2kMR4ZTw+9oHspHn9VF1Fuu78mWXR5zqkVaA==
+react-native-background-actions@^4.3.0:
+  version "4.3.0"
+  resolved "https://registry.yarnpkg.com/react-native-background-actions/-/react-native-background-actions-4.3.0.tgz#2d44c4429dacb7ec95973d4b163d8d74a0fd5c50"
+  integrity sha512-Mcnqmo+IKu8joDldEYdl46jmLnJFEGUVn0y114Q0bIjz3OyTIj6ElvzCYtw9yJDm6ZWT/o0kgL4rJb7FvKyemA==
   dependencies:
     eventemitter3 "^4.0.7"
 

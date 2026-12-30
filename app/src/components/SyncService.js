@@ -19,7 +19,7 @@ import {
   geometryIndexNeedsFullPull,
   recordGeometryTotal,
 } from '../lib/sync-datapoints';
-import { downloadDatapointMedia, syncMonitoringDatapoints } from '../lib/sync-monitoring';
+import { runMonitoringDownload } from '../lib/foreground-download';
 import {
   jobStatus,
   MAX_ATTEMPT,
@@ -41,11 +41,6 @@ const SyncService = () => {
   const onSyncLockRef = useRef(false);
   const onSyncDirtyRef = useRef(false);
   const syncFailureCount = useRef(0);
-  // Guards the fire-and-forget media download so a second sync does not start a
-  // concurrent pass. The downloads are idempotent (skip files already on disk),
-  // so this only avoids wasted work, not corruption.
-  const mediaDownloadRef = useRef(false);
-
   const onSync = useCallback(async () => {
     if (onSyncLockRef.current) {
       // A trigger (instant submit / interval tick) arrived mid-run. Record it so
@@ -518,51 +513,17 @@ const SyncService = () => {
     }
   }, [db]);
 
-  // Phase 3 (APP-631): full monitoring datapoint sync + offline photos. Runs
-  // after registration download, independent and non-blocking — any failure is
-  // swallowed to Sentry so it never fails the sequence or the geometry phase.
+  // Phase 3 (APP-631 / APP-649): full monitoring datapoint sync (Stage A) + offline
+  // photos (Stage B), run INSIDE a foreground service so the download survives the
+  // user backgrounding the app (pressing Home). runMonitoringDownload owns the
+  // progress updates, the media-setting gate and the cleanup; it is awaited so
+  // `syncing` stays true for the whole pull. Any failure is swallowed to Sentry so
+  // it never fails the sequence or the geometry phase.
   const onSyncMonitoring = useCallback(async () => {
     try {
-      DatapointSyncState.update((s) => {
-        s.syncingFormId = null;
-        s.formProgress = {};
-      });
-      await syncMonitoringDatapoints(db, userId, {
-        onFormStart: (formId) => {
-          DatapointSyncState.update((s) => {
-            s.syncingFormId = formId;
-            if (!s.formProgress[formId]) {
-              s.formProgress[formId] = { total: 0, processed: 0 };
-            }
-          });
-        },
-        onFormProgress: (formId, processed, total) => {
-          DatapointSyncState.update((s) => {
-            s.formProgress[formId] = { total, processed };
-          });
-        },
-      });
-      // Stage B: photos/attachments for offline viewing. Fire-and-forget — the
-      // media tail can be minutes on a large monitoring set, and the display now
-      // resolves a downloaded file on its own (APP-649), so blocking the sync on
-      // it only pins the UI for no benefit. Resumable + idempotent: anything this
-      // pass does not finish is retried by the next sync and the OS background
-      // task. Guarded so overlapping syncs do not run concurrent passes.
-      if (!mediaDownloadRef.current) {
-        mediaDownloadRef.current = true;
-        downloadDatapointMedia(db, userId)
-          .catch((error) => Sentry.captureException(error))
-          .finally(() => {
-            mediaDownloadRef.current = false;
-          });
-      }
+      await runMonitoringDownload(db, userId);
     } catch (error) {
       Sentry.captureException(error);
-    } finally {
-      DatapointSyncState.update((s) => {
-        s.syncingFormId = null;
-        s.formProgress = {};
-      });
     }
   }, [db, userId]);
 
