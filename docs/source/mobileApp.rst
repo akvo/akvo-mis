@@ -19,15 +19,6 @@ sections in order the first time. After that you will mostly repeat
 :ref:`Registration<mobile_registration>`, :ref:`Monitoring<mobile_monitoring>` and
 :ref:`Syncing<mobile_sync>` every working day.
 
-.. important::
-    **The app is built for offline data collection.** After the first login and one sync,
-    everything you need — your forms, lookup lists and the datapoints assigned to you — is
-    stored on the device, so you can register datapoints, record monitoring visits, take
-    photos and save drafts **with no internet connection at all**. Your work is kept safely
-    on the phone and uploaded later, automatically or when you tap
-    :ref:`Sync<mobile_sync>`, the moment a connection is available. Only the very first
-    login and the periodic sync need a network; the day-to-day collecting does not.
-
 
 .. _mobile_forms_concept:
 
@@ -155,36 +146,29 @@ authentication method with a passcode :code:`passcode` obtained from the
 
 1. Press the :bolditalic:`Get started` button to begin using the application.
 
-.. image:: ../assets/mobile-auth-1.jpeg
-    :alt: Mobile Get started screen
+.. image:: ../assets/mobile-auth-1.png
+    :alt: Mobile auth step-1
     :width: 50%
 
-The :bolditalic:`Input Server URL` box only appears when the app has no server address yet —
-on a fresh install that was not pre-configured. When it appears, type the address of your MIS
-server and press :bolditalic:`Get started`. If no box appears, the app already has a server
-address (built into this build or saved from a previous login), so just press
-:bolditalic:`Get started`.
+If a box labelled :bolditalic:`Input Server URL` appears, type the address of your MIS
+server before continuing. If no box appears, the address is already built into the app.
 
-.. image:: ../assets/mobile-auth-2.jpeg
-    :alt: Mobile Input Server URL screen
-    :width: 50%
+2. Enter the passcode correctly. If you are unsure, click **the eye icon to view the
+   passcode**. The screen reminds you that **the passcode is case sensitive**. Then click
+   the **Login button** once you are confident.
 
-2. Enter the passcode correctly. If you are unsure, tap **the eye icon to view the
-   passcode**. The screen reminds you that **the passcode is case sensitive**. Then tap the
-   **Log in** button once you are confident.
-
-.. image:: ../assets/mobile-login-passcode.jpeg
-    :alt: Mobile passcode login screen
+.. image:: ../assets/mobile-auth-2.png
+    :alt: Mobile auth step-2
     :width: 50%
 
 .. note::
-    The **app version** is shown just below the passcode box. Have it ready when you
+    The **app version** is shown at the bottom of this screen. Have it ready when you
     report a problem.
 
-3. If successful, you will be redirected to the application's main menu, **Form Lists**.
+3. If successful, you will be redirected to the application's main menu.
 
-.. image:: ../assets/mobile-home-form-list.jpeg
-    :alt: Mobile Form Lists home screen
+.. image:: ../assets/mobile-homepage.png
+    :alt: Mobile homepage
     :width: 50%
 
 **What the app does at this moment** (you need internet here): it checks the passcode
@@ -202,34 +186,32 @@ Home overview
 -------------
 
 The home screen is called **Form Lists**. Each form is shown as a card carrying the form
-**Version**, a **Total datapoints on device** count, and three running counts:
+**Version** and three running counts:
 
-* **Draft** — unfinished submissions saved on this phone.
-* **Pending sync** — completed submissions still waiting to reach the server.
+* **Submitted** — completed on this phone.
+* **Saved** — unfinished drafts.
 * **Synced** — already delivered to the server.
-
-A form that has monitoring sub-forms also shows a **sub-forms** row you can expand.
 
 Besides that, you can also do three things here:
 
 1. Easily search for the questionnaire you want.
 
-.. image:: ../assets/mobile-home-search.jpeg
+.. image:: ../assets/mobile-home-search.png
     :alt: Mobile search forms
-    :width: 50%
+    :width: 100%
 
 2. Open the **Profile** page (the person icon, top-right) to see the current user and to
    log out. See :ref:`Profile<mobile_profile>`.
 
-3. Open **Settings** (the gear tab at the bottom) to customise the app. See
-   :ref:`Settings<mobile_settings>`.
+.. image:: ../assets/mobile-home-users.png
+    :alt: Mobile go to profile
+    :width: 100%
 
-.. image:: ../assets/mobile-home-settings.jpeg
-    :alt: Mobile Settings menu
-    :width: 50%
+3. Go to the settings page to customize as needed.
 
-The blue circular **sync button** (bottom-right) pulls the latest data from the server; see
-:ref:`Syncing Datapoints<mobile_sync>`.
+.. image:: ../assets/mobile-home-settings.png
+    :alt: Mobile go to settings
+    :width: 100%
 
 At the very bottom, a coloured bar appears while the app is working:
 
@@ -266,14 +248,10 @@ the account this device is signed in as:
 * **Sync on WiFi only** — whether background sync waits for Wi-Fi.
 * **Server** — the address of your MIS server.
 
-.. image:: ../assets/mobile-profile.jpeg
-    :alt: Mobile Profile page
-    :width: 50%
+**Logging out.** Tap :bolditalic:`Logout` at the bottom of the page, then confirm with the
+**Yes** button.
 
-**Logging out.** Tap the red :bolditalic:`Logout` button at the bottom of the page, then
-confirm with :bolditalic:`Logout` in the dialog.
-
-.. image:: ../assets/mobile-profile-logout.jpeg
+.. image:: ../assets/mobile-logout.png
     :alt: Mobile logout confirmation
     :width: 50%
 
@@ -307,14 +285,12 @@ this process, you will get the following:
 
 To sync data with the server, follow these steps:
 
-1. Tap the blue circular **sync button** (bottom-right of the Form Lists screen). Wait until
-   the process is finished. While it runs, the button shows a spinner, a blue
-   :bolditalic:`Downloading datapoints…` bar appears at the bottom, and the form-card counts
-   climb as data arrives.
+1. Click the :bolditalic:`Sync Datapoints` button. Wait until the process is finished.
+   While it runs, the button itself changes to **Syncing…** and cannot be tapped again.
 
-.. image:: ../assets/mobile-home-registration-syncing.jpeg
-    :alt: Mobile sync in progress
-    :width: 50%
+.. image:: ../assets/mobile-sync.png
+    :alt: Mobile sync datapoints
+    :width: 100%
 
 The first sync can take a while, because every existing datapoint in your area is
 downloaded. Later syncs are much faster — only what changed since your last sync is
@@ -334,45 +310,27 @@ A registration submission is the initial datapoint submission that undergoes an 
 process and is created by users with aligned administrative access rights.
 
 1. On the home screen, tap the **registration form** you need.
-2. You now see the datapoints already collected with that form, with filter chips
-   (**All / Draft / Pending sync / Synced**) and a sort control at the top. Check the list
+2. You now see the submissions already made with that form. If nothing has been collected
+   yet it says *"No data collected yet — Click New Submission to begin"*. Check the list
    first: **if the thing you are about to register is already there, do not register it
    again** — do a :ref:`monitoring submission<mobile_monitoring>` instead.
-
-.. image:: ../assets/mobile-exit-save-draft-1.jpeg
-    :alt: Mobile datapoint list with New Submission
-    :width: 50%
-
 3. Tap the :bolditalic:`New Submission` button, fill in the questionnaire, and tap
    :bolditalic:`Submit`.
 
-.. image:: ../assets/mobile-form.jpeg
-    :alt: Mobile form filling
-    :width: 50%
+.. image:: ../assets/mobile-registration.png
+    :alt: Mobile registration
+    :width: 100%
 
 While filling in the form:
 
 * Questions marked with a red asterisk (**\***) are required.
-* Use :bolditalic:`Next` and :bolditalic:`Back` to move between sections. The
-  :bolditalic:`Step x of y` counter shows where you are; tap the round **list button** in
-  the centre to jump straight to any question group. Each group shows a completion count
-  (for example **2/4**).
-* A monitoring form shows the **Last reported value** under each question, carried over from
-  the previous visit.
+* Use :bolditalic:`Next` and :bolditalic:`Back` to move between sections. The counter in
+  the middle (for example **5/8**) shows which section you are on.
 * For a GPS question, tap :bolditalic:`Use current location` and wait for the reading to
   settle. If it reports *Accuracy: Low Precision*, go outdoors and wait a few seconds
   longer.
 * For a photo question, tap :bolditalic:`Use Camera` or pick from the gallery. The photo
   stays on the phone until you sync.
-* For a signature question, sign in the box; tap :bolditalic:`Change Signature` to redo it.
-
-.. image:: ../assets/mobile-form-group-list.jpeg
-    :alt: Mobile question-group list
-    :width: 50%
-
-.. image:: ../assets/mobile-form-final-1-submit.jpeg
-    :alt: Mobile signature and final group
-    :width: 50%
 
 .. _mobile_monitoring:
 
@@ -380,43 +338,21 @@ While filling in the form:
 Monitoring
 ==========
 
-A monitoring submission records a follow-up visit against a datapoint that already exists on
-the server. Monitoring forms only appear once that datapoint has been downloaded by a
-:ref:`sync<mobile_sync>`, and the submission undergoes an approval process similar to a
-registration submission.
-
-Tapping a datapoint opens its **detail screen**. This is where monitoring starts, and it has
-two sections:
-
-* :bolditalic:`Datapoint` — a :bolditalic:`View details` row (*See every answer in this
-  datapoint*). Tap it to review the recorded answers and confirm you are at the right place
-  before you add a visit.
-* :bolditalic:`Monitoring Forms` — one card per monitoring form attached to this datapoint.
-  Each card shows the form name, its :bolditalic:`Version`, and three counts for this
-  datapoint:
-
-  * :bolditalic:`Submitted` — monitoring visits recorded so far.
-  * :bolditalic:`Draft` — visits saved but not yet submitted. These stay on the phone only
-    and are **not** synced to the server until you open and submit them.
-  * :bolditalic:`Synced` — visits that have reached the server.
-
-.. image:: ../assets/mobile-monitoring-forms.jpeg
-    :alt: Datapoint detail screen with View details and the Monitoring Forms list
-    :width: 50%
-
-To record a visit:
+A monitoring submission can be made when datapoints from the server are available after
+synchronization. This submission also undergoes an approval process similar to
+registration submissions.
 
 1. On the home screen, tap the **registration form** the datapoint belongs to. (Yes — you
    start from the *registration* form. That is where the datapoints live.)
 2. Find the datapoint you are visiting. The search box at the top searches by datapoint
    name.
-
-.. image:: ../assets/mobile-data-search.jpeg
-    :alt: Mobile monitoring datapoint search
-    :width: 50%
-
-3. Tap the datapoint to open the detail screen shown above.
+3. Tap the datapoint. A screen opens with two sections: :bolditalic:`Datapoint → View
+   details`, to confirm you have the right place, and :bolditalic:`Monitoring Forms`.
 4. Tap the monitoring form you need, then :bolditalic:`New Submission`.
+
+.. image:: ../assets/mobile-monitoring.png
+    :alt: Mobile monitoring
+    :width: 100%
 
 Some answers are **pre-filled** from the registration — name, location, and other fields
 that do not change. Check them, correct them if reality has changed, fill in the rest, and
@@ -438,54 +374,51 @@ questionnaire with the following options:
   current progress. A dialog asks *"Are you sure want to exit form submission?"* — confirm
   with **Exit** or go back with **Cancel**.
 
-.. image:: ../assets/mobile-exit.jpeg
+.. image:: ../assets/mobile-exit.png
     :alt: Mobile exit without saving
-    :width: 50%
+    :width: 100%
 
-* Select :bolditalic:`Save as Draft` to keep your progress. The draft then appears in the
-  datapoint list with a brown **pencil** icon; tap the **Draft** filter chip at the top to
-  show only drafts, then tap the draft to continue it. *Swipe a draft right* for more
-  actions.
+* Select :bolditalic:`Save as Draft` to save the current progress. To continue filling out
+  the form, reopen the related questionnaire and tap the **document-with-clock icon** in
+  the top-right corner to switch the list from *submitted* to *saved drafts*, then tap the
+  draft. Drafts carry a yellow **Draft** badge, and a small red dot on that icon means
+  drafts are waiting. Tap the **✕** in the same corner to return to the submitted list.
 
-.. image:: ../assets/mobile-exit-save.jpeg
-    :alt: Mobile leave submission sheet
-    :width: 50%
-
-.. image:: ../assets/mobile-exit-save-draft-selected-2.jpeg
-    :alt: Mobile drafts filtered in the datapoint list
-    :width: 50%
+.. image:: ../assets/mobile-exit-save.png
+    :alt: Mobile save as draft
+    :width: 100%
 
 .. note::
-    In older versions of the app these options were labelled :bolditalic:`Save and Exit` and
-    :bolditalic:`Exit without saving`. They do the same thing. Drafts are not counted as
-    collected data and do not enter the approval process until you finish them and tap
-    :bolditalic:`Submit`. A draft is kept **only on this phone** — it is never synced to the
-    server, so it is lost if the phone is damaged, reset, or you log out. Submit it to make it
-    safe.
+    In older versions of the app this option is labelled :bolditalic:`Save and Exit`, as in
+    the screenshots. It does the same thing. Drafts are not counted as collected data and
+    do not enter the approval process until you finish them and tap
+    :bolditalic:`Submit`.
 
-Before submitting, tap the central **list button** to check every group is complete — each
-group shows a completion count (for example **2/4**) — then review your answers on the
-**Overview** screen and tap :bolditalic:`Submit`.
+To ensure all question groups are answered, click the page number in the middle:
 
-.. image:: ../assets/mobile-form-final-2-overview.jpeg
-    :alt: Mobile review overview before submit
-    :width: 50%
+* **Blue**: indicates all questions have been answered and validated.
+* **Gray**: indicates some questions are incomplete.
 
-Completed submissions sync automatically according to your sync-interval setting. A
-submission waiting to be sent carries an **orange clock icon** and is counted under
-**Pending sync**; once it reaches the server the icon becomes a **green tick**, the
-**Synced** count goes up, and a *"Sync submission completed"* notification appears.
+.. image:: ../assets/mobile-submit-1.png
+    :alt: Mobile section status
+    :width: 100%
 
-.. image:: ../assets/mobile-form-final-3-syncing.jpeg
-    :alt: Mobile submission pending sync
-    :width: 50%
+Generally, completed and submitted forms will automatically sync according to the applied
+sync interval settings. A submission waiting to be sent carries an **orange clock icon**;
+once it reaches the server the icon becomes a **green tick** and a green **Done!** bar
+appears at the bottom. The submission can then be viewed again from the submission list,
+as shown in the image below.
 
-.. image:: ../assets/mobile-form-final-4-synced.jpeg
-    :alt: Mobile submission synced
-    :width: 50%
+.. image:: ../assets/mobile-submit-2.png
+    :alt: Mobile submitted and synced
+    :width: 100%
 
 If automatic synchronization fails for any reason, or you simply want to send your work
-now, go back to the Form Lists screen and tap the blue **sync button**.
+now, go back to the home screen and press :bolditalic:`Sync Datapoint`.
+
+.. image:: ../assets/mobile-submit-3-manual.png
+    :alt: Mobile manual sync
+    :width: 100%
 
 
 .. _mobile_sync_detail:
@@ -516,94 +449,30 @@ local copies of the uploaded photos are deleted to free up storage.
     submission fails it goes back in the queue and is retried on the next sync — the
     others still go through. Nothing is silently discarded.
 
-.. important::
-    **Drafts are *not* synced.** A draft is only ever stored on this phone — it is **never**
-    uploaded to the server. Sync uploads completed submissions only. A draft stays on the
-    device until you reopen it and tap :bolditalic:`Submit`, and only then does it become a
-    submission that syncs. Because a draft lives on the phone alone, it is lost if the phone
-    is damaged, reset, or you log out.
+**2. Drafts are synced.** The bar reads *"Syncing drafts…"*. Unfinished drafts are backed
+up to the server so they are not lost if the phone is damaged. They are stored as drafts,
+not as real data.
 
-**2. Your forms and lookup lists are refreshed.** The app re-checks your passcode with the
+**3. Your forms and lookup lists are refreshed.** The app re-checks your passcode with the
 server, downloads new or updated forms, removes forms that were taken off your assignment,
 and re-downloads the administrative, organisation and entity lists so your dropdowns stay
 current.
 
-**3. Existing datapoints are downloaded.** The bar reads *"Downloading datapoints… 60%"*.
+**4. Existing datapoints are downloaded.** The bar reads *"Downloading datapoints… 60%"*.
 The app fetches the registration datapoints for your assigned area — **these are the
-datapoints you will be able to monitor** — along with the monitoring visits and the photos
-and files already recorded against them, so the full history is available offline. Only what
-is new or changed since your last sync is downloaded. See
-:ref:`Monitoring history and offline photos<mobile_offline_data>`.
+datapoints you will be able to monitor**. Only what is new or changed since your last sync
+is downloaded.
 
 .. note::
     Two safety rules apply to the download. A datapoint on your phone that has unsent
     changes is **never** overwritten by the server copy — your unsynced work always wins.
     And an interrupted download **resumes** where it stopped instead of starting over.
 
-**4. Finish.** The bar turns green — *"Done!"* — a notification confirms the sync, and the
+**5. Finish.** The bar turns green — *"Done!"* — a notification confirms the sync, and the
 **Synced** count on each form card goes up.
 
 If the bar turns red (*"Unable to sync. Please try again."*), nothing has been deleted.
 The failed items stay in the queue and are retried on the next automatic or manual sync.
-
-
-.. _mobile_offline_data:
-
-Monitoring history and offline photos
--------------------------------------
-
-Earlier versions brought down only the **registration** datapoints you needed in order to
-start a monitoring visit. The app now also brings down the **monitoring submissions** other
-people have already made against those datapoints, together with the **photos and files**
-attached to them. The result: in the field, with no signal, you can open a datapoint and
-read its full history — every past visit and every photo — not just its registration
-details.
-
-This happens as part of the normal :ref:`sync<mobile_sync_detail>`; you do not have to do
-anything special. The sections below only matter when you want to **watch** the download or
-**control** how much is pulled onto the phone.
-
-**On the home screen during a download.** Each form card gains a
-:bolditalic:`Total datapoints on device` line, counting everything stored locally for that
-form, and its **sub-forms** row carries a green :bolditalic:`… Synced` badge summarising the
-monitoring records held against it. While the download runs, these counts climb, a spinner
-turns on the sync button, and the blue :bolditalic:`Downloading datapoints…` bar sits at the
-bottom of the screen.
-
-.. image:: ../assets/mobile-monitoring-sync-1.jpeg
-    :alt: Home screen while monitoring datapoints and photos download
-    :width: 50%
-
-Photos and files are heavy, so the app lets you decide when they come down. Open
-:bolditalic:`Settings` from the bottom bar and tap :bolditalic:`Offline data`.
-
-.. image:: ../assets/mobile-monitoring-sync-offline-data-2.jpeg
-    :alt: Settings menu with the Offline data entry
-    :width: 50%
-
-The :bolditalic:`Offline data` page has one switch and one button.
-
-.. image:: ../assets/mobile-monitoring-sync-offline-data-3.jpeg
-    :alt: Offline data settings page
-    :width: 50%
-
-* :bolditalic:`Download media while syncing` — when **on** (the default), photos and files
-  are fetched automatically as part of every sync, so your offline copy is always complete.
-  Turn it **off** to keep syncs light and fast — useful on a weak or metered connection — and
-  fetch the media yourself later.
-* :bolditalic:`N photos & files to download` — how many attachments are still missing from
-  this device. The line beneath it, :bolditalic:`N not available on the server`, counts
-  attachments that can never be fetched because the server no longer holds the original file;
-  these are skipped, not retried.
-* :bolditalic:`Download now` — fetches all the pending photos and files immediately, in one
-  go, whatever the switch is set to. Use it when you reach Wi-Fi before heading out. It is
-  disabled while the phone is offline.
-
-.. important::
-    With :bolditalic:`Download media while syncing` **off**, a datapoint's photos are *not*
-    stored on the phone. The app can still show them, but only by streaming from the server,
-    so they appear **only while you are online**. Before you travel out of signal, either
-    leave the switch on or tap :bolditalic:`Download now` while you still have a connection.
 
 
 Where your data goes on the server
@@ -632,9 +501,7 @@ feeds the dashboards, and can be exported to Excel from the Downloads page.
 Settings
 --------
 
-Open **Settings** from the gear (**Settings**) tab at the bottom of the home screen. The
-**Application** list holds Advanced Settings, Geolocation Settings, Image Quality, Language,
-:ref:`Offline data<mobile_offline_data>`, Appearance and About.
+Open **Settings** from the ⋮ menu in the top-right of the home screen.
 
 =================
 Advanced Settings
@@ -650,9 +517,9 @@ These settings allow you to customize your sync preferences with the following o
 * **Sync Wifi**: A switch to enable syncing of submitted submissions to the server only
   when using a Wi-Fi network.
 
-.. image:: ../assets/mobile-settings-advanced.jpeg
+.. image:: ../assets/mobile-settings-1.png
     :alt: Mobile advanced settings
-    :width: 50%
+    :width: 100%
 
 ====================
 Geolocation Settings
@@ -671,9 +538,9 @@ options:
 * **Geolocation Timeout**: The maximum amount of time allowed to obtain a GPS value, in
   seconds.
 
-.. image:: ../assets/mobile-settings-geolocation.jpeg
+.. image:: ../assets/mobile-settings-2.png
     :alt: Mobile geolocation settings
-    :width: 50%
+    :width: 100%
 
 =====================
 Image Quality
@@ -681,50 +548,12 @@ Image Quality
 
 * **Compression Level**: How much photos are shrunk before upload. Higher compression means
   smaller files and faster syncing over a weak connection, at the cost of detail.
-* **Save photos to gallery**: When enabled, photos captured in a form are also saved to the
-  device's gallery.
-
-.. image:: ../assets/mobile-settings-image-quality.jpeg
-    :alt: Mobile image quality settings
-    :width: 50%
 
 ========
 Language
 ========
 
-Switch the application interface language. The list of languages available follows the
-translations configured for your server, so a form submitted in one language is still shown
-with its original labels.
-
-.. image:: ../assets/mobile-settings-languages.jpeg
-    :alt: Mobile language settings
-    :width: 50%
-
-==========
-Appearance
-==========
-
-Choose how the interface looks:
-
-* **Light**: Always use the light theme.
-* **Dark**: Always use the dark theme.
-* **Auto**: Follow the device's system setting, switching automatically between light and
-  dark.
-
-.. image:: ../assets/mobile-settings-apperance-dark-ligh-auto.jpeg
-    :alt: Mobile appearance settings
-    :width: 50%
-
-
-============
-Offline data
-============
-
-Controls whether the photos and files attached to downloaded datapoints are cached on this
-device for offline viewing. It holds the :bolditalic:`Download media while syncing` switch
-and a :bolditalic:`Download now` button to fetch pending media on demand. The full
-explanation, including what happens when the switch is off, is under
-:ref:`Monitoring history and offline photos<mobile_offline_data>`.
+Switch the application interface language between English and French.
 
 
 ===========================
@@ -746,11 +575,6 @@ Update the App
 Keeping your app up-to-date ensures you have the latest features, improvements, and security updates. Follow these steps to update the app to the newest version.
 
 #. In the Settings menu, find and select the About section. This section contains information about the app, including the current version.
-
-.. image:: ../assets/mobile-settings-about-1.jpeg
-    :alt: Mobile about screen
-    :width: 50%
-
 #. Click on the **Update application** button. The app will then check the server for the latest version available.
 #. If a new version is available, you will see an option to update.
     #. Click the **Update** button to start downloading the latest version of the app.
@@ -758,9 +582,9 @@ Keeping your app up-to-date ensures you have the latest features, improvements, 
     #. Once the download is complete, follow the on-screen instructions to install the new version of the app.
 #. Otherwise, click the **Cancel** button to close the dialog.
 
-.. image:: ../assets/mobile-settings-about-update-2.jpeg
+.. image:: ../assets/mobile-update-version.png
     :alt: Mobile update version
-    :width: 50%
+    :width: 100%
 
 .. important::
     Sync your work **before** updating, and update on Wi-Fi where possible.
