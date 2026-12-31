@@ -7,6 +7,11 @@ from datetime import timedelta
 from api.v1.v1_forms.constants import QuestionTypes
 from api.v1.v1_forms.models import Questions
 from api.v1.v1_data.models import Answers, FormData
+from api.v1.v1_data.constants import (
+    DUMMY_IMAGE_POOL_SIZE,
+    dummy_image_filename,
+    dummy_image_filename_dp,
+)
 from api.v1.v1_profile.models import Administration, Entity, EntityData
 from api.v1.v1_users.models import Organisation
 from faker import Faker
@@ -97,6 +102,7 @@ def set_answer_data(
     data: FormData,
     question: Questions,
     dep_values: dict = None,
+    unique_photos: bool = False,
 ):
     name = None
     value = None
@@ -172,7 +178,18 @@ def set_answer_data(
                 length=fake.random_int(min=1, max=3)
             )
     elif question.type == QuestionTypes.image:
-        name = fake.image_url()
+        # A real backend media URL, not an external faker URL, so the mobile
+        # app's offline photo download actually fires (its guard requires an
+        # /images/ path). Just the URL here; seed_media downloads the actual
+        # file. unique_photos -> one file per datapoint; otherwise spread
+        # across the shared pool.
+        if unique_photos:
+            filename = dummy_image_filename_dp(data.id)
+        else:
+            filename = dummy_image_filename(
+                fake.random_int(min=0, max=DUMMY_IMAGE_POOL_SIZE - 1)
+            )
+        name = f"{settings.WEBDOMAIN}/images/{filename}"
     elif question.type == QuestionTypes.attachment:
         name = fake.file_name()
     elif question.type == QuestionTypes.signature:
@@ -208,7 +225,7 @@ def set_answer_data(
     return name, value, option
 
 
-def add_fake_answers(data):
+def add_fake_answers(data, unique_photos=False):
     form = data.form
     meta_name = []
     dep_questions = form.form_questions.filter(
@@ -227,6 +244,7 @@ def add_fake_answers(data):
             data=data,
             question=question,
             dep_values=dep_values.get(question.id, None),
+            unique_photos=unique_photos,
         )
         if question.meta:
             if name:

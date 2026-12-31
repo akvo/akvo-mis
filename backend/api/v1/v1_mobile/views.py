@@ -40,13 +40,14 @@ from drf_spectacular.utils import (
     inline_serializer,
 )
 
-from utils.custom_pagination import Pagination
+from utils.custom_pagination import KeysetPagination, Pagination
 from .serializers import (
     MobileAssignmentFormsSerializer,
     MobileApkSerializer,
     MobileAssignmentListRequestSerializer,
     MobileAssignmentSerializer,
     MobileDataPointDownloadListSerializer,
+    MobileMonitoringDataPointSerializer,
     SyncDeviceFormDataSerializer,
 )
 from .geometry import (
@@ -57,7 +58,7 @@ from .geometry import (
 from .models import MobileAssignment, MobileApk
 from api.v1.v1_forms.models import Forms, Questions, QuestionTypes
 from api.v1.v1_forms.constants import FormStatus
-from api.v1.v1_data.models import FormData
+from api.v1.v1_data.models import FormData, Answers
 from api.v1.v1_forms.serializers import WebFormDetailSerializer
 from api.v1.v1_data.serializers import SubmitPendingFormSerializer
 from api.v1.v1_files.serializers import (
@@ -907,6 +908,93 @@ def get_datapoint_download_list(request, version):
         assignment.last_synced_at = timezone.now()
         assignment.save()
     return response
+
+
+@extend_schema(
+    responses={
+        (200, "application/json"): inline_serializer(
+            "MobileMonitoringDataPointListResponse",
+            fields={
+                "total": serializers.IntegerField(
+                    help_text=(
+                        "Every monitoring datapoint in scope for this form. "
+                        "No sync cursor: monitoring is a full per-form "
+                        "re-pull and the device reconciles deletions."
+                    )
+                ),
+                "data": MobileMonitoringDataPointSerializer(many=True),
+                "total_page": serializers.IntegerField(),
+                "current": serializers.IntegerField(),
+            },
+        )
+    },
+    tags=["Mobile Device Form"],
+    summary="GET full monitoring datapoints for one form (answers inline)",
+)
+@api_view(["GET"])
+@permission_classes([IsMobileAssignment])
+def get_monitoring_datapoint_download_list(request, version, form_id):
+    # Full ("naked") monitoring sync (APP-631). Serves every completed
+    # monitoring (child-form) datapoint this assignment can see, answers
+    # inline. Kept separate from get_datapoint_download_list on purpose:
+    # that endpoint's sync cursor and geometry readiness are registration
+    # invariants (design D-1/D-17), and monitoring needs a different shape -
+    # inline answers, server id, and NO cursor (a full per-form re-pull, so
+    # the device can mark-and-sweep server-side deletions, design D-15).
+    assignment = cast(MobileAssignmentToken, request.auth).assignment
+    assigned_form_ids = [f["id"] for f in assignment.forms.values("id")]
+    monitoring_form = Forms.objects.filter(
+        id=form_id,
+        parent__isnull=False,
+    ).first()
+    if not monitoring_form or monitoring_form.id not in assigned_form_ids:
+        return Response(
+            {"message": "Form not found in this assignment."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    administrations = [
+        {"id": a.id, "path": f"{a.path}{a.id}." if a.path else f"{a.id}."}
+        for a in assignment.administrations.all()
+    ]
+    path_query = Q()
+    for admin in administrations:
+        path_query |= Q(administration__path__startswith=admin["path"])
+    admin_scope = (
+        Q(administration_id__in=[a["id"] for a in administrations])
+        | path_query
+    )
+
+    # Same access scope as the registration download: the assignment's
+    # administrations intersected (via accessible_administration_q) with the
+    # device user's own role access, so an assignment broader than the user's
+    # roles cannot leak data. Superusers get an empty Q; assignment scope
+    # still applies.
+    answers_prefetch = Prefetch(
+        "data_answer",
+        queryset=Answers.objects.select_related("question").order_by(
+            "question__question_group__order", "question__order"
+        ),
+    )
+    # Keyset pagination over the immutable pk (not OFFSET): a full per-form
+    # re-pull feeds the device's mark-and-sweep (D-15), and offset paging would
+    # skip a sibling row if one is deleted between page requests, so the sweep
+    # would delete valid local history. Walking `-id` with `?last_id=` is
+    # unaffected by deletions elsewhere in the set.
+    queryset = (
+        FormData.objects.for_user(assignment.user)
+        .filter(accessible_administration_q(assignment.user))
+        .filter(admin_scope)
+        .filter(form_id=monitoring_form.pk, is_pending=False)
+        .order_by("-id")
+        .prefetch_related(answers_prefetch)
+    )
+
+    paginator = KeysetPagination()
+    instance = paginator.paginate_queryset(queryset, request)
+    return paginator.get_paginated_response(
+        MobileMonitoringDataPointSerializer(instance, many=True).data
+    )
 
 
 @extend_schema(

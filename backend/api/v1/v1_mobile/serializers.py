@@ -57,6 +57,42 @@ class MobileDataPointDownloadListSerializer(serializers.Serializer):
         ]
 
 
+class MobileMonitoringDataPointSerializer(serializers.Serializer):
+    # Full ("naked") monitoring sync (APP-631). Monitoring (child-form)
+    # datapoints carry their answers INLINE: they have no {uuid}.json
+    # (FormData.save_to_file skips children and the uuid is shared with the
+    # registration file), so there is no url to follow. `id` is the server
+    # FormData.id, stored on the device as `dataId` to dedup rounds, which
+    # share both uuid and form_id.
+    id = serializers.IntegerField()
+    uuid = serializers.CharField()
+    form_id = serializers.IntegerField()
+    name = serializers.CharField()
+    administration_id = serializers.IntegerField()
+    last_updated = serializers.SerializerMethodField()
+    answers = serializers.SerializerMethodField(
+        help_text=(
+            "Answer.to_key map, keyed by question id (repeat answers as "
+            "'<id>-<index>'). Mirrors FormData.save_to_file. Photo, "
+            "signature and attachment answers carry the server file URL; "
+            "the device downloads the file separately for offline use."
+        )
+    )
+
+    @extend_schema_field(OpenApiTypes.DATETIME)
+    def get_last_updated(self, obj):
+        return obj.updated if obj.updated else obj.created
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_answers(self, obj):
+        # Relies on the view's ordered Prefetch of data_answer, so this is
+        # cache-only (no per-row query). Same build as save_to_file.
+        answers = {}
+        for answer in obj.data_answer.all():
+            answers.update(answer.to_key)
+        return answers
+
+
 class MobileFormSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField()
     parentId = serializers.ReadOnlyField(source="parent_id")

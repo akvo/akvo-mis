@@ -4,7 +4,9 @@ Every row this command writes carries DUMMY_PREFIX so a human can tell
 generated data from real data at a glance, and so `--clean` can remove it
 again. See doc/design/SEED-tenant-aware-seeders.md.
 """
+import os
 import re
+import glob
 import time as time_module
 from datetime import datetime, timedelta, time
 
@@ -15,14 +17,17 @@ from django.db import transaction
 from django.db.models import Max, Q
 from faker import Faker
 
+from mis.settings import STORAGE_PATH
+
 from api.v1.v1_data.constants import (
     DUMMY_EMAIL_DOMAIN,
     DUMMY_EMAIL_PREFIX,
     DUMMY_PREFIX,
 )
-from api.v1.v1_data.models import FormData
+from api.v1.v1_data.models import Answers, FormData
 from api.v1.v1_data.functions import add_fake_answers
-from api.v1.v1_forms.constants import FormStatus
+from api.v1.v1_data.seed_media import materialize_dummy_images
+from api.v1.v1_forms.constants import FormStatus, QuestionTypes
 from api.v1.v1_forms.models import Forms
 from api.v1.v1_profile.bbox import (
     get_bbox_attribute,
@@ -156,6 +161,29 @@ def clean_dummy_data(tenant, stdout):
     )
     counts["FormData"] = fake_data.count()
     fake_data.hard_delete()
+
+    # Tier 1b -- storage photos. Remove each seeded photo that NO surviving
+    # DUMMY image answer references any more. Tier 1 has already dropped this
+    # tenant's datapoints (and cascaded their answers), so this precisely frees
+    # that tenant's unique-per-datapoint files while keeping shared pool files
+    # another tenant still uses. Globbing DUMMY_PREFIX can never touch a real
+    # upload.
+    still_referenced = {
+        value.split("/images/")[-1]
+        for value in Answers.objects.filter(
+            question__type=QuestionTypes.image,
+            name__contains=f"/images/{DUMMY_PREFIX}",
+        ).values_list("name", flat=True)
+        if value
+    }
+    counts["StorageImages"] = 0
+    for path in glob.glob(f"{STORAGE_PATH}/images/{DUMMY_PREFIX}*"):
+        if os.path.basename(path) not in still_referenced:
+            try:
+                os.remove(path)
+                counts["StorageImages"] += 1
+            except OSError:
+                pass
 
     # Tier 2 -- mobile assignments. Deleting them before their users keeps
     # the reported counts honest and covers assignments attached to a
@@ -385,12 +413,22 @@ class Command(BaseCommand):
                 "hierarchy, not to the generated data."
             ),
         )
+        parser.add_argument(
+            "--unique-photos",
+            action="store_true",
+            help=(
+                "Give every datapoint its own photo (one stored file each) "
+                "instead of a small shared pool. Heavier storage -- a stress "
+                "test of the download path -- but still removed by --clean."
+            ),
+        )
 
     def handle(self, *args, **options):
         repeat = options.get("repeat")
         monitoring = options.get("monitoring", 1)
         is_approved = options.get("approved", True)
         is_test = options.get("test", False)
+        is_unique = options.get("unique_photos", False)
         clean = options.get("clean", False)
         # --test drives a closed fixture seeded with tenant=None, which
         # is how all 34 existing callers invoke this command.
@@ -599,7 +637,7 @@ class Command(BaseCommand):
                         form_data.created = current_created
                         form_data.updated = current_created
                         form_data.save()
-                        add_fake_answers(form_data)
+                        add_fake_answers(form_data, unique_photos=is_unique)
                         # After add_fake_answers, which rebuilds `name`
                         # from meta questions and would discard the
                         # prefix; before save_to_file, which serialises
@@ -646,7 +684,9 @@ class Command(BaseCommand):
                                 child_data.created = last_date
                                 child_data.updated = last_date
                                 child_data.save()
-                                add_fake_answers(child_data)
+                                add_fake_answers(
+                                    child_data, unique_photos=is_unique
+                                )
                                 mark_as_dummy(child_data)
                                 form_monitoring_counts[f.name] += 1
                     index += 1
@@ -667,6 +707,13 @@ class Command(BaseCommand):
                             f"for form {form_name}"
                         )
             refresh_materialized_data()
+            # Download the photos the image answers point at, now that the
+            # datapoints exist. Outside the transaction: it is network I/O and,
+            # with --unique-photos, one fetch per datapoint. Skipped under
+            # --test (ephemeral DB never serves media).
+            if not is_test:
+                written = materialize_dummy_images(tenant)
+                self.stdout.write(f"Stored {written} dummy photo(s)")
             self.stdout.write(
                 self.style.SUCCESS(
                     f'Successfully created {repeat} fake data entries'

@@ -372,7 +372,7 @@ APP-631's goal is the in-form hint, not a history view, so these rows are read o
 | `SYNC_MONITORING_JOB_NAME` | `"sync-monitoring"` | New job type in `lib/constants.js` / `crud-jobs` |
 | `datapoints.dataId` | server `FormData.id` | New nullable SQLite column (OQ-5 / §3) |
 | `DOWNLOAD_CONCURRENCY` | e.g. `3` | Photo-queue concurrency (mirror `UPLOAD_CONCURRENCY`, D-12) |
-| API path | monitoring datapoints (full set per `form_id`) — final name set in Task 1 | New/extended `v1_mobile` route (D-11) |
+| API path | `GET /api/v1/device/monitoring-datapoint-list/{form_id}` | New `v1_mobile` route (D-11); dedicated view, answers inline, no cursor/geometry |
 
 No new i18n keys — APP-606 already owns `lastReportedValue`.
 
