@@ -24,3 +24,11 @@ repos:
         language: system
         files: ^app/src/.*\.jsx?$
         require_serial: true
+      # Through make, not language: docker_image, so old text in a touched
+      # file passes as it does in CI; Vale still runs from its image.
+      - id: check-docs
+        name: docs (make check, Vale)
+        entry: bash -c 'make -s check PART=docs FILES="$*"' --
+        language: system
+        files: \.md$
+        require_serial: true

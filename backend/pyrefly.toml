@@ -1,0 +1,8 @@
+python-version = "3.12"
+# Django support is built in; it needs django-stubs (requirements-dev.txt).
+# Errors listed here are old debt: only new ones fail. CI adds
+# --error-stale-baseline, so fixing one means shrinking this file.
+baseline = "pyrefly-baseline.json"
+# The default ("column") lets one entry hide any number of errors of the same
+# kind at the same column in a file. Ordered matching keeps counts fixed.
+baseline-matching-mode = "column-ordered"

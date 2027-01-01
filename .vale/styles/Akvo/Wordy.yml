@@ -1,0 +1,14 @@
+# Longer stand-ins for plain words (no-ai-slop "Make verbs do the work",
+# humanizer §18). Common in human writing too, so a warning.
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: warning
+ignorecase: true
+swap:
+  facilitat(?:e|es|ed|ing): help
+  has the ability to: can
+  in order to: to
+  leverag(?:e|es|ed|ing): use
+  serves as: is
+  utiliz(?:e|es|ed|ing|ation): use
+  with regard to: about
