@@ -1,0 +1,207 @@
+import sql from '../sql';
+
+// Settled rows (registration AND monitoring) that may carry media — the implicit
+// photo-download queue (APP-631 Stage B) and the Offline-data tally. Narrowed to
+// the media folders (`/images/`, `/attachments/`) instead of `%http%`, so a plain
+// text answer that happens to contain a URL is not pulled in. The caller decides
+// per answer what is actually remote.
+const REMOTE_MEDIA_WHERE = `
+      user = ?
+      AND (json LIKE '%/images/%' OR json LIKE '%/attachments/%')
+      AND (locallyCreated = 0 OR (submitted = 1 AND syncedAt IS NOT NULL))`;
+
+// Fields a downloaded monitoring round follows from the server when present, in
+// all three upsert branches (update / adopt-orphan / insert). Extracted so
+// upsertMonitoringByDataId carries one spread instead of three (keeps it within
+// the size/complexity budget).
+const monitoringMutableFields = ({ administrationId, geo, repeats }) => ({
+  ...(administrationId ? { administrationId } : {}),
+  ...(geo ? { geo } : {}),
+  ...(repeats ? { repeats } : {}),
+});
+
+// Upgrade reconciliation (APP-631): a device's own synced rounds predate the
+// dataId column and are stored with dataId NULL. On the first full pull, adopt
+// one such orphan for this plot+form instead of inserting a downloaded twin, so
+// the device never holds more rows than the server. Rounds of a plot share
+// uuid+form and the server content overwrites them, so which orphan maps to
+// which round is immaterial — only that no duplicate is created.
+const findAdoptableMonitoringOrphan = (db, uuid, form) =>
+  sql.safeGetFirstRow(
+    db,
+    `SELECT id FROM datapoints
+        WHERE uuid = ? AND form = ? AND dataId IS NULL
+          AND locallyCreated = 1 AND submitted = 1 AND syncedAt IS NOT NULL
+        ORDER BY id ASC LIMIT 1`,
+    [uuid, form],
+    'upsertMonitoringByDataId.adoptOrphan',
+  );
+
+// The three upsert writes (APP-631), extracted so upsertMonitoringByDataId stays
+// within the size budget (prettier expands each field object to one line each).
+// `base` = { jsonVal, name, syncedAtVal, mutable } shared by all three.
+const writeExistingMonitoring = (db, id, { jsonVal, name, syncedAtVal, mutable }) =>
+  sql.updateRow(
+    db,
+    'datapoints',
+    { id },
+    { json: jsonVal, name, syncedAt: syncedAtVal, ...mutable },
+  );
+
+const adoptMonitoringRow = (db, id, { dataId, jsonVal, name, syncedAtVal, mutable }) =>
+  sql.updateRow(
+    db,
+    'datapoints',
+    { id },
+    { dataId, name, json: jsonVal, locallyCreated: 0, syncedAt: syncedAtVal, ...mutable },
+  );
+
+const insertMonitoringRow = (
+  db,
+  { dataId, uuid, user, form, name, jsonVal, syncedAtVal, mutable },
+) => {
+  const now = new Date().toISOString();
+  return sql.insertRow(db, 'datapoints', {
+    dataId,
+    uuid,
+    user,
+    form,
+    name,
+    submitted: 1,
+    locallyCreated: 0,
+    duration: 0,
+    createdAt: now,
+    submittedAt: now,
+    syncedAt: syncedAtVal,
+    json: jsonVal,
+    ...mutable,
+  });
+};
+
+// Monitoring / remote-media CRUD (APP-631, APP-649), spread into crudDataPoints.
+// Split out of crud-datapoints.js to keep that file within the size budget.
+const monitoringMethods = {
+  getByDataId: async (db, { dataId }) => {
+    if (!dataId) {
+      return null;
+    }
+    return sql.getFirstRow(db, 'datapoints', { dataId });
+  },
+  /**
+   * Upsert a downloaded monitoring datapoint keyed by the server FormData.id
+   * (dataId). Monitoring rounds of one plot share uuid AND form, so dataId is
+   * the only per-round key (APP-631 OQ-5). Downloaded rows are submitted = 1,
+   * locallyCreated = 0, syncedAt = the server's last_updated. Returns the local
+   * row id.
+   */
+  upsertMonitoringByDataId: async (
+    db,
+    { dataId, uuid, user, form, administrationId, name, geo, json, syncedAt, repeats },
+  ) => {
+    const jsonVal = json ? JSON.stringify(json).replace(/'/g, "''") : null;
+    const syncedAtVal = syncedAt || new Date().toISOString();
+    // administration / geo / repeats follow the server in every branch.
+    const mutable = monitoringMutableFields({ administrationId, geo, repeats });
+    const base = { jsonVal, name, syncedAtVal, mutable };
+
+    const existing = await sql.getFirstRow(db, 'datapoints', { dataId });
+    if (existing) {
+      await writeExistingMonitoring(db, existing.id, base);
+      return existing.id;
+    }
+
+    const orphan = await findAdoptableMonitoringOrphan(db, uuid, form);
+    if (orphan) {
+      await adoptMonitoringRow(db, orphan.id, { dataId, ...base });
+      return orphan.id;
+    }
+
+    return insertMonitoringRow(db, { dataId, uuid, user, form, ...base });
+  },
+  /**
+   * Mark-and-sweep for a monitoring form (APP-631 D-15): after a full re-pull,
+   * remove the DOWNLOADED rows (locallyCreated = 0) of this form whose dataId is
+   * no longer in the server's set, so server-side deletions propagate. Scoped to
+   * locallyCreated = 0 so a device's own unsynced work is never deleted. Returns
+   * the swept rows' json strings so the caller can clean orphaned local media.
+   */
+  sweepMonitoringByForm: async (db, { form, keepDataIds = [] }) => {
+    if (!form) {
+      return [];
+    }
+    // Do NOT build `dataId NOT IN (<every seen id>)`: one bound parameter per
+    // kept id overflows SQLite's host-parameter limit on a large form (e.g.
+    // ~1000 monitoring rounds), the SELECT throws, the sweep is skipped, and
+    // the previous generation's rows survive — accumulating on every re-sync.
+    // Fetch the form's downloaded rows with a single parameter and filter
+    // against a Set in JS instead. Number() both sides so an INTEGER column
+    // value never misses a numeric-string keep id.
+    const keep = new Set(keepDataIds.map((id) => Number(id)));
+    const rows = await sql.safeExecuteQuery(
+      db,
+      `SELECT id, dataId, json FROM datapoints
+        WHERE form = ? AND locallyCreated = 0 AND dataId IS NOT NULL`,
+      [form],
+      'sweepMonitoringByForm.select',
+    );
+    const doomed = (rows || []).filter((row) => !keep.has(Number(row.dataId)));
+    if (doomed?.length) {
+      // No geometry_index cleanup: monitoring downloads never write that index
+      // (registration-only, design D-17), so there is nothing to sweep there.
+      await sql.withTransaction(db, async (txDb) => {
+        await doomed.reduce(async (prev, row) => {
+          await prev;
+          await sql.deleteRow(txDb, 'datapoints', row.id);
+        }, Promise.resolve());
+      });
+    }
+    return (doomed || []).map((r) => r.json);
+  },
+  // The candidate media rows (registration AND monitoring): see REMOTE_MEDIA_WHERE
+  // above. Includes BOTH server-downloaded rows (locallyCreated = 0) AND the
+  // user's OWN synced submissions (locallyCreated = 1, syncedAt set): after an
+  // upload the local photo files are deleted and a later full sync rewrites the
+  // answers to server http URLs, so without this a collector cannot view their
+  // own submitted photos offline. Drafts (submitted = 0) and pending uploads
+  // (syncedAt NULL) are excluded — their files are still local.
+  countRemoteMediaRows: async (db, user) => {
+    const res = await sql.safeGetFirstRow(
+      db,
+      `SELECT COUNT(*) AS total FROM datapoints WHERE ${REMOTE_MEDIA_WHERE}`,
+      [user],
+      'countRemoteMediaRows',
+    );
+    return res?.total || 0;
+  },
+  /**
+   * Walk the candidate media rows in keyset batches (id > lastId), invoking
+   * `cb(row)` for each. Batched so memory stays flat on a device with thousands
+   * of downloaded rows — the whole json set was being loaded into one array
+   * before. Keyset (not OFFSET) is stable if a row is deleted between batches.
+   */
+  eachRemoteMediaRow: async (db, user, cb, batchSize = 200) => {
+    const fetchBatch = async (lastId) => {
+      const rows = await sql.safeExecuteQuery(
+        db,
+        `SELECT id, json FROM datapoints
+          WHERE ${REMOTE_MEDIA_WHERE} AND id > ?
+          ORDER BY id LIMIT ?`,
+        [user, lastId, batchSize],
+        'eachRemoteMediaRow',
+      );
+      if (!rows?.length) {
+        return;
+      }
+      await rows.reduce(async (prev, row) => {
+        await prev;
+        await cb(row);
+      }, Promise.resolve());
+      if (rows.length === batchSize) {
+        await fetchBatch(rows[rows.length - 1].id);
+      }
+    };
+    await fetchBatch(0);
+  },
+};
+
+export default monitoringMethods;

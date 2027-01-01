@@ -6,7 +6,7 @@
 **Author**: Mobile developer
 **Date**: 2026-12-30
 **Status**: Implemented, device-verified 2026-12-30
-**Related**: [APP-649 — offline photo reliability](APP-649-offline-photo-reliability.md), [APP-631 — full monitoring sync](APP-631-download-last-monitoring-submission.md)
+**Related**: [APP-649: offline photo reliability](APP-649-offline-photo-reliability.md), [APP-631: full monitoring sync](APP-631-download-last-monitoring-submission.md)
 
 ---
 
@@ -135,7 +135,7 @@ re-runs both stages when the app is fully closed. The service is provided by the
 service type is declared by a config plugin
 ([with-foreground-service-data-sync.js](../../app/plugins/with-foreground-service-data-sync.js))
 so it survives `expo prebuild`/EAS. If the service cannot start (older Android, OEM block), the
-same work runs **inline** so the download still happens — just without surviving a backgrounding.
+same work runs **inline** so the download still happens, just without surviving a backgrounding.
 
 ### D-7: Pending count is split into downloadable vs. not-on-server
 `countMedia(db, user)` returns `{ pending, missing }`: `pending` = media still to fetch,

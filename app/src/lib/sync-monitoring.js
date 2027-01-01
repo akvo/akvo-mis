@@ -3,13 +3,8 @@ import * as FileSystem from 'expo-file-system';
 import { crudDataPoints, crudForms, parseAnswers } from '../database/crud';
 import sql from '../database/sql';
 import api from './api';
-import {
-  MISSING_PREFIX,
-  isMissingMedia,
-  isRemoteMedia,
-  localSubDir,
-  localUriFor,
-} from './media-path';
+import { MISSING_PREFIX, isMissingMedia, isRemoteMedia, localUriFor } from './media-path';
+import { MEDIA_CONCURRENCY, chunk, downloadMediaFile } from './media-download';
 
 /**
  * APP-631 — full ("naked") monitoring sync (mobile Task 2).
@@ -29,15 +24,6 @@ import {
  */
 
 const MONITORING_PAGE_SIZE = 100;
-// Mirror the upload path's UPLOAD_CONCURRENCY: a few parallel downloads, not a flood.
-const MEDIA_CONCURRENCY = 3;
-// FileSystem.downloadAsync has no timeout; on a dead/flapping link a transfer
-// hangs forever, freezing Stage B (and so the foreground-service notification).
-// ponytail: 60s per file; tune only if real photos legitimately take longer.
-const MEDIA_DOWNLOAD_TIMEOUT = 60000;
-// The file is not on the server (gone/never stored). Permanent — stop retrying,
-// mark the answer missing. Everything else (5xx, timeout, offline) is transient.
-const PERMANENT_MEDIA_STATUSES = new Set([404, 410]);
 
 // One in-process guard for the WHOLE monitoring pipeline (Stage A + Stage B).
 // Three entry points can fire it — the foreground service (SyncService), the
@@ -57,78 +43,6 @@ export const runExclusive = (fn) => {
     });
   }
   return inFlight;
-};
-
-const chunk = (items, size) =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
-    items.slice(i * size, (i + 1) * size),
-  );
-
-const ensureDir = async (sub) => {
-  const dir = `${FileSystem.documentDirectory}${sub}`;
-  const { exists } = await FileSystem.getInfoAsync(dir);
-  if (!exists) {
-    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-  }
-};
-
-// Run a cancellable file download in a race with a timer, so a stalled transfer
-// (common when the network flaps mid-sync) becomes a transient error the loop
-// can move past instead of hanging forever. Cancels the transfer on timeout so
-// it stops holding the socket. Resolves with the same shape as downloadAsync.
-const downloadToFile = async (url, tmpUri) => {
-  const resumable = FileSystem.createDownloadResumable(url, tmpUri);
-  let timer;
-  try {
-    return await Promise.race([
-      resumable.downloadAsync(),
-      new Promise((resolve, reject) => {
-        timer = setTimeout(() => {
-          resumable.cancelAsync().catch(() => null);
-          reject(new Error(`media download timed out for ${url}`));
-        }, MEDIA_DOWNLOAD_TIMEOUT);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-};
-
-// Download one media file, skipping it if the local copy already exists
-// (idempotent + resumable). Returns the local file:// uri.
-const downloadMediaFile = async (url) => {
-  const sub = localSubDir(url);
-  await ensureDir(sub);
-  const localUri = localUriFor(url);
-  const { exists } = await FileSystem.getInfoAsync(localUri);
-  if (exists) {
-    return localUri;
-  }
-  // Download to a temp path and move it into place only on success, so a
-  // partial file never lands at localUri. Two ways it could: downloadAsync does
-  // NOT reject on an HTTP error (a 404 writes its error body to the file), and a
-  // transfer interrupted mid-stream throws. Either way the exists-check above
-  // would later accept the broken file and never retry it. Reject on non-2xx and
-  // always clean the temp file, keeping the remote URL so the next sync retries.
-  // Unique per attempt: if two drains ever reach the same url at once (despite
-  // runExclusive), a shared `${localUri}.part` meant one run's cleanup deleted
-  // the other's half-written file, or moveAsync failed because the source was
-  // gone — surfacing as a spurious "N failed".
-  const tmpUri = `${localUri}.${Date.now()}-${Math.random().toString(36).slice(2)}.part`;
-  try {
-    const { status } = await downloadToFile(url, tmpUri);
-    if (status < 200 || status >= 300) {
-      const error = new Error(`media download failed (${status}) for ${url}`);
-      error.status = status;
-      error.permanent = PERMANENT_MEDIA_STATUSES.has(status);
-      throw error;
-    }
-    await FileSystem.moveAsync({ from: tmpUri, to: localUri });
-    return localUri;
-  } catch (error) {
-    await FileSystem.deleteAsync(tmpUri, { idempotent: true }).catch(() => null);
-    throw error;
-  }
 };
 
 /**
@@ -197,6 +111,67 @@ const cleanupSweptMedia = async (db, jsonStrings) => {
   }, Promise.resolve());
 };
 
+// Upsert one page of monitoring rows in a single transaction: not per row —
+// each upsert is a lookup plus an insert/update, and on SQLite every unwrapped
+// write commits on its own (the dominant cost of the Stage-A loop on a large
+// form). One fsync per page instead. Calls onRow(dataId) per upserted row.
+const upsertMonitoringPage = async (db, user, form, pageData, onRow) => {
+  await sql.withTransaction(db, async (txDb) => {
+    await pageData.reduce(async (prevItem, item) => {
+      await prevItem;
+      await crudDataPoints.upsertMonitoringByDataId(txDb, {
+        dataId: item.id,
+        uuid: item.uuid,
+        user,
+        form: form.id,
+        administrationId: item.administration_id,
+        name: item.name,
+        json: item.answers,
+        syncedAt: item.last_updated,
+      });
+      if (onRow) {
+        onRow(item.id);
+      }
+    }, Promise.resolve());
+  });
+};
+
+// Full pull + mark-and-sweep for ONE monitoring form. The sweep runs only after
+// a full pull of THIS form; a partial pull throws (total not reached) so it is
+// never swept against an incomplete seen-set — which would delete rows the
+// server still has (design D-15).
+const syncOneMonitoringForm = async (db, user, form, onFormProgress) => {
+  const seenDataIds = [];
+  let processed = 0;
+  let total = 0;
+
+  await fetchMonitoringDatapointsPageByPage(form.formId, async (pageData, pageTotal) => {
+    total = pageTotal;
+    await upsertMonitoringPage(db, user, form, pageData, (dataId) => {
+      seenDataIds.push(dataId);
+      processed += 1;
+      if (onFormProgress) {
+        onFormProgress(form.formId, processed, total, form.name);
+      }
+    });
+  });
+
+  // A completed pull must have seen every row the server reported (`total` is the
+  // last page's count); if the set grew mid-pull (seen < total), skip the sweep
+  // and retry next sync rather than risk deleting live rows (design D-15).
+  if (total && seenDataIds.length < total) {
+    throw new Error(`partial pull for form ${form.formId}: ${seenDataIds.length}/${total}`);
+  }
+
+  // Full set in hand: drop downloaded rows the server no longer has and free
+  // their local media (design D-15).
+  const sweptJson = await crudDataPoints.sweepMonitoringByForm(db, {
+    form: form.id,
+    keepDataIds: seenDataIds,
+  });
+  await cleanupSweptMedia(db, sweptJson);
+};
+
 /**
  * Stage A — download the full answer set for every assigned monitoring form and
  * reconcile deletions. Does NOT touch geometry (registration-only, design D-17).
@@ -212,65 +187,15 @@ export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
   if (!forms.length) {
     return;
   }
-
   await forms.reduce(async (prevForm, form) => {
     await prevForm;
     if (onFormStart) {
       onFormStart(form.formId);
     }
     // Isolated per form: a failure on one form (a bad page, a dropped
-    // connection) must not abort the whole loop and leave the remaining forms
-    // un-synced. The sweep runs only after a full pull of THIS form, so a
-    // partial pull is skipped here rather than sweeping against an incomplete
-    // seen-set (which would delete rows that still exist on the server).
+    // connection) must not abort the whole loop and leave the rest un-synced.
     try {
-      const seenDataIds = [];
-      let processed = 0;
-      let total = 0;
-
-      await fetchMonitoringDatapointsPageByPage(form.formId, async (pageData, pageTotal) => {
-        total = pageTotal;
-        // One transaction per page, not per row: each upsert is a lookup plus an
-        // insert/update, and on SQLite every unwrapped write commits on its own —
-        // the dominant cost of the Stage-A loop on a large form. Committing a
-        // whole page at once cuts that to one fsync per page.
-        await sql.withTransaction(db, async (txDb) => {
-          await pageData.reduce(async (prevItem, item) => {
-            await prevItem;
-            await crudDataPoints.upsertMonitoringByDataId(txDb, {
-              dataId: item.id,
-              uuid: item.uuid,
-              user,
-              form: form.id,
-              administrationId: item.administration_id,
-              name: item.name,
-              json: item.answers,
-              syncedAt: item.last_updated,
-            });
-            seenDataIds.push(item.id);
-            processed += 1;
-            if (onFormProgress) {
-              onFormProgress(form.formId, processed, total, form.name);
-            }
-          }, Promise.resolve());
-        });
-      });
-
-      // A completed pull must have seen every row the server reported, or the
-      // sweep below would delete the ones it missed. `total` is the last page's
-      // reported count; if the set grew mid-pull (seen < total), skip the sweep
-      // and retry next sync rather than risk deleting live rows (design D-15).
-      if (total && seenDataIds.length < total) {
-        throw new Error(`partial pull for form ${form.formId}: ${seenDataIds.length}/${total}`);
-      }
-
-      // Full set is in hand: drop downloaded rows the server no longer has, and
-      // free their local media (design D-15).
-      const sweptJson = await crudDataPoints.sweepMonitoringByForm(db, {
-        form: form.id,
-        keepDataIds: seenDataIds,
-      });
-      await cleanupSweptMedia(db, sweptJson);
+      await syncOneMonitoringForm(db, user, form, onFormProgress);
     } catch (error) {
       Sentry.captureMessage(`[sync-monitoring] form ${form.formId} sync failed`);
       Sentry.captureException(error);

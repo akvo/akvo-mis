@@ -1,5 +1,3 @@
-import sql from '../sql';
-
 /**
  * The datapoints table had no indexes, so every submission list ran a full
  * table scan over every datapoint on the device (thousands of rows) — the

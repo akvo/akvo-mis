@@ -26,6 +26,15 @@ import i18n from './i18n';
 // killed/stopped service unblocks the caller within a few seconds.
 const WATCHDOG_INTERVAL_MS = 5000;
 
+// A resolvable promise pair: { promise, resolve }. The resolves are idempotent.
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
 const notificationOptions = (trans) => ({
   taskName: 'AkvoMonitoringDownload',
   taskTitle: trans.offlineDataTitle,
@@ -35,15 +44,53 @@ const notificationOptions = (trans) => ({
   linkingURI: '',
 });
 
+// Stage A: pull monitoring answer data, mirroring per-form progress to both the
+// notification and the in-app card. Clears the in-app progress when done (that is
+// the data the sync sequence waits for; Stage B photos keep running after).
+const runStageA = async (db, userId, trans, setDesc) => {
+  DatapointSyncState.update((s) => {
+    s.syncingFormId = null;
+    s.formProgress = {};
+  });
+  await syncMonitoringDatapoints(db, userId, {
+    onFormStart: (formId) => {
+      DatapointSyncState.update((s) => {
+        s.syncingFormId = formId;
+        if (!s.formProgress[formId]) {
+          s.formProgress[formId] = { total: 0, processed: 0 };
+        }
+      });
+    },
+    onFormProgress: (formId, processed, total, formName) => {
+      DatapointSyncState.update((s) => {
+        s.formProgress[formId] = { total, processed };
+      });
+      const label = `${trans.offlineSyncingDataText} ${formName || ''}`.trim();
+      setDesc(label, processed, total);
+    },
+  });
+  DatapointSyncState.update((s) => {
+    s.syncingFormId = null;
+    s.formProgress = {};
+  });
+};
+
+// Stage B: photos/attachments. AUTOMATIC here, so it honors both the Offline data
+// toggle and the Wi-Fi-only preference (the manual "Download now" in Settings
+// calls downloadDatapointMedia directly and is not gated).
+const runStageB = async (db, userId, trans, setDesc) => {
+  if (await autoMediaDownloadAllowed(db)) {
+    await downloadDatapointMedia(db, userId, (processed, total) =>
+      setDesc(trans.offlineDownloadingPhotosText, processed, total),
+    );
+  }
+};
+
 const buildTask = (db, userId, trans, onStageADone) => async () => {
-  // One notification, two very differently-scaled stages (datapoints of the
-  // current form vs photos). Showing a percentage keeps the figure meaningful
-  // and comparable across both, instead of a raw count whose denominator keeps
-  // changing — a Stage-A "946/21" used to read as an inverted fraction.
-  // Only push the notification when the visible text actually changes. Stage A
-  // fires a progress callback per datapoint (hundreds per form); without this
-  // the service re-notifies many times a second for the same "… 42%" string,
-  // burning CPU for no visible change.
+  // One notification, two very differently-scaled stages (datapoints vs photos),
+  // so show a percentage. Only push when the visible text changes: Stage A fires
+  // a callback per datapoint (hundreds/form) and without this the service would
+  // re-notify many times a second for the same "… 42%" string.
   let lastDesc = null;
   const setDesc = (label, processed, total) => {
     const pct = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;
@@ -56,53 +103,15 @@ const buildTask = (db, userId, trans, onStageADone) => async () => {
   };
 
   // Whole pipeline under the shared lock: if the OS background task or a manual
-  // "Download now" is already draining, join it instead of starting a second
-  // pass over the same rows (design review #3).
+  // "Download now" is already draining, join it instead of starting a second pass
+  // over the same rows (design review #3). Release the caller after Stage A so the
+  // Sync button frees up while Stage B (photos) keeps running in this service (#6).
   await runExclusive(async () => {
-    // Stage A: monitoring datapoint JSON.
-    DatapointSyncState.update((s) => {
-      s.syncingFormId = null;
-      s.formProgress = {};
-    });
-    await syncMonitoringDatapoints(db, userId, {
-      onFormStart: (formId) => {
-        DatapointSyncState.update((s) => {
-          s.syncingFormId = formId;
-          if (!s.formProgress[formId]) {
-            s.formProgress[formId] = { total: 0, processed: 0 };
-          }
-        });
-      },
-      onFormProgress: (formId, processed, total, formName) => {
-        DatapointSyncState.update((s) => {
-          s.formProgress[formId] = { total, processed };
-        });
-        const label = `${trans.offlineSyncingDataText} ${formName || ''}`.trim();
-        setDesc(label, processed, total);
-      },
-    });
-
-    // Stage A done (the data the sync sequence waits for). Clear its in-app
-    // progress and release the caller so the Sync button frees up — Stage B
-    // (photos, potentially hundreds of MB) keeps running in THIS service without
-    // blocking new uploads (#6). Notification still shows the photo progress.
-    DatapointSyncState.update((s) => {
-      s.syncingFormId = null;
-      s.formProgress = {};
-    });
+    await runStageA(db, userId, trans, setDesc);
     if (onStageADone) {
       onStageADone();
     }
-
-    // Stage B: photos/attachments — this is an AUTOMATIC download, so it honors
-    // both the Offline data toggle and the Wi-Fi-only preference. (The manual
-    // "Download now" in Settings calls downloadDatapointMedia directly and is not
-    // gated, because the user asked for it explicitly.)
-    if (await autoMediaDownloadAllowed(db)) {
-      await downloadDatapointMedia(db, userId, (processed, total) =>
-        setDesc(trans.offlineDownloadingPhotosText, processed, total),
-      );
-    }
+    await runStageB(db, userId, trans, setDesc);
   });
 };
 
@@ -115,60 +124,52 @@ const buildTask = (db, userId, trans, onStageADone) => async () => {
  * blocked), the same work runs inline so the download still happens in the
  * foreground — just without surviving a backgrounding.
  */
+// Wrap the task so the library's auto-stop always frees both waiters and clears
+// in-app progress, however the task ended (resolveStageA is a backstop in case
+// the task threw before signalling Stage A).
+const runGuarded = (task, resolveStageA, resolveDone) => async () => {
+  try {
+    await task();
+  } catch (error) {
+    Sentry.captureException(error);
+  } finally {
+    DatapointSyncState.update((s) => {
+      s.syncingFormId = null;
+      s.formProgress = {};
+    });
+    resolveStageA();
+    resolveDone();
+  }
+};
+
 export const runMonitoringDownload = async (db, userId) => {
   if (BackgroundService.isRunning()) {
     return;
   }
   const trans = i18n.text(UIState.getRawState().lang);
-
-  // Two signals: `stageADone` unblocks the caller (after Stage A); `done` marks
-  // the WHOLE task finished (after Stage B) and tears the watchdog down.
-  let resolveStageA;
-  const stageADone = new Promise((resolve) => {
-    resolveStageA = resolve;
-  });
-  let resolveDone;
-  const done = new Promise((resolve) => {
-    resolveDone = resolve;
-  });
-
-  const task = buildTask(db, userId, trans, resolveStageA);
-
-  // The library auto-calls stop() once this resolves; the finally clears the
-  // in-app progress and frees both waiters regardless of how the task ended
-  // (resolveStageA is a backstop in case the task threw before signalling).
-  const wrapped = async () => {
-    try {
-      await task();
-    } catch (error) {
-      Sentry.captureException(error);
-    } finally {
-      DatapointSyncState.update((s) => {
-        s.syncingFormId = null;
-        s.formProgress = {};
-      });
-      resolveStageA();
-      resolveDone();
-    }
-  };
+  // `stageA` unblocks the caller (after Stage A); `whole` marks the whole task
+  // finished (after Stage B) and tears the watchdog down.
+  const stageA = deferred();
+  const whole = deferred();
+  const task = buildTask(db, userId, trans, stageA.resolve);
+  const wrapped = runGuarded(task, stageA.resolve, whole.resolve);
 
   try {
     await BackgroundService.start(wrapped, notificationOptions(trans));
-    // Watchdog: the resolves above never run if Android kills the service, the
-    // user swipes the notification away, or BackgroundService.stop() is called
-    // elsewhere (e.g. logout). Without this, `await stageADone` could hang forever
-    // and keep the caller's `syncing` flag set until the app restarts. Resolve
-    // both as soon as the service is gone; the resolves are idempotent. It guards
-    // Stage B too, so tear it down on `done` (whole task), not on Stage A.
+    // Watchdog: the resolves never run if Android kills the service, the user
+    // swipes the notification away, or stop() is called elsewhere (e.g. logout).
+    // Without this, `await stageA.promise` could hang forever and keep the
+    // caller's `syncing` flag set. Resolve both once the service is gone; guards
+    // Stage B too, so tear down on `whole` (the whole task), not Stage A.
     const watchdog = setInterval(() => {
       if (!BackgroundService.isRunning()) {
-        resolveStageA();
-        resolveDone();
+        stageA.resolve();
+        whole.resolve();
       }
     }, WATCHDOG_INTERVAL_MS);
-    done.finally(() => clearInterval(watchdog));
+    whole.promise.finally(() => clearInterval(watchdog));
     // Return after Stage A: Stage B photos keep draining in the background service.
-    await stageADone;
+    await stageA.promise;
   } catch (startError) {
     Sentry.captureException(startError);
     // No service to survive backgrounding — run both stages inline and await them.

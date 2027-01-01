@@ -142,5 +142,5 @@ answer as pending whenever its value was still an `http://` URL. That reintroduc
 coupling Pillar 1 removed: a registration re-pull rewrites the answer back to the server URL
 even though the file is on disk, so the screen read "N to download" with everything present.
 `countMedia` now stats the deterministic local path and counts pending **iff the file is
-absent** — the same single source of truth (the file on disk) that the display resolver uses.
+absent**: the same single source of truth (the file on disk) that the display resolver uses.
 See D-8 in [the download-control doc](APP-649-offline-data-download-control.md).
