@@ -284,4 +284,22 @@ describe('fetchMonitoringDatapointsPageByPage (keyset pagination)', () => {
       .mockResolvedValueOnce({ data: { total: 5, next: 10, data: [] } });
     await expect(fetchMonitoringDatapointsPageByPage(1, async () => {})).rejects.toThrow(/stalled/);
   });
+
+  it('throws (fail closed) on a malformed envelope so the sweep never runs', async () => {
+    // A 200 with no `data`/`total` has `next === undefined == null`, which would
+    // otherwise read as a clean empty final page: the caller then sweeps against
+    // an empty seen-set and deletes every downloaded round. Must throw instead.
+    const onPage = jest.fn();
+    await [{}, { data: null, total: 3 }, { data: [], total: 'oops' }].reduce(
+      async (prev, payload) => {
+        await prev;
+        api.get.mockReset();
+        onPage.mockClear();
+        api.get.mockResolvedValueOnce({ data: payload });
+        await expect(fetchMonitoringDatapointsPageByPage(1, onPage)).rejects.toThrow(/malformed/);
+        expect(onPage).not.toHaveBeenCalled();
+      },
+      Promise.resolve(),
+    );
+  });
 });

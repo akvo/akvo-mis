@@ -26,14 +26,18 @@ const monitoringMutableFields = ({ administrationId, geo, repeats }) => ({
 // the device never holds more rows than the server. Rounds of a plot share
 // uuid+form and the server content overwrites them, so which orphan maps to
 // which round is immaterial — only that no duplicate is created.
-const findAdoptableMonitoringOrphan = (db, uuid, form) =>
+// Scoped to `user`: AddUser keeps every account's rows in one database, and a
+// plot's legacy own round (uuid + form, dataId NULL) may exist under an inactive
+// account too. Without the user predicate the active account could adopt — and
+// overwrite — that other account's row (APP-631 account isolation).
+const findAdoptableMonitoringOrphan = (db, user, uuid, form) =>
   sql.safeGetFirstRow(
     db,
     `SELECT id FROM datapoints
-        WHERE uuid = ? AND form = ? AND dataId IS NULL
+        WHERE user = ? AND uuid = ? AND form = ? AND dataId IS NULL
           AND locallyCreated = 1 AND submitted = 1 AND syncedAt IS NOT NULL
         ORDER BY id ASC LIMIT 1`,
-    [uuid, form],
+    [user, uuid, form],
     'upsertMonitoringByDataId.adoptOrphan',
   );
 
@@ -81,11 +85,14 @@ const insertMonitoringRow = (
 // Monitoring / remote-media CRUD (APP-631, APP-649), spread into crudDataPoints.
 // Split out of crud-datapoints.js to keep that file within the size budget.
 const monitoringMethods = {
-  getByDataId: async (db, { dataId }) => {
+  getByDataId: async (db, { user, dataId }) => {
     if (!dataId) {
       return null;
     }
-    return sql.getFirstRow(db, 'datapoints', { dataId });
+    // dataId (the server FormData.id) is not unique across accounts on a device
+    // that has held more than one: each account downloads its own copy. Scope by
+    // user when the caller knows it, so a lookup never returns another account's row.
+    return sql.getFirstRow(db, 'datapoints', user != null ? { user, dataId } : { dataId });
   },
   /**
    * Upsert a downloaded monitoring datapoint keyed by the server FormData.id
@@ -104,13 +111,16 @@ const monitoringMethods = {
     const mutable = monitoringMutableFields({ administrationId, geo, repeats });
     const base = { jsonVal, name, syncedAtVal, mutable };
 
-    const existing = await sql.getFirstRow(db, 'datapoints', { dataId });
+    // Scope the lookup by (user, dataId): on a multi-account device two accounts
+    // can each hold the same server round (same dataId) as their own row, so
+    // matching dataId alone would let this account overwrite the other's row.
+    const existing = await sql.getFirstRow(db, 'datapoints', { user, dataId });
     if (existing) {
       await writeExistingMonitoring(db, existing.id, base);
       return existing.id;
     }
 
-    const orphan = await findAdoptableMonitoringOrphan(db, uuid, form);
+    const orphan = await findAdoptableMonitoringOrphan(db, user, uuid, form);
     if (orphan) {
       await adoptMonitoringRow(db, orphan.id, { dataId, ...base });
       return orphan.id;
@@ -125,8 +135,8 @@ const monitoringMethods = {
    * locallyCreated = 0 so a device's own unsynced work is never deleted. Returns
    * the swept rows' json strings so the caller can clean orphaned local media.
    */
-  sweepMonitoringByForm: async (db, { form, keepDataIds = [] }) => {
-    if (!form) {
+  sweepMonitoringByForm: async (db, { user, form, keepDataIds = [] }) => {
+    if (!form || user == null) {
       return [];
     }
     // Do NOT build `dataId NOT IN (<every seen id>)`: one bound parameter per
@@ -137,11 +147,14 @@ const monitoringMethods = {
     // against a Set in JS instead. Number() both sides so an INTEGER column
     // value never misses a numeric-string keep id.
     const keep = new Set(keepDataIds.map((id) => Number(id)));
+    // Scoped by user as well as form: AddUser keeps inactive accounts' downloaded
+    // rows in the same database, so a DELETE on `form` alone could wipe another
+    // account's history. The active user's keep set only ever sweeps its own rows.
     const rows = await sql.safeExecuteQuery(
       db,
       `SELECT id, dataId, json FROM datapoints
-        WHERE form = ? AND locallyCreated = 0 AND dataId IS NOT NULL`,
-      [form],
+        WHERE user = ? AND form = ? AND locallyCreated = 0 AND dataId IS NOT NULL`,
+      [user, form],
       'sweepMonitoringByForm.select',
     );
     const doomed = (rows || []).filter((row) => !keep.has(Number(row.dataId)));

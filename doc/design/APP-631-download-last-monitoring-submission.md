@@ -37,7 +37,9 @@
 
 > Records where the shipped code (Tasks 1–2) refines §0's plan. Task 3 (benchmarks) is still pending. Where this section and a decision below disagree, this section describes what actually runs.
 
-**Endpoint (as implemented)**: `GET /api/v1/device/monitoring-datapoint-list/{form_id}?page=N&page_size=100` — full set, no cursor, answers inline, media answers carry the server URL (matches §6 / D-11). The `/last-monitoring/` contract in §4 was never built.
+**Endpoint (as implemented)**: `GET /api/v1/device/monitoring-datapoint-list/{form_id}?last_id=<id>&page_size=100` — full set, **keyset-paginated**, answers inline, media answers carry the server URL (matches §6 / D-11). The `/last-monitoring/` contract in §4 was never built.
+
+> **Pagination is keyset, not page/offset** (`utils.custom_pagination.KeysetPagination`, `backend/api/v1/v1_mobile/views.py` `get_monitoring_datapoint_download_list`): the queryset is ordered by `-id` and walked with `?last_id=`; each response is `{ total, next, data }` where `next` is the id to pass as the following `last_id` (`null` on the last page). "No cursor" elsewhere in this doc means **no cross-sync delta cursor** — the monitoring path never shares or advances `last_synced_at` (D-15/OQ-6). The `last_id` keyset is an *in-pull* cursor, deliberately chosen over `?page=N`/offset so a round deleted between two page requests cannot shift the window and make the mark-and-sweep (D-15) drop a sibling it never saw. The mobile pager (`fetchMonitoringDatapointsPageByPage`) advances only by `next` and stops when it is `null`; a non-null `next` with an empty/ non-decreasing page is treated as a broken pull and throws, so the sweep never runs on an incomplete seen-set.
 
 **Mobile modules**:
 - `app/src/lib/sync-monitoring.js` — `syncMonitoringDatapoints` (Stage A, per-form full pull + mark-and-sweep), `downloadDatapointMedia` (Stage B, returns `{ rows, downloaded, missing, failed, stopped }`; an optional `shouldContinue` predicate cooperatively cancels the drain per row — used by the manual "Download now" to stop if the device leaves Wi-Fi), `fetchMonitoringDatapointsPageByPage` (async-recursive pager, depth 1).
@@ -541,10 +543,10 @@ sequenceDiagram
     SS->>DB: list assigned monitoring forms (crud-forms, parentId IS NOT NULL)
     loop each monitoring form (form_id)
         SS->>SS: DatapointSyncState.syncingFormId = form_id (progress bar)
-        loop page by page (full set, no cursor)
-            SS->>API: GET monitoring datapoints form_id, page=N
-            API->>API: full set · is_pending=0 · answers via to_key (inline)<br/>no DISTINCT ON, no last_synced_at filter
-            API-->>SS: {data[]: data_id, uuid, form_id, name, last_updated, answers}
+        loop keyset pages (full set, no delta cursor; ?last_id=)
+            SS->>API: GET monitoring datapoints form_id, last_id=prev next
+            API->>API: full set · is_pending=0 · order by -id · answers via to_key (inline)<br/>no DISTINCT ON, no last_synced_at filter
+            API-->>SS: {total, next, data[]: data_id, uuid, form_id, name, last_updated, answers}
             SS->>DB: upsert by dataId (locallyCreated=0, syncedAt=last_updated)<br/>media URL stored in json, queued for Stage B
             SS->>SS: DatapointSyncState.formProgress[form_id] += page
         end

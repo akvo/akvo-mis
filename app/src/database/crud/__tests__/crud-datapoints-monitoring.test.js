@@ -90,6 +90,7 @@ test('mark-and-sweep removes server-deleted rounds, keeps the rest', async () =>
 
   // Server now only reports 5001 and 5003 — 5002 was deleted server-side.
   const swept = await crudDataPoints.sweepMonitoringByForm(db, {
+    user: USER,
     form: MON_FORM,
     keepDataIds: [5001, 5003],
   });
@@ -120,6 +121,7 @@ test('sweeps a previous generation at scale (keep set larger than any SQL param 
   expect(await countMonitoringRows()).toBe(1424);
 
   const swept = await crudDataPoints.sweepMonitoringByForm(db, {
+    user: USER,
     form: MON_FORM,
     keepDataIds: currentIds,
   });
@@ -133,7 +135,7 @@ test('sweeps a previous generation at scale (keep set larger than any SQL param 
 test('empty keep set sweeps every downloaded row of the form', async () => {
   await upsertRound(5001, 'Round 1');
   await upsertRound(5002, 'Round 2');
-  await crudDataPoints.sweepMonitoringByForm(db, { form: MON_FORM, keepDataIds: [] });
+  await crudDataPoints.sweepMonitoringByForm(db, { user: USER, form: MON_FORM, keepDataIds: [] });
   expect(await countMonitoringRows()).toBe(0);
 });
 
@@ -152,7 +154,7 @@ test('sweep never deletes locally-created rows or NULL-dataId rows', async () =>
   await upsertRound(5001, 'Downloaded');
 
   // Sweep with a keep set that does NOT include anything.
-  await crudDataPoints.sweepMonitoringByForm(db, { form: MON_FORM, keepDataIds: [] });
+  await crudDataPoints.sweepMonitoringByForm(db, { user: USER, form: MON_FORM, keepDataIds: [] });
 
   // The local row survives (locallyCreated = 1); the downloaded one is swept.
   const rows = await db.getAllAsync(`SELECT * FROM datapoints WHERE form = ${MON_FORM}`);
@@ -353,4 +355,93 @@ test('mergeAnswers rewrites only the given keys, preserving a concurrent update 
   // selectDataPointById returns json already parsed.
   expect(row.json['310']).toBe('file:///local/a.jpg'); // media rewritten
   expect(row.json['101']).toBe('corrected'); // concurrent update NOT clobbered
+});
+
+describe('account isolation (AddUser keeps every account in one database)', () => {
+  const OTHER = 8; // a second, inactive account on the same device
+  const OTHER_MON_FORM = 3; // that account's own local row for the same backend form
+
+  const seedOtherForm = () => {
+    db.raw.exec(
+      `INSERT INTO forms (id, formId, parentId, latest, name, userId)
+         VALUES (${OTHER_MON_FORM}, 1002, 1001, 1, 'Monitoring', ${OTHER});`,
+    );
+  };
+
+  const upsertRoundFor = (user, form, dataId, name, answers = { 101: 'x' }) =>
+    crudDataPoints.upsertMonitoringByDataId(db, {
+      dataId,
+      uuid: PLOT_UUID,
+      user,
+      form,
+      administrationId: 19,
+      name,
+      json: answers,
+      syncedAt: '2026-11-30T08:00:00Z',
+    });
+
+  test('two accounts each hold their OWN row for the same server round (same dataId)', async () => {
+    seedOtherForm();
+    // Both accounts download the same server round (dataId 6000) for the same plot.
+    await upsertRound(6000, 'Active copy'); // USER / MON_FORM
+    await upsertRoundFor(OTHER, OTHER_MON_FORM, 6000, 'Other copy');
+
+    // Distinct rows, one per account — the lookup scoped by (user, dataId) means
+    // the second upsert inserts rather than overwriting the first account's row.
+    const mine = await crudDataPoints.getByDataId(db, { user: USER, dataId: 6000 });
+    const theirs = await crudDataPoints.getByDataId(db, { user: OTHER, dataId: 6000 });
+    expect(mine.id).not.toBe(theirs.id);
+    expect(mine.name).toBe('Active copy');
+    expect(theirs.name).toBe('Other copy');
+  });
+
+  test('re-upsert is scoped to the account (never overwrites the other account row)', async () => {
+    seedOtherForm();
+    await upsertRound(6000, 'Active copy', { 101: 'mine' });
+    await upsertRoundFor(OTHER, OTHER_MON_FORM, 6000, 'Other copy', { 101: 'theirs' });
+
+    await upsertRound(6000, 'Active edited', { 101: 'mine2' }); // active account re-syncs
+
+    const mine = await crudDataPoints.getByDataId(db, { user: USER, dataId: 6000 });
+    const theirs = await crudDataPoints.getByDataId(db, { user: OTHER, dataId: 6000 });
+    expect(JSON.parse(mine.json)[101]).toBe('mine2');
+    expect(JSON.parse(theirs.json)[101]).toBe('theirs'); // untouched
+  });
+
+  test('sweep never deletes another account downloaded rows', async () => {
+    seedOtherForm();
+    await upsertRoundFor(OTHER, OTHER_MON_FORM, 7000, 'Other round');
+    await upsertRound(5001, 'Active round');
+
+    // The active account sweeps its own form with an empty keep set.
+    await crudDataPoints.sweepMonitoringByForm(db, { user: USER, form: MON_FORM, keepDataIds: [] });
+
+    expect(await crudDataPoints.getByDataId(db, { user: OTHER, dataId: 7000 })).toBeTruthy();
+    expect(await crudDataPoints.getByDataId(db, { user: USER, dataId: 5001 })).toBeFalsy();
+  });
+
+  test('adoption never consumes another account legacy orphan', async () => {
+    seedOtherForm();
+    // The OTHER account has a legacy own synced round (dataId NULL) for this plot.
+    const otherId = await crudDataPoints.saveDataPoint(db, {
+      uuid: PLOT_UUID,
+      user: OTHER,
+      form: OTHER_MON_FORM,
+      name: 'Other legacy',
+      submitted: 1,
+      locallyCreated: 1,
+      json: { 101: 'theirs' },
+    });
+    await crudDataPoints.markSynced(db, otherId); // syncedAt set, dataId stays NULL
+
+    // The ACTIVE account's first pull returns a round for the same plot.
+    await upsertRound(6001, 'Active round');
+
+    // The other account's legacy row is untouched (not adopted); the active
+    // account inserted its own downloaded row.
+    const other = await crudDataPoints.selectDataPointById(db, { id: otherId });
+    expect(other.dataId).toBeFalsy();
+    expect(other.locallyCreated).toBe(1);
+    expect(await crudDataPoints.getByDataId(db, { user: USER, dataId: 6001 })).toBeTruthy();
+  });
 });

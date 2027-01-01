@@ -33,8 +33,22 @@ const MONITORING_PAGE_SIZE = 100;
 // join it (coalesce) instead of starting a second one; the skipped trigger's
 // work is picked up by the next cycle (the pipeline is resumable + idempotent).
 let inFlight = null;
+// Cooperative cancel for the whole pipeline. Logout truncates the datapoints
+// table, wipes the media dirs and closes the DB; react-native-background-actions'
+// stop() removes the foreground service but does NOT cancel or await the JS task,
+// so Stage A/B could keep writing through a closed handle and recreate media
+// files for the next user. requestCancel() raises this flag (checked at each form
+// and each media row so the drain stops promptly), and whenIdle() lets logout
+// await the in-flight run to drain before it tears the database down.
+let cancelled = false;
+export const requestCancel = () => {
+  cancelled = true;
+};
+export const whenIdle = () => inFlight || Promise.resolve();
 export const runExclusive = (fn) => {
   if (!inFlight) {
+    // A fresh run clears any cancel left by a previous (aborted) one.
+    cancelled = false;
     // fn() is invoked synchronously (every caller passes an async fn that
     // returns a promise, so it never throws here) and the finally frees the lock
     // whether the run settled or rejected.
@@ -65,8 +79,18 @@ export const fetchMonitoringDatapointsPageByPage = async (backendFormId, onPageR
     const cursor = lastId != null ? `&last_id=${lastId}` : '';
     const url = `/monitoring-datapoint-list/${backendFormId}?page_size=${MONITORING_PAGE_SIZE}${cursor}`;
     const { data: apiData } = await api.get(url);
+    // Validate the envelope before trusting `next == null` as a clean final page.
+    // A malformed 200 (`{}`, `data: null`, or a non-numeric `total`) otherwise
+    // slips through as an empty last page: syncOneMonitoringForm then reaches the
+    // mark-and-sweep with an empty seen-set and deletes every downloaded round for
+    // this form. Fail closed — throw so the per-form catch leaves local rows intact.
+    if (!apiData || !Array.isArray(apiData.data) || typeof apiData.total !== 'number') {
+      throw new Error(
+        `monitoring pager got a malformed page for form ${backendFormId} at last_id=${lastId}`,
+      );
+    }
     const { data, next, total } = apiData;
-    const rows = data || [];
+    const rows = data;
     await onPageReceived(rows, total);
     // Normal completion: the server reports no further page.
     if (next == null) {
@@ -103,7 +127,12 @@ const cleanupSweptMedia = async (db, jsonStrings) => {
     );
     await mediaUrls.reduce(async (p, url) => {
       await p;
-      const refs = await crudDataPoints.countJsonReferences(db, url, -1);
+      // Match on the query-stripped path — the same identity localUriFor maps to
+      // a file. A surviving row may hold the same media path with a refreshed/
+      // signed query string; counting the full URL would miss it and delete a
+      // file still referenced. The clean path is a substring of any query variant,
+      // so `json LIKE %clean%` matches them all (APP-649 media normalisation).
+      const refs = await crudDataPoints.countJsonReferences(db, url.split('?')[0], -1);
       if (refs === 0) {
         await FileSystem.deleteAsync(localUriFor(url), { idempotent: true }).catch(() => null);
       }
@@ -166,6 +195,7 @@ const syncOneMonitoringForm = async (db, user, form, onFormProgress) => {
   // Full set in hand: drop downloaded rows the server no longer has and free
   // their local media (design D-15).
   const sweptJson = await crudDataPoints.sweepMonitoringByForm(db, {
+    user,
     form: form.id,
     keepDataIds: seenDataIds,
   });
@@ -183,12 +213,17 @@ const syncOneMonitoringForm = async (db, user, form, onFormProgress) => {
  */
 export const syncMonitoringDatapoints = async (db, user, hooks = {}) => {
   const { onFormStart, onFormProgress } = hooks;
-  const forms = await crudForms.selectLatestMonitoringForms(db);
+  const forms = await crudForms.selectLatestMonitoringForms(db, { user });
   if (!forms.length) {
     return;
   }
   await forms.reduce(async (prevForm, form) => {
     await prevForm;
+    // Stop promptly if logout (or another teardown) cancelled the run, so no
+    // write lands on a form after the database is torn down.
+    if (cancelled) {
+      return;
+    }
     if (onFormStart) {
       onFormStart(form.formId);
     }
@@ -284,7 +319,9 @@ export const downloadDatapointMedia = async (db, user, onProgress, shouldContinu
     if (stopped) {
       return;
     }
-    if (shouldContinue && !(await shouldContinue())) {
+    // Logout/teardown cancel, or the caller's own predicate (e.g. the device left
+    // Wi-Fi): stop the drain so no download or DB write lands after teardown.
+    if (cancelled || (shouldContinue && !(await shouldContinue()))) {
       stopped = true;
       return;
     }

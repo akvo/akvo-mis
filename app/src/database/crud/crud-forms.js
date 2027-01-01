@@ -133,13 +133,17 @@ const formsQuery = () => ({
    * full monitoring sync loops over (APP-631). `formId` is the backend Forms.id to
    * call the download endpoint with; `id` is the local FK rows are stored under.
    */
-  selectLatestMonitoringForms: async (db) => {
+  selectLatestMonitoringForms: async (db, { user } = {}) => {
+    // Scoped to the active user's forms (forms.userId). AddUser upserts each
+    // account's forms under its own userId, so without this filter the monitoring
+    // sync would enumerate inactive accounts' child forms and write the active
+    // user's downloaded rows under another account's local form row (APP-631).
     const rows = await sql.safeExecuteQuery(
       db,
       `SELECT id, formId, parentId, name FROM forms
-        WHERE latest = 1 AND parentId IS NOT NULL
+        WHERE latest = 1 AND parentId IS NOT NULL AND userId = ?
         ORDER BY name ASC`,
-      [],
+      [user || 0],
       'selectLatestMonitoringForms',
     );
     return rows || [];

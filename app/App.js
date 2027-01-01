@@ -46,8 +46,6 @@ import {
   m12,
   m13,
   m14,
-  m15,
-  m16,
 } from './src/database/migrations';
 
 export const setNotificationHandler = () =>
@@ -371,25 +369,15 @@ const migrateDbIfNeeded = async (db) => {
     currentDbVersion = 13;
   }
   if (currentDbVersion === 13) {
+    // APP-631 monitoring-sync schema, consolidated into one step (m14): dataId
+    // column, datapoints read indexes, config.downloadMediaOnSync, and the
+    // UNIQUE (user, dataId) index. The feature never shipped, so there is no 14–17
+    // intermediate state on any device to step through.
     await sql.withTransaction(db, async (txDb) => {
       await m14.up(txDb);
       await txDb.execAsync('PRAGMA user_version = 14');
     });
     currentDbVersion = 14;
-  }
-  if (currentDbVersion === 14) {
-    await sql.withTransaction(db, async (txDb) => {
-      await m15.up(txDb);
-      await txDb.execAsync('PRAGMA user_version = 15');
-    });
-    currentDbVersion = 15;
-  }
-  if (currentDbVersion === 15) {
-    await sql.withTransaction(db, async (txDb) => {
-      await m16.up(txDb);
-      await txDb.execAsync('PRAGMA user_version = 16');
-    });
-    currentDbVersion = 16;
   }
 
   // Every DATABASE_VERSION bump sends exactly one launch down this path. Without
