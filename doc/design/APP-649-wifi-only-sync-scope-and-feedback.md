@@ -29,8 +29,8 @@ two of the four network-heavy stages:
 | 3a. Download monitoring answer data (Stage A) | ❌ **no** | `foreground-download.js runStageA`; background-task.js comment: *"always; not gated"* |
 | 3b. Download media / photos (Stage B) | ✅ yes | `media-gate.js autoMediaDownloadAllowed` |
 
-This is internally consistent with the **historical** decisions — APP-569 scoped the flag to
-*upload* only (*"nothing uploads until on WiFi"*); APP-631/649 scoped it to *media* only — but
+This is internally consistent with the **historical** decisions: APP-569 scoped the flag to
+*upload* only (*"nothing uploads until on WiFi"*) and APP-631/649 scoped it to *media* only. But
 **no decision ever gated the answer-data download**, and the label promises all of it.
 
 Two observable problems follow (both reproduced on device, 2027-01-01, SM-A145F, Wi-Fi-only on,
@@ -44,12 +44,12 @@ on cellular):
   **pending badge stays > 0**. The collector believes their submissions uploaded. They did not.
 
 A latent bug compounds P2: `Home.js` builds a `syncDisabled` flag with
-`type !== WIFI || type !== 'wifi'` — **always true** (should be `&&`) — and it only gates the
+`type !== WIFI || type !== 'wifi'`, **always true** (should be `&&`), and it only gates the
 automatic `triggerSync` path, **not the manual Sync button**. So the Wi-Fi guard on Home is
 effectively dead.
 
-**Goal.** Make "Sync Wi-Fi only" mean what it says — on cellular with the flag on, **no network
-stage runs** — and make the UI tell the user **why** nothing synced, instead of reporting success.
+**Goal.** Make "Sync Wi-Fi only" mean what it says (on cellular with the flag on, **no network
+stage runs**) and make the UI tell the user **why** nothing synced, instead of reporting success.
 
 ---
 
