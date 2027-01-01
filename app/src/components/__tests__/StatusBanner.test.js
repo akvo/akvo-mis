@@ -33,6 +33,7 @@ describe('resolveBanner precedence', () => {
     doneText: 'done',
     syncErrorText: 'sync error',
     syncRejectedText: 'sync rejected',
+    wifiBlockedSyncText: 'connect wifi',
   };
   const statusText = {
     [SYNC_STATUS.on_progress]: 'syncing',
@@ -89,6 +90,12 @@ describe('resolveBanner precedence', () => {
     expect(pick({ isOnline: false, lowStorage: true }).isLowStorage).toBe(true);
   });
 
+  it('wifi-blocked explains a held sync, but yields to the alarms above it', () => {
+    expect(pick({ wifiBlocked: true }).text).toBe('connect wifi');
+    expect(pick({ wifiBlocked: true, lowStorage: true }).isLowStorage).toBe(true);
+    expect(pick({ wifiBlocked: true, syncType: SYNC_STATUS.failed }).text).toBe('failed');
+  });
+
   it('online with nothing to report shows no banner', () => {
     expect(pick({})).toBeNull();
   });
@@ -111,6 +118,7 @@ describe('resolveBanner contrast', () => {
     { syncType: SYNC_STATUS.success },
     { lowStorage: true },
     { syncType: SYNC_STATUS.failed },
+    { wifiBlocked: true },
     { isOnline: false },
   ];
 

@@ -25,6 +25,7 @@ import {
   FormDataDetailsPage,
   AddNewForm,
   LanguagePage,
+  OfflineDataPage,
   AboutPage,
   SubmissionPage,
   FormOptionsPage,
@@ -164,6 +165,7 @@ const RootNavigator = () => {
           <Stack.Screen name="FormDataDetails" component={FormDataDetailsPage} />
           <Stack.Screen name="AddNewForm" component={AddNewForm} />
           <Stack.Screen name="Language" component={LanguagePage} />
+          <Stack.Screen name="OfflineData" component={OfflineDataPage} />
           <Stack.Screen name="Submission" component={SubmissionPage} />
           <Stack.Screen name="FormOptions" component={FormOptionsPage} />
         </>

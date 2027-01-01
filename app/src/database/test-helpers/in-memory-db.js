@@ -39,7 +39,10 @@ export const createCrudSchema = (db) => {
       id INTEGER PRIMARY KEY, form INTEGER, user INTEGER, name TEXT, geo TEXT,
       submitted INTEGER, duration REAL, createdAt TEXT, submittedAt TEXT, syncedAt TEXT,
       json TEXT, repeats INTEGER, uuid TEXT, administrationId INTEGER, draftId INTEGER,
-      locallyCreated INTEGER, submissionKey TEXT, sendToWeb INTEGER
+      locallyCreated INTEGER, submissionKey TEXT, sendToWeb INTEGER, dataId INTEGER
+    );
+    CREATE TABLE geometry_index (
+      id INTEGER PRIMARY KEY, datapointId INTEGER, formId INTEGER
     );
   `);
 };

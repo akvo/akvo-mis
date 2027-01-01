@@ -1,11 +1,20 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import * as FileSystem from 'expo-file-system';
 
 import ImageView from '../ImageView';
+import { localUriFor } from '../../../lib/media-path';
 
 jest.mock('../../../lib', () => ({
   api: { getConfig: jest.fn(() => ({ baseURL: 'http://example.com/api/v1/any/' })) },
 }));
+
+jest.mock('expo-file-system', () => ({
+  documentDirectory: 'file:///doc/',
+  getInfoAsync: jest.fn(() => Promise.resolve({ exists: false })),
+}));
+
+const REMOTE_HTTP = 'http://host:3000/images/file_9.jpg';
 
 const LOCAL_URI = 'file:///data/user/0/app/files/images/gone.jpg';
 const REMOTE_URI = '/images/stored-on-server.jpg';
@@ -133,6 +142,26 @@ describe('ImageView', () => {
     rerender(buildImageView({ uri: LOCAL_URI, onRetake: jest.fn(), label: 'Renamed' }));
 
     expect(getByTestId('image-question-0-missing')).toBeDefined();
+  });
+
+  // APP-649 — a downloaded remote photo resolves to its on-disk file, so it
+  // renders offline even though the answer still holds the http URL.
+  it('renders the local file for a remote photo that is downloaded', async () => {
+    FileSystem.getInfoAsync.mockResolvedValue({ exists: true });
+    const { getByTestId } = renderImageView({ uri: REMOTE_HTTP });
+
+    await waitFor(() => {
+      expect(getByTestId('image-question-0').props.source.uri).toBe(localUriFor(REMOTE_HTTP));
+    });
+  });
+
+  it('falls back to the remote url for a remote photo not yet downloaded', async () => {
+    FileSystem.getInfoAsync.mockResolvedValue({ exists: false });
+    const { getByTestId } = renderImageView({ uri: REMOTE_HTTP });
+
+    await waitFor(() => {
+      expect(getByTestId('image-question-0').props.source.uri).toBe(REMOTE_HTTP);
+    });
   });
 
   it('shows the processing spinner instead of any error state', () => {
