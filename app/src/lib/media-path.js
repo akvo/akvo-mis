@@ -29,10 +29,24 @@ export const isMissingMedia = (value) =>
 
 export const localSubDir = (url) => (url.includes('/attachments/') ? 'attachments' : 'images');
 
-// documentDirectory/{images|attachments}/<basename-of-url>, query string dropped.
+// Short, stable hash of a string (djb2-ish, base36). Not security-sensitive —
+// just enough to disambiguate two server files that share a basename. No bitwise
+// ops (airbnb no-bitwise); % keeps it inside a safe integer.
+const shortHash = (s) =>
+  s
+    .split('')
+    .reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 0x7fffffff, 7)
+    .toString(36);
+
+// documentDirectory/{images|attachments}/<hash>-<basename-of-url>, query dropped.
+// The hash is over the full URL (minus query) so two server files that share a
+// basename in different folders (e.g. /images/a/photo.jpg vs /images/b/photo.jpg)
+// don't collide on one local file and serve the wrong image (#14). Identical URLs
+// still map to one file, so registration/monitoring sharing a photo still dedupes.
 export const localUriFor = (url) => {
-  const base = url.split('/').pop().split('?')[0];
-  return `${FileSystem.documentDirectory}${localSubDir(url)}/${base}`;
+  const clean = url.split('?')[0];
+  const base = clean.split('/').pop();
+  return `${FileSystem.documentDirectory}${localSubDir(url)}/${shortHash(clean)}-${base}`;
 };
 
 /**

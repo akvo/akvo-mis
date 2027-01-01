@@ -1,5 +1,5 @@
 import * as Network from 'expo-network';
-import { autoMediaDownloadAllowed } from '../media-gate';
+import { autoMediaDownloadAllowed, isWifiAllowed } from '../media-gate';
 import { crudConfig } from '../../database/crud';
 
 jest.mock('expo-network', () => ({
@@ -43,5 +43,20 @@ describe('autoMediaDownloadAllowed', () => {
     crudConfig.getConfig.mockResolvedValue({ downloadMediaOnSync: 1, syncWifiOnly: 1 });
     Network.getNetworkStateAsync.mockResolvedValue({ type: 'WIFI' });
     expect(await autoMediaDownloadAllowed(db)).toBe(true);
+  });
+});
+
+describe('isWifiAllowed', () => {
+  it('allows any connection when the preference is off (no network query)', async () => {
+    expect(await isWifiAllowed(0)).toBe(true);
+    expect(await isWifiAllowed(false)).toBe(true);
+    expect(Network.getNetworkStateAsync).not.toHaveBeenCalled();
+  });
+
+  it('allows only Wi-Fi when the preference is on', async () => {
+    Network.getNetworkStateAsync.mockResolvedValue({ type: 'WIFI' });
+    expect(await isWifiAllowed(1)).toBe(true);
+    Network.getNetworkStateAsync.mockResolvedValue({ type: 'CELLULAR' });
+    expect(await isWifiAllowed(1)).toBe(false);
   });
 });

@@ -40,18 +40,32 @@ describe('media-path', () => {
     expect(isMissingMedia(null)).toBe(false);
   });
 
-  it('localUriFor maps to documentDirectory/<sub>/<basename>, dropping the query', () => {
+  it('localUriFor maps to documentDirectory/<sub>/<hash>-<basename>, dropping the query', () => {
     expect(localSubDir(IMG)).toBe('images');
     expect(localSubDir(ATT)).toBe('attachments');
-    expect(localUriFor(IMG)).toBe('file:///doc/images/file_1.jpg');
-    expect(localUriFor(ATT)).toBe('file:///doc/attachments/report.pdf');
+    // <hash>-<basename>, query stripped.
+    expect(localUriFor(IMG)).toMatch(/^file:\/\/\/doc\/images\/[a-z0-9]+-file_1\.jpg$/);
+    expect(localUriFor(ATT)).toMatch(/^file:\/\/\/doc\/attachments\/[a-z0-9]+-report\.pdf$/);
+    expect(localUriFor(ATT)).not.toContain('?'); // v=2 dropped
+  });
+
+  it('localUriFor disambiguates two media that share a basename, and dedupes identical urls', () => {
+    const a = 'http://host/images/a/photo.jpg';
+    const b = 'http://host/images/b/photo.jpg';
+    // Same basename, different folder → DIFFERENT local files (no collision, #14).
+    expect(localUriFor(a)).not.toBe(localUriFor(b));
+    // Identical url (e.g. registration + monitoring sharing a photo) → SAME file.
+    expect(localUriFor(a)).toBe(localUriFor('http://host/images/a/photo.jpg'));
+    // Query string doesn't change the identity.
+    expect(localUriFor(`${a}?token=x`)).toBe(localUriFor(a));
   });
 
   it('resolveLocalMedia returns the local path when the file is downloaded', async () => {
     FileSystem.getInfoAsync.mockResolvedValue({ exists: true });
-    await expect(resolveLocalMedia(IMG)).resolves.toBe('file:///doc/images/file_1.jpg');
+    // Expected path is whatever localUriFor computes — kept in step, not hardcoded.
+    await expect(resolveLocalMedia(IMG)).resolves.toBe(localUriFor(IMG));
     // same path the downloader writes to — no drift
-    expect(FileSystem.getInfoAsync).toHaveBeenCalledWith('file:///doc/images/file_1.jpg');
+    expect(FileSystem.getInfoAsync).toHaveBeenCalledWith(localUriFor(IMG));
   });
 
   it('resolveLocalMedia keeps the remote url when the file is not downloaded', async () => {

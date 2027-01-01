@@ -2,6 +2,20 @@ import * as Network from 'expo-network';
 import { crudConfig } from '../database/crud';
 
 /**
+ * Whether the current connection satisfies the Wi-Fi-only preference. Off → any
+ * connection passes; on → only Wi-Fi. The single home for the rule, shared by the
+ * automatic gate below and the manual "Download now" (OfflineData), and usable as
+ * a mid-drain `shouldContinue` check so a download that slips onto cellular stops.
+ */
+export const isWifiAllowed = async (syncWifiOnly) => {
+  if (!syncWifiOnly) {
+    return true;
+  }
+  const { type } = await Network.getNetworkStateAsync();
+  return type === Network.NetworkStateType.WIFI;
+};
+
+/**
  * Whether an AUTOMATIC offline-media download (the foreground service after a
  * sync, and the background task's periodic drain) is allowed to run right now.
  *
@@ -22,13 +36,7 @@ export const autoMediaDownloadAllowed = async (db) => {
   if (cfg?.downloadMediaOnSync === 0) {
     return false;
   }
-  if (cfg?.syncWifiOnly) {
-    const { type } = await Network.getNetworkStateAsync();
-    if (type !== Network.NetworkStateType.WIFI) {
-      return false;
-    }
-  }
-  return true;
+  return isWifiAllowed(cfg?.syncWifiOnly);
 };
 
 export default autoMediaDownloadAllowed;

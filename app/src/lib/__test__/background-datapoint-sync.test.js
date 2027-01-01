@@ -46,6 +46,9 @@ jest.mock('../geometry-index-writer', () => ({
   markFormGeometryReady: jest.fn(),
 }));
 jest.mock('../sync-monitoring', () => ({
+  // Pass-through lock: run the fn immediately (real coalescing lives in
+  // sync-monitoring.test.js).
+  runExclusive: (fn) => fn(),
   downloadDatapointMedia: jest.fn(() => Promise.resolve()),
   syncMonitoringDatapoints: jest.fn(() => Promise.resolve()),
 }));

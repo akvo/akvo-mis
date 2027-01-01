@@ -3,6 +3,7 @@ import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import * as FileSystem from 'expo-file-system';
 
 import ImageView from '../ImageView';
+import { localUriFor } from '../../../lib/media-path';
 
 jest.mock('../../../lib', () => ({
   api: { getConfig: jest.fn(() => ({ baseURL: 'http://example.com/api/v1/any/' })) },
@@ -150,9 +151,7 @@ describe('ImageView', () => {
     const { getByTestId } = renderImageView({ uri: REMOTE_HTTP });
 
     await waitFor(() => {
-      expect(getByTestId('image-question-0').props.source.uri).toBe(
-        'file:///doc/images/file_9.jpg',
-      );
+      expect(getByTestId('image-question-0').props.source.uri).toBe(localUriFor(REMOTE_HTTP));
     });
   });
 

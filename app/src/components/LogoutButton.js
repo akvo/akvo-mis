@@ -4,6 +4,7 @@ import { Button } from '@rneui/themed';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import * as FileSystem from 'expo-file-system';
+import BackgroundService from 'react-native-background-actions';
 import { AuthState, UserState, FormState, UIState, DatapointSyncState } from '../store';
 import { api, cascades, i18n } from '../lib';
 import { openDatabase } from '../database';
@@ -25,6 +26,15 @@ const LogoutButton = () => {
 
   const handleYesPress = async () => {
     setLoading(true);
+    // Stop the monitoring-download foreground service BEFORE tearing anything
+    // down. It writes to the datapoints table and the media dirs; if it is still
+    // running when we truncate, drop files and close the DB below, it writes
+    // through a closed handle (Sentry noise) and recreates images/attachments.
+    // Stopping also clears isRunning(), so the next user's first download is not
+    // skipped by runMonitoringDownload's guard.
+    if (BackgroundService.isRunning()) {
+      await BackgroundService.stop().catch(() => null);
+    }
     const db = await openDatabase();
     const tables = [
       'sessions',

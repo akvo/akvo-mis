@@ -19,7 +19,7 @@ import {
   markFormGeometryComplete,
   markFormGeometryReady,
 } from './geometry-index-writer';
-import { downloadDatapointMedia, syncMonitoringDatapoints } from './sync-monitoring';
+import { downloadDatapointMedia, runExclusive, syncMonitoringDatapoints } from './sync-monitoring';
 import { autoMediaDownloadAllowed } from './media-gate';
 import notification from './notification';
 import cascades from './cascades';
@@ -730,23 +730,28 @@ const syncDatapointsBackground = async () => {
     //   resume cursor only if large forms prove too slow to finish in one tick.
     if (session?.token) {
       api.setToken(session.token);
-      // Stage A: monitoring datapoint JSON — always; not gated by the media setting.
-      try {
-        await syncMonitoringDatapoints(db, session.id);
-      } catch (err) {
-        Sentry.captureException(err);
-      }
-      // Stage B: photos/attachments. Automatic, so it honors both the Offline
-      // data toggle and the Wi-Fi-only preference — media is the heavy part of a
-      // sync, and the background net must not pull it behind the user's back or
-      // over cellular. The manual "Download now" bypasses this gate.
-      try {
-        if (await autoMediaDownloadAllowed(db)) {
-          await downloadDatapointMedia(db, session.id);
+      // Whole pipeline under the shared lock so a background tick never drains
+      // the same rows as a foreground sync or a "Download now" running at the
+      // same time (they would collide on temp files and double-count work).
+      await runExclusive(async () => {
+        // Stage A: monitoring datapoint JSON — always; not gated by the media setting.
+        try {
+          await syncMonitoringDatapoints(db, session.id);
+        } catch (err) {
+          Sentry.captureException(err);
         }
-      } catch (err) {
-        Sentry.captureException(err);
-      }
+        // Stage B: photos/attachments. Automatic, so it honors both the Offline
+        // data toggle and the Wi-Fi-only preference — media is the heavy part of a
+        // sync, and the background net must not pull it behind the user's back or
+        // over cellular. The manual "Download now" bypasses this gate.
+        try {
+          if (await autoMediaDownloadAllowed(db)) {
+            await downloadDatapointMedia(db, session.id);
+          }
+        } catch (err) {
+          Sentry.captureException(err);
+        }
+      });
     }
     await db.closeAsync();
   }

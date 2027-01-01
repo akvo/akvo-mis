@@ -37,6 +37,16 @@ const selectDataPointById = async (db, { id }) => {
   };
 };
 
+// Settled rows (registration AND monitoring) that may carry media — the implicit
+// photo-download queue (APP-631 Stage B) and the Offline-data tally. Narrowed to
+// the media folders (`/images/`, `/attachments/`) instead of `%http%`, so a plain
+// text answer that happens to contain a URL is not pulled in. The caller decides
+// per answer what is actually remote.
+const REMOTE_MEDIA_WHERE = `
+      user = ?
+      AND (json LIKE '%/images/%' OR json LIKE '%/attachments/%')
+      AND (locallyCreated = 0 OR (submitted = 1 AND syncedAt IS NOT NULL))`;
+
 const dataPointsQuery = () => ({
   selectDataPointById,
   selectDataPointsByFormAndSubmitted: async (db, { form, submitted, user, uuid }) => {
@@ -258,7 +268,9 @@ const dataPointsQuery = () => ({
       return false;
     }
     const row = await sql.getFirstRow(db, 'datapoints', { id });
-    const current = row?.json ? JSON.parse(row.json.replace(/''/g, "'")) : {};
+    // parseAnswers, not a bare JSON.parse: it handles NULL and a corrupt string
+    // (returns null) instead of throwing mid-merge and losing the update (#10).
+    const current = parseAnswers(row?.json) || {};
     const merged = { ...current, ...updates };
     return sql.updateRow(
       db,
@@ -343,6 +355,10 @@ const dataPointsQuery = () => ({
           json: jsonVal,
           name,
           syncedAt: syncedAt || new Date().toISOString(),
+          // Match the insert/adopt branches: if the server moved this round to
+          // another administration or changed its geo, keep the device in step.
+          ...(administrationId ? { administrationId } : {}),
+          ...(geo ? { geo } : {}),
           ...(repeats ? { repeats } : {}),
         },
       );
@@ -441,33 +457,51 @@ const dataPointsQuery = () => ({
     }
     return (doomed || []).map((r) => r.json);
   },
-  /**
-   * Settled rows (registration AND monitoring) that still hold a remote (http)
-   * media value in their answers — the implicit photo-download queue (APP-631
-   * Stage B). Includes BOTH server-downloaded rows (locallyCreated = 0) AND the
-   * user's OWN synced submissions (locallyCreated = 1, syncedAt set): after an
-   * upload the local photo files are deleted and a later full sync rewrites the
-   * answers to server http URLs, so without this a collector cannot view their
-   * own submitted photos offline. Drafts (submitted = 0) and pending uploads
-   * (syncedAt NULL) are excluded — their files are still local. Not scoped to
-   * child forms: registration datapoints carry photos too. Keying off the json
-   * keeps the queue resumable with no extra table: a row drops out once every
-   * media value is rewritten to a local file:// path.
-   */
-  selectDownloadedRemoteMedia: async (db, user) =>
-    sql.safeExecuteQuery(
+  // The candidate media rows (registration AND monitoring): see REMOTE_MEDIA_WHERE
+  // above. Includes BOTH server-downloaded rows (locallyCreated = 0) AND the
+  // user's OWN synced submissions (locallyCreated = 1, syncedAt set): after an
+  // upload the local photo files are deleted and a later full sync rewrites the
+  // answers to server http URLs, so without this a collector cannot view their
+  // own submitted photos offline. Drafts (submitted = 0) and pending uploads
+  // (syncedAt NULL) are excluded — their files are still local.
+  countRemoteMediaRows: async (db, user) => {
+    const res = await sql.safeGetFirstRow(
       db,
-      `SELECT id, json
-         FROM datapoints
-        WHERE user = ?
-          AND json LIKE '%http%'
-          AND (
-            locallyCreated = 0
-            OR (submitted = 1 AND syncedAt IS NOT NULL)
-          )`,
+      `SELECT COUNT(*) AS total FROM datapoints WHERE ${REMOTE_MEDIA_WHERE}`,
       [user],
-      'selectDownloadedRemoteMedia',
-    ),
+      'countRemoteMediaRows',
+    );
+    return res?.total || 0;
+  },
+  /**
+   * Walk the candidate media rows in keyset batches (id > lastId), invoking
+   * `cb(row)` for each. Batched so memory stays flat on a device with thousands
+   * of downloaded rows — the whole json set was being loaded into one array
+   * before. Keyset (not OFFSET) is stable if a row is deleted between batches.
+   */
+  eachRemoteMediaRow: async (db, user, cb, batchSize = 200) => {
+    const fetchBatch = async (lastId) => {
+      const rows = await sql.safeExecuteQuery(
+        db,
+        `SELECT id, json FROM datapoints
+          WHERE ${REMOTE_MEDIA_WHERE} AND id > ?
+          ORDER BY id LIMIT ?`,
+        [user, lastId, batchSize],
+        'eachRemoteMediaRow',
+      );
+      if (!rows?.length) {
+        return;
+      }
+      await rows.reduce(async (prev, row) => {
+        await prev;
+        await cb(row);
+      }, Promise.resolve());
+      if (rows.length === batchSize) {
+        await fetchBatch(rows[rows.length - 1].id);
+      }
+    };
+    await fetchBatch(0);
+  },
   totalSavedData: async (db, formDBId, uuid = null) => {
     try {
       if (uuid) {
@@ -533,10 +567,15 @@ const dataPointsQuery = () => ({
    * surviving row shows a broken preview.
    */
   countJsonReferences: async (db, uri, excludeId) => {
+    // Escape LIKE wildcards in the uri before embedding it: media filenames
+    // routinely contain `_` (e.g. file_1749...jpg), and an unescaped `_` matches
+    // any character, so a distinct file could be counted as a reference and its
+    // local copy then wrongly kept. `\` is the ESCAPE char below.
+    const escaped = uri.replace(/[\\%_]/g, '\\$&');
     const res = await sql.safeGetFirstRow(
       db,
-      'SELECT COUNT(*) AS total FROM datapoints WHERE id != ? AND json LIKE ?',
-      [excludeId, `%${uri}%`],
+      "SELECT COUNT(*) AS total FROM datapoints WHERE id != ? AND json LIKE ? ESCAPE '\\'",
+      [excludeId, `%${escaped}%`],
       'countJsonReferences',
     );
     return res?.total || 0;

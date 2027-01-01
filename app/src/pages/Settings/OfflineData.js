@@ -2,14 +2,14 @@ import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Sentry from '@sentry/react-native';
-import * as Network from 'expo-network';
 import { useSQLiteContext } from 'expo-sqlite';
 import { BaseLayout, MessageNote, SettingRow, SettingSection } from '../../components';
 import { UIState, UserState, BuildParamsState } from '../../store';
 import { i18n } from '../../lib';
 import useTheme from '../../lib/theme';
+import { isWifiAllowed } from '../../lib/media-gate';
 import { crudConfig, crudUsers } from '../../database/crud';
-import { countMedia, downloadDatapointMedia } from '../../lib/sync-monitoring';
+import { countMedia, downloadDatapointMedia, runExclusive } from '../../lib/sync-monitoring';
 
 // APP-649 — Offline data. Hosts the "download media while syncing" toggle and an
 // on-demand "Download now" so a collector can pull answer data in the field and
@@ -88,25 +88,37 @@ const OfflineData = () => {
       return;
     }
     // D-3: an explicit download still honours Sync Wi-Fi — block on cellular.
-    if (syncWifiOnly) {
-      try {
-        const { type } = await Network.getNetworkStateAsync();
-        if (type !== Network.NetworkStateType.WIFI) {
-          setWifiBlocked(true);
-          return;
-        }
-      } catch (err) {
-        Sentry.captureException(err);
+    try {
+      if (!(await isWifiAllowed(syncWifiOnly))) {
+        setWifiBlocked(true);
+        return;
       }
+    } catch (err) {
+      Sentry.captureException(err);
     }
     setWifiBlocked(false);
     setDownloading(true);
     setRan(true);
-    setProgress({ processed: 0, total: counts.pending, downloaded: 0, missing: 0, failed: 0 });
+    // total seeded at 0, not counts.pending: downloadDatapointMedia reports
+    // progress over ROWS (countRemoteMediaRows), while counts.pending counts
+    // media ANSWERS — seeding the answer count made the bar jump on the first
+    // callback. The real row total lands on that first onProgress tick.
+    setProgress({ processed: 0, total: 0, downloaded: 0, missing: 0, failed: 0 });
     try {
-      await downloadDatapointMedia(db, userId, (processed, total, stats) => {
-        setProgress({ processed, total, ...stats });
-      });
+      // Through the shared lock so this manual drain never overlaps an automatic
+      // sync (foreground service or background task) on the same rows/temp files.
+      // shouldContinue re-checks Wi-Fi per row: a long drain that slips onto
+      // cellular stops instead of burning the user's mobile data (#11).
+      await runExclusive(() =>
+        downloadDatapointMedia(
+          db,
+          userId,
+          (processed, total, stats) => {
+            setProgress({ processed, total, ...stats });
+          },
+          () => isWifiAllowed(syncWifiOnly),
+        ),
+      );
     } catch (err) {
       Sentry.captureException(err);
     } finally {

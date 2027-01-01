@@ -9,7 +9,8 @@
  *  - Mark-and-sweep deletes downloaded rows the server no longer has, KEEPS rows still present,
  *    and never touches locallyCreated = 1 (the device's own work) or NULL-dataId rows.
  *  - markSynced stamps the server id into dataId (so a device's own synced round reconciles).
- *  - selectDownloadedRemoteMedia returns downloaded rows (registration + monitoring) with http media.
+ *  - eachRemoteMediaRow / countRemoteMediaRows walk downloaded rows (registration + monitoring)
+ *    with http media, in keyset batches.
  */
 import { makeInMemoryDb, createCrudSchema } from '../../test-helpers/in-memory-db';
 import crudDataPoints from '../crud-datapoints';
@@ -224,7 +225,16 @@ test('adoption consumes one orphan per round; extra server rounds insert new row
   expect(adopted.locallyCreated).toBe(0);
 });
 
-test('selectDownloadedRemoteMedia returns downloaded rows (registration + monitoring) with http media', async () => {
+// Drain the keyset iterator into a flat array for assertions.
+const collectRemoteMediaRows = async (user) => {
+  const rows = [];
+  await crudDataPoints.eachRemoteMediaRow(db, user, (row) => {
+    rows.push(row);
+  });
+  return rows;
+};
+
+test('eachRemoteMediaRow returns downloaded rows (registration + monitoring) with http media', async () => {
   // Downloaded monitoring row WITH a remote photo.
   await upsertRound(5001, 'With photo', {
     101: 'text',
@@ -244,14 +254,39 @@ test('selectDownloadedRemoteMedia returns downloaded rows (registration + monito
     json: { 9: 'https://example.com/images/reg.jpg' },
   });
 
-  const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, USER);
+  const rows = await collectRemoteMediaRows(USER);
   expect(rows.length).toBe(2);
+  expect(await crudDataPoints.countRemoteMediaRows(db, USER)).toBe(2);
   const values = rows.flatMap((r) => Object.values(JSON.parse(r.json)));
   expect(values).toContain('https://example.com/images/well.jpg');
   expect(values).toContain('https://example.com/images/reg.jpg');
 });
 
-test('selectDownloadedRemoteMedia includes the user own synced submissions, not drafts or pending', async () => {
+test('eachRemoteMediaRow walks every row across multiple keyset batches', async () => {
+  // Seed more rows than one batch so the recursive fetchBatch has to page.
+  await Array.from({ length: 5 }).reduce(async (prev, _unused, i) => {
+    await prev;
+    await upsertRound(7000 + i, `Batch ${i}`, {
+      310: `https://example.com/images/b${i}.jpg`,
+    });
+  }, Promise.resolve());
+
+  const seen = [];
+  await crudDataPoints.eachRemoteMediaRow(
+    db,
+    USER,
+    (row) => {
+      seen.push(row.id);
+    },
+    2, // tiny batch → forces ≥3 pages
+  );
+  expect(seen.length).toBe(5);
+  // Strictly ascending ids (keyset id > lastId), no row repeated or skipped.
+  expect([...seen].sort((a, b) => a - b)).toEqual(seen);
+  expect(new Set(seen).size).toBe(5);
+});
+
+test('eachRemoteMediaRow includes the user own synced submissions, not drafts or pending', async () => {
   // Own submission, synced, now holding server http media (local originals are
   // deleted after upload and a later sync rewrites the answers to server URLs).
   // Without this it can never be viewed offline again.
@@ -288,7 +323,7 @@ test('selectDownloadedRemoteMedia includes the user own synced submissions, not 
     json: { 310: 'https://example.com/images/pending.jpg' },
   });
 
-  const rows = await crudDataPoints.selectDownloadedRemoteMedia(db, USER);
+  const rows = await collectRemoteMediaRows(USER);
   const values = rows.flatMap((r) => Object.values(JSON.parse(r.json)));
   expect(values).toContain('https://example.com/images/mine.jpg');
   expect(values).not.toContain('https://example.com/images/draft.jpg');

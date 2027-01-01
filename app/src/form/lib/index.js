@@ -347,10 +347,12 @@ export const validateDependency = (dependency, value) => {
   // `{min: 0}` dependency was met server-side but unmet here — the device
   // hid a required question, submitted without it, and sync 400'd on
   // "Required answers missing".
-  if (typeof dependency?.min !== 'undefined') {
+  // `!= null` (not `typeof !== 'undefined'`): a `min: null` is NOT a threshold,
+  // and `value >= null` coerces to `value >= 0`, wrongly applying the clause.
+  if (dependency?.min != null) {
     valid = value >= dependency.min;
   }
-  if (typeof dependency?.max !== 'undefined') {
+  if (dependency?.max != null) {
     valid = value <= dependency.max;
   }
   if (dependency?.equal) {

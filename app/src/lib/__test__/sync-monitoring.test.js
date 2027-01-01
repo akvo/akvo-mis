@@ -4,8 +4,10 @@ import {
   countMedia,
   downloadDatapointMedia,
   fetchMonitoringDatapointsPageByPage,
+  runExclusive,
 } from '../sync-monitoring';
 import { crudDataPoints } from '../../database/crud';
+import { localUriFor } from '../media-path';
 
 jest.mock('../api', () => ({ get: jest.fn() }));
 jest.mock('@sentry/react-native', () => ({
@@ -32,7 +34,8 @@ jest.mock('expo-file-system', () => {
 jest.mock('../../database/crud', () => ({
   crudForms: { selectLatestMonitoringForms: jest.fn() },
   crudDataPoints: {
-    selectDownloadedRemoteMedia: jest.fn(),
+    eachRemoteMediaRow: jest.fn(),
+    countRemoteMediaRows: jest.fn(),
     mergeAnswers: jest.fn(() => Promise.resolve()),
     countJsonReferences: jest.fn(),
   },
@@ -54,13 +57,25 @@ jest.mock('../../database/crud', () => ({
 
 const db = {};
 
+// Drive the keyset iterator mock off a plain row array: eachRemoteMediaRow
+// awaits the callback per row; countRemoteMediaRows returns the row count.
+const mockMediaRows = (rows) => {
+  crudDataPoints.eachRemoteMediaRow.mockImplementation(async (_db, _user, cb) => {
+    await rows.reduce(async (prev, row) => {
+      await prev;
+      await cb(row);
+    }, Promise.resolve());
+  });
+  crudDataPoints.countRemoteMediaRows.mockResolvedValue(rows.length);
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
 describe('countMedia', () => {
   it('counts pending remote files and missing markers separately', async () => {
-    crudDataPoints.selectDownloadedRemoteMedia.mockResolvedValue([
+    mockMediaRows([
       {
         id: 1,
         json: JSON.stringify({
@@ -81,7 +96,7 @@ describe('countMedia', () => {
     // http URL even though the photo is downloaded. Keying off the file on disk
     // (not the URL) keeps those out of "pending" so the screen stops showing
     // "N to download" with everything already present.
-    crudDataPoints.selectDownloadedRemoteMedia.mockResolvedValue([
+    mockMediaRows([
       {
         id: 3,
         json: JSON.stringify({
@@ -91,55 +106,88 @@ describe('countMedia', () => {
       },
     ]);
     FileSystem.getInfoAsync.mockImplementation((uri) =>
-      Promise.resolve({ exists: uri === 'file:///doc/images/on-disk.jpg' }),
+      Promise.resolve({ exists: uri === localUriFor('https://s/images/on-disk.jpg') }),
     );
     expect(await countMedia(db, 1)).toEqual({ pending: 1, missing: 0 });
   });
 
   it('returns zeroes when nothing is downloaded', async () => {
-    crudDataPoints.selectDownloadedRemoteMedia.mockResolvedValue([]);
+    mockMediaRows([]);
     expect(await countMedia(db, 1)).toEqual({ pending: 0, missing: 0 });
   });
 });
 
+describe('runExclusive', () => {
+  it('coalesces overlapping callers onto one in-flight run, then frees the lock', async () => {
+    let resolveFirst;
+    const first = jest.fn(
+      () =>
+        new Promise((r) => {
+          resolveFirst = r;
+        }),
+    );
+    const second = jest.fn(() => Promise.resolve('second'));
+
+    const pA = runExclusive(first);
+    const pB = runExclusive(second); // arrives while first is in flight
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled(); // joined the in-flight run, not started
+    expect(pB).toBe(pA);
+
+    resolveFirst('first');
+    await expect(pA).resolves.toBe('first');
+
+    // Lock released: a later call runs fresh.
+    await expect(runExclusive(second)).resolves.toBe('second');
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the lock even when the run rejects', async () => {
+    await expect(runExclusive(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+    // Not stuck: the next call still executes.
+    await expect(runExclusive(() => Promise.resolve('ok'))).resolves.toBe('ok');
+  });
+});
+
 describe('downloadDatapointMedia', () => {
-  it('downloads each remote file, rewrites the answer, and reports progress', async () => {
-    crudDataPoints.selectDownloadedRemoteMedia.mockResolvedValue([
-      { id: 7, json: JSON.stringify({ 10: 'https://s/images/a.jpg' }) },
-    ]);
+  it('downloads each remote file (no answer rewrite) and reports progress', async () => {
+    mockMediaRows([{ id: 7, json: JSON.stringify({ 10: 'https://s/images/a.jpg' }) }]);
     FileSystem.getInfoAsync.mockResolvedValue({ exists: false }); // dir + file: nothing on disk
     FileSystem.downloadAsync.mockResolvedValue({ status: 200 });
     const onProgress = jest.fn();
 
     const result = await downloadDatapointMedia(db, 1, onProgress);
 
-    expect(result).toEqual({ rows: 1, downloaded: 1, missing: 0, failed: 0 });
+    expect(result).toEqual({ rows: 1, downloaded: 1, missing: 0, failed: 0, stopped: false });
+    // total comes from countRemoteMediaRows (precount), not the running row index.
     expect(onProgress).toHaveBeenCalledWith(1, 1, { downloaded: 1, missing: 0, failed: 0 });
-    // Downloaded to a temp path, then moved into place only on success.
+    // Downloaded to a UNIQUE temp path, then moved into place only on success.
+    // The local name carries a <hash>- prefix (basename-collision guard, #14).
     expect(FileSystem.moveAsync).toHaveBeenCalledWith({
-      from: 'file:///doc/images/a.jpg.part',
-      to: 'file:///doc/images/a.jpg',
+      from: expect.stringMatching(
+        /^file:\/\/\/doc\/images\/[a-z0-9]+-a\.jpg\.\d+-[a-z0-9]+\.part$/,
+      ),
+      to: localUriFor('https://s/images/a.jpg'),
     });
-    // Only the media key is merged back (not a whole stale snapshot).
-    expect(crudDataPoints.mergeAnswers).toHaveBeenCalledWith(db, 7, {
-      10: 'file:///doc/images/a.jpg',
-    });
+    // The answer is NOT rewritten to file:// on success — the file on disk is the
+    // source of truth, and a later Stage-A re-pull would clobber the rewrite back
+    // to http anyway, re-queuing every photo. Only 404 markers are persisted.
+    expect(crudDataPoints.mergeAnswers).not.toHaveBeenCalled();
   });
 
   it('marks a 404 file missing (not failed) so it is never retried', async () => {
-    crudDataPoints.selectDownloadedRemoteMedia.mockResolvedValue([
-      { id: 8, json: JSON.stringify({ 10: 'https://s/images/gone.jpg' }) },
-    ]);
+    mockMediaRows([{ id: 8, json: JSON.stringify({ 10: 'https://s/images/gone.jpg' }) }]);
     FileSystem.getInfoAsync.mockResolvedValue({ exists: false });
     FileSystem.downloadAsync.mockResolvedValue({ status: 404 });
 
     const result = await downloadDatapointMedia(db, 1);
 
-    expect(result).toEqual({ rows: 1, downloaded: 0, missing: 1, failed: 0 });
+    expect(result).toEqual({ rows: 1, downloaded: 0, missing: 1, failed: 0, stopped: false });
     // The partial/error file is cleaned up (never left at the final path).
-    expect(FileSystem.deleteAsync).toHaveBeenCalledWith('file:///doc/images/gone.jpg.part', {
-      idempotent: true,
-    });
+    expect(FileSystem.deleteAsync).toHaveBeenCalledWith(
+      expect.stringMatching(/^file:\/\/\/doc\/images\/[a-z0-9]+-gone\.jpg\.\d+-[a-z0-9]+\.part$/),
+      { idempotent: true },
+    );
     // answer rewritten to the missing marker (URL preserved), so it drops out of
     // pending and resolveLocalMedia no longer treats it as remote.
     expect(crudDataPoints.mergeAnswers).toHaveBeenCalledWith(db, 8, {
@@ -148,23 +196,19 @@ describe('downloadDatapointMedia', () => {
   });
 
   it('counts a transient failure (5xx) as failed and keeps the remote URL', async () => {
-    crudDataPoints.selectDownloadedRemoteMedia.mockResolvedValue([
-      { id: 9, json: JSON.stringify({ 10: 'https://s/images/x.jpg' }) },
-    ]);
+    mockMediaRows([{ id: 9, json: JSON.stringify({ 10: 'https://s/images/x.jpg' }) }]);
     FileSystem.getInfoAsync.mockResolvedValue({ exists: false });
     FileSystem.downloadAsync.mockResolvedValue({ status: 503 });
 
     const result = await downloadDatapointMedia(db, 1);
 
-    expect(result).toEqual({ rows: 1, downloaded: 0, missing: 0, failed: 1 });
+    expect(result).toEqual({ rows: 1, downloaded: 0, missing: 0, failed: 1, stopped: false });
     expect(crudDataPoints.mergeAnswers).not.toHaveBeenCalled();
   });
 
   it('times out a stalled download and counts it as failed (never hangs forever)', async () => {
     jest.useFakeTimers();
-    crudDataPoints.selectDownloadedRemoteMedia.mockResolvedValue([
-      { id: 11, json: JSON.stringify({ 10: 'https://s/images/stall.jpg' }) },
-    ]);
+    mockMediaRows([{ id: 11, json: JSON.stringify({ 10: 'https://s/images/stall.jpg' }) }]);
     FileSystem.getInfoAsync.mockResolvedValue({ exists: false });
     FileSystem.downloadAsync.mockReturnValue(new Promise(() => {})); // never settles
 
@@ -172,9 +216,25 @@ describe('downloadDatapointMedia', () => {
     await jest.advanceTimersByTimeAsync(60000); // trip MEDIA_DOWNLOAD_TIMEOUT
     const result = await resultPromise;
 
-    expect(result).toEqual({ rows: 1, downloaded: 0, missing: 0, failed: 1 });
+    expect(result).toEqual({ rows: 1, downloaded: 0, missing: 0, failed: 1, stopped: false });
     expect(crudDataPoints.mergeAnswers).not.toHaveBeenCalled();
     jest.useRealTimers();
+  });
+
+  it('stops the drain when shouldContinue turns false (e.g. dropped to cellular)', async () => {
+    mockMediaRows([
+      { id: 20, json: JSON.stringify({ 10: 'https://s/images/a.jpg' }) },
+      { id: 21, json: JSON.stringify({ 10: 'https://s/images/b.jpg' }) },
+    ]);
+    FileSystem.getInfoAsync.mockResolvedValue({ exists: false });
+    FileSystem.downloadAsync.mockResolvedValue({ status: 200 });
+    // Allow the first row, refuse before the second.
+    const shouldContinue = jest.fn().mockResolvedValueOnce(true).mockResolvedValue(false);
+
+    const result = await downloadDatapointMedia(db, 1, undefined, shouldContinue);
+
+    // Only the first row downloaded; the drain stopped before the second.
+    expect(result).toEqual({ rows: 1, downloaded: 1, missing: 0, failed: 0, stopped: true });
   });
 });
 
@@ -207,11 +267,21 @@ describe('fetchMonitoringDatapointsPageByPage (keyset pagination)', () => {
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 
-  it('bails instead of looping if the cursor fails to decrease (broken contract)', async () => {
+  it('throws (not silently bails) if the cursor fails to decrease (broken contract)', async () => {
     // A `next` that never drops below the last id would spin forever on the old
-    // code (and `?page=NaN` did exactly that). The guard stops after one retry.
+    // code. The guard stops after one retry AND throws, so the caller skips the
+    // mark-and-sweep instead of deleting live rows against a partial pull.
     api.get.mockResolvedValue({ data: { total: 9, next: 50, data: [{ id: 50 }] } });
-    await fetchMonitoringDatapointsPageByPage(1, async () => {});
+    await expect(fetchMonitoringDatapointsPageByPage(1, async () => {})).rejects.toThrow(/stalled/);
     expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws if a page is empty while the server still points to a next page', async () => {
+    // A partial pull: returning quietly here would let the sweep delete the rows
+    // that were never fetched. Must surface as an error so the sweep is skipped.
+    api.get
+      .mockResolvedValueOnce({ data: { total: 5, next: 20, data: [{ id: 30 }] } })
+      .mockResolvedValueOnce({ data: { total: 5, next: 10, data: [] } });
+    await expect(fetchMonitoringDatapointsPageByPage(1, async () => {})).rejects.toThrow(/stalled/);
   });
 });
