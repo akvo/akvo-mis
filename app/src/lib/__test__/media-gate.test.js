@@ -1,5 +1,5 @@
 import * as Network from 'expo-network';
-import { autoMediaDownloadAllowed, isWifiAllowed } from '../media-gate';
+import { autoMediaDownloadAllowed, isWifiAllowed, syncAllowedNow } from '../media-gate';
 import { crudConfig } from '../../database/crud';
 
 jest.mock('expo-network', () => ({
@@ -43,6 +43,31 @@ describe('autoMediaDownloadAllowed', () => {
     crudConfig.getConfig.mockResolvedValue({ downloadMediaOnSync: 1, syncWifiOnly: 1 });
     Network.getNetworkStateAsync.mockResolvedValue({ type: 'WIFI' });
     expect(await autoMediaDownloadAllowed(db)).toBe(true);
+  });
+});
+
+describe('syncAllowedNow (whole-sync Wi-Fi gate)', () => {
+  it('allows any connection when Wi-Fi-only is off (no network query)', async () => {
+    crudConfig.getConfig.mockResolvedValue({ syncWifiOnly: 0 });
+    expect(await syncAllowedNow(db)).toBe(true);
+    expect(Network.getNetworkStateAsync).not.toHaveBeenCalled();
+  });
+
+  it('treats a missing column as off (pre-migration devices)', async () => {
+    crudConfig.getConfig.mockResolvedValue({});
+    expect(await syncAllowedNow(db)).toBe(true);
+  });
+
+  it('blocks over cellular when Wi-Fi-only is on', async () => {
+    crudConfig.getConfig.mockResolvedValue({ syncWifiOnly: 1 });
+    Network.getNetworkStateAsync.mockResolvedValue({ type: 'CELLULAR' });
+    expect(await syncAllowedNow(db)).toBe(false);
+  });
+
+  it('allows on Wi-Fi when Wi-Fi-only is on', async () => {
+    crudConfig.getConfig.mockResolvedValue({ syncWifiOnly: 1 });
+    Network.getNetworkStateAsync.mockResolvedValue({ type: 'WIFI' });
+    expect(await syncAllowedNow(db)).toBe(true);
   });
 });
 

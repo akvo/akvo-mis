@@ -107,6 +107,11 @@ const statusTextFor = (trans, counts, hasSynced) => {
   return '';
 };
 
+// Disable and explain "Download now" before the press — not only after runManualDownload's
+// gate — so it never looks tappable while Sync Wi-Fi holds it on a non-Wi-Fi link.
+const networkBlocks = (syncWifiOnly, isOnline, networkType) =>
+  !!syncWifiOnly && isOnline && !!networkType && networkType !== 'WIFI';
+
 // "12 downloaded · 24 not on server · 3 failed" — drop the zero parts.
 const resultLineFor = (trans, progress) =>
   [
@@ -131,18 +136,21 @@ const ToggleSection = ({ trans, enabled, onToggle }) => (
   </SettingSection>
 );
 
-const ProgressSection = ({ theme, barPct, progress, trans }) => (
-  <View style={styles.progressWrap}>
-    <View style={[styles.track, { backgroundColor: theme.border.divider }]}>
-      <View
-        style={[styles.fill, { width: `${barPct}%`, backgroundColor: theme.buttonPrimary.bg }]}
-      />
+const ProgressSection = ({ theme, progress, trans }) => {
+  const barPct = progress.total ? Math.round((progress.processed / progress.total) * 100) : 0;
+  return (
+    <View style={styles.progressWrap}>
+      <View style={[styles.track, { backgroundColor: theme.border.divider }]}>
+        <View
+          style={[styles.fill, { width: `${barPct}%`, backgroundColor: theme.buttonPrimary.bg }]}
+        />
+      </View>
+      <Text style={[styles.progressText, { color: theme.icon.secondary }]}>
+        {`${progress.downloaded} ${trans.offlineDownloadedLabel}`}
+      </Text>
     </View>
-    <Text style={[styles.progressText, { color: theme.icon.secondary }]}>
-      {`${progress.downloaded} ${trans.offlineDownloadedLabel}`}
-    </Text>
-  </View>
-);
+  );
+};
 
 const DownloadButton = ({ theme, trans, downloading, disabled, onPress }) => (
   <TouchableOpacity
@@ -199,7 +207,7 @@ const StatusMessages = (props) => {
 };
 
 const StatusCard = (props) => {
-  const { theme, trans, statusText, counts, downloading, barPct, progress } = props;
+  const { theme, trans, statusText, counts, downloading, progress } = props;
   const { showResult, resultLine, isOnline, hasPending, wifiBlocked, buttonDisabled, onDownload } =
     props;
   return (
@@ -207,9 +215,7 @@ const StatusCard = (props) => {
       <Text style={[styles.pending, { color: theme.text.primary }]} testID="offline-pending">
         {statusText}
       </Text>
-      {downloading && (
-        <ProgressSection theme={theme} barPct={barPct} progress={progress} trans={trans} />
-      )}
+      {downloading && <ProgressSection theme={theme} progress={progress} trans={trans} />}
       <StatusMessages
         theme={theme}
         trans={trans}
@@ -286,6 +292,7 @@ const useOfflineData = (db, userId, syncWifiOnly, isOnline) => {
 const OfflineData = () => {
   const activeLang = UIState.useState((s) => s.lang);
   const isOnline = UIState.useState((s) => s.online);
+  const networkType = UIState.useState((s) => s.networkType);
   const trans = i18n.text(activeLang);
   const theme = useTheme();
   const db = useSQLiteContext();
@@ -295,7 +302,7 @@ const OfflineData = () => {
   const { counts, downloading, progress, ran, wifiBlocked, hasSynced, handleDownloadNow } =
     useOfflineData(db, userId, syncWifiOnly, isOnline);
   const hasPending = counts.pending > 0;
-  const barPct = progress.total ? Math.round((progress.processed / progress.total) * 100) : 0;
+  const networkBlocked = networkBlocks(syncWifiOnly, isOnline, networkType);
   return (
     <BaseLayout title={trans.offlineDataTitle} rightComponent={false}>
       <BaseLayout.Content>
@@ -311,14 +318,13 @@ const OfflineData = () => {
             statusText={statusTextFor(trans, counts, hasSynced)}
             counts={counts}
             downloading={downloading}
-            barPct={barPct}
             progress={progress}
             showResult={!downloading && ran}
             resultLine={resultLineFor(trans, progress)}
             isOnline={isOnline}
             hasPending={hasPending}
-            wifiBlocked={wifiBlocked}
-            buttonDisabled={downloading || !hasPending || !isOnline}
+            wifiBlocked={wifiBlocked || networkBlocked}
+            buttonDisabled={downloading || !hasPending || !isOnline || networkBlocked}
             onDownload={handleDownloadNow}
           />
           <View style={styles.note}>

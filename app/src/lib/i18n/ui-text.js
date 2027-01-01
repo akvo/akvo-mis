@@ -316,6 +316,7 @@ const uiText = {
     offlineMediaMissingText: 'not available on the server',
     mediaNotOnServerText: 'This file is not available on the server.',
     offlineWifiBlockedText: 'Connect to Wi-Fi to download media',
+    wifiBlockedSyncText: 'Connect to Wi-Fi to sync',
     offlineDataNote:
       'With syncing off, media downloads only when you tap Download now. Deferred photos show only while you are online.',
     offlineDataNoteOn:
@@ -635,6 +636,7 @@ const uiText = {
     offlineMediaMissingText: 'non disponibles sur le serveur',
     mediaNotOnServerText: "Ce fichier n'est pas disponible sur le serveur.",
     offlineWifiBlockedText: 'Connectez-vous au Wi-Fi pour télécharger les médias',
+    wifiBlockedSyncText: 'Connectez-vous au Wi-Fi pour synchroniser',
     offlineDataNote:
       "Lorsque la synchronisation des médias est désactivée, les médias ne se téléchargent qu'en appuyant sur Télécharger maintenant. Les photos différées ne s'affichent que lorsque vous êtes en ligne.",
     offlineDataNoteOn:

@@ -179,6 +179,42 @@ test('markSynced stamps the server id into dataId when provided', async () => {
   expect(row.syncedAt).toBeTruthy();
 });
 
+test('markSynced reconciles a downloaded twin raced in by a concurrent pull', async () => {
+  // The unique (user, dataId) index (migration 14) is what turns the race into a
+  // hard failure, so the regression needs it present.
+  db.raw.exec('CREATE UNIQUE INDEX idx_dp_user_dataId ON datapoints (user, dataId);');
+
+  // The device's own just-uploaded round, dataId not yet stamped.
+  const ownId = await crudDataPoints.saveDataPoint(db, {
+    uuid: PLOT_UUID,
+    user: USER,
+    form: MON_FORM,
+    name: 'Mine',
+    submitted: 1,
+    locallyCreated: 1,
+    json: { 101: 'v' },
+  });
+  // A concurrent monitoring pull downloaded the same server round (dataId 8888)
+  // between the POST response and markSynced.
+  await upsertRound(8888, 'Downloaded twin');
+  const twinId = (await crudDataPoints.getByDataId(db, { user: USER, dataId: 8888 })).id;
+
+  // Without twin-removal this throws on the unique index and the accepted upload is
+  // retried. It must reconcile: stamp the own row, drop the twin.
+  await crudDataPoints.markSynced(db, ownId, 8888);
+
+  const own = await crudDataPoints.selectDataPointById(db, { id: ownId });
+  expect(own.dataId).toBe(8888);
+  expect(own.locallyCreated).toBe(1); // still the device's own row
+  expect(await crudDataPoints.selectDataPointById(db, { id: twinId })).toBe(false);
+  const dupes = await db.getAllAsync(
+    'SELECT id FROM datapoints WHERE user = ? AND dataId = ?',
+    USER,
+    8888,
+  );
+  expect(dupes.length).toBe(1);
+});
+
 test('a pre-existing own synced round (dataId NULL) is adopted on first pull, not duplicated', async () => {
   // A round submitted + synced by a PRIOR app version: own row, synced, no
   // dataId (the column did not exist then).
@@ -196,12 +232,17 @@ test('a pre-existing own synced round (dataId NULL) is adopted on first pull, no
   // The first full pull returns that same round from the server (with its id).
   await upsertRound(6001, 'Legacy round');
 
-  // Adopted in place: still ONE row, now a downloaded row carrying the server id
-  // (instead of a second, duplicate downloaded twin).
+  // Adopted in place: still ONE row, now stamped with the server id (instead of a
+  // second, duplicate downloaded twin).
   expect(await countMonitoringRows()).toBe(1);
   const row = await crudDataPoints.selectDataPointById(db, { id: ownId });
   expect(row.dataId).toBe(6001);
-  expect(row.locallyCreated).toBe(0);
+  // locallyCreated STAYS 1 — it is still the device's own round. Flipping it to 0
+  // would expose it to the sweep: if the server later omits this dataId, the only
+  // copy would be deleted (D-15a: own submissions are never swept).
+  expect(row.locallyCreated).toBe(1);
+  await crudDataPoints.sweepMonitoringByForm(db, { user: USER, form: MON_FORM, keepDataIds: [] });
+  expect(await crudDataPoints.selectDataPointById(db, { id: ownId })).toBeTruthy();
 });
 
 test('adoption consumes one orphan per round; extra server rounds insert new rows', async () => {
@@ -224,7 +265,7 @@ test('adoption consumes one orphan per round; extra server rounds insert new row
   expect(await countMonitoringRows()).toBe(2);
   const adopted = await crudDataPoints.selectDataPointById(db, { id: ownId });
   expect([6001, 6002]).toContain(adopted.dataId);
-  expect(adopted.locallyCreated).toBe(0);
+  expect(adopted.locallyCreated).toBe(1); // still the device's own round
 });
 
 // Drain the keyset iterator into a flat array for assertions.

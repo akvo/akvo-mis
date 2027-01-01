@@ -15,13 +15,16 @@ const SyncButton = ({
   pending = 0,
   online = true,
   syncing = false,
+  wifiBlocked = false,
   onPress = null,
   testID = 'home-sync-button',
 }) => {
   const theme = useTheme();
   const activeLang = UIState.useState((s) => s.lang);
   const trans = i18n.text(activeLang);
-  const disabled = !online || syncing;
+  // wifiBlocked = online but on cellular with "Sync Wi-Fi only" on. Disabled, with a
+  // distinct Wi-Fi icon and a message, so the user knows why sync is held (APP-649).
+  const disabled = !online || syncing || wifiBlocked;
 
   const label = (() => {
     if (!online) {
@@ -30,7 +33,17 @@ const SyncButton = ({
     if (syncing) {
       return trans.syncingText;
     }
+    if (wifiBlocked) {
+      return trans.wifiBlockedSyncText;
+    }
     return pending > 0 ? `${trans.syncDataPointBtn} (${pending})` : trans.syncDataPointBtn;
+  })();
+
+  const iconName = (() => {
+    if (!online) {
+      return 'cloud-offline-outline';
+    }
+    return wifiBlocked ? 'wifi-outline' : 'sync';
   })();
 
   return (
@@ -49,9 +62,9 @@ const SyncButton = ({
       {syncing ? (
         <ActivityIndicator color="#FFFFFF" testID="home-sync-spinner" />
       ) : (
-        <Icon name={online ? 'sync' : 'cloud-offline-outline'} size={26} color="#FFFFFF" />
+        <Icon name={iconName} size={26} color="#FFFFFF" />
       )}
-      {online && !syncing && pending > 0 && (
+      {online && !syncing && !wifiBlocked && pending > 0 && (
         <View
           style={[styles.badge, { backgroundColor: '#FFFFFF', borderColor: theme.text.highlight }]}
         >

@@ -20,7 +20,7 @@ import {
   markFormGeometryReady,
 } from './geometry-index-writer';
 import { downloadDatapointMedia, runExclusive, syncMonitoringDatapoints } from './sync-monitoring';
-import { autoMediaDownloadAllowed } from './media-gate';
+import { autoMediaDownloadAllowed, syncAllowedNow } from './media-gate';
 import notification from './notification';
 import cascades from './cascades';
 import crudJobs from '../database/crud/crud-jobs';
@@ -454,6 +454,11 @@ const syncFormSubmission = async (db, activeJob = {}) => {
   if (!isConnected) {
     return BackgroundTask.BackgroundTaskResult.Success;
   }
+  // Whole-sync Wi-Fi gate (APP-649): don't upload over cellular when the user asked
+  // to sync on Wi-Fi only. The OS tick is a safety net, not an excuse to spend data.
+  if (!(await syncAllowedNow(db))) {
+    return BackgroundTask.BackgroundTaskResult.Success;
+  }
   try {
     const session = await crudUsers.getActiveUser(db);
     api.setToken(session.token);
@@ -567,9 +572,17 @@ export const defineSyncFormVersionTask = () =>
 const syncDatapointsBackground = async () => {
   const db = await openDatabase();
   let session;
+  // Whole-sync Wi-Fi gate (APP-649): when "Sync Wi-Fi only" is on and the device is
+  // on cellular, neither the registration download (try) nor the monitoring pull
+  // (finally) runs. Computed once; the finally checks it too since it runs regardless.
+  let allowed = false;
   try {
+    allowed = await syncAllowedNow(db);
     session = await crudUsers.getActiveUser(db);
     if (!session?.token) {
+      return;
+    }
+    if (!allowed) {
       return;
     }
     api.setToken(session.token);
@@ -728,13 +741,14 @@ const syncDatapointsBackground = async () => {
     // ponytail: Stage A re-pulls a form from scratch if a tick is killed mid-form
     //   (monitoring has no page cursor) — fine at a 15-min cadence; add a per-form
     //   resume cursor only if large forms prove too slow to finish in one tick.
-    if (session?.token) {
+    if (session?.token && allowed) {
       api.setToken(session.token);
       // Whole pipeline under the shared lock so a background tick never drains
       // the same rows as a foreground sync or a "Download now" running at the
       // same time (they would collide on temp files and double-count work).
       await runExclusive(async () => {
-        // Stage A: monitoring datapoint JSON — always; not gated by the media setting.
+        // Stage A: monitoring datapoint JSON. Reached only when `allowed` (the
+        // whole-sync Wi-Fi gate) holds; not additionally gated by the media setting.
         try {
           await syncMonitoringDatapoints(db, session.id);
         } catch (err) {

@@ -16,6 +16,18 @@ export const isWifiAllowed = async (syncWifiOnly) => {
 };
 
 /**
+ * Whether ANY sync stage (upload, datapoint download, monitoring pull, media) is
+ * allowed to run right now under the user's "Sync Wi-Fi only" setting. Off → any
+ * connection; on → Wi-Fi only. The single gate for the WHOLE pipeline (APP-649
+ * whole-sync gate): every sync entry point checks this, so "Sync Wi-Fi only" means
+ * what its label says — on cellular nothing syncs, not just uploads and media.
+ */
+export const syncAllowedNow = async (db) => {
+  const cfg = await crudConfig.getConfig(db);
+  return isWifiAllowed(cfg?.syncWifiOnly);
+};
+
+/**
  * Whether an AUTOMATIC offline-media download (the foreground service after a
  * sync, and the background task's periodic drain) is allowed to run right now.
  *

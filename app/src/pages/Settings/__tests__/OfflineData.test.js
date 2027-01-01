@@ -113,6 +113,36 @@ describe('OfflineData', () => {
     expect(getByText(trans.offlineWifiBlockedText)).toBeTruthy();
   });
 
+  it('disables the button and shows the hint up front on cellular with Wi-Fi-only', async () => {
+    act(() => {
+      UIState.update((s) => {
+        s.networkType = 'CELLULAR';
+      });
+      UserState.update((s) => {
+        s.syncWifiOnly = true;
+      });
+    });
+    countMedia.mockResolvedValue({ pending: 3, missing: 0 });
+    const { getByTestId, getByText } = render(<OfflineData />);
+    await waitFor(() => expect(getByTestId('offline-download-now')).toBeTruthy());
+
+    expect(getByTestId('offline-download-now').props.accessibilityState.disabled).toBe(true);
+    const trans = i18n.text('en');
+    expect(getByText(trans.offlineWifiBlockedText)).toBeTruthy();
+
+    fireEvent.press(getByTestId('offline-download-now'));
+    expect(downloadDatapointMedia).not.toHaveBeenCalled();
+
+    act(() => {
+      UIState.update((s) => {
+        s.networkType = 'WIFI';
+      });
+      UserState.update((s) => {
+        s.syncWifiOnly = false;
+      });
+    });
+  });
+
   it('does not download while offline, and shows the offline hint', async () => {
     act(() => {
       UIState.update((s) => {

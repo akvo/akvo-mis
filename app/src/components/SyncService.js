@@ -20,6 +20,7 @@ import {
   recordGeometryTotal,
 } from '../lib/sync-datapoints';
 import { runMonitoringDownload } from '../lib/foreground-download';
+import { syncAllowedNow } from '../lib/media-gate';
 import {
   jobStatus,
   MAX_ATTEMPT,
@@ -534,6 +535,13 @@ const SyncService = () => {
     syncLockRef.current = true;
 
     try {
+      // Whole-sync Wi-Fi gate (APP-649): on cellular with "Sync Wi-Fi only" on,
+      // withhold every phase (upload, download, monitoring, media) and DO NOT paint
+      // a success status — the manual path (Home) surfaces the "connect to Wi-Fi"
+      // message; this guards the automatic trigger (sync-datapoints `added`).
+      if (!(await syncAllowedNow(db))) {
+        return;
+      }
       // Prevent premature success statusBar from syncFormSubmission. `syncing`
       // spans the whole sequence (cleared only in finally); `inProgress` is a
       // per-phase flag that Phase 2 clears before the monitoring pull.
@@ -610,7 +618,7 @@ const SyncService = () => {
         s.syncing = false;
       });
     }
-  }, [onSync, onSyncDataPoint, onSyncMonitoring]);
+  }, [db, onSync, onSyncDataPoint, onSyncMonitoring]);
 
   useEffect(() => {
     const unsubsDataSync = DatapointSyncState.subscribe(

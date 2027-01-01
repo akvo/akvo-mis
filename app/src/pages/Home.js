@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Location from 'expo-location';
-import * as Network from 'expo-network';
 import * as Sentry from '@sentry/react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { BaseLayout, ConfirmDialog, EmptyState, SyncButton } from '../components';
@@ -26,6 +25,7 @@ import {
 import useTheme from '../lib/theme';
 import { crudForms, crudUsers, crudDataPoints } from '../database/crud';
 import { api, cascades, i18n } from '../lib';
+import { syncAllowedNow } from '../lib/media-gate';
 import useVersionCheck from '../hooks/use-version-check';
 import crudJobs from '../database/crud/crud-jobs';
 import {
@@ -41,7 +41,6 @@ const Home = ({ navigation, route }) => {
   const [appLang, setAppLang] = useState('en');
   const [loading, setloading] = useState(true);
   const [syncLoading, setSyncLoading] = useState(false);
-  const [syncDisabled, setSyncDisabled] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
 
   // Disable the sync button for the WHOLE sync sequence. `syncing` is owned by
@@ -62,6 +61,11 @@ const Home = ({ navigation, route }) => {
   const passcode = AuthState.useState((s) => s.authenticationCode);
   const isOnline = UIState.useState((s) => s.online);
   const syncWifiOnly = UserState.useState((s) => s.syncWifiOnly);
+  const networkType = UIState.useState((s) => s.networkType);
+  // "Sync Wi-Fi only" is on but the device is online over a non-Wi-Fi connection.
+  // Drives the Sync button's blocked state; the tap itself re-checks live network
+  // via syncAllowedNow so a stale store value never lets a cellular sync through.
+  const wifiBlocked = !!syncWifiOnly && isOnline && !!networkType && networkType !== 'WIFI';
   const refreshPage = UIState.useState((s) => s.refreshPage);
   const activeLang = UIState.useState((s) => s.lang);
   const trans = i18n.text(activeLang);
@@ -170,6 +174,13 @@ const Home = ({ navigation, route }) => {
   };
 
   const handleOnSync = async () => {
+    // Whole-sync Wi-Fi gate (APP-649): on cellular with "Sync Wi-Fi only" on, make NO
+    // sync call (not even the re-auth/form pull) and tell the user why — instead of
+    // silently withholding the upload while downloads run and the status bar lies green.
+    if (!(await syncAllowedNow(db))) {
+      ToastAndroid.show(trans.wifiBlockedSyncText, ToastAndroid.LONG);
+      return;
+    }
     setSyncLoading(true);
     try {
       await runSyncSubmisionManually();
@@ -360,31 +371,6 @@ const Home = ({ navigation, route }) => {
   }, [syncLoading, db, userId]);
 
   useEffect(() => {
-    const unsubsNetwork = UIState.subscribe(
-      (s) => s.networkType,
-      (t) => {
-        if (syncWifiOnly && (t !== Network.NetworkStateType.WIFI || t !== 'wifi')) {
-          setSyncDisabled(true);
-        }
-      },
-    );
-
-    const unsubsWifi = UserState.subscribe(
-      (s) => s.syncWifiOnly,
-      (status) => {
-        if (!status) {
-          setSyncDisabled(false);
-        }
-      },
-    );
-
-    return () => {
-      unsubsNetwork();
-      unsubsWifi();
-    };
-  }, [syncWifiOnly]);
-
-  useEffect(() => {
     const unsub = UIState.subscribe(
       (s) => s.triggerSync,
       (triggered) => {
@@ -394,7 +380,9 @@ const Home = ({ navigation, route }) => {
         UIState.update((s) => {
           s.triggerSync = false;
         });
-        if (!syncLoading && !datapointSyncRunning && !syncDisabled && isOnline) {
+        // handleOnSync re-checks the live Wi-Fi gate itself; `wifiBlocked` here just
+        // avoids the toast-then-return round-trip when we already know it is blocked.
+        if (!syncLoading && !datapointSyncRunning && !wifiBlocked && isOnline) {
           handleOnSync();
         }
       },
@@ -459,6 +447,7 @@ const Home = ({ navigation, route }) => {
         pending={pendingCount}
         online={isOnline}
         syncing={syncLoading || datapointSyncRunning}
+        wifiBlocked={wifiBlocked}
         onPress={handleOnSync}
       />
       <ConfirmDialog

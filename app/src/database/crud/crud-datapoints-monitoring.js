@@ -52,12 +52,17 @@ const writeExistingMonitoring = (db, id, { jsonVal, name, syncedAtVal, mutable }
     { json: jsonVal, name, syncedAt: syncedAtVal, ...mutable },
   );
 
+// locallyCreated stays 1: this is the device's OWN legacy round, only now stamped
+// with its server dataId. Flipping it to 0 would make sweepMonitoringByForm eligible
+// to delete the device's only copy if the server later omits that id, breaking D-15a
+// ("own submissions are never swept"). Dedup still holds — the next pull finds the row
+// by (user, dataId) and updates it in place via writeExistingMonitoring (APP-631 / #649).
 const adoptMonitoringRow = (db, id, { dataId, jsonVal, name, syncedAtVal, mutable }) =>
   sql.updateRow(
     db,
     'datapoints',
     { id },
-    { dataId, name, json: jsonVal, locallyCreated: 0, syncedAt: syncedAtVal, ...mutable },
+    { dataId, name, json: jsonVal, syncedAt: syncedAtVal, ...mutable },
   );
 
 const insertMonitoringRow = (
@@ -128,6 +133,27 @@ const monitoringMethods = {
 
     return insertMonitoringRow(db, { dataId, uuid, user, form, ...base });
   },
+  /**
+   * Stamp the server FormData.id onto the device's OWN just-uploaded row, in one
+   * transaction. A concurrent monitoring pull may have already inserted the
+   * downloaded twin for the same (user, dataId) between the POST response and here;
+   * the unique (user, dataId) index would then make the stamp throw, so the
+   * already-accepted upload is caught as failed and retried. Drop that twin first so
+   * the own row takes the dataId and reconciles instead — the next pull refreshes its
+   * answers via (user, dataId). locallyCreated is left untouched (APP-631 / #649).
+   */
+  stampServerId: async (db, id, dataId) =>
+    sql.withTransaction(db, async (txDb) => {
+      const own = await sql.getFirstRow(txDb, 'datapoints', { id });
+      if (own?.user != null) {
+        const twin = await sql.getFirstRow(txDb, 'datapoints', { user: own.user, dataId });
+        if (twin && twin.id !== id) {
+          await sql.deleteRow(txDb, 'datapoints', twin.id);
+        }
+      }
+      const syncedAt = new Date().toISOString();
+      return sql.updateRow(txDb, 'datapoints', { id }, { syncedAt, dataId });
+    }),
   /**
    * Mark-and-sweep for a monitoring form (APP-631 D-15): after a full re-pull,
    * remove the DOWNLOADED rows (locallyCreated = 0) of this form whose dataId is

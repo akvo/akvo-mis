@@ -212,17 +212,13 @@ const dataPointsQuery = () => ({
    * present, so a row that already has a dataId is never cleared.
    */
   markSynced: async (db, id, serverId = null) => {
-    const dataIdVal = serverId ? { dataId: serverId } : {};
-    const res = await sql.updateRow(
-      db,
-      'datapoints',
-      { id },
-      {
-        syncedAt: new Date().toISOString(),
-        ...dataIdVal,
-      },
-    );
-    return res;
+    // Stamping the server id needs the concurrent-pull reconciliation in the
+    // monitoring module (drop a raced-in downloaded twin so the unique (user,
+    // dataId) index does not make the accepted upload retry) — APP-631 / #649.
+    if (serverId) {
+      return monitoringMethods.stampServerId(db, id, serverId);
+    }
+    return sql.updateRow(db, 'datapoints', { id }, { syncedAt: new Date().toISOString() });
   },
   saveAsPending: async (db, id) => {
     const res = await sql.updateRow(
