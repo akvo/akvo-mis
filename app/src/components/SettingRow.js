@@ -37,6 +37,43 @@ const CustomToggle = ({ value: isOn, onValueChange, theme, testID }) => {
   );
 };
 
+const SettingControl = ({ control, value, level, theme, onValueChange, switchTestID }) => {
+  if (control === 'chevron') {
+    // bottomNav.deselected, not bottomNav.border: that one is near-invisible on dark (APP-481 D-1)
+    return <Icon name="chevron-forward" size={20} color={theme.bottomNav.deselected} />;
+  }
+  if (control === 'value') {
+    return (
+      <Text
+        style={[styles.value, { color: theme.text.secondary }]}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+      >
+        {value}
+      </Text>
+    );
+  }
+  if (control === 'toggle') {
+    return (
+      <CustomToggle
+        value={!!value}
+        onValueChange={onValueChange}
+        theme={theme}
+        testID={switchTestID}
+      />
+    );
+  }
+  if (control === 'level') {
+    return (
+      <View style={[styles.chip, { backgroundColor: theme.bg.surfacePrimary }]}>
+        <LevelIcon kind={level?.kind} level={level?.value} />
+        <Text style={[styles.chipLabel, { color: theme.text.primary }]}>{value}</Text>
+      </View>
+    );
+  }
+  return null;
+};
+
 /**
  * Figma "Setting Row" (6226:1039). `control` picks the trailing element:
  * `chevron` (default), `value`, `toggle`, `level` (chip with a LevelIcon) or `none`.
@@ -55,43 +92,6 @@ const SettingRow = ({
   switchTestID = null,
 }) => {
   const theme = useTheme();
-
-  const renderControl = () => {
-    if (control === 'chevron') {
-      // bottomNav.deselected, not bottomNav.border: that one is near-invisible on dark (APP-481 D-1)
-      return <Icon name="chevron-forward" size={20} color={theme.bottomNav.deselected} />;
-    }
-    if (control === 'value') {
-      return (
-        <Text
-          style={[styles.value, { color: theme.text.secondary }]}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        >
-          {value}
-        </Text>
-      );
-    }
-    if (control === 'toggle') {
-      return (
-        <CustomToggle
-          value={!!value}
-          onValueChange={onValueChange}
-          theme={theme}
-          testID={switchTestID}
-        />
-      );
-    }
-    if (control === 'level') {
-      return (
-        <View style={[styles.chip, { backgroundColor: theme.bg.surfacePrimary }]}>
-          <LevelIcon kind={level?.kind} level={level?.value} />
-          <Text style={[styles.chipLabel, { color: theme.text.primary }]}>{value}</Text>
-        </View>
-      );
-    }
-    return null;
-  };
 
   // Figma fixed heights: 55 with an icon box or a single line, 61 for label + description.
   const minHeight = !icon && description ? 61 : 55;
@@ -115,7 +115,14 @@ const SettingRow = ({
           <Text style={[styles.description, { color: theme.text.tertiary }]}>{description}</Text>
         )}
       </View>
-      {renderControl()}
+      <SettingControl
+        control={control}
+        value={value}
+        level={level}
+        theme={theme}
+        onValueChange={onValueChange}
+        switchTestID={switchTestID}
+      />
     </TouchableOpacity>
   );
 };
