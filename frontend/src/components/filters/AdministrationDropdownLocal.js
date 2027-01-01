@@ -34,12 +34,7 @@ import { api, store } from "../../lib";
  * @param {number}   [props.width]   px width applied to each select
  * @param {boolean}  [props.loading] disables every select while true
  */
-const AdministrationDropdownLocal = ({
-  onChange,
-  rootId = null,
-  width = 160,
-  loading = false,
-}) => {
+const AdministrationDropdownLocal = ({ onChange, rootId = null, width = 160, loading = false }) => {
   const user = store.useState((s) => s.user);
   const effectiveRootId = user?.administration?.id || rootId;
 

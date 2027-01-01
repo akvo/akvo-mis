@@ -21,9 +21,7 @@ const PaperField = ({ q }) => {
               <span key={o.id || o.value || oi} className="paper-option">
                 <span
                   className={
-                    q.type === "multiple_option"
-                      ? "paper-option-box"
-                      : "paper-option-radio"
+                    q.type === "multiple_option" ? "paper-option-box" : "paper-option-radio"
                   }
                 />
                 {o.label || o.name || o.value}
@@ -31,9 +29,7 @@ const PaperField = ({ q }) => {
             ))}
           </div>
         ) : (
-          <div
-            className={`paper-field-input paper-input-${q.type || "input"}`}
-          />
+          <div className={`paper-field-input paper-input-${q.type || "input"}`} />
         )}
         <div className="paper-field-type">{q.type}</div>
       </div>
@@ -66,14 +62,7 @@ export const FormOutline = ({ form, emptyText }) => {
 // (`formId`, no tabs). The single mode is for the console, where each form —
 // registration and every monitoring child — gets its own Preview so a family
 // with many monitoring forms never produces an overflowing tab bar.
-const FormLibraryPreview = ({
-  templateId,
-  formId,
-  text,
-  canUse,
-  onClose,
-  onUse,
-}) => {
+const FormLibraryPreview = ({ templateId, formId, text, canUse, onClose, onUse }) => {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
 
@@ -87,9 +76,7 @@ const FormLibraryPreview = ({
     // A template form is tenant-less, so a tenant-less curator can read a
     // single one via the normal for_user-scoped detail endpoint.
     const request = templateId
-      ? api
-          .get(`/manage/forms/library/${templateId}/preview`)
-          .then((res) => res.data)
+      ? api.get(`/manage/forms/library/${templateId}/preview`).then((res) => res.data)
       : api
           .get(`/manage/forms/${formId}`)
           .then((res) => ({ registration: res.data, monitoring: [] }));
@@ -128,20 +115,11 @@ const FormLibraryPreview = ({
         {!registration ? (
           !loading && <Empty description={text.formLibraryEmptyText} />
         ) : monitoring.length === 0 ? (
-          <FormOutline
-            form={registration}
-            emptyText={text.formLibraryEmptyText}
-          />
+          <FormOutline form={registration} emptyText={text.formLibraryEmptyText} />
         ) : (
           <Tabs>
-            <Tabs.TabPane
-              tab={text.formLibraryRegistrationTab}
-              key="registration"
-            >
-              <FormOutline
-                form={registration}
-                emptyText={text.formLibraryEmptyText}
-              />
+            <Tabs.TabPane tab={text.formLibraryRegistrationTab} key="registration">
+              <FormOutline form={registration} emptyText={text.formLibraryEmptyText} />
             </Tabs.TabPane>
             {monitoring.map((m, i) => (
               <Tabs.TabPane

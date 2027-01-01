@@ -1,12 +1,6 @@
 import React, { useMemo } from "react";
 import { Row, Col, Space, Dropdown } from "antd";
-import {
-  Link,
-  Outlet,
-  useLocation,
-  useNavigate,
-  Navigate,
-} from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate, Navigate } from "react-router-dom";
 import { UserOutlined } from "@ant-design/icons";
 import { store, uiText } from "../../lib";
 import { eraseCookieFromAllPaths } from "../../util/date";

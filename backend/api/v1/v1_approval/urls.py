@@ -44,10 +44,6 @@ urlpatterns = [
     ),
     re_path(r"^(?P<version>(v1))/batch", BatchView.as_view()),
     re_path(r"^(?P<version>(v1))/pending-review$", list_pending_review),
-    re_path(
-        r"^(?P<version>(v1))/pending-review/approve$", approve_pending_review
-    ),
-    re_path(
-        r"^(?P<version>(v1))/pending-review/reject$", reject_pending_review
-    ),
+    re_path(r"^(?P<version>(v1))/pending-review/approve$", approve_pending_review),
+    re_path(r"^(?P<version>(v1))/pending-review/reject$", reject_pending_review),
 ]

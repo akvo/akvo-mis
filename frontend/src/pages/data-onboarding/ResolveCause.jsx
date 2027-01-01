@@ -45,9 +45,7 @@ const LevelMapping = ({ form, spec, onEdit, text }) => {
       <Button
         size="small"
         disabled={!columns.length}
-        onClick={() =>
-          onEdit({ op: "map_level", form: form.key, columns, level })
-        }
+        onClick={() => onEdit({ op: "map_level", form: form.key, columns, level })}
       >
         {text.saveButton}
       </Button>
@@ -65,16 +63,11 @@ const ResolveCause = ({ cause, form, spec, onEdit, text }) => {
         </Text>
         <Button
           size="small"
-          onClick={() =>
-            onEdit({ op: "resolve_near_match", ...u, use: "existing" })
-          }
+          onClick={() => onEdit({ op: "resolve_near_match", ...u, use: "existing" })}
         >
           {text.dataOnboardingUseExisting}
         </Button>
-        <Button
-          size="small"
-          onClick={() => onEdit({ op: "resolve_near_match", ...u, use: "new" })}
-        >
+        <Button size="small" onClick={() => onEdit({ op: "resolve_near_match", ...u, use: "new" })}>
           {text.dataOnboardingAddNew}
         </Button>
       </Space>
@@ -87,9 +80,7 @@ const ResolveCause = ({ cause, form, spec, onEdit, text }) => {
         <Select
           style={{ minWidth: 200 }}
           placeholder={text.dataOnboardingChooseParent}
-          onChange={(parent) =>
-            onEdit({ op: "choose_parent", name: u.name, parent })
-          }
+          onChange={(parent) => onEdit({ op: "choose_parent", name: u.name, parent })}
           options={u.parents.map((p) => ({ label: p.name, value: p.id }))}
         />
       </Space>
@@ -104,16 +95,10 @@ const ResolveCause = ({ cause, form, spec, onEdit, text }) => {
         <Select
           style={{ minWidth: 200 }}
           placeholder={text.dataOnboardingLocationColumn}
-          onChange={(column) =>
-            onEdit({ op: "set_location_column", form: form.key, column })
-          }
+          onChange={(column) => onEdit({ op: "set_location_column", form: form.key, column })}
           options={sheetColumns(spec).map((c) => ({ label: c, value: c }))}
         />
-        <Button
-          size="small"
-          danger
-          onClick={() => onEdit({ op: "drop_form", form: form.key })}
-        >
+        <Button size="small" danger onClick={() => onEdit({ op: "drop_form", form: form.key })}>
           {text.dataOnboardingDropForm}
         </Button>
       </Space>

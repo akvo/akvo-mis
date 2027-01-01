@@ -24,24 +24,17 @@ class AssignFormsCommandTestCase(TestCase):
         )
 
     def published(self, tenant=None):
-        return Forms.objects.filter(
-            status=FormStatus.published, tenant=tenant
-        )
+        return Forms.objects.filter(status=FormStatus.published, tenant=tenant)
 
     def test_command_assign_forms(self):
         output = StringIO()
         user = self.make_user()
 
-        call_command(
-            "assign_forms", user.email, stdout=output, stderr=StringIO()
-        )
+        call_command("assign_forms", user.email, stdout=output, stderr=StringIO())
 
         count_forms = self.published().count()
         self.assertIn(
-            (
-                f"Successfully assigned {count_forms} forms "
-                f"to user {user.email}."
-            ),
+            (f"Successfully assigned {count_forms} forms to user {user.email}."),
             output.getvalue(),
         )
 
@@ -57,9 +50,7 @@ class AssignFormsCommandTestCase(TestCase):
         """
         user = self.make_user()
 
-        call_command(
-            "assign_forms", user.email, stdout=StringIO(), stderr=StringIO()
-        )
+        call_command("assign_forms", user.email, stdout=StringIO(), stderr=StringIO())
 
         assigned = Forms.objects.filter(form_user__user=user)
         # parent__isnull=False, not just type=monitoring: example-2.json
@@ -80,18 +71,12 @@ class AssignFormsCommandTestCase(TestCase):
         """A child with no assigned parent cannot be reached in the tree."""
         user = self.make_user()
 
-        call_command(
-            "assign_forms", user.email, stdout=StringIO(), stderr=StringIO()
-        )
+        call_command("assign_forms", user.email, stdout=StringIO(), stderr=StringIO())
 
         assigned_ids = set(
-            UserForms.objects.filter(user=user).values_list(
-                "form_id", flat=True
-            )
+            UserForms.objects.filter(user=user).values_list("form_id", flat=True)
         )
-        children = Forms.objects.filter(
-            id__in=assigned_ids, parent__isnull=False
-        )
+        children = Forms.objects.filter(id__in=assigned_ids, parent__isnull=False)
         for child in children:
             self.assertIn(child.parent_id, assigned_ids)
 
@@ -101,25 +86,17 @@ class AssignFormsCommandTestCase(TestCase):
         )
         user = self.make_user()
 
-        call_command(
-            "assign_forms", user.email, stdout=StringIO(), stderr=StringIO()
-        )
+        call_command("assign_forms", user.email, stdout=StringIO(), stderr=StringIO())
 
-        self.assertFalse(
-            UserForms.objects.filter(user=user, form=draft).exists()
-        )
+        self.assertFalse(UserForms.objects.filter(user=user, form=draft).exists())
 
     def test_rerunning_assigns_nothing_new_and_duplicates_nothing(self):
         user = self.make_user()
-        call_command(
-            "assign_forms", user.email, stdout=StringIO(), stderr=StringIO()
-        )
+        call_command("assign_forms", user.email, stdout=StringIO(), stderr=StringIO())
         before = UserForms.objects.filter(user=user).count()
 
         output = StringIO()
-        call_command(
-            "assign_forms", user.email, stdout=output, stderr=StringIO()
-        )
+        call_command("assign_forms", user.email, stdout=output, stderr=StringIO())
 
         self.assertEqual(UserForms.objects.filter(user=user).count(), before)
         self.assertIn("Successfully assigned 0 forms", output.getvalue())
@@ -134,13 +111,9 @@ class AssignFormsCommandTestCase(TestCase):
         )
         user = self.make_user()
 
-        call_command(
-            "assign_forms", user.email, stdout=StringIO(), stderr=StringIO()
-        )
+        call_command("assign_forms", user.email, stdout=StringIO(), stderr=StringIO())
 
-        self.assertFalse(
-            UserForms.objects.filter(user=user, form=theirs).exists()
-        )
+        self.assertFalse(UserForms.objects.filter(user=user, form=theirs).exists())
 
     def test_command_fails_for_missing_user(self):
         with self.assertRaises(CommandError):

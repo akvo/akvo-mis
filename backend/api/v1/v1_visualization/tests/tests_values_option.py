@@ -62,9 +62,7 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
         # Zero-count options MUST be present for chart stability
         self.assertIn("inactive", values_by_group)
         self.assertEqual(values_by_group["inactive"]["value"], 0)
-        self.assertEqual(
-            values_by_group["inactive"]["color"], "#e41a1c"
-        )
+        self.assertEqual(values_by_group["inactive"]["color"], "#e41a1c")
 
     def test_option_group_by_option_all_options_in_labels(self):
         """All defined options must appear in data and labels array.
@@ -122,9 +120,7 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        values_by_group = {
-            d["group"]: d["value"] for d in data["data"]
-        }
+        values_by_group = {d["group"]: d["value"] for d in data["data"]}
         self.assertEqual(len(data["data"]), 3)
         self.assertEqual(values_by_group["active"], 50.0)
         self.assertEqual(values_by_group["pending"], 50.0)
@@ -144,15 +140,11 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        values_by_group = {
-            d["group"]: d["value"] for d in data["data"]
-        }
+        values_by_group = {d["group"]: d["value"] for d in data["data"]}
         self.assertEqual(values_by_group["active"], 50.0)
         self.assertEqual(values_by_group["inactive"], 25.0)
         self.assertEqual(values_by_group["pending"], 25.0)
-        self.assertEqual(
-            sum(values_by_group.values()), 100.0
-        )
+        self.assertEqual(sum(values_by_group.values()), 100.0)
 
     def test_multiple_option_group_by_option_percentage(self):
         """Multiple_option percentage = share-of-selections.
@@ -168,9 +160,7 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        values_by_group = {
-            d["group"]: d["value"] for d in data["data"]
-        }
+        values_by_group = {d["group"]: d["value"] for d in data["data"]}
         self.assertEqual(values_by_group["feature_x"], 33.33)
         self.assertEqual(values_by_group["feature_y"], 33.33)
         self.assertEqual(values_by_group["feature_z"], 33.33)
@@ -438,9 +428,7 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
         self.assertIn("_no_info", by_group)
         self.assertEqual(by_group["_no_info"]["value"], 3)
         self.assertEqual(by_group["_no_info"]["color"], "#bfbfbf")
-        self.assertEqual(
-            by_group["_no_info"]["label"], "No information available"
-        )
+        self.assertEqual(by_group["_no_info"]["label"], "No information available")
         # _no_info must be the last row
         self.assertEqual(data["data"][-1]["group"], "_no_info")
 
@@ -592,6 +580,7 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
         Expect: answered option row has value 1; _no_info = 1 (reg2).
         """
         from api.v1.v1_data.models import Answers as _Ans
+
         # q_reg_option (site_type) has options: urban, rural, peri_urban
         _Ans.objects.create(
             data=self.reg1,
@@ -618,8 +607,7 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
         No per-option breakdown → no bucket makes sense.
         """
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&include_unanswered=true"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&include_unanswered=true"
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -692,6 +680,7 @@ class ValuesOptionTestCases(VisualizationValuesTestMixin, APITestCase):
     def _create_registration(self, name, administration):
         """Create a registration FormData without any monitoring."""
         from api.v1.v1_data.models import FormData as _FD
+
         return _FD.objects.create(
             name=name,
             form=self.registration,

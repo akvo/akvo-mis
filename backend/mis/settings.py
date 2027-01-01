@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/4.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.0/ref/settings/
 """
+
 import importlib.util
 import sys
 from datetime import timedelta
@@ -23,12 +24,13 @@ APK_NAME = environ.get("APK_NAME", "AIMS mobile")
 # Asana form for "Log an Issue" sidebar item. Empty hides the menu item.
 ISSUE_REPORT_URL = environ.get("ISSUE_REPORT_URL", "")
 
-if 'SENTRY_DSN' in environ:
+if "SENTRY_DSN" in environ:
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
+
     sentry_environment = "production" if "PROD" in environ else "develop"
     sentry_sdk.init(
-        dsn=environ['SENTRY_DSN'],
+        dsn=environ["SENTRY_DSN"],
         # Set traces_sample_rate to 1.0 to capture 100%
         # of transactions for performance monitoring.
         environment=sentry_environment,
@@ -44,7 +46,7 @@ if 'SENTRY_DSN' in environ:
             "django.http.response.HttpResponseForbidden",
             "django.http.response.HttpResponseBadRequest",
         ],
-        integrations=[DjangoIntegration()]
+        integrations=[DjangoIntegration()],
     )
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -166,12 +168,14 @@ CSRF_TRUSTED_ORIGINS = [
     "https://*.sslip.io",
 ]
 if BASE_DOMAIN:
-    CSRF_TRUSTED_ORIGINS.extend([
-        f"https://*.{BASE_DOMAIN}",
-        f"https://{BASE_DOMAIN}",
-        f"http://*.{BASE_DOMAIN}",
-        f"http://{BASE_DOMAIN}",
-    ])
+    CSRF_TRUSTED_ORIGINS.extend(
+        [
+            f"https://*.{BASE_DOMAIN}",
+            f"https://{BASE_DOMAIN}",
+            f"http://*.{BASE_DOMAIN}",
+            f"http://{BASE_DOMAIN}",
+        ]
+    )
 
 # Application definition
 
@@ -196,8 +200,7 @@ EXTERNAL_APPS = [
 # Dev-only apps (the `dev` dependency group); absent in production
 # images. CI installs the group, so `manage.py dbml` still runs there.
 EXTERNAL_APPS += [
-    app for app in ("django_dbml", "django_extensions")
-    if importlib.util.find_spec(app)
+    app for app in ("django_dbml", "django_extensions") if importlib.util.find_spec(app)
 ]
 
 # Add API apps below
@@ -340,16 +343,14 @@ REST_FRAMEWORK = {
         # Subclasses the mobile one, which it replaces rather than joins:
         # inspection has to be recognised everywhere, and a second entry
         # would only mean whichever ran first decided.
-        "api.v1.v1_users.authentication."
-        "InspectionAwareJWTAuthentication",
+        "api.v1.v1_users.authentication.InspectionAwareJWTAuthentication",
     ),
     "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.URLPathVersioning",
     "DATE_FORMAT": "%d-%m-%Y",
     "DEFAULT_VERSION": "v1",
     "DATETIME_FORMAT": "%d-%m-%Y %H:%M:%S",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_PAGINATION_CLASS":
-    "rest_framework.pagination.LimitOffsetPagination",
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 10,
     "NUM_PROXIES": NUM_PROXIES,
     "DEFAULT_THROTTLE_RATES": THROTTLE_RATES,
@@ -394,16 +395,13 @@ AUTH_PASSWORD_VALIDATORS = [
         ".UserAttributeSimilarityValidator",
     },
     {
-        "NAME": "django.contrib.auth.password_validation"
-        ".MinimumLengthValidator",
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        "NAME": "django.contrib.auth.password_validation"
-        ".CommonPasswordValidator",
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        "NAME": "django.contrib.auth.password_validation"
-        ".NumericPasswordValidator",
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
@@ -515,9 +513,7 @@ DATA_ONBOARDING_OPENAI_MODEL = (
     environ.get("DATA_ONBOARDING_OPENAI_MODEL") or "gpt-4o-mini"
 )
 # Proposals and revisions a tenant may ask OpenAI for in 24 hours.
-DATA_ONBOARDING_DAILY_CAP = int(
-    environ.get("DATA_ONBOARDING_DAILY_CAP") or 20
-)
+DATA_ONBOARDING_DAILY_CAP = int(environ.get("DATA_ONBOARDING_DAILY_CAP") or 20)
 # Log what Data Onboarding sends to and gets from OpenAI. Off by default:
 # category values can be sensitive, and replies are large.
 DATA_ONBOARDING_LOG_OPENAI = (
@@ -534,9 +530,7 @@ FORM_IMPORT_MAX_FILE_SIZE = int(
 # link's lifetime: a link that outlived the workspace it activates
 # would verify an account whose tenant had already been deleted, so
 # the two numbers are one setting rather than two that can disagree.
-TENANT_PURGE_AFTER_HOURS = int(
-    environ.get("TENANT_PURGE_AFTER_HOURS") or 48
-)
+TENANT_PURGE_AFTER_HOURS = int(environ.get("TENANT_PURGE_AFTER_HOURS") or 48)
 # Refused at boot rather than defended against at every read: zero or
 # less would purge a workspace registered a second ago and expire every
 # activation link as it was issued.
@@ -653,15 +647,11 @@ LOGGING = {
 # Matomo Analytics
 MATOMO_URL = environ.get("MATOMO_URL", "").rstrip("/")
 MATOMO_SITE_ID = (
-    int(environ["MATOMO_SITE_ID"])
-    if environ.get("MATOMO_SITE_ID")
-    else None
+    int(environ["MATOMO_SITE_ID"]) if environ.get("MATOMO_SITE_ID") else None
 )
 MATOMO_AUTH_TOKEN = environ.get("MATOMO_AUTH_TOKEN", "")
 MATOMO_DIM_TENANT = (
-    int(environ["MATOMO_DIM_TENANT"])
-    if environ.get("MATOMO_DIM_TENANT")
-    else None
+    int(environ["MATOMO_DIM_TENANT"]) if environ.get("MATOMO_DIM_TENANT") else None
 )
 MATOMO_DIM_SUBDOMAIN = (
     int(environ["MATOMO_DIM_SUBDOMAIN"])

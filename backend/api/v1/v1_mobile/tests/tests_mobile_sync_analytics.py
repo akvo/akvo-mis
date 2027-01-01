@@ -24,9 +24,9 @@ class MobileSyncAnalyticsTest(
         )
 
         adm_level = Levels.objects.filter(level__gt=0).order_by("?").first()
-        self.administration = Administration.objects.filter(
-            level=adm_level
-        ).order_by("?").last()
+        self.administration = (
+            Administration.objects.filter(level=adm_level).order_by("?").last()
+        )
         self.form = Forms.objects.filter(parent__isnull=True).first()
         self.form.tenant = self.tenant
         self.form.save()
@@ -50,9 +50,7 @@ class MobileSyncAnalyticsTest(
         self.administration_children = Administration.objects.filter(
             parent=self.administration
         ).all()
-        self.mobile_assignment.administrations.add(
-            *self.administration_children
-        )
+        self.mobile_assignment.administrations.add(*self.administration_children)
         self.mobile_assignment.administrations.add(self.administration)
         self.mobile_assignment.forms.add(self.form)
         self.token = self.get_assignment_token(self.passcode)

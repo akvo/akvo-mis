@@ -14,11 +14,7 @@ const Banner = () => {
     return uiText[activeLang];
   }, [activeLang]);
 
-  if (
-    pathname !== "/" &&
-    pathname !== "/not-found" &&
-    pathname !== "/coming-soon"
-  ) {
+  if (pathname !== "/" && pathname !== "/not-found" && pathname !== "/coming-soon") {
     return "";
   }
 
@@ -106,11 +102,7 @@ const Banner = () => {
                 : text?.errorUnknown)}
             <br />
             {description ||
-              (status === 404
-                ? text?.errorURL
-                : status === 401
-                ? text?.errorVerifyCreds
-                : "")}
+              (status === 404 ? text?.errorURL : status === 401 ? text?.errorVerifyCreds : "")}
           </small>
         </h1>
         <Link to="/">

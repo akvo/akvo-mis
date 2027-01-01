@@ -40,9 +40,7 @@ const Tour = ({ steps, title = "Help" }) => {
           setCurrent(0);
           setIsVisible(true);
         }}
-        icon={
-          <QuestionCircleOutlined style={{ fontSize: 24, color: "#1990ff" }} />
-        }
+        icon={<QuestionCircleOutlined style={{ fontSize: 24, color: "#1990ff" }} />}
       />
       <Modal
         title={title}
@@ -56,11 +54,7 @@ const Tour = ({ steps, title = "Help" }) => {
             </Col>
             <Col>
               <Space direction="horizontal">
-                <Button
-                  onClick={handlePrev}
-                  disabled={current < 1}
-                  shape="round"
-                >
+                <Button onClick={handlePrev} disabled={current < 1} shape="round">
                   {text?.prev}
                 </Button>
                 <Button type="primary" onClick={handleNext} shape="round">

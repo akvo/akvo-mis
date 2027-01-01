@@ -93,17 +93,17 @@ def resolve_column_question(header, form_id):
         return question, 0
     base, _, suffix = header.rpartition("_")
     if base and suffix.isdigit():
-        question = Questions.objects.filter(
-            name=base, form_id=form_id
-        ).first()
-        if question and question.question_group_id \
-                and question.question_group.repeatable:
+        question = Questions.objects.filter(name=base, form_id=form_id).first()
+        if (
+            question
+            and question.question_group_id
+            and question.question_group.repeatable
+        ):
             return question, max(int(suffix) - 1, 0)
     return None, 0
 
 
-def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
-                    tenant_id=None):
+def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id, tenant_id=None):
     # check if prev submission exist
     prev_form_data = None
     if data_id:
@@ -224,9 +224,7 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
                     entity = Entity.objects.create(
                         name=q.extra.get("name"), tenant_id=tenant_id
                     )
-                entity_data = EntityData.objects.filter(
-                    entity=entity, name=aw
-                ).first()
+                entity_data = EntityData.objects.filter(entity=entity, name=aw).first()
                 if not entity_data and adm:
                     EntityData.objects.create(
                         name=aw, entity=entity, administration=entity_adm
@@ -279,7 +277,7 @@ def collect_answers(user: SystemUser, dp: dict, qs: dict, data_id,
         "answerlist": answerlist,
         "name": name,
         "answer_history_list": answer_history_list,
-        "uuid": data_uuid
+        "uuid": data_uuid,
     }
     return res
 
@@ -325,9 +323,7 @@ def save_data(
     data_id = None if pd.isnull(dp.get("data_id")) else dp.get("data_id")
     # Validation refuses such a row already. Checked again before anything is
     # changed, because everything below updates the record by its bare id.
-    if data_id and not FormData.objects.filter(
-        pk=data_id, form_id=form_id
-    ).exists():
+    if data_id and not FormData.objects.filter(pk=data_id, form_id=form_id).exists():
         return None
     temp = collect_answers(
         user=user, dp=dp, qs=qs, data_id=data_id, tenant_id=form_tenant_id
@@ -346,16 +342,15 @@ def save_data(
     # (data_id set); validation already guarantees it is valid for new rows.
     raw_parent_id = dp.get("parent_id")
     parent_id = (
-        None if raw_parent_id is None or pd.isnull(raw_parent_id)
+        None
+        if raw_parent_id is None or pd.isnull(raw_parent_id)
         else int(raw_parent_id)
     )
     parent = None
     if parent_form_id and not data_id:
         # Only a record of the parent form, which is in the same workspace.
         # A registration has no parent, whatever its file says.
-        parent = FormData.objects.filter(
-            pk=parent_id, form_id=parent_form_id
-        ).first()
+        parent = FormData.objects.filter(pk=parent_id, form_id=parent_form_id).first()
         if parent is None:
             return None
     if parent is None:
@@ -394,9 +389,12 @@ def save_data(
     # form_tenant_id above): a bare parent__isnull root .first() could pick
     # another tenant's root and reject every row for a superadmin outside the
     # first tenant (JOB-580).
-    user_adm = Administration.objects.filter(
-        parent__isnull=True, tenant_id=form_tenant_id
-    ).first() or Administration.objects.filter(parent__isnull=True).first()
+    user_adm = (
+        Administration.objects.filter(
+            parent__isnull=True, tenant_id=form_tenant_id
+        ).first()
+        or Administration.objects.filter(parent__isnull=True).first()
+    )
     if not user.is_superuser and user.user_user_role.exists():
         # Get the administration from the user's role
         user_role = user.user_user_role.filter(
@@ -455,9 +453,7 @@ def save_data(
             is_pending=True,
             # Approving an edit in simple approval mode merges it into the
             # record it edits (APR-001). Batches do not use this.
-            edit_of_id=(
-                original_id(data_id) if data_id and not batch else None
-            ),
+            edit_of_id=(original_id(data_id) if data_id and not batch else None),
         )
         # DataBatchList is a through model (OneToOneField to FormData), so the
         # entry must be created explicitly. batch.batch_data_list.add(data)
@@ -541,7 +537,7 @@ def seed_excel_data(job: Jobs, test: bool = False):
     is_super_admin = job.user.is_superuser
     file = f"./tmp/{job.info.get('file')}"
     if test:
-        file = job.info.get('file')
+        file = job.info.get("file")
     df = pd.read_excel(file, sheet_name="data")
     if "id" in list(df):
         df = df.rename(columns={"id": "data_id"})
@@ -577,9 +573,7 @@ def seed_excel_data(job: Jobs, test: bool = False):
     datapoints = df.to_dict("records")
     batch = None
     # Superadmin uploads are published directly in both modes.
-    simple_approval = bool(
-        form and not is_super_admin and uses_simple_approval(form)
-    )
+    simple_approval = bool(form and not is_super_admin and uses_simple_approval(form))
     if not is_super_admin and not simple_approval:
         batch = DataBatch.objects.create(
             form_id=form_id,

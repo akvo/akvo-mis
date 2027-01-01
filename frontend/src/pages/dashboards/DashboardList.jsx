@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Modal, Spin, message } from "antd";
 import {
   PlusOutlined,
@@ -23,8 +17,7 @@ import "./style.scss";
 const handleApiError = (err, text) => {
   if (err?.response?.status === 403) {
     message.error(
-      text.dashboardForbidden ||
-        "You no longer have permission to perform this action."
+      text.dashboardForbidden || "You no longer have permission to perform this action."
     );
     return;
   }
@@ -43,12 +36,9 @@ const DashboardList = () => {
   const { active: activeLang } = language;
   const text = useMemo(() => uiText[activeLang], [activeLang]);
 
-  const canCreate =
-    ability.can("manage", "dashboard") || ability.can("create", "dashboard");
-  const canEdit =
-    ability.can("manage", "dashboard") || ability.can("edit", "dashboard");
-  const canDelete =
-    ability.can("manage", "dashboard") || ability.can("delete", "dashboard");
+  const canCreate = ability.can("manage", "dashboard") || ability.can("create", "dashboard");
+  const canEdit = ability.can("manage", "dashboard") || ability.can("edit", "dashboard");
+  const canDelete = ability.can("manage", "dashboard") || ability.can("delete", "dashboard");
 
   const fetchDashboards = useCallback(() => {
     setLoading(true);
@@ -75,10 +65,7 @@ const DashboardList = () => {
 
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
-    if (
-      (location.state?.openCreate || searchParams.get("create") === "true") &&
-      canCreate
-    ) {
+    if ((location.state?.openCreate || searchParams.get("create") === "true") && canCreate) {
       setCreateVisible(true);
     }
   }, [location.state, location.search, canCreate]);
@@ -122,9 +109,7 @@ const DashboardList = () => {
     }
     // Backend returns DD-MM-YYYY HH:MM:SS — convert to YYYY-MM-DD for parsing
     const parts = dateStr.match(/^(\d{2})-(\d{2})-(\d{4})/);
-    const d = parts
-      ? new Date(`${parts[3]}-${parts[2]}-${parts[1]}`)
-      : new Date(dateStr);
+    const d = parts ? new Date(`${parts[3]}-${parts[2]}-${parts[1]}`) : new Date(dateStr);
     if (isNaN(d.getTime())) {
       return "";
     }
@@ -150,12 +135,9 @@ const DashboardList = () => {
       <div className="dashboards-container">
         <div className="dashboards-header">
           <div>
-            <h2 className="dashboards-title">
-              {text.dashboardListTitle || "My dashboards"}
-            </h2>
+            <h2 className="dashboards-title">{text.dashboardListTitle || "My dashboards"}</h2>
             <p className="dashboards-subtitle">
-              {text.dashboardListSubtitle ||
-                "Build and manage your custom data dashboards."}
+              {text.dashboardListSubtitle || "Build and manage your custom data dashboards."}
             </p>
           </div>
           {canCreate && (
@@ -175,8 +157,7 @@ const DashboardList = () => {
             type="warning"
             showIcon
             message={
-              text.dashboardForbidden ||
-              "You no longer have permission to perform this action."
+              text.dashboardForbidden || "You no longer have permission to perform this action."
             }
             style={{ marginBottom: 20 }}
           />
@@ -257,9 +238,7 @@ const DashboardList = () => {
                 <div className="dashboard-card-body">
                   <div className="dashboard-card-name-row">
                     <span className="dashboard-card-name">{d.name}</span>
-                    <span
-                      className={`dashboard-card-badge dashboard-card-badge--${d.status}`}
-                    >
+                    <span className={`dashboard-card-badge dashboard-card-badge--${d.status}`}>
                       {d.status === "published"
                         ? text.published || "Published"
                         : text.draft || "Draft"}
@@ -304,9 +283,7 @@ const DashboardList = () => {
                     {canEdit && (
                       <button
                         className="dashboard-btn-edit"
-                        onClick={() =>
-                          navigate(`/control-center/dashboard/${d.slug}`)
-                        }
+                        onClick={() => navigate(`/control-center/dashboard/${d.slug}`)}
                       >
                         <EditOutlined />
                         {text.edit || "Edit"}

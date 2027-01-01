@@ -3,11 +3,17 @@ from django.test.utils import override_settings
 from api.v1.v1_data.models import Answers, FormData
 from api.v1.v1_forms.constants import FormStatus, QuestionTypes
 from api.v1.v1_forms.models import (
-    Forms, QuestionGroup, Questions, UserForms,
+    Forms,
+    QuestionGroup,
+    Questions,
+    UserForms,
 )
 from api.v1.v1_profile.constants import DataAccessTypes
 from api.v1.v1_profile.models import (
-    Administration, Role, RoleAccess, UserRole,
+    Administration,
+    Role,
+    RoleAccess,
+    UserRole,
 )
 from api.v1.v1_users.models import SystemUser
 from utils.tenant_test_case import TenantIsolationTestCase
@@ -32,16 +38,22 @@ class SimpleApprovalTestCase(TenantIsolationTestCase):
         side["tenant"].save()
         district = side["child"]
         side["village"] = Administration.objects.create(
-            parent=district, level=side["child_level"], name=f"{sub}-v",
+            parent=district,
+            level=side["child_level"],
+            name=f"{sub}-v",
             tenant=side["tenant"],
         )
         side["other_district"] = Administration.objects.create(
-            parent=side["root"], level=side["child_level"],
-            name=f"{sub}-other", tenant=side["tenant"],
+            parent=side["root"],
+            level=side["child_level"],
+            name=f"{sub}-other",
+            tenant=side["tenant"],
         )
         side["monitoring"] = Forms.objects.create(
-            name=f"{sub}-monitoring", tenant=side["tenant"],
-            status=FormStatus.published, parent=side["form"],
+            name=f"{sub}-monitoring",
+            tenant=side["tenant"],
+            status=FormStatus.published,
+            parent=side["form"],
         )
         return side
 
@@ -57,7 +69,9 @@ class SimpleApprovalTestCase(TenantIsolationTestCase):
     def make_member(self, email, access, administration, form=True):
         """A user of workspace A with one role; assigned to its form."""
         user = SystemUser.objects.create(
-            email=email, first_name=email.split("@")[0], last_name="Test",
+            email=email,
+            first_name=email.split("@")[0],
+            last_name="Test",
             tenant=self.a["tenant"],
         )
         user.set_password("Secret#Pass123")
@@ -75,9 +89,7 @@ class SimpleApprovalTestCase(TenantIsolationTestCase):
             defaults={"administration_level": level},
         )
         RoleAccess.objects.get_or_create(role=role, data_access=access)
-        UserRole.objects.create(
-            user=user, administration=administration, role=role
-        )
+        UserRole.objects.create(user=user, administration=administration, role=role)
 
     def make_data(self, name="Clinic Tobi", side=None, **overrides):
         side = side or self.a
@@ -86,9 +98,7 @@ class SimpleApprovalTestCase(TenantIsolationTestCase):
                 "name": name,
                 "form": side["form"],
                 "administration": side["village"],
-                "created_by": (
-                    self.submitter if side is self.a else side["user"]
-                ),
+                "created_by": (self.submitter if side is self.a else side["user"]),
                 "is_pending": True,
                 **overrides,
             }
@@ -107,16 +117,23 @@ class SimpleApprovalTestCase(TenantIsolationTestCase):
         )
         return {
             name: Questions.objects.create(
-                form=form, question_group=in_group, name=name, label=name,
-                type=type, order=order,
+                form=form,
+                question_group=in_group,
+                name=name,
+                label=name,
+                type=type,
+                order=order,
             )
             for order, (name, type, in_group) in enumerate(rows, 1)
         }
 
     def answer(self, data, question, index=0, **values):
         return Answers.objects.create(
-            data=data, question=question, index=index,
-            created_by=data.created_by, **values,
+            data=data,
+            question=question,
+            index=index,
+            created_by=data.created_by,
+            **values,
         )
 
     def answers_of(self, data):
@@ -125,9 +142,7 @@ class SimpleApprovalTestCase(TenantIsolationTestCase):
             (a.question.name, a.index): (
                 a.value if a.question.type == QuestionTypes.number else a.name
             )
-            for a in Answers.objects.filter(data=data).select_related(
-                "question"
-            )
+            for a in Answers.objects.filter(data=data).select_related("question")
         }
 
     def switch_off(self):

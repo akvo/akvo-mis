@@ -69,12 +69,7 @@ import {
 } from "./pages";
 import { useCookies } from "react-cookie";
 import { store, api, config } from "./lib";
-import {
-  Layout,
-  PageLoader,
-  ChatbotWidget,
-  OnboardingTour,
-} from "./components";
+import { Layout, PageLoader, ChatbotWidget, OnboardingTour } from "./components";
 import { useNotification } from "./util/hooks";
 import { eraseCookieFromAllPaths } from "./util/date";
 import { reloadData, fetchPublishedForms } from "./util/form";
@@ -166,15 +161,9 @@ const RouteList = () => {
           <Route path="tenants/:id" element={<TenantDetail />} />
           <Route path="operators" element={<Operators />} />
           <Route path="form-library" element={<FormLibraryConsole />} />
-          <Route
-            path="form-library/promote"
-            element={<PromoteTemplatePage />}
-          />
+          <Route path="form-library/promote" element={<PromoteTemplatePage />} />
           <Route path="form-library/create" element={<FormBuilderCreate />} />
-          <Route
-            path="form-library/:formId/edit"
-            element={<FormBuilderEdit />}
-          />
+          <Route path="form-library/:formId/edit" element={<FormBuilderEdit />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/tenants" replace />} />
       </Routes>
@@ -225,38 +214,15 @@ const RouteList = () => {
       <Route exact path="/configure" element={<Configure />} />
       <Route
         path="/control-center"
-        element={
-          <Private element={ControlCenterLayout} alias="control-center" />
-        }
+        element={<Private element={ControlCenterLayout} alias="control-center" />}
       >
-        <Route
-          path="users/add"
-          element={<Private element={AddUser} alias="user" />}
-        />
-        <Route
-          path="users/:id"
-          element={<Private element={AddUser} alias="user" />}
-        />
-        <Route
-          index
-          element={<Private element={ControlCenter} alias="control-center" />}
-        />
-        <Route
-          path="users"
-          element={<Private element={Users} alias="user" />}
-        />
-        <Route
-          path="roles"
-          element={<Private element={Roles} alias="roles" />}
-        />
-        <Route
-          path="roles/add"
-          element={<Private element={AddRole} alias="roles" />}
-        />
-        <Route
-          path="roles/:id"
-          element={<Private element={AddRole} alias="roles" />}
-        />
+        <Route path="users/add" element={<Private element={AddUser} alias="user" />} />
+        <Route path="users/:id" element={<Private element={AddUser} alias="user" />} />
+        <Route index element={<Private element={ControlCenter} alias="control-center" />} />
+        <Route path="users" element={<Private element={Users} alias="user" />} />
+        <Route path="roles" element={<Private element={Roles} alias="roles" />} />
+        <Route path="roles/add" element={<Private element={AddRole} alias="roles" />} />
+        <Route path="roles/:id" element={<Private element={AddRole} alias="roles" />} />
         <Route
           path="approvers/tree"
           element={<Private element={ApproversTree} alias="approvers" />}
@@ -279,26 +245,17 @@ const RouteList = () => {
         />
         <Route
           path="data-onboarding"
-          element={
-            <Private element={DataOnboardingList} alias="data-onboarding" />
-          }
+          element={<Private element={DataOnboardingList} alias="data-onboarding" />}
         />
         <Route
           path="data-onboarding/create"
-          element={
-            <Private element={DataOnboardingCreate} alias="data-onboarding" />
-          }
+          element={<Private element={DataOnboardingCreate} alias="data-onboarding" />}
         />
         <Route
           path="data-onboarding/:id"
-          element={
-            <Private element={DataOnboardingDetail} alias="data-onboarding" />
-          }
+          element={<Private element={DataOnboardingDetail} alias="data-onboarding" />}
         />
-        <Route
-          path="data"
-          element={<Private element={ManageData} alias="data" />}
-        />
+        <Route path="data" element={<Private element={ManageData} alias="data" />} />
         <Route
           path="data/:form/monitoring/:parentId"
           element={<Private element={MonitoringDetail} alias="data" />}
@@ -313,15 +270,11 @@ const RouteList = () => {
         />
         <Route
           path="master-data/administration/upload"
-          element={
-            <Private element={UploadAdministrationData} alias="master-data" />
-          }
+          element={<Private element={UploadAdministrationData} alias="master-data" />}
         />
         <Route
           path="master-data/administration/download"
-          element={
-            <Private element={DownloadAdministrationData} alias="master-data" />
-          }
+          element={<Private element={DownloadAdministrationData} alias="master-data" />}
         />
         <Route
           path="master-data/administration/add"
@@ -333,9 +286,7 @@ const RouteList = () => {
         />
         <Route
           path="master-data/attributes"
-          element={
-            <Private element={MasterDataAttributes} alias="master-data" />
-          }
+          element={<Private element={MasterDataAttributes} alias="master-data" />}
         />
         <Route
           path="master-data/attributes/add"
@@ -371,26 +322,15 @@ const RouteList = () => {
         />
         <Route
           path="master-data/entities/download"
-          element={
-            <Private element={DownloadEntitiesData} alias="master-data" />
-          }
+          element={<Private element={DownloadEntitiesData} alias="master-data" />}
         />
         <Route
           path="master-data/entities/:id"
           element={<Private element={AddEntityData} alias="master-data" />}
         />
-        <Route
-          path="data/upload"
-          element={<Private element={UploadData} alias="data" />}
-        />
-        <Route
-          path="data/submissions"
-          element={<Private element={Submissions} alias="data" />}
-        />
-        <Route
-          path="approvals"
-          element={<Private element={Approvals} alias="approvals" />}
-        />
+        <Route path="data/upload" element={<Private element={UploadData} alias="data" />} />
+        <Route path="data/submissions" element={<Private element={Submissions} alias="data" />} />
+        <Route path="approvals" element={<Private element={Approvals} alias="approvals" />} />
         <Route
           path="master-data/organisations/add"
           element={<Private element={AddOrganisation} alias="organisation" />}
@@ -417,18 +357,9 @@ const RouteList = () => {
         />
         <Route exact path="form/:formId" element={<Forms />} />
         <Route exact path="form/:formId/:uuid" element={<Forms />} />
-        <Route
-          path="profile"
-          element={<Private element={Profile} alias="profile" />}
-        />
-        <Route
-          path="profile/edit"
-          element={<Private element={EditProfile} alias="profile" />}
-        />
-        <Route
-          path="dashboard"
-          element={<Private element={DashboardList} alias="dashboard" />}
-        />
+        <Route path="profile" element={<Private element={Profile} alias="profile" />} />
+        <Route path="profile/edit" element={<Private element={EditProfile} alias="profile" />} />
+        <Route path="dashboard" element={<Private element={DashboardList} alias="dashboard" />} />
       </Route>
       <Route
         path="/control-center/dashboard/:slug"
@@ -439,22 +370,10 @@ const RouteList = () => {
           deleted, another tenant's, private, server error" into one
           not-found screen. */}
       <Route path="/dashboards/:slug" element={<DashboardViewer />} />
-      <Route
-        path="/downloads"
-        element={<Private element={Downloads} alias="downloads" />}
-      />
-      <Route
-        path="/settings"
-        element={<Private element={Settings} alias="settings" />}
-      />
-      <Route
-        path="/reports"
-        element={<Private element={Reports} alias="reports" />}
-      />
-      <Route
-        path="/report/:templateId"
-        element={<Private element={Report} alias="reports" />}
-      />
+      <Route path="/downloads" element={<Private element={Downloads} alias="downloads" />} />
+      <Route path="/settings" element={<Private element={Settings} alias="settings" />} />
+      <Route path="/reports" element={<Private element={Reports} alias="reports" />} />
+      <Route path="/report/:templateId" element={<Private element={Report} alias="reports" />} />
       <Route path="/news-events" element={<NewsEvents />} />
       <Route path="/how-we-work" element={<HowWeWork />} />
       <Route path="/terms" element={<Terms />} />
@@ -467,12 +386,7 @@ const RouteList = () => {
 };
 
 const App = () => {
-  const {
-    user: authUser,
-    isLoggedIn,
-    tenant,
-    tenantLoaded,
-  } = store.useState((state) => state);
+  const { user: authUser, isLoggedIn, tenant, tenantLoaded } = store.useState((state) => state);
   const [cookies] = useCookies(["AUTH_TOKEN"]);
   const [loading, setLoading] = useState(true);
   const [formsLoading, setFormsLoading] = useState(true);
@@ -714,8 +628,7 @@ const App = () => {
   // header's height, so the fixed bar drops into that slot with no layout change.
   // "/" is intentionally NOT here: the onboarding wizard renders its own
   // LandingShell (above), so adding this shell too would double the header/footer.
-  const publicShell =
-    onBaseDomainHost() && location.pathname === "/find-workspace";
+  const publicShell = onBaseDomainHost() && location.pathname === "/find-workspace";
 
   const isPublic = config.allowedGlobal
     .map((x) => location.pathname.includes(x))

@@ -9,10 +9,7 @@ export const applySpiralOffset = (coordinates, offsetIndex) => {
   }
   const angle = offsetIndex * 60 * (Math.PI / 180);
   const radius = OVERLAP_OFFSET_DISTANCE * Math.ceil(offsetIndex / 6);
-  return [
-    coordinates[0] + radius * Math.cos(angle),
-    coordinates[1] + radius * Math.sin(angle),
-  ];
+  return [coordinates[0] + radius * Math.cos(angle), coordinates[1] + radius * Math.sin(angle)];
 };
 
 // O(N) overlap detection via spatial hash bucket — replaces an O(N^2) scan

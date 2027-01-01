@@ -38,14 +38,7 @@ const typeIcons = {
   ),
   pie: (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-      <circle
-        cx="12"
-        cy="12"
-        r="8"
-        stroke="#64A73B"
-        strokeWidth="4"
-        strokeDasharray="30 100"
-      />
+      <circle cx="12" cy="12" r="8" stroke="#64A73B" strokeWidth="4" strokeDasharray="30 100" />
       <circle
         cx="12"
         cy="12"
@@ -59,15 +52,7 @@ const typeIcons = {
   ),
   table: (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-      <rect
-        x="4"
-        y="5"
-        width="16"
-        height="14"
-        rx="1.5"
-        stroke="#5b6472"
-        strokeWidth="1.6"
-      />
+      <rect x="4" y="5" width="16" height="14" rx="1.5" stroke="#5b6472" strokeWidth="1.6" />
       <path d="M4 10h16M4 15h16M10 5v14" stroke="#5b6472" strokeWidth="1.4" />
     </svg>
   ),
@@ -106,33 +91,20 @@ const BuilderPalette = ({ onAdd, onOpenAiSuggestions }) => (
   <div className="builder-palette">
     <div className="builder-palette-heading">Add widget</div>
     {onOpenAiSuggestions && (
-      <button
-        type="button"
-        className="builder-palette-ai-btn"
-        onClick={onOpenAiSuggestions}
-      >
+      <button type="button" className="builder-palette-ai-btn" onClick={onOpenAiSuggestions}>
         <span className="builder-palette-ai-icon">
           <ThunderboltFilled />
         </span>
         <span className="builder-palette-ai-text">
           <span className="builder-palette-ai-label">AI Suggestions</span>
-          <span className="builder-palette-ai-desc">
-            Get smart recommendations
-          </span>
+          <span className="builder-palette-ai-desc">Get smart recommendations</span>
         </span>
       </button>
     )}
     <div className="builder-palette-list">
       {WIDGET_TYPES.map((wt) => (
-        <button
-          key={wt.type}
-          className="builder-palette-item"
-          onClick={() => onAdd(wt.type)}
-        >
-          <span
-            className="builder-palette-icon"
-            style={{ background: wt.iconBg }}
-          >
+        <button key={wt.type} className="builder-palette-item" onClick={() => onAdd(wt.type)}>
+          <span className="builder-palette-icon" style={{ background: wt.iconBg }}>
             {typeIcons[wt.type]}
           </span>
           <span>
@@ -143,8 +115,8 @@ const BuilderPalette = ({ onAdd, onOpenAiSuggestions }) => (
       ))}
     </div>
     <div className="builder-palette-hint">
-      Widgets stack top to bottom. Set each widget&apos;s width in the inspector
-      to place two or three side by side.
+      Widgets stack top to bottom. Set each widget&apos;s width in the inspector to place two or
+      three side by side.
     </div>
   </div>
 );

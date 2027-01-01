@@ -9,11 +9,7 @@ const { Search } = Input;
 const { Option } = Select;
 
 const UserFilters = ({ fetchData, pending, setPending, loading, button }) => {
-  const {
-    filters,
-    language,
-    user: authUser,
-  } = store.useState((state) => state);
+  const { filters, language, user: authUser } = store.useState((state) => state);
   const { trained, role, organisation, query } = filters;
 
   const { trainedStatus } = config;
@@ -137,11 +133,7 @@ const UserFilters = ({ fetchData, pending, setPending, loading, button }) => {
       <Row>
         <Col span={20}>
           <Space>
-            <AdministrationDropdown
-              loading={loading}
-              maxLevel={4}
-              persist={true}
-            />
+            <AdministrationDropdown loading={loading} maxLevel={4} persist={true} />
             <RemoveFiltersButton
               extra={(s) => {
                 s.filters = {

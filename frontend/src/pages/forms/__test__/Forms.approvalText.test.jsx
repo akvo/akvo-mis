@@ -35,11 +35,7 @@ const show = (user) => {
 
 const submit = async () => {
   fireEvent.click(await screen.findByText("Submit form"));
-  await screen.findByText(
-    "Thank you for the submission",
-    {},
-    { timeout: 4500 }
-  );
+  await screen.findByText("Thank you for the submission", {}, { timeout: 4500 });
 };
 
 describe("What the web form says about approval", () => {
@@ -48,9 +44,7 @@ describe("What the web form says about approval", () => {
       data: {
         id: 10,
         name: "Health",
-        question_group: [
-          { id: 1, question: [{ id: 1, label: "Beds", type: "input" }] },
-        ],
+        question_group: [{ id: 1, question: [{ id: 1, label: "Beds", type: "input" }] }],
       },
     });
     api.post.mockResolvedValue({ data: { message: "ok" } });
@@ -61,9 +55,7 @@ describe("What the web form says about approval", () => {
     await submit();
     expect(screen.getByText(/An approver will review it/)).toBeInTheDocument();
     expect(container).not.toHaveTextContent(/batch/i);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Finish and Go to Submissions" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Finish and Go to Submissions" }));
     await waitFor(() => expect(screen.getByText("List")).toBeInTheDocument());
   });
 
@@ -72,9 +64,7 @@ describe("What the web form says about approval", () => {
     await submit();
     expect(container).toHaveTextContent(/as part of a batch/);
     expect(screen.getByText(/please create a batch/)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Finish and Go to Batch" })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Finish and Go to Batch" })).toBeInTheDocument();
   });
 
   test("tells a superadmin the data is published", async () => {

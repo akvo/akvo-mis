@@ -1,21 +1,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-import {
-  Button,
-  Col,
-  Divider,
-  Form,
-  Input,
-  Row,
-  Select,
-  Space,
-  Modal,
-} from "antd";
+import { Button, Col, Divider, Form, Input, Row, Select, Space, Modal } from "antd";
 
-import {
-  AdministrationDropdown,
-  Breadcrumbs,
-  DescriptionPanel,
-} from "../../../components";
+import { AdministrationDropdown, Breadcrumbs, DescriptionPanel } from "../../../components";
 import { useNavigate, useParams } from "react-router-dom";
 import { useNotification } from "../../../util/hooks";
 import { config, store, uiText } from "../../../lib";
@@ -49,8 +35,7 @@ const AddEntityData = () => {
         ?.slice(config.minEntityLevel, admLevels.length) || []
     );
   }, [admLevels]);
-  const showAdm =
-    level !== NATIONAL_LEVEL && validLevels.map((l) => l?.id).includes(level);
+  const showAdm = level !== NATIONAL_LEVEL && validLevels.map((l) => l?.id).includes(level);
   const codeIsRequired = entity?.code ? true : false;
 
   const { language } = store.useState((s) => s);
@@ -74,9 +59,7 @@ const AddEntityData = () => {
     },
   ];
 
-  const descriptionData = (
-    <p>{id ? text.editEntityDesc : text.addEntityDesc}</p>
-  );
+  const descriptionData = <p>{id ? text.editEntityDesc : text.addEntityDesc}</p>;
 
   const onDelete = () => {
     Modal.confirm({
@@ -118,9 +101,7 @@ const AddEntityData = () => {
       }
       notify({
         type: "success",
-        message: id
-          ? text.successEntityDataUpdated
-          : text.successEntityDataAdded,
+        message: id ? text.successEntityDataUpdated : text.successEntityDataAdded,
       });
       setSubmitting(false);
       navigate("/control-center/master-data/entities/");
@@ -333,12 +314,7 @@ const AddEntityData = () => {
             <Row justify="center" align="middle">
               <Col span={18} offset={6}>
                 <Space>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    shape="round"
-                    loading={submitting}
-                  >
+                  <Button type="primary" htmlType="submit" shape="round" loading={submitting}>
                     {text.saveButton}
                   </Button>
                   {id && (

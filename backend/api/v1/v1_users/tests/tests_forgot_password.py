@@ -23,9 +23,7 @@ class ForgotPasswordUserTestCase(TestCase, ProfileTestHelperMixin):
             email="test@example.com",
             role_level=self.IS_SUPER_ADMIN,
         )
-        self.assertIsNotNone(
-            self.user, "No user found for forgot password test"
-        )
+        self.assertIsNotNone(self.user, "No user found for forgot password test")
 
     def test_forgot_password(self):
         # Prepare user payload for forgot password
@@ -61,9 +59,7 @@ class ForgotPasswordUserTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 400)
         response_data = response.json()
         self.assertIn("message", response_data)
-        self.assertEqual(
-            response_data["message"], "Invalid email, user not found"
-        )
+        self.assertEqual(response_data["message"], "Invalid email, user not found")
 
     def test_forgot_password_invalid_email(self):
         # Prepare payload with an invalid email format
@@ -79,9 +75,7 @@ class ForgotPasswordUserTestCase(TestCase, ProfileTestHelperMixin):
         response_data = response.json()
 
         self.assertIn("message", response_data)
-        self.assertEqual(
-            response_data["message"], "Enter a valid email address."
-        )
+        self.assertEqual(response_data["message"], "Enter a valid email address.")
 
 
 @override_settings(BASE_DOMAIN="app.com")

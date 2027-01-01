@@ -1,26 +1,6 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useRef,
-} from "react";
-import {
-  Row,
-  Col,
-  Table,
-  Tabs,
-  Input,
-  Checkbox,
-  Button,
-  Space,
-  List,
-} from "antd";
-import {
-  LeftCircleOutlined,
-  DownCircleOutlined,
-  PaperClipOutlined,
-} from "@ant-design/icons";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { Row, Col, Table, Tabs, Input, Checkbox, Button, Space, List } from "antd";
+import { LeftCircleOutlined, DownCircleOutlined, PaperClipOutlined } from "@ant-design/icons";
 import {
   api,
   store,
@@ -48,9 +28,7 @@ const summaryColumns = [
     key: "value",
     render: (value, row) => {
       if (row.type === "Option" || row.type === "Multiple_Option") {
-        const data = value
-          .filter((x) => x.total)
-          .map((val) => `${val.type} - (${val.total})`);
+        const data = value.filter((x) => x.total).map((val) => `${val.type} - (${val.total})`);
         return (
           <ul className="option-list blue">
             {data.map((d, di) => (
@@ -277,17 +255,12 @@ const ApprovalDetail = ({
                 prevExpandedKeys.filter((key) => key !== record.id)
               );
             } else {
-              setExpandedRowKeys((prevExpandedKeys) => [
-                ...prevExpandedKeys,
-                record.id,
-              ]);
+              setExpandedRowKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
             }
           },
         })}
         rowClassName={(record) =>
-          `expandable-row ${
-            editedRows[record.id] ? "row-edited" : "row-normal sticky"
-          }`
+          `expandable-row ${editedRows[record.id] ? "row-edited" : "row-normal sticky"}`
         }
         expandRowByClick
       />
@@ -318,10 +291,7 @@ const ApprovalDetail = ({
                     title={
                       <div style={{ fontSize: "12px" }}>
                         <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                          {getTimeDifferenceText(
-                            item.created,
-                            "YYYY-MM-DD hh:mm a"
-                          )}
+                          {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                         </span>
                       </div>
                     }
@@ -353,11 +323,7 @@ const ApprovalDetail = ({
                           download={item.file_path}
                           key={`${item.id}-view`}
                         >
-                          <Button
-                            type="link"
-                            icon={<PaperClipOutlined />}
-                            style={{ padding: 0 }}
-                          >
+                          <Button type="link" icon={<PaperClipOutlined />} style={{ padding: 0 }}>
                             {text.viewAttachment}
                           </Button>
                         </a>,
@@ -370,10 +336,7 @@ const ApprovalDetail = ({
                     <div style={{ fontSize: "12px" }}>
                       {item.user.name}
                       <span style={{ color: "#ACAAAA", marginLeft: "6px" }}>
-                        {getTimeDifferenceText(
-                          item.created,
-                          "YYYY-MM-DD hh:mm a"
-                        )}
+                        {getTimeDifferenceText(item.created, "YYYY-MM-DD hh:mm a")}
                       </span>
                     </div>
                   }
@@ -385,11 +348,7 @@ const ApprovalDetail = ({
         </div>
       )}
 
-      <TextArea
-        rows={4}
-        onChange={(e) => setComment(e.target.value)}
-        disabled={!allowApprove}
-      />
+      <TextArea rows={4} onChange={(e) => setComment(e.target.value)} disabled={!allowApprove} />
       <Row justify="space-between">
         {approvalTab !== "approved" && (
           <Col style={{ marginTop: "20px" }} span={24}>

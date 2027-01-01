@@ -88,10 +88,7 @@ export const quantileRanges = (values = [], colors = [], count = 3) => {
     breaks.push(step * i);
   }
 
-  return [
-    ...breaks.map((to, i) => ({ to, color: at(i) })),
-    { to: null, color: at(breaks.length) },
-  ];
+  return [...breaks.map((to, i) => ({ to, color: at(i) })), { to: null, color: at(breaks.length) }];
 };
 
 /**

@@ -33,12 +33,7 @@ const getSuggestions = (pageLabel) => {
   ];
 };
 
-const ChatbotMessages = ({
-  messages,
-  loading,
-  pageLabel,
-  onSelectSuggestion,
-}) => {
+const ChatbotMessages = ({ messages, loading, pageLabel, onSelectSuggestion }) => {
   const bottomRef = useRef(null);
   const suggestions = getSuggestions(pageLabel);
 
@@ -57,8 +52,8 @@ const ChatbotMessages = ({
           </div>
           <h4>Hi! I&apos;m Mira 👋</h4>
           <p>
-            Your {appName} assistant. Ask me anything about{" "}
-            <strong>{pageLabel}</strong> or general platform features!
+            Your {appName} assistant. Ask me anything about <strong>{pageLabel}</strong> or general
+            platform features!
           </p>
           <div className="chatbot-suggestions">
             <div className="suggestion-title">Suggested questions:</div>
@@ -82,9 +77,7 @@ const ChatbotMessages = ({
       {messages.map((msg) => (
         <div
           key={msg.id}
-          className={`chatbot-message-row ${
-            msg.role === "user" ? "user-row" : "assistant-row"
-          }`}
+          className={`chatbot-message-row ${msg.role === "user" ? "user-row" : "assistant-row"}`}
         >
           <div className="chatbot-avatar">
             {msg.role === "user" ? <UserOutlined /> : <RobotOutlined />}
@@ -92,9 +85,7 @@ const ChatbotMessages = ({
           <div className="chatbot-bubble">
             {msg.role === "assistant" ? (
               <div className="chatbot-markdown-body">
-                <ReactMarkdown>
-                  {(msg.content || "").replace(/【.*?】/g, "").trim()}
-                </ReactMarkdown>
+                <ReactMarkdown>{(msg.content || "").replace(/【.*?】/g, "").trim()}</ReactMarkdown>
               </div>
             ) : (
               <div className="chatbot-user-text">{msg.content}</div>

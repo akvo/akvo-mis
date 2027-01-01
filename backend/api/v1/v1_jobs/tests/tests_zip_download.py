@@ -110,12 +110,8 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
 
         self.form = Forms.objects.get(pk=1)
         self.child_form = self.form.children.first()
-        self.child_form_ids = list(
-            self.form.children.values_list("id", flat=True)
-        )
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.child_form_ids = list(self.form.children.values_list("id", flat=True))
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def _create_zip_job(self, **extra_info):
         info = {
@@ -172,7 +168,7 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         job_generate_data_download(job_id=job.id, **job.info)
         zip_path = f"./tmp/{job.result}"
         storage.download(f"download/{job.result}")
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             names = zf.namelist()
             # 1 registration + N monitoring forms
             expected = 1 + len(self.child_form_ids)
@@ -186,16 +182,15 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         job_generate_data_download(job_id=job.id, **job.info)
         storage.download(f"download/{job.result}")
         zip_path = f"./tmp/{job.result}"
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             reg_name = _sanitize_form_name(self.form.name) + ".xlsx"
             self.assertIn(reg_name, zf.namelist())
             zf.extract(reg_name, _extract_dir() + "/")
-            df = pd.read_excel(
-                f"{_extract_dir()}/{reg_name}", sheet_name="data"
-            )
+            df = pd.read_excel(f"{_extract_dir()}/{reg_name}", sheet_name="data")
             self.assertNotIn("parent_id", df.columns)
         # Cleanup
         import shutil
+
         if os.path.exists(_extract_dir()):
             shutil.rmtree(_extract_dir())
         if os.path.exists(zip_path):
@@ -207,29 +202,26 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         job_generate_data_download(job_id=job.id, **job.info)
         storage.download(f"download/{job.result}")
         zip_path = f"./tmp/{job.result}"
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             child_name = (
-                _sanitize_form_name(
-                    self.child_form.name,
-                    form_id=self.child_form.id
-                ) + ".xlsx"
+                _sanitize_form_name(self.child_form.name, form_id=self.child_form.id)
+                + ".xlsx"
             )
             self.assertIn(child_name, zf.namelist())
             zf.extract(child_name, _extract_dir() + "/")
-            df = pd.read_excel(
-                f"{_extract_dir()}/{child_name}", sheet_name="data"
-            )
+            df = pd.read_excel(f"{_extract_dir()}/{child_name}", sheet_name="data")
             self.assertIn("parent_id", df.columns)
             self.assertIn("id", df.columns)
             # Verify parent_id references valid registration data
             reg_ids = set(
-                self.form.form_form_data.filter(
-                    is_pending=False
-                ).values_list("id", flat=True)
+                self.form.form_form_data.filter(is_pending=False).values_list(
+                    "id", flat=True
+                )
             )
             for pid in df["parent_id"].dropna():
                 self.assertIn(int(pid), reg_ids)
         import shutil
+
         if os.path.exists(_extract_dir()):
             shutil.rmtree(_extract_dir())
         if os.path.exists(zip_path):
@@ -244,30 +236,26 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         storage.delete(url=f"download/{job.result}")
 
     def test_zip_monitoring_recent_mode(self):
-        job = self._create_zip_job(
-            download_type=DataDownloadTypes.recent
-        )
+        job = self._create_zip_job(download_type=DataDownloadTypes.recent)
         job_generate_data_download(job_id=job.id, **job.info)
         storage.download(f"download/{job.result}")
         zip_path = f"./tmp/{job.result}"
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             child_name = (
-                _sanitize_form_name(
-                    self.child_form.name,
-                    form_id=self.child_form.id
-                ) + ".xlsx"
+                _sanitize_form_name(self.child_form.name, form_id=self.child_form.id)
+                + ".xlsx"
             )
             zf.extract(child_name, _extract_dir() + "/")
-            df = pd.read_excel(
-                f"{_extract_dir()}/{child_name}", sheet_name="data"
-            )
+            df = pd.read_excel(f"{_extract_dir()}/{child_name}", sheet_name="data")
             if len(df) > 0:
                 parent_ids = df["parent_id"].tolist()
                 self.assertEqual(
-                    len(parent_ids), len(set(parent_ids)),
-                    "Recent mode should have one row per parent"
+                    len(parent_ids),
+                    len(set(parent_ids)),
+                    "Recent mode should have one row per parent",
                 )
         import shutil
+
         if os.path.exists(_extract_dir()):
             shutil.rmtree(_extract_dir())
         if os.path.exists(zip_path):
@@ -275,28 +263,23 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         storage.delete(url=f"download/{job.result}")
 
     def test_zip_monitoring_all_mode(self):
-        job = self._create_zip_job(
-            download_type=DataDownloadTypes.all
-        )
+        job = self._create_zip_job(download_type=DataDownloadTypes.all)
         job_generate_data_download(job_id=job.id, **job.info)
         storage.download(f"download/{job.result}")
         zip_path = f"./tmp/{job.result}"
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             child_name = (
-                _sanitize_form_name(
-                    self.child_form.name,
-                    form_id=self.child_form.id
-                ) + ".xlsx"
+                _sanitize_form_name(self.child_form.name, form_id=self.child_form.id)
+                + ".xlsx"
             )
             zf.extract(child_name, _extract_dir() + "/")
-            df = pd.read_excel(
-                f"{_extract_dir()}/{child_name}", sheet_name="data"
-            )
+            df = pd.read_excel(f"{_extract_dir()}/{child_name}", sheet_name="data")
             if len(df) > 0:
                 parent_ids = df["parent_id"].tolist()
                 unique_parents = set(parent_ids)
                 self.assertGreaterEqual(len(parent_ids), len(unique_parents))
         import shutil
+
         if os.path.exists(_extract_dir()):
             shutil.rmtree(_extract_dir())
         if os.path.exists(zip_path):
@@ -329,22 +312,19 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         job_generate_data_download(job_id=job.id, **job.info)
         storage.download(f"download/{job.result}")
         zip_path = f"./tmp/{job.result}"
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             child_name = (
-                _sanitize_form_name(
-                    self.child_form.name,
-                    form_id=self.child_form.id
-                ) + ".xlsx"
+                _sanitize_form_name(self.child_form.name, form_id=self.child_form.id)
+                + ".xlsx"
             )
             zf.extract(child_name, _extract_dir() + "/")
-            df = pd.read_excel(
-                f"{_extract_dir()}/{child_name}", sheet_name="data"
-            )
+            df = pd.read_excel(f"{_extract_dir()}/{child_name}", sheet_name="data")
             if len(children) >= 2 and len(df) > 0:
                 result_ids = df["id"].tolist()
                 self.assertNotIn(children[0].id, result_ids)
                 self.assertIn(children[1].id, result_ids)
         import shutil
+
         if os.path.exists(_extract_dir()):
             shutil.rmtree(_extract_dir())
         if os.path.exists(zip_path):
@@ -358,9 +338,7 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         import shutil
 
         # Pick one registration and push its created date far into the past
-        reg = self.form.form_form_data.filter(
-            is_pending=False
-        ).first()
+        reg = self.form.form_form_data.filter(is_pending=False).first()
         self.assertIsNotNone(reg)
         FormData.objects.filter(pk=reg.pk).update(
             created=timezone.now() - timedelta(days=365)
@@ -390,18 +368,18 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
             _sanitize_form_name(
                 self.child_form.name,
                 form_id=self.child_form.id,
-            ) + ".xlsx"
-        )
-        with zipfile.ZipFile(zip_path, 'r') as zf:
-            zf.extract(reg_name, _extract_dir() + "/")
-            reg_df = pd.read_excel(
-                f"{_extract_dir()}/{reg_name}", sheet_name="data"
             )
+            + ".xlsx"
+        )
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            zf.extract(reg_name, _extract_dir() + "/")
+            reg_df = pd.read_excel(f"{_extract_dir()}/{reg_name}", sheet_name="data")
             reg_ids = reg_df["id"].tolist()
             self.assertIn(
-                reg.id, reg_ids,
+                reg.id,
+                reg_ids,
                 "Registration created before date_from must be included "
-                "because its monitoring child falls within the range."
+                "because its monitoring child falls within the range.",
             )
             zf.extract(child_name, _extract_dir() + "/")
             child_df = pd.read_excel(
@@ -420,15 +398,17 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         job_generate_data_download(job_id=job.id, **job.info)
         storage.download(f"download/{job.result}")
         zip_path = f"./tmp/{job.result}"
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             for name in zf.namelist():
                 zf.extract(name, _extract_dir() + "/")
                 xlsx = pd.ExcelFile(f"{_extract_dir()}/{name}")
                 self.assertIn(
-                    "questions", xlsx.sheet_names,
-                    f"Missing 'questions' sheet in {name}"
+                    "questions",
+                    xlsx.sheet_names,
+                    f"Missing 'questions' sheet in {name}",
                 )
         import shutil
+
         if os.path.exists(_extract_dir()):
             shutil.rmtree(_extract_dir())
         if os.path.exists(zip_path):
@@ -442,12 +422,10 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
         zip_path = f"./tmp/{job.result}"
         reg_name = _sanitize_form_name(self.form.name) + ".xlsx"
         child_name = (
-            _sanitize_form_name(
-                self.child_form.name,
-                form_id=self.child_form.id
-            ) + ".xlsx"
+            _sanitize_form_name(self.child_form.name, form_id=self.child_form.id)
+            + ".xlsx"
         )
-        with zipfile.ZipFile(zip_path, 'r') as zf:
+        with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(_extract_dir() + "/")
             # Registration has context sheet
             reg_xlsx = pd.ExcelFile(f"{_extract_dir()}/{reg_name}")
@@ -456,6 +434,7 @@ class ZipDownloadTestCase(TestCase, ProfileTestHelperMixin):
             child_xlsx = pd.ExcelFile(f"{_extract_dir()}/{child_name}")
             self.assertNotIn("context", child_xlsx.sheet_names)
         import shutil
+
         if os.path.exists(_extract_dir()):
             shutil.rmtree(_extract_dir())
         if os.path.exists(zip_path):
@@ -470,9 +449,9 @@ class ZipDownloadCommandTestCase(TestCase, ProfileTestHelperMixin):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         self.client.post(
-            '/api/v1/login',
+            "/api/v1/login",
             {"email": "admin@akvo.org", "password": "Test105*"},
-            content_type='application/json',
+            content_type="application/json",
         )
 
     def call_command(self, *args, **kwargs):
@@ -501,8 +480,7 @@ class ZipDownloadCommandTestCase(TestCase, ProfileTestHelperMixin):
         self.assertTrue(result)
         job = Jobs.objects.get(pk=result)
         self.assertTrue(
-            job.result.endswith(".zip"),
-            f"Expected .zip extension, got: {job.result}"
+            job.result.endswith(".zip"), f"Expected .zip extension, got: {job.result}"
         )
 
     def test_command_produces_xlsx_filename_without_child_forms(self):
@@ -517,8 +495,7 @@ class ZipDownloadCommandTestCase(TestCase, ProfileTestHelperMixin):
         self.assertTrue(result)
         job = Jobs.objects.get(pk=result)
         self.assertTrue(
-            job.result.endswith(".xlsx"),
-            f"Expected .xlsx extension, got: {job.result}"
+            job.result.endswith(".xlsx"), f"Expected .xlsx extension, got: {job.result}"
         )
 
 
@@ -530,26 +507,23 @@ class ZipDownloadFileEndpointTestCase(TestCase, ProfileTestHelperMixin):
         call_command("form_seeder", "--test", 1)
 
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            level__level=1
-        ).order_by("?").first()
+        self.administration = (
+            Administration.objects.filter(level__level=1).order_by("?").first()
+        )
         self.user = self.create_user(
             email="admin@akvo.org",
             password="Test105*",
             role_level=self.IS_ADMIN,
             administration=self.administration,
-            form=self.form
+            form=self.form,
         )
-        self.token = self.get_auth_token(
-            email=self.user.email,
-            password="Test105*"
-        )
+        self.token = self.get_auth_token(email=self.user.email, password="Test105*")
 
     def test_successful_zip_file_download(self):
         filename = "download-test_form.zip"
         # Create a test zip file
         zip_path = f"./{filename}"
-        with zipfile.ZipFile(zip_path, 'w') as zf:
+        with zipfile.ZipFile(zip_path, "w") as zf:
             zf.writestr("test.txt", "test content")
         storage.upload(file=zip_path, folder="download")
         job = Jobs.objects.create(
@@ -567,9 +541,7 @@ class ZipDownloadFileEndpointTestCase(TestCase, ProfileTestHelperMixin):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            response["Content-Type"], "application/zip"
-        )
+        self.assertEqual(response["Content-Type"], "application/zip")
         self.assertIn(filename, response["Content-Disposition"])
         # Cleanup
         os.remove(zip_path)

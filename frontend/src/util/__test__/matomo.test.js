@@ -1,9 +1,4 @@
-import {
-  initMatomo,
-  setTenantDimensions,
-  trackPageView,
-  resetCustomDimensions,
-} from "../matomo";
+import { initMatomo, setTenantDimensions, trackPageView, resetCustomDimensions } from "../matomo";
 
 describe("Matomo Analytics Utility", () => {
   const originalEnv = process.env;
@@ -39,10 +34,7 @@ describe("Matomo Analytics Utility", () => {
     const initialized = initMatomo();
     expect(initialized).toBe(true);
     expect(Array.isArray(window._paq)).toBe(true);
-    expect(window._paq).toContainEqual([
-      "setTrackerUrl",
-      "https://matomo.example.org/matomo.php",
-    ]);
+    expect(window._paq).toContainEqual(["setTrackerUrl", "https://matomo.example.org/matomo.php"]);
     expect(window._paq).toContainEqual(["setSiteId", "8"]);
 
     const script = document.getElementById("matomo-tracker-script");
@@ -90,10 +82,7 @@ describe("Matomo Analytics Utility", () => {
 
     trackPageView("/control-center/data");
 
-    expect(window._paq).toContainEqual([
-      "setCustomUrl",
-      "/control-center/data",
-    ]);
+    expect(window._paq).toContainEqual(["setCustomUrl", "/control-center/data"]);
     expect(window._paq).toContainEqual(["setDocumentTitle", "AIMS - Sleman"]);
     expect(window._paq).toContainEqual(["trackPageView"]);
     expect(window._paq).toContainEqual(["enableLinkTracking"]);

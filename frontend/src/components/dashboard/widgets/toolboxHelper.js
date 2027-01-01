@@ -37,8 +37,7 @@ export const parseChartDataForView = (opt, widgetTitle = "Value") => {
       }));
       const rows = source.slice(1).map((row) =>
         headers.reduce((acc, h, i) => {
-          acc[h.key] =
-            row[i] !== null && typeof row[i] !== "undefined" ? row[i] : "";
+          acc[h.key] = row[i] !== null && typeof row[i] !== "undefined" ? row[i] : "";
           return acc;
         }, {})
       );
@@ -69,10 +68,7 @@ export const parseChartDataForView = (opt, widgetTitle = "Value") => {
     ];
     const rows = firstSeries.data.map((item) => ({
       category: item.name || "-",
-      value:
-        item.value !== null && typeof item.value !== "undefined"
-          ? item.value
-          : 0,
+      value: item.value !== null && typeof item.value !== "undefined" ? item.value : 0,
     }));
     return { columns, rows };
   }
@@ -88,10 +84,8 @@ export const parseChartDataForView = (opt, widgetTitle = "Value") => {
     ];
     const rows = firstSeries.data.map((item) => {
       const point = Array.isArray(item) ? item : item.value || [];
-      const xVal =
-        point[0] !== null && typeof point[0] !== "undefined" ? point[0] : 0;
-      const yVal =
-        point[1] !== null && typeof point[1] !== "undefined" ? point[1] : 0;
+      const xVal = point[0] !== null && typeof point[0] !== "undefined" ? point[0] : 0;
+      const yVal = point[1] !== null && typeof point[1] !== "undefined" ? point[1] : 0;
       return {
         name: point[2] || "-",
         x: xVal,
@@ -115,10 +109,7 @@ export const parseChartDataForView = (opt, widgetTitle = "Value") => {
       const isGeneric = !s.name || /^series[_\s\d]*$/i.test(s.name);
       let seriesTitle = s.name;
       if (isGeneric) {
-        seriesTitle =
-          seriesList.length === 1
-            ? widgetTitle || "Value"
-            : `Series ${idx + 1}`;
+        seriesTitle = seriesList.length === 1 ? widgetTitle || "Value" : `Series ${idx + 1}`;
       }
       return {
         title: seriesTitle,
@@ -161,18 +152,13 @@ export const exportDataViewToExcel = (columns, rows, title = "chart_data") => {
     columns.reduce(
       (acc, col) => ({
         ...acc,
-        [col.key]:
-          r[col.key] !== null && typeof r[col.key] !== "undefined"
-            ? r[col.key]
-            : "",
+        [col.key]: r[col.key] !== null && typeof r[col.key] !== "undefined" ? r[col.key] : "",
       }),
       {}
     )
   );
 
-  const cleanTitle =
-    (title || "Untitled").replace(/[^a-zA-Z0-9_\-\s]/g, "").trim() ||
-    "Untitled";
+  const cleanTitle = (title || "Untitled").replace(/[^a-zA-Z0-9_\-\s]/g, "").trim() || "Untitled";
   const excel = new Excel();
   excel
     .addSheet("Data")
@@ -193,8 +179,7 @@ export const renderDataViewTable = (opt, widgetTitle) => {
 
   // Toolbar
   const toolbar = document.createElement("div");
-  toolbar.style.cssText =
-    "margin-bottom: 12px; display: flex; justify-content: flex-end;";
+  toolbar.style.cssText = "margin-bottom: 12px; display: flex; justify-content: flex-end;";
 
   const btn = document.createElement("button");
   btn.innerText = "Download Excel (.xlsx)";
@@ -241,11 +226,8 @@ export const renderDataViewTable = (opt, widgetTitle) => {
     columns.forEach((col) => {
       const td = document.createElement("td");
       td.innerText =
-        row[col.key] !== null && typeof row[col.key] !== "undefined"
-          ? String(row[col.key])
-          : "-";
-      td.style.cssText =
-        "padding: 8px 12px; border-bottom: 1px solid #f0f0f0; color: #595959;";
+        row[col.key] !== null && typeof row[col.key] !== "undefined" ? String(row[col.key]) : "-";
+      td.style.cssText = "padding: 8px 12px; border-bottom: 1px solid #f0f0f0; color: #595959;";
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
@@ -265,11 +247,7 @@ export const renderDataViewTable = (opt, widgetTitle) => {
  * @param {string} [widgetTitle] - Title of the widget.
  * @returns {Object|null} ECharts toolbox option or null if disabled.
  */
-export const buildToolboxConfig = (
-  toolboxConfig,
-  widgetType,
-  widgetTitle = ""
-) => {
+export const buildToolboxConfig = (toolboxConfig, widgetType, widgetTitle = "") => {
   if (!toolboxConfig) {
     return null;
   }
@@ -283,13 +261,9 @@ export const buildToolboxConfig = (
   }
 
   const features =
-    toolboxConfig.features ||
-    toolboxConfig.toolbox_features ||
-    DEFAULT_TOOLBOX_FEATURES;
-  const positionKey =
-    toolboxConfig.position || toolboxConfig.toolbox_position || "top-right";
-  const positionCoords =
-    TOOLBOX_POSITIONS[positionKey] || TOOLBOX_POSITIONS["top-right"];
+    toolboxConfig.features || toolboxConfig.toolbox_features || DEFAULT_TOOLBOX_FEATURES;
+  const positionKey = toolboxConfig.position || toolboxConfig.toolbox_position || "top-right";
+  const positionCoords = TOOLBOX_POSITIONS[positionKey] || TOOLBOX_POSITIONS["top-right"];
 
   const hasAnyFeature =
     features.saveAsImage !== false ||
@@ -304,8 +278,7 @@ export const buildToolboxConfig = (
 
   if (features.saveAsImage !== false) {
     const cleanName =
-      (widgetTitle || "Untitled").replace(/[^a-zA-Z0-9_\-\s]/g, "").trim() ||
-      "Untitled";
+      (widgetTitle || "Untitled").replace(/[^a-zA-Z0-9_\-\s]/g, "").trim() || "Untitled";
     feature.saveAsImage = {
       show: true,
       title: "Save as image",
@@ -340,8 +313,7 @@ export const buildToolboxConfig = (
   return {
     show: true,
     ...positionCoords,
-    orient:
-      toolboxConfig.orient || toolboxConfig.toolbox_orient || "horizontal",
+    orient: toolboxConfig.orient || toolboxConfig.toolbox_orient || "horizontal",
     feature,
   };
 };

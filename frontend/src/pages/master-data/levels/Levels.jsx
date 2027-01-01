@@ -1,16 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Button,
-  Col,
-  Input,
-  Modal,
-  Row,
-  Table,
-  Tag,
-  Tooltip,
-  Typography,
-} from "antd";
+import { Alert, Button, Col, Input, Modal, Row, Table, Tag, Tooltip, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { Breadcrumbs, DescriptionPanel } from "../../../components";
 import { api, store, uiText } from "../../../lib";
@@ -147,9 +136,7 @@ const Levels = () => {
   const deepest = dataset[dataset.length - 1];
   const nextLevel = dataset.length ? deepest.level + 1 : 0;
   // The draft row is a table row like any other, distinguished by id: -1.
-  const rows = adding
-    ? [...dataset, { id: -1, level: nextLevel, name: "" }]
-    : dataset;
+  const rows = adding ? [...dataset, { id: -1, level: nextLevel, name: "" }] : dataset;
 
   // Why delete is unavailable, in the same words the server would use.
   const deleteReason = (record) => {
@@ -261,8 +248,7 @@ const Levels = () => {
             </>
           );
         }
-        const canDelete =
-          record.id === deepest?.id && record.level !== 0 && !frozen;
+        const canDelete = record.id === deepest?.id && record.level !== 0 && !frozen;
         return (
           <>
             <Button
@@ -279,9 +265,7 @@ const Levels = () => {
                 the reason instead of "Delete". The span gives the tooltip
                 something to hang on, since a disabled button fires no
                 mouse events. */}
-            <Tooltip
-              title={canDelete ? "Remove this tier" : deleteReason(record)}
-            >
+            <Tooltip title={canDelete ? "Remove this tier" : deleteReason(record)}>
               <span>
                 <Button
                   size="small"
@@ -305,34 +289,19 @@ const Levels = () => {
         <Row justify="space-between" align="bottom">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={text.manageLevelText}
-              title={text.manageLevels}
-            />
+            <DescriptionPanel description={text.manageLevelText} title={text.manageLevels} />
           </Col>
         </Row>
       </div>
       <div className="table-section">
         <div className="table-wrapper">
-          <Row
-            justify="space-between"
-            align="middle"
-            style={{ marginBottom: "1rem" }}
-          >
+          <Row justify="space-between" align="middle" style={{ marginBottom: "1rem" }}>
             <Col>
-              <div style={{ fontWeight: 600, fontSize: 16 }}>
-                Administration levels
-              </div>
-              <Text type="secondary">
-                Define the tiers of your hierarchy, deepest last.
-              </Text>
+              <div style={{ fontWeight: 600, fontSize: 16 }}>Administration levels</div>
+              <Text type="secondary">Define the tiers of your hierarchy, deepest last.</Text>
             </Col>
             <Col>
-              <Tooltip
-                title={
-                  frozen ? "Frozen — units exist below root" : "Append a tier"
-                }
-              >
+              <Tooltip title={frozen ? "Frozen — units exist below root" : "Append a tier"}>
                 <span>
                   <Button
                     type="primary"

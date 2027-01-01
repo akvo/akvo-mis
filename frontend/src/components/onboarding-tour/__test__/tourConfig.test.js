@@ -55,9 +55,7 @@ describe("tourConfig - Role Engine & Goal Routing", () => {
     test("returns only explore for user with empty roles or null", () => {
       expect(getAvailableGoals(null)).toEqual([GOALS.EXPLORE]);
       expect(getAvailableGoals({ roles: [] })).toEqual([GOALS.EXPLORE]);
-      expect(getAvailableGoals({ is_superuser: false, roles: [null] })).toEqual(
-        [GOALS.EXPLORE]
-      );
+      expect(getAvailableGoals({ is_superuser: false, roles: [null] })).toEqual([GOALS.EXPLORE]);
     });
   });
 
@@ -117,9 +115,7 @@ describe("tourConfig - Role Engine & Goal Routing", () => {
 
   describe("getTourPath - Role-Adaptive Permissions & Dynamic CTA", () => {
     test("returns raw basePath when ability is null or not provided", () => {
-      expect(getTourPath(GOALS.EXPLORE, null)).toEqual(
-        TOUR_PATHS[GOALS.EXPLORE]
-      );
+      expect(getTourPath(GOALS.EXPLORE, null)).toEqual(TOUR_PATHS[GOALS.EXPLORE]);
       expect(getTourPath(GOALS.EXPLORE)).toEqual(TOUR_PATHS[GOALS.EXPLORE]);
     });
 

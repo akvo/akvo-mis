@@ -79,11 +79,7 @@ describe("Operators", () => {
     await act(async () => {
       userEvent.click(screen.getAllByRole("button", { name: /revoke/i })[0]);
     });
-    expect(
-      await screen.findByText(/lose console access immediately/i)
-    ).toBeInTheDocument();
-    expect(
-      axios.mock.calls.find(([conf]) => conf.method === "DELETE")
-    ).toBeUndefined();
+    expect(await screen.findByText(/lose console access immediately/i)).toBeInTheDocument();
+    expect(axios.mock.calls.find(([conf]) => conf.method === "DELETE")).toBeUndefined();
   });
 });

@@ -58,13 +58,11 @@ const defineAbilityFor = (user) => {
     const is_editor = roles.filter((r) => r?.is_editor).length > 0;
     const can_delete = roles.filter((r) => r?.can_delete).length > 0;
     const can_invite_user = roles.filter((r) => r?.can_invite_user).length > 0;
-    const can_form_builder =
-      roles.filter((r) => r?.can_form_builder).length > 0;
+    const can_form_builder = roles.filter((r) => r?.can_form_builder).length > 0;
     const can_form_delete = roles.filter((r) => r?.can_form_delete).length > 0;
     const can_form_create = roles.filter((r) => r?.can_form_create).length > 0;
     const can_form_edit = roles.filter((r) => r?.can_form_edit).length > 0;
-    const can_form_publish =
-      roles.filter((r) => r?.can_form_publish).length > 0;
+    const can_form_publish = roles.filter((r) => r?.can_form_publish).length > 0;
 
     if (is_approver) {
       can("manage", "approvals");
@@ -106,12 +104,9 @@ const defineAbilityFor = (user) => {
       can("create", "data-onboarding");
     }
 
-    const can_dashboard_create =
-      roles.filter((r) => r?.can_dashboard_create).length > 0;
-    const can_dashboard_edit =
-      roles.filter((r) => r?.can_dashboard_edit).length > 0;
-    const can_dashboard_delete =
-      roles.filter((r) => r?.can_dashboard_delete).length > 0;
+    const can_dashboard_create = roles.filter((r) => r?.can_dashboard_create).length > 0;
+    const can_dashboard_edit = roles.filter((r) => r?.can_dashboard_edit).length > 0;
+    const can_dashboard_delete = roles.filter((r) => r?.can_dashboard_delete).length > 0;
     const can_dashboard_publish = roles.some((r) => r?.can_dashboard_publish);
 
     if (can_dashboard_create) {

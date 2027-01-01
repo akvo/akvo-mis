@@ -148,8 +148,7 @@ const downloadBlob = (blob, filename) => {
 export const freezeAnimations = (clonedDoc) => {
   const frozen = clonedDoc.createElement("style");
   frozen.textContent =
-    "*, *::before, *::after { animation: none !important; " +
-    "transition: none !important; }";
+    "*, *::before, *::after { animation: none !important; " + "transition: none !important; }";
   clonedDoc.head.appendChild(frozen);
 };
 

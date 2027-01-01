@@ -13,12 +13,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("form", nargs="+", type=int)
         parser.add_argument("user", nargs="+", type=int)
-        parser.add_argument(
-            "-s", "--selection_ids", nargs="*", default=[], type=int
-        )
-        parser.add_argument(
-            "-c", "--child_form_ids", nargs="*", default=[], type=int
-        )
+        parser.add_argument("-s", "--selection_ids", nargs="*", default=[], type=int)
+        parser.add_argument("-c", "--child_form_ids", nargs="*", default=[], type=int)
 
     def handle(self, *args, **options):
         selection_ids = options.get("selection_ids", [])
@@ -45,7 +41,7 @@ class Command(BaseCommand):
             job.id,
             **info,
             task_name="datapoint_report_generation",
-            hook="api.v1.v1_jobs.job.job_generate_data_download_result"
+            hook="api.v1.v1_jobs.job.job_generate_data_download_result",
         )
         job.task_id = task_id
         job.save()

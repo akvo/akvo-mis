@@ -6,28 +6,20 @@ from utils.tenant_command import resolve_tenant
 from api.v1.v1_profile.constants import OrganisationTypes
 from api.v1.v1_users.models import Organisation, OrganisationAttribute
 
-source_file = './source/organisation.csv'
+source_file = "./source/organisation.csv"
 
 
 class Command(BaseCommand):
-    help = (
-        "Seed the bundled organisation fixture, optionally into one "
-        "workspace."
-    )
+    help = "Seed the bundled organisation fixture, optionally into one workspace."
 
     def add_arguments(self, parser):
-        parser.add_argument("-c",
-                            "--clean",
-                            nargs="?",
-                            const=1,
-                            default=False,
-                            type=int)
+        parser.add_argument(
+            "-c", "--clean", nargs="?", const=1, default=False, type=int
+        )
         parser.add_argument(
             "-vv", "--verbose", nargs="?", const=1, default=False, type=int
         )
-        parser.add_argument(
-            "-t", "--test", nargs="?", const=1, default=False, type=int
-        )
+        parser.add_argument("-t", "--test", nargs="?", const=1, default=False, type=int)
         parser.add_argument(
             "--tenant",
             default=None,
@@ -51,7 +43,7 @@ class Command(BaseCommand):
             if tenant is not None:
                 organisations = organisations.filter(tenant=tenant)
             organisations.delete()
-            self.stdout.write('-- Organisation Cleared')
+            self.stdout.write("-- Organisation Cleared")
         df = pd.read_csv(source_file)
         df = df.replace({np.nan: None})
         for org in df.to_dict("records"):
@@ -67,9 +59,7 @@ class Command(BaseCommand):
             # rename them, and create nothing of its own. Name is the
             # identity that repeats per workspace.
             if tenant is None:
-                organisation = Organisation.objects.filter(
-                    pk=org["id"]
-                ).first()
+                organisation = Organisation.objects.filter(pk=org["id"]).first()
             else:
                 organisation = Organisation.objects.filter(
                     name=name, tenant=tenant
@@ -90,10 +80,12 @@ class Command(BaseCommand):
             for tp in types:
                 org_type = getattr(OrganisationTypes, tp.strip())
                 if not OrganisationAttribute.objects.filter(
-                        organisation=organisation, type=org_type).first():
-                    attr = OrganisationAttribute(organisation=organisation,
-                                                 type=org_type)
+                    organisation=organisation, type=org_type
+                ).first():
+                    attr = OrganisationAttribute(
+                        organisation=organisation, type=org_type
+                    )
                     attr.save()
-        reset_table_sequence('organisation')
+        reset_table_sequence("organisation")
         if not test:
             self.stdout.write("-- FINISH")

@@ -6,11 +6,7 @@ import { PlusOutlined } from "@ant-design/icons";
 
 const { Search } = Input;
 
-const EntityFilters = ({
-  onChange = () => {},
-  onSearchChange = () => {},
-  search = null,
-}) => {
+const EntityFilters = ({ onChange = () => {}, onSearchChange = () => {}, search = null }) => {
   const authUser = store.useState((s) => s.user);
   const language = store.useState((s) => s.language);
   const { active: activeLang } = language;

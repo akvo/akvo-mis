@@ -1,14 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
-import {
-  Input,
-  InputNumber,
-  Select,
-  Switch,
-  Checkbox,
-  Tooltip,
-  Button,
-} from "antd";
+import { Input, InputNumber, Select, Switch, Checkbox, Tooltip, Button } from "antd";
 import {
   DeleteOutlined,
   PlusOutlined,
@@ -106,10 +98,7 @@ const IconCheckbox = () => (
       fill="currentColor"
       d="M26 4H6a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM6 26V6h20v20z"
     />
-    <path
-      fill="currentColor"
-      d="m14 21.5-5-4.96 1.59-1.57L14 18.35 21.41 11 23 12.58l-9 8.92z"
-    />
+    <path fill="currentColor" d="m14 21.5-5-4.96 1.59-1.57L14 18.35 21.41 11 23 12.58l-9 8.92z" />
   </svg>
 );
 
@@ -255,9 +244,7 @@ const BuilderInspector = ({
   const seedValueRanges = useCallback(
     async (target) => {
       const count = target.config?.value_ranges?.length || 3;
-      const root = (sources?.forms || []).find(
-        (f) => f.type === "registration"
-      );
+      const root = (sources?.forms || []).find((f) => f.type === "registration");
       const params = mapValueParams(target, root?.id);
       let values = [];
       try {
@@ -268,8 +255,7 @@ const BuilderInspector = ({
           // for the same request is a difference waiting to matter.
           params: Object.fromEntries(
             Object.entries(params).filter(
-              ([, val]) =>
-                val !== null && typeof val !== "undefined" && val !== ""
+              ([, val]) => val !== null && typeof val !== "undefined" && val !== ""
             )
           ),
         });
@@ -277,9 +263,7 @@ const BuilderInspector = ({
       } catch {
         values = [];
       }
-      const rawPalette =
-        COLOR_SCHEMES[target.config?.color_scheme || DEFAULT_COLOR_SCHEME]
-          .colors;
+      const rawPalette = COLOR_SCHEMES[target.config?.color_scheme || DEFAULT_COLOR_SCHEME].colors;
       const palette = [...rawPalette].reverse();
       onWidgetChange({
         ...target,
@@ -316,9 +300,7 @@ const BuilderInspector = ({
     if (widget?.type !== "map" || !widget.question) {
       return;
     }
-    const picked = questionsForForm(widget.form).find(
-      (q) => q.id === widget.question
-    );
+    const picked = questionsForForm(widget.form).find((q) => q.id === widget.question);
     // Absent means category to VizMap, so an option map with no flag
     // already draws correctly — writing one would mark the dashboard
     // dirty for a change no reader could see (#385).
@@ -380,10 +362,7 @@ const BuilderInspector = ({
               <div className="builder-inspector-sources">
                 {sources.forms.map((f) => (
                   <div key={f.id} className="builder-inspector-source-item">
-                    <span
-                      className="builder-inspector-source-name"
-                      title={f.name}
-                    >
+                    <span className="builder-inspector-source-name" title={f.name}>
                       {f.name}
                     </span>
                     <span className="builder-inspector-source-type">
@@ -396,10 +375,7 @@ const BuilderInspector = ({
           )}
 
           <div className="builder-inspector-field">
-            <div
-              className="builder-inspector-label"
-              style={{ marginBottom: 8 }}
-            >
+            <div className="builder-inspector-label" style={{ marginBottom: 8 }}>
               Default filters
             </div>
             <label className="builder-inspector-filter-row">
@@ -461,20 +437,14 @@ const BuilderInspector = ({
           </div>
 
           <div className="builder-inspector-field">
-            <div
-              className="builder-inspector-label"
-              style={{ marginBottom: 8 }}
-            >
+            <div className="builder-inspector-label" style={{ marginBottom: 8 }}>
               Chart toolbox
             </div>
             <label className="builder-inspector-filter-row">
               Show toolbox
               <Switch
                 size="small"
-                checked={Boolean(
-                  defaultFilters?.toolbox?.enabled ??
-                    defaultFilters?.toolbox?.show
-                )}
+                checked={Boolean(defaultFilters?.toolbox?.enabled ?? defaultFilters?.toolbox?.show)}
                 onChange={(checked) => {
                   onDashboardChange("default_filters", {
                     ...(defaultFilters || {}),
@@ -482,8 +452,7 @@ const BuilderInspector = ({
                       ...(defaultFilters?.toolbox || {}),
                       enabled: checked,
                       show: checked,
-                      position:
-                        defaultFilters?.toolbox?.position || "top-right",
+                      position: defaultFilters?.toolbox?.position || "top-right",
                       features: defaultFilters?.toolbox?.features || {
                         ...DEFAULT_TOOLBOX_FEATURES,
                       },
@@ -493,8 +462,7 @@ const BuilderInspector = ({
               />
             </label>
 
-            {(defaultFilters?.toolbox?.enabled ||
-              defaultFilters?.toolbox?.show) && (
+            {(defaultFilters?.toolbox?.enabled || defaultFilters?.toolbox?.show) && (
               <div
                 style={{
                   marginTop: 12,
@@ -503,13 +471,8 @@ const BuilderInspector = ({
                   gap: 8,
                 }}
               >
-                <div
-                  className="builder-inspector-field"
-                  style={{ marginBottom: 4 }}
-                >
-                  <label className="builder-inspector-label">
-                    Toolbox position
-                  </label>
+                <div className="builder-inspector-field" style={{ marginBottom: 4 }}>
+                  <label className="builder-inspector-label">Toolbox position</label>
                   <Select
                     size="small"
                     style={{ width: "100%" }}
@@ -532,13 +495,8 @@ const BuilderInspector = ({
                   </Select>
                 </div>
 
-                <div
-                  className="builder-inspector-field"
-                  style={{ marginBottom: 0 }}
-                >
-                  <label className="builder-inspector-label">
-                    Toolbox features
-                  </label>
+                <div className="builder-inspector-field" style={{ marginBottom: 0 }}>
+                  <label className="builder-inspector-label">Toolbox features</label>
                   <div
                     style={{
                       display: "flex",
@@ -548,10 +506,7 @@ const BuilderInspector = ({
                   >
                     <label className="builder-inspector-col-row">
                       <Checkbox
-                        checked={
-                          defaultFilters?.toolbox?.features?.saveAsImage !==
-                          false
-                        }
+                        checked={defaultFilters?.toolbox?.features?.saveAsImage !== false}
                         onChange={(e) => {
                           const current = defaultFilters?.toolbox?.features || {
                             ...DEFAULT_TOOLBOX_FEATURES,
@@ -568,15 +523,11 @@ const BuilderInspector = ({
                           });
                         }}
                       />
-                      <span className="builder-inspector-q-label">
-                        Save as image
-                      </span>
+                      <span className="builder-inspector-q-label">Save as image</span>
                     </label>
                     <label className="builder-inspector-col-row">
                       <Checkbox
-                        checked={
-                          defaultFilters?.toolbox?.features?.dataView !== false
-                        }
+                        checked={defaultFilters?.toolbox?.features?.dataView !== false}
                         onChange={(e) => {
                           const current = defaultFilters?.toolbox?.features || {
                             ...DEFAULT_TOOLBOX_FEATURES,
@@ -593,15 +544,11 @@ const BuilderInspector = ({
                           });
                         }}
                       />
-                      <span className="builder-inspector-q-label">
-                        Data view
-                      </span>
+                      <span className="builder-inspector-q-label">Data view</span>
                     </label>
                     <label className="builder-inspector-col-row">
                       <Checkbox
-                        checked={
-                          defaultFilters?.toolbox?.features?.dataZoom !== false
-                        }
+                        checked={defaultFilters?.toolbox?.features?.dataZoom !== false}
                         onChange={(e) => {
                           const current = defaultFilters?.toolbox?.features || {
                             ...DEFAULT_TOOLBOX_FEATURES,
@@ -618,9 +565,7 @@ const BuilderInspector = ({
                           });
                         }}
                       />
-                      <span className="builder-inspector-q-label">
-                        Data zoom
-                      </span>
+                      <span className="builder-inspector-q-label">Data zoom</span>
                       <Tooltip title="Data zoom applies to charts with X/Y axes (Bar, Line, Scatter)">
                         <InfoCircleOutlined
                           style={{
@@ -652,13 +597,7 @@ const BuilderInspector = ({
               fill="none"
               style={{ flex: "none", marginTop: 1 }}
             >
-              <circle
-                cx="12"
-                cy="12"
-                r="9"
-                stroke="#404797"
-                strokeWidth="1.6"
-              />
+              <circle cx="12" cy="12" r="9" stroke="#404797" strokeWidth="1.6" />
               <path
                 d="M12 11v5M12 8h.01"
                 stroke="#404797"
@@ -667,8 +606,7 @@ const BuilderInspector = ({
               />
             </svg>
             <div>
-              Select any widget on the canvas to configure its data source and
-              appearance here.
+              Select any widget on the canvas to configure its data source and appearance here.
             </div>
           </div>
         </div>
@@ -695,9 +633,7 @@ const BuilderInspector = ({
         allQuestions.filter((q) => MAP_QUESTION_TYPES.has(q.type))
       : allQuestions;
   const dateQuestions = allQuestions.filter((q) => q.type === "date");
-  const optionQuestions = allQuestions.filter((q) =>
-    STACK_QUESTION_TYPES.has(q.type)
-  );
+  const optionQuestions = allQuestions.filter((q) => STACK_QUESTION_TYPES.has(q.type));
   const selectedQuestion = allQuestions.find((q) => q.id === widget.question);
 
   const findQuestionInFamily = (questionId) => {
@@ -720,8 +656,7 @@ const BuilderInspector = ({
       : findQuestionInFamily(widget.question);
 
   const misplacedDateQuestionInfo =
-    !wConfig.date_question_id ||
-    dateQuestions.some((q) => q.id === wConfig.date_question_id)
+    !wConfig.date_question_id || dateQuestions.some((q) => q.id === wConfig.date_question_id)
       ? null
       : findQuestionInFamily(wConfig.date_question_id);
 
@@ -740,8 +675,7 @@ const BuilderInspector = ({
   // question's type rather than read back from `config.map_mode`, so the
   // controls can never disagree with the question actually picked; the
   // stored flag exists for the viewer, which has no question types.
-  const isValueMap =
-    wType === "map" && NUMERIC_QUESTION_TYPES.has(selectedQuestion?.type);
+  const isValueMap = wType === "map" && NUMERIC_QUESTION_TYPES.has(selectedQuestion?.type);
   // Clustering is the opt-in (#387). Off, the map draws every site and
   // colours it by band; on, nearby sites merge into one circle sized by
   // their combined value.
@@ -752,9 +686,7 @@ const BuilderInspector = ({
   const bands = wConfig.value_ranges?.length
     ? wConfig.value_ranges
     : [{ to: null, color: scheme.colors[scheme.colors.length - 1] }];
-  const selectedCategoryQuestion = allQuestions.find(
-    (q) => q.id === wConfig.category_question_id
-  );
+  const selectedCategoryQuestion = allQuestions.find((q) => q.id === wConfig.category_question_id);
   // Only bar offers the question entries. Nothing technical stops a line
   // chart on an option question from stacking the same way — /values
   // never sees the widget type — but the acceptance criteria name bar,
@@ -779,8 +711,7 @@ const BuilderInspector = ({
   // aggregations that stay honest for the split it carries.
   const valueChoices = valueQuestionOptions(allQuestions, selectedQuestion);
   const misplacedValueQuestionInfo =
-    !wConfig.value_question ||
-    valueChoices.some((q) => q.value === wConfig.value_question)
+    !wConfig.value_question || valueChoices.some((q) => q.value === wConfig.value_question)
       ? null
       : findQuestionInFamily(wConfig.value_question);
   const splitQuestion = wConfig.stack_question
@@ -793,12 +724,7 @@ const BuilderInspector = ({
 
   // Bar's single control (S-13). Line keeps its own "Time bin" control
   // (month/date only), and a pie has no stack to merge with.
-  const breakdownChoices = breakdownOptions(
-    selectedQuestion,
-    allQuestions,
-    forms,
-    widget.form
-  );
+  const breakdownChoices = breakdownOptions(selectedQuestion, allQuestions, forms, widget.form);
 
   // The list offers no question entries for a number question, because
   // the compute layer has no path for one: `handle_number_question`
@@ -884,19 +810,14 @@ const BuilderInspector = ({
     selectedQuestion?.type === "multiple_option" &&
     forms.some((f) => f.id !== widget.form);
   const hasOptionQuestion =
-    selectedQuestion?.type === "option" ||
-    selectedQuestion?.type === "multiple_option";
+    selectedQuestion?.type === "option" || selectedQuestion?.type === "multiple_option";
 
   return (
     <div className="builder-inspector">
       <div className="builder-inspector-inner">
         <div className="builder-inspector-type-header">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 15a3 3 0 100-6 3 3 0 000 6z"
-              stroke="#404797"
-              strokeWidth="1.7"
-            />
+            <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" stroke="#404797" strokeWidth="1.7" />
             <path
               d="M19 12a7 7 0 00-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 00-1.7-1l-.4-2.5H10.6l-.4 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 000 2l-2 1.6 2 3.4 2.4-1a7 7 0 001.7 1l.4 2.5h3.8l.4-2.5a7 7 0 001.7-1l2.4 1 2-3.4-2-1.6a7 7 0 00.1-1z"
               stroke="#404797"
@@ -906,9 +827,7 @@ const BuilderInspector = ({
           <span>{TYPE_LABELS[wType] || wType} settings</span>
         </div>
 
-        {errorMessage && (
-          <div className="builder-inspector-error">{errorMessage}</div>
-        )}
+        {errorMessage && <div className="builder-inspector-error">{errorMessage}</div>}
 
         {/* Title */}
         <div className="builder-inspector-field">
@@ -916,9 +835,7 @@ const BuilderInspector = ({
           <Input
             value={widget.title || ""}
             onChange={(e) => updateWidget("title", e.target.value)}
-            placeholder={
-              wType === "section_title" ? "Section title" : "Untitled widget"
-            }
+            placeholder={wType === "section_title" ? "Section title" : "Untitled widget"}
           />
         </div>
 
@@ -955,9 +872,7 @@ const BuilderInspector = ({
         {/* Data source (form) */}
         {showForm && (
           <div className="builder-inspector-field">
-            <label className="builder-inspector-label">
-              Data source (form)
-            </label>
+            <label className="builder-inspector-label">Data source (form)</label>
             <Select
               value={widget.form || null}
               onChange={(val) => {
@@ -982,9 +897,7 @@ const BuilderInspector = ({
                 );
                 const nextConfig = {
                   ...pruned,
-                  measure: supported
-                    ? widget.config?.measure || supported
-                    : null,
+                  measure: supported ? widget.config?.measure || supported : null,
                 };
                 if (wType === "scatter") {
                   nextConfig.question_y = null;
@@ -1049,8 +962,8 @@ const BuilderInspector = ({
             </label>
             {wConfig.value_question && (
               <div className="builder-inspector-hint">
-                Unavailable while the bars carry a Value: the bucket counts
-                sites, and these bars are totals.
+                Unavailable while the bars carry a Value: the bucket counts sites, and these bars
+                are totals.
               </div>
             )}
           </div>
@@ -1093,10 +1006,7 @@ const BuilderInspector = ({
                     onWidgetChange(next);
                     seedValueRanges(next);
                   } else {
-                    const sc =
-                      COLOR_SCHEMES[
-                        wConfig.color_scheme || DEFAULT_COLOR_SCHEME
-                      ];
+                    const sc = COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
                     const auto = {};
                     (q?.options || []).forEach((opt, idx) => {
                       auto[opt.value] = sc.colors[idx % sc.colors.length];
@@ -1149,16 +1059,9 @@ const BuilderInspector = ({
                       config: {
                         ...withValidBreakdown(
                           widget.config,
-                          breakdownOptions(
-                            nextQuestion,
-                            allQuestions,
-                            forms,
-                            widget.form
-                          )
+                          breakdownOptions(nextQuestion, allQuestions, forms, widget.form)
                         ),
-                        ...(isHoriz
-                          ? { y_axis_label: qLabel }
-                          : { x_axis_label: qLabel }),
+                        ...(isHoriz ? { y_axis_label: qLabel } : { x_axis_label: qLabel }),
                       },
                     });
                     return;
@@ -1187,11 +1090,7 @@ const BuilderInspector = ({
                   });
                 }
               }}
-              placeholder={
-                wType === "scatter"
-                  ? "Number of datapoints"
-                  : "Select a question"
-              }
+              placeholder={wType === "scatter" ? "Number of datapoints" : "Select a question"}
               style={{ width: "100%" }}
               allowClear
               optionLabelProp="label"
@@ -1231,50 +1130,38 @@ const BuilderInspector = ({
                 </Select.Option>
               ))}
             </Select>
-            {misplacedQuestionInfo &&
-              misplacedQuestionInfo.form.id !== widget.form && (
-                <div
-                  className="builder-inspector-hint"
-                  style={{ color: "#d48806", marginTop: 4 }}
+            {misplacedQuestionInfo && misplacedQuestionInfo.form.id !== widget.form && (
+              <div className="builder-inspector-hint" style={{ color: "#d48806", marginTop: 4 }}>
+                Question belongs to <strong>{misplacedQuestionInfo.form.name}</strong>.{" "}
+                <button
+                  type="button"
+                  style={{
+                    border: "none",
+                    background: "none",
+                    color: "#404797",
+                    cursor: "pointer",
+                    textDecoration: "underline",
+                    padding: 0,
+                  }}
+                  onClick={() => {
+                    onWidgetChange({
+                      ...widget,
+                      form: misplacedQuestionInfo.form.id,
+                    });
+                  }}
                 >
-                  Question belongs to{" "}
-                  <strong>{misplacedQuestionInfo.form.name}</strong>.{" "}
-                  <button
-                    type="button"
-                    style={{
-                      border: "none",
-                      background: "none",
-                      color: "#404797",
-                      cursor: "pointer",
-                      textDecoration: "underline",
-                      padding: 0,
-                    }}
-                    onClick={() => {
-                      onWidgetChange({
-                        ...widget,
-                        form: misplacedQuestionInfo.form.id,
-                      });
-                    }}
-                  >
-                    Switch form
-                  </button>
-                </div>
-              )}
-            {misplacedQuestionInfo &&
-              misplacedQuestionInfo.form.id === widget.form && (
-                <div
-                  className="builder-inspector-hint"
-                  style={{ color: "#d48806", marginTop: 4 }}
-                >
-                  This question is type{" "}
-                  <strong>{misplacedQuestionInfo.question.type}</strong>, but
-                  the axis expects a number or autofield.
-                </div>
-              )}
-            {wType === "scatter" && !widget.question && (
-              <div className="builder-inspector-hint">
-                Default: each datapoint counts as 1
+                  Switch form
+                </button>
               </div>
+            )}
+            {misplacedQuestionInfo && misplacedQuestionInfo.form.id === widget.form && (
+              <div className="builder-inspector-hint" style={{ color: "#d48806", marginTop: 4 }}>
+                This question is type <strong>{misplacedQuestionInfo.question.type}</strong>, but
+                the axis expects a number or autofield.
+              </div>
+            )}
+            {wType === "scatter" && !widget.question && (
+              <div className="builder-inspector-hint">Default: each datapoint counts as 1</div>
             )}
           </div>
         )}
@@ -1334,9 +1221,7 @@ const BuilderInspector = ({
         {/* Scatter Y axis */}
         {NEEDS_SCATTER_Y.has(wType) && widget.form && (
           <div className="builder-inspector-field">
-            <label className="builder-inspector-label">
-              Y axis (number or autofield)
-            </label>
+            <label className="builder-inspector-label">Y axis (number or autofield)</label>
             <Select
               value={wConfig.question_y || null}
               onChange={(val) => {
@@ -1391,9 +1276,7 @@ const BuilderInspector = ({
               ))}
             </Select>
             {!wConfig.question_y && (
-              <div className="builder-inspector-hint">
-                Default: each datapoint counts as 1
-              </div>
+              <div className="builder-inspector-hint">Default: each datapoint counts as 1</div>
             )}
           </div>
         )}
@@ -1410,8 +1293,7 @@ const BuilderInspector = ({
                 // total (D-2). Under any other aggregation it would
                 // divide money by submissions, so it snaps to Count
                 // rather than leaving a config the endpoint refuses.
-                const keepPercentage =
-                  !val || widget.config?.repeat_agg === "sum";
+                const keepPercentage = !val || widget.config?.repeat_agg === "sum";
                 const valChoice = valueChoices.find((q) => q.value === val);
                 const isHoriz = widget.config?.orientation === "horizontal";
                 onWidgetChange({
@@ -1419,16 +1301,12 @@ const BuilderInspector = ({
                   config: {
                     ...widget.config,
                     value_question: val || null,
-                    value_type: keepPercentage
-                      ? widget.config?.value_type
-                      : "number",
+                    value_type: keepPercentage ? widget.config?.value_type : "number",
                     // Adds a bucket counting SITES to a chart of summed
                     // households, and makes the percentage denominator a
                     // site count. Cleared rather than disabled-in-place
                     // because a stored `true` is a guaranteed 400.
-                    include_unmonitored: val
-                      ? false
-                      : widget.config?.include_unmonitored,
+                    include_unmonitored: val ? false : widget.config?.include_unmonitored,
                     ...(wType === "bar"
                       ? isHoriz
                         ? { x_axis_label: valChoice?.label || null }
@@ -1488,9 +1366,7 @@ const BuilderInspector = ({
         {/* Line X axis (date question) */}
         {NEEDS_LINE_DATE_X.has(wType) && widget.form && (
           <div className="builder-inspector-field">
-            <label className="builder-inspector-label">
-              X axis (date question)
-            </label>
+            <label className="builder-inspector-label">X axis (date question)</label>
             <Select
               value={wConfig.date_question_id || null}
               onChange={(val) => {
@@ -1545,73 +1421,54 @@ const BuilderInspector = ({
               ))}
             </Select>
             {!wConfig.date_question_id && (
-              <div className="builder-inspector-hint">
-                Default: groups by submission date
-              </div>
+              <div className="builder-inspector-hint">Default: groups by submission date</div>
             )}
           </div>
         )}
 
         {/* Line category (option question → multiple lines) */}
-        {NEEDS_LINE_CATEGORY.has(wType) &&
-          widget.form &&
-          wConfig.stack_by !== "administration" && (
-            <div className="builder-inspector-field">
-              <label className="builder-inspector-label">
-                Category (option or autofield)
-              </label>
-              <Select
-                value={wConfig.category_question_id || null}
-                onChange={(val) => {
-                  if (val) {
-                    const q = allQuestions.find((qq) => qq.id === val);
-                    const sc =
-                      COLOR_SCHEMES[
-                        wConfig.color_scheme || DEFAULT_COLOR_SCHEME
-                      ];
-                    const auto = {};
-                    (q?.options || []).forEach((opt, idx) => {
-                      auto[opt.label] = sc.colors[idx % sc.colors.length];
-                    });
-                    onWidgetChange({
-                      ...widget,
-                      config: {
-                        ...widget.config,
-                        category_question_id: val,
-                        category_colors: auto,
-                      },
-                    });
-                  } else {
-                    onWidgetChange({
-                      ...widget,
-                      config: {
-                        ...widget.config,
-                        category_question_id: null,
-                        category_colors: null,
-                      },
-                    });
-                  }
-                }}
-                placeholder="None (single line)"
-                style={{ width: "100%" }}
-                allowClear
-                optionLabelProp="label"
-              >
-                {misplacedCategoryQuestionInfo && (
-                  <Select.Option
-                    key={misplacedCategoryQuestionInfo.question.id}
-                    value={misplacedCategoryQuestionInfo.question.id}
-                    label={
-                      <QuestionLabel
-                        label={
-                          misplacedCategoryQuestionInfo.form.id === widget.form
-                            ? misplacedCategoryQuestionInfo.question.label
-                            : `${misplacedCategoryQuestionInfo.question.label} (${misplacedCategoryQuestionInfo.form.name})`
-                        }
-                        type={misplacedCategoryQuestionInfo.question.type}
-                      />
-                    }
-                  >
+        {NEEDS_LINE_CATEGORY.has(wType) && widget.form && wConfig.stack_by !== "administration" && (
+          <div className="builder-inspector-field">
+            <label className="builder-inspector-label">Category (option or autofield)</label>
+            <Select
+              value={wConfig.category_question_id || null}
+              onChange={(val) => {
+                if (val) {
+                  const q = allQuestions.find((qq) => qq.id === val);
+                  const sc = COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
+                  const auto = {};
+                  (q?.options || []).forEach((opt, idx) => {
+                    auto[opt.label] = sc.colors[idx % sc.colors.length];
+                  });
+                  onWidgetChange({
+                    ...widget,
+                    config: {
+                      ...widget.config,
+                      category_question_id: val,
+                      category_colors: auto,
+                    },
+                  });
+                } else {
+                  onWidgetChange({
+                    ...widget,
+                    config: {
+                      ...widget.config,
+                      category_question_id: null,
+                      category_colors: null,
+                    },
+                  });
+                }
+              }}
+              placeholder="None (single line)"
+              style={{ width: "100%" }}
+              allowClear
+              optionLabelProp="label"
+            >
+              {misplacedCategoryQuestionInfo && (
+                <Select.Option
+                  key={misplacedCategoryQuestionInfo.question.id}
+                  value={misplacedCategoryQuestionInfo.question.id}
+                  label={
                     <QuestionLabel
                       label={
                         misplacedCategoryQuestionInfo.form.id === widget.form
@@ -1620,20 +1477,30 @@ const BuilderInspector = ({
                       }
                       type={misplacedCategoryQuestionInfo.question.type}
                     />
-                  </Select.Option>
-                )}
-                {optionQuestions.map((q) => (
-                  <Select.Option
-                    key={q.id}
-                    value={q.id}
-                    label={<QuestionLabel label={q.label} type={q.type} />}
-                  >
-                    <QuestionLabel label={q.label} type={q.type} />
-                  </Select.Option>
-                ))}
-              </Select>
-            </div>
-          )}
+                  }
+                >
+                  <QuestionLabel
+                    label={
+                      misplacedCategoryQuestionInfo.form.id === widget.form
+                        ? misplacedCategoryQuestionInfo.question.label
+                        : `${misplacedCategoryQuestionInfo.question.label} (${misplacedCategoryQuestionInfo.form.name})`
+                    }
+                    type={misplacedCategoryQuestionInfo.question.type}
+                  />
+                </Select.Option>
+              )}
+              {optionQuestions.map((q) => (
+                <Select.Option
+                  key={q.id}
+                  value={q.id}
+                  label={<QuestionLabel label={q.label} type={q.type} />}
+                >
+                  <QuestionLabel label={q.label} type={q.type} />
+                </Select.Option>
+              ))}
+            </Select>
+          </div>
+        )}
 
         {/* Line: Group lines by (administration aggregation) */}
         {wType === "line" && widget.form && widget.question && (
@@ -1666,9 +1533,7 @@ const BuilderInspector = ({
             >
               <Select.Option value="">None (single line)</Select.Option>
               <Select.Option value="parent_id">Registration site</Select.Option>
-              <Select.Option value="administration">
-                Administration area
-              </Select.Option>
+              <Select.Option value="administration">Administration area</Select.Option>
             </Select>
           </div>
         )}
@@ -1676,9 +1541,7 @@ const BuilderInspector = ({
         {/* Line: Administration level picker */}
         {wType === "line" && wConfig.stack_by === "administration" && (
           <div className="builder-inspector-field">
-            <label className="builder-inspector-label">
-              Administration level
-            </label>
+            <label className="builder-inspector-label">Administration level</label>
             <Select
               value={wConfig.admin_level ?? 1}
               onChange={(val) => {
@@ -1792,8 +1655,8 @@ const BuilderInspector = ({
             </Select>
             {stackIsCrossForm && (
               <div className="builder-inspector-hint">
-                Fixed while stacking by another form: this chart counts
-                registration sites, one per bar.
+                Fixed while stacking by another form: this chart counts registration sites, one per
+                bar.
               </div>
             )}
           </div>
@@ -1820,10 +1683,7 @@ const BuilderInspector = ({
                 };
                 onWidgetChange({
                   ...widget,
-                  config: withValidGroupBy(
-                    stacked,
-                    groupByOptions(selectedQuestion, stacked)
-                  ),
+                  config: withValidGroupBy(stacked, groupByOptions(selectedQuestion, stacked)),
                 });
               }}
               style={{ width: "100%" }}
@@ -1847,21 +1707,11 @@ const BuilderInspector = ({
                   <Select.Option
                     key={s.value}
                     value={s.value}
-                    label={
-                      s.type ? (
-                        <QuestionLabel label={s.label} type={s.type} />
-                      ) : (
-                        s.label
-                      )
-                    }
+                    label={s.type ? <QuestionLabel label={s.label} type={s.type} /> : s.label}
                   >
                     {/* A question entry carries its type; the three fixed
                         choices do not, and must not grow a stray icon. */}
-                    {s.type ? (
-                      <QuestionLabel label={s.label} type={s.type} />
-                    ) : (
-                      s.label
-                    )}
+                    {s.type ? <QuestionLabel label={s.label} type={s.type} /> : s.label}
                   </Select.Option>
                 )
               )}
@@ -1875,10 +1725,9 @@ const BuilderInspector = ({
             )}
             {crossFormWithheld && (
               <div className="builder-inspector-hint">
-                To stack by another form&apos;s question, pick a single-choice
-                question above. Stacking across forms counts one answer per
-                site, so a multi-choice question would lose every answer after
-                the first.
+                To stack by another form&apos;s question, pick a single-choice question above.
+                Stacking across forms counts one answer per site, so a multi-choice question would
+                lose every answer after the first.
               </div>
             )}
           </div>
@@ -1917,9 +1766,7 @@ const BuilderInspector = ({
                 // Percentage is only defined here under `sum`, so
                 // moving off it takes the value type with it.
                 const strands =
-                  wConfig.value_question &&
-                  val !== "sum" &&
-                  wConfig.value_type === "percentage";
+                  wConfig.value_question && val !== "sum" && wConfig.value_type === "percentage";
                 onWidgetChange({
                   ...widget,
                   config: {
@@ -1943,9 +1790,7 @@ const BuilderInspector = ({
         {/* Count records where (KPI only, option question) */}
         {wType === "kpi" && hasOptionQuestion && (
           <div className="builder-inspector-field">
-            <label className="builder-inspector-label">
-              Count records where
-            </label>
+            <label className="builder-inspector-label">Count records where</label>
             <Select
               value={wConfig.option_value || null}
               onChange={(val) => updateConfig("option_value", val)}
@@ -2028,22 +1873,14 @@ const BuilderInspector = ({
                 marginBottom: 6,
               }}
             >
-              <label
-                className="builder-inspector-label"
-                style={{ marginBottom: 0 }}
-              >
+              <label className="builder-inspector-label" style={{ marginBottom: 0 }}>
                 Columns
               </label>
               <Button
                 type="link"
                 size="small"
                 style={{ padding: 0, fontSize: 12 }}
-                onClick={() =>
-                  updateConfig(
-                    "columns",
-                    getDefaultTableColumns(forms, widget.form)
-                  )
-                }
+                onClick={() => updateConfig("columns", getDefaultTableColumns(forms, widget.form))}
               >
                 Populate default columns
               </Button>
@@ -2067,9 +1904,7 @@ const BuilderInspector = ({
                   icon: <IconDate />,
                 },
               ].map((col) => {
-                const checked = (wConfig.columns || []).some(
-                  (c) => c.key === col.key
-                );
+                const checked = (wConfig.columns || []).some((c) => c.key === col.key);
                 return (
                   <label key={col.key} className="builder-inspector-col-row">
                     <Checkbox
@@ -2106,9 +1941,7 @@ const BuilderInspector = ({
               })}
               {/* Question columns, from both sides of the join */}
               {tableColumnOptions(forms, widget.form).map((opt) => {
-                const checked = (wConfig.columns || []).some(
-                  (c) => c.key === opt.key
-                );
+                const checked = (wConfig.columns || []).some((c) => c.key === opt.key);
                 return (
                   <label key={opt.key} className="builder-inspector-col-row">
                     <Checkbox
@@ -2138,9 +1971,7 @@ const BuilderInspector = ({
                         {QUESTION_TYPE_ICON[opt.type] || <IconText />}
                         {opt.label}
                       </span>
-                      <span className="builder-inspector-col-form">
-                        {opt.formName}
-                      </span>
+                      <span className="builder-inspector-col-form">{opt.formName}</span>
                     </span>
                   </label>
                 );
@@ -2152,9 +1983,7 @@ const BuilderInspector = ({
         {/* Table criteria */}
         {wType === "table" && widget.form && (
           <div className="builder-inspector-field">
-            <label className="builder-inspector-label">
-              Criteria (filter rows)
-            </label>
+            <label className="builder-inspector-label">Criteria (filter rows)</label>
             {(wConfig.criteria || []).map((crit, idx) => (
               <div key={idx} className="builder-inspector-criteria-row">
                 <Select
@@ -2207,9 +2036,7 @@ const BuilderInspector = ({
                   title="Remove condition"
                   aria-label="Remove condition"
                   onClick={() => {
-                    const updated = (wConfig.criteria || []).filter(
-                      (_, i) => i !== idx
-                    );
+                    const updated = (wConfig.criteria || []).filter((_, i) => i !== idx);
                     updateConfig("criteria", updated);
                   }}
                 >
@@ -2249,9 +2076,7 @@ const BuilderInspector = ({
                 updateConfig("page_size", val || 20);
               }}
             />
-            <div className="builder-inspector-hint">
-              Rows per page, up to 100.
-            </div>
+            <div className="builder-inspector-hint">Rows per page, up to 100.</div>
           </div>
         )}
 
@@ -2279,8 +2104,7 @@ const BuilderInspector = ({
                       const opts = selectedQuestion?.options || [];
                       const auto = {};
                       opts.forEach((opt, idx) => {
-                        auto[opt.value] =
-                          scheme.colors[idx % scheme.colors.length];
+                        auto[opt.value] = scheme.colors[idx % scheme.colors.length];
                       });
                       next.status_colors = auto;
                     }
@@ -2292,22 +2116,17 @@ const BuilderInspector = ({
                     // and stay exactly where they are.
                     if (wConfig.value_ranges?.length) {
                       const reversed = [...scheme.colors].reverse();
-                      next.value_ranges = wConfig.value_ranges.map(
-                        (band, idx) => ({
-                          ...band,
-                          color: reversed[idx % reversed.length],
-                        })
-                      );
+                      next.value_ranges = wConfig.value_ranges.map((band, idx) => ({
+                        ...band,
+                        color: reversed[idx % reversed.length],
+                      }));
                     }
                     if (wType === "line" && wConfig.category_question_id) {
-                      const catQ = allQuestions.find(
-                        (q) => q.id === wConfig.category_question_id
-                      );
+                      const catQ = allQuestions.find((q) => q.id === wConfig.category_question_id);
                       if (catQ) {
                         const auto = {};
                         (catQ.options || []).forEach((opt, idx) => {
-                          auto[opt.label] =
-                            scheme.colors[idx % scheme.colors.length];
+                          auto[opt.label] = scheme.colors[idx % scheme.colors.length];
                         });
                         next.category_colors = auto;
                       }
@@ -2316,11 +2135,7 @@ const BuilderInspector = ({
                   }}
                 >
                   {scheme.colors.map((c) => (
-                    <span
-                      key={c}
-                      className="builder-scheme-dot"
-                      style={{ background: c }}
-                    />
+                    <span key={c} className="builder-scheme-dot" style={{ background: c }} />
                   ))}
                   <span className="builder-scheme-label">{scheme.label}</span>
                 </button>
@@ -2335,14 +2150,10 @@ const BuilderInspector = ({
             <label className="builder-inspector-label">Category colours</label>
             {(selectedCategoryQuestion.options || []).map((opt, idx) => {
               const overrides = wConfig.category_colors || {};
-              const scheme =
-                COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
+              const scheme = COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
               const defaultColor = scheme.colors[idx % scheme.colors.length];
               return (
-                <div
-                  key={opt.value}
-                  className="builder-inspector-status-color-row"
-                >
+                <div key={opt.value} className="builder-inspector-status-color-row">
                   <span>{opt.label}</span>
                   <input
                     type="color"
@@ -2365,19 +2176,13 @@ const BuilderInspector = ({
           ["bar", "pie", "line"].includes(wType) &&
           wConfig.group_by === "option" && (
             <div className="builder-inspector-field">
-              <label className="builder-inspector-label">
-                Category colours
-              </label>
+              <label className="builder-inspector-label">Category colours</label>
               {(selectedQuestion?.options || []).map((opt, idx) => {
                 const overrides = wConfig.option_colors || {};
-                const scheme =
-                  COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
+                const scheme = COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
                 const defaultColor = scheme.colors[idx % scheme.colors.length];
                 return (
-                  <div
-                    key={opt.value}
-                    className="builder-inspector-status-color-row"
-                  >
+                  <div key={opt.value} className="builder-inspector-status-color-row">
                     <span>{opt.label}</span>
                     <input
                       type="color"
@@ -2436,24 +2241,16 @@ const BuilderInspector = ({
                 />
                 {band.to === null ? (
                   <span className="builder-inspector-range-open">
-                    {idx === 0
-                      ? "All values"
-                      : `${readable((bands[idx - 1]?.to ?? 0) + 1)} +`}
+                    {idx === 0 ? "All values" : `${readable((bands[idx - 1]?.to ?? 0) + 1)} +`}
                   </span>
                 ) : (
                   <InputNumber
                     controls={false}
-                    addonBefore={
-                      idx === 0
-                        ? "≤"
-                        : `${readable((bands[idx - 1]?.to ?? 0) + 1)} –`
-                    }
+                    addonBefore={idx === 0 ? "≤" : `${readable((bands[idx - 1]?.to ?? 0) + 1)} –`}
                     value={band.to}
                     placeholder="up to"
                     onChange={(val) => {
-                      const next = bands.map((b, i) =>
-                        i === idx ? { ...b, to: val } : b
-                      );
+                      const next = bands.map((b, i) => (i === idx ? { ...b, to: val } : b));
                       updateConfig("value_ranges", next);
                     }}
                   />
@@ -2494,9 +2291,7 @@ const BuilderInspector = ({
                   },
                   {
                     ...open,
-                    color: [...scheme.colors].reverse()[
-                      bands.length % scheme.colors.length
-                    ],
+                    color: [...scheme.colors].reverse()[bands.length % scheme.colors.length],
                   },
                 ];
                 updateConfig("value_ranges", next);
@@ -2516,14 +2311,10 @@ const BuilderInspector = ({
             <label className="builder-inspector-label">Colours</label>
             {(selectedQuestion?.options || []).map((opt, idx) => {
               const colors = wConfig.status_colors || {};
-              const scheme =
-                COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
+              const scheme = COLOR_SCHEMES[wConfig.color_scheme || DEFAULT_COLOR_SCHEME];
               const defaultColor = scheme.colors[idx % scheme.colors.length];
               return (
-                <div
-                  key={opt.value}
-                  className="builder-inspector-status-color-row"
-                >
+                <div key={opt.value} className="builder-inspector-status-color-row">
                   <span>{opt.label}</span>
                   <input
                     type="color"
@@ -2555,9 +2346,7 @@ const BuilderInspector = ({
               <button
                 key={wp.col_span}
                 className={`builder-width-btn${
-                  widget.col_span === wp.col_span
-                    ? " builder-width-btn--active"
-                    : ""
+                  widget.col_span === wp.col_span ? " builder-width-btn--active" : ""
                 }`}
                 onClick={() => updateWidget("col_span", wp.col_span)}
               >

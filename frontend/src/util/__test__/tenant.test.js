@@ -46,9 +46,7 @@ describe("the console's label", () => {
     const moved = { adminSubdomain: "console" };
     expect(at("console.app.com", moved).onAdmin).toBe(true);
     expect(at("admin.app.com", moved).onAdmin).toBe(false);
-    expect(at("console.app.com", moved).url).toBe(
-      "http://console.app.com/admin/tenants"
-    );
+    expect(at("console.app.com", moved).url).toBe("http://console.app.com/admin/tenants");
   });
 
   it("falls back to admin when config.js predates the key", () => {
@@ -57,9 +55,7 @@ describe("the console's label", () => {
     // `{}` is the point: the key is absent, exactly as it is in a
     // config.js generated before this setting existed.
     expect(at("admin.app.com", {}).onAdmin).toBe(true);
-    expect(at("admin.app.com", {}).url).toBe(
-      "http://admin.app.com/admin/tenants"
-    );
+    expect(at("admin.app.com", {}).url).toBe("http://admin.app.com/admin/tenants");
   });
 });
 
@@ -149,9 +145,7 @@ describe("tenant util", () => {
 
   test("baseDomainUrl builds a page on the main site", () => {
     withLocation({ protocol: "https:", host: "sleman.app.com", port: "" }, () =>
-      expect(baseDomainUrl("/find-workspace")).toBe(
-        "https://app.com/find-workspace"
-      )
+      expect(baseDomainUrl("/find-workspace")).toBe("https://app.com/find-workspace")
     );
   });
 

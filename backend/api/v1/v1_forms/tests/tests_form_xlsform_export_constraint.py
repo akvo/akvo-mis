@@ -71,9 +71,7 @@ class XLSFormExportConstraintTestCase(TestCase):
             translations=None,
         )
 
-        g = DummyObject(
-            name="grp", repeat=False, question_group_question=MagicMock()
-        )
+        g = DummyObject(name="grp", repeat=False, question_group_question=MagicMock())
         g.question_group_question.all.return_value = [q_valid, q_skipped]
 
         f = DummyObject(form_question_group=MagicMock())
@@ -84,9 +82,7 @@ class XLSFormExportConstraintTestCase(TestCase):
             2: {"name": "q_tree", "type": QuestionTypes.tree},
         }
 
-        rows, skipped = _build_survey_rows(
-            f, qmap, ["English (en)", "Spanish (es)"]
-        )
+        rows, skipped = _build_survey_rows(f, qmap, ["English (en)", "Spanish (es)"])
 
         # Unsupported type collected in skipped list
         self.assertEqual(skipped, ["q_tree"])
@@ -120,9 +116,7 @@ class XLSFormExportConstraintTestCase(TestCase):
             tooltip={"text": "Hint 1"},
             translations={"es": {"label": "Pregunta 1"}},
         )
-        g = DummyObject(
-            name="g1", repeat=False, question_group_question=MagicMock()
-        )
+        g = DummyObject(name="g1", repeat=False, question_group_question=MagicMock())
         g.question_group_question.all.return_value = [q]
 
         f = DummyObject(

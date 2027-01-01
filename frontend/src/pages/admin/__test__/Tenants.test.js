@@ -62,9 +62,7 @@ const envelope = (overrides = {}) => ({
 // The URL of the most recent GET the component issued. `api.get` passes
 // no `method` key, so a GET is a config object without one.
 const lastGet = () => {
-  const calls = axios.mock.calls.filter(
-    ([conf]) => !conf.method || conf.method === "GET"
-  );
+  const calls = axios.mock.calls.filter(([conf]) => !conf.method || conf.method === "GET");
   return calls[calls.length - 1][0].url;
 };
 
@@ -224,9 +222,7 @@ describe("Tenants list", () => {
       });
       const tiles = within(document.querySelector("#tenant-totals"));
       expect(tiles.queryByText("900")).not.toBeInTheDocument();
-      expect(
-        document.querySelectorAll("#tenant-totals .admin-tile-pending")
-      ).toHaveLength(6);
+      expect(document.querySelectorAll("#tenant-totals .admin-tile-pending")).toHaveLength(6);
     } finally {
       axios.isCancel = realIsCancel;
     }
@@ -365,9 +361,7 @@ describe("Tenants list", () => {
       });
       const call = axios.mock.calls.find(([conf]) => conf.method === "POST");
       expect(call[0].url).toContain("admin/tenants/1/inspect");
-      expect(window.location.replace).toHaveBeenCalledWith(
-        "http://mohhs.app.com/inspect?code=xyz"
-      );
+      expect(window.location.replace).toHaveBeenCalledWith("http://mohhs.app.com/inspect?code=xyz");
     });
 
     it("says so when the code cannot be minted", async () => {

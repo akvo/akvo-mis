@@ -10,7 +10,6 @@ from api.v1.v1_data.functions import add_fake_answers
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
 class PendingDataDetailsTestCase(TestCase, ProfileTestHelperMixin):
-
     def setUp(self):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
@@ -19,9 +18,7 @@ class PendingDataDetailsTestCase(TestCase, ProfileTestHelperMixin):
         self.parent_form = Forms.objects.get(pk=1)
         self.form = self.parent_form.children.filter(pk=10002).first()
         self.administration = (
-            Administration.objects.filter(
-                level__level=3
-            ).order_by("id").first()
+            Administration.objects.filter(level__level=3).order_by("id").first()
         )
         self.geo = [7.2088, 126.8456]
 

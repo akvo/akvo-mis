@@ -62,9 +62,7 @@ beforeEach(() => {
 });
 
 const viewerBody = (widget) => {
-  const { container } = render(
-    <DashboardGrid widgets={[widget]} filters={{}} rootFormId={6001} />
-  );
+  const { container } = render(<DashboardGrid widgets={[widget]} filters={{}} rootFormId={6001} />);
   return container.querySelector(".dashboard-view-cell-body");
 };
 
@@ -100,15 +98,12 @@ describe("both surfaces read the same height", () => {
     }
   );
 
-  test.each(["kpi", "table", "section_title"])(
-    "%s stays auto-height on both",
-    (type) => {
-      const widget = w({ type, config: { text: "Hi" } });
-      expect(WIDGET_BODY_HEIGHT[type]).toBeUndefined();
-      expect(viewerBody(widget).style.height).toBe("");
-      expect(canvasBody(widget).style.height).toBe("");
-    }
-  );
+  test.each(["kpi", "table", "section_title"])("%s stays auto-height on both", (type) => {
+    const widget = w({ type, config: { text: "Hi" } });
+    expect(WIDGET_BODY_HEIGHT[type]).toBeUndefined();
+    expect(viewerBody(widget).style.height).toBe("");
+    expect(canvasBody(widget).style.height).toBe("");
+  });
 
   test("charts get more room than the mockup's original 300px", () => {
     // The reason for the change: a half-width bar chart with date labels

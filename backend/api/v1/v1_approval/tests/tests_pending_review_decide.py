@@ -35,9 +35,7 @@ class DecisionTestCase(SimpleApprovalTestCase):
         self.addCleanup(patcher.stop)
 
     def decide(self, url, *data, user=None):
-        res = self.post(
-            user or self.approver, url, {"ids": [d.id for d in data]}
-        )
+        res = self.post(user or self.approver, url, {"ids": [d.id for d in data]})
         for d in data:
             # An approved edit is soft-deleted, which the default manager
             # would not find.
@@ -50,9 +48,7 @@ class DecisionTestCase(SimpleApprovalTestCase):
             res.json(),
             {
                 "updated": [d.id for d in updated],
-                "skipped": [
-                    {"id": d.id, "reason": reason} for d, reason in skipped
-                ],
+                "skipped": [{"id": d.id, "reason": reason} for d, reason in skipped],
             },
         )
 
@@ -103,23 +99,21 @@ class RequestTestCase(DecisionTestCase):
     def test_batched_data_is_left_to_its_batch(self):
         data = self.make_data()
         batch = DataBatch.objects.create(
-            name="old", form=self.a["form"], user=self.submitter,
+            name="old",
+            form=self.a["form"],
+            user=self.submitter,
             administration=self.a["village"],
         )
         DataBatchList.objects.create(batch=batch, data=data)
         for url in (APPROVE, REJECT):
-            self.assert_result(
-                self.decide(url, data), skipped=[(data, "in_batch")]
-            )
+            self.assert_result(self.decide(url, data), skipped=[(data, "in_batch")])
         self.assert_untouched(data)
 
 
 class ApproveTestCase(DecisionTestCase):
     def test_one_approver_settles_it(self):
         # A national approver covers it too, and is not needed.
-        self.make_member(
-            "national@acme.org", DataAccessTypes.approve, self.a["root"]
-        )
+        self.make_member("national@acme.org", DataAccessTypes.approve, self.a["root"])
         data = self.make_data()
         self.assert_result(self.decide(APPROVE, data), updated=[data])
 
@@ -140,9 +134,7 @@ class ApproveTestCase(DecisionTestCase):
     def test_many_are_published_by_one_task(self):
         data = [self.make_data(f"d{i}") for i in range(3)]
         self.assert_result(self.decide(APPROVE, *data), updated=data)
-        self.async_task.assert_called_once_with(
-            PUBLISH_TASK, [d.id for d in data]
-        )
+        self.async_task.assert_called_once_with(PUBLISH_TASK, [d.id for d in data])
 
     def test_repeated_id_is_decided_once(self):
         data = self.make_data()
@@ -167,9 +159,7 @@ class ApproveTestCase(DecisionTestCase):
 
     def test_monitoring_data_waits_for_its_parent(self):
         parent = self.make_data("Clinic")
-        visit = self.make_data(
-            "Visit", form=self.a["monitoring"], parent=parent
-        )
+        visit = self.make_data("Visit", form=self.a["monitoring"], parent=parent)
         self.assert_result(
             self.decide(APPROVE, visit), skipped=[(visit, "parent_pending")]
         )
@@ -177,12 +167,8 @@ class ApproveTestCase(DecisionTestCase):
 
     def test_monitoring_data_is_approved_with_its_parent(self):
         parent = self.make_data("Clinic")
-        visit = self.make_data(
-            "Visit", form=self.a["monitoring"], parent=parent
-        )
-        self.assert_result(
-            self.decide(APPROVE, visit, parent), updated=[parent, visit]
-        )
+        visit = self.make_data("Visit", form=self.a["monitoring"], parent=parent)
+        self.assert_result(self.decide(APPROVE, visit, parent), updated=[parent, visit])
         self.assertFalse(visit.is_pending)
 
     def test_monitoring_data_without_a_parent_is_skipped(self):
@@ -213,22 +199,28 @@ class ApproveTestCase(DecisionTestCase):
                 versions = {d["id"]: d["version"] for d in listed}
                 changed.updated = timezone.now()
                 changed.save()
-                res = self.post(self.approver, url, {
-                    "ids": [changed.id, same.id], "versions": versions,
-                })
-                self.assert_result(
-                    res, updated=[same], skipped=[(changed, "changed")]
+                res = self.post(
+                    self.approver,
+                    url,
+                    {
+                        "ids": [changed.id, same.id],
+                        "versions": versions,
+                    },
                 )
+                self.assert_result(res, updated=[same], skipped=[(changed, "changed")])
                 self.assert_untouched(changed)
 
     def test_version_of_an_edited_item_is_accepted(self):
         data = self.make_data(updated=timezone.now())
-        version = self.get(
-            self.approver, LIST
-        ).json()["data"][0]["version"]
-        res = self.post(self.approver, APPROVE, {
-            "ids": [data.id], "versions": {data.id: version},
-        })
+        version = self.get(self.approver, LIST).json()["data"][0]["version"]
+        res = self.post(
+            self.approver,
+            APPROVE,
+            {
+                "ids": [data.id],
+                "versions": {data.id: version},
+            },
+        )
         self.assert_result(res, updated=[data])
 
     def test_item_deleted_meanwhile_does_not_fail_the_call(self):
@@ -236,7 +228,8 @@ class ApproveTestCase(DecisionTestCase):
         gone.delete()
         self.assert_result(
             self.decide(APPROVE, gone, data),
-            updated=[data], skipped=[(gone, "deleted")],
+            updated=[data],
+            skipped=[(gone, "deleted")],
         )
 
 
@@ -278,9 +271,7 @@ class RejectTestCase(DecisionTestCase):
         )
         sent = {}
         for call in self.send_email.call_args_list:
-            self.assertEqual(
-                call.kwargs["type"], EmailTypes.submission_rejection
-            )
+            self.assertEqual(call.kwargs["type"], EmailTypes.submission_rejection)
             context = call.kwargs["context"]
             (email,) = context["send_to"]
             sent[email] = str(context["listing"])
@@ -302,15 +293,11 @@ class ApproveEditTestCase(DecisionTestCase):
         self.answer(self.original, self.questions["name"], name="Tobi")
         self.answer(self.original, self.questions["beds"], value=10)
         self.answer(self.original, self.questions["contact"], name="Ana")
-        self.answer(
-            self.original, self.questions["contact"], index=1, name="Ben"
-        )
+        self.answer(self.original, self.questions["contact"], index=1, name="Ben")
 
     def make_edit(self, name="Clinic Tobi", original=None, **overrides):
         original = original or self.original
-        return self.make_data(
-            name, edit_of=original, uuid=original.uuid, **overrides
-        )
+        return self.make_data(name, edit_of=original, uuid=original.uuid, **overrides)
 
     def test_only_the_changed_answers_change(self):
         edit = self.make_edit("Clinic Tobi II")
@@ -348,9 +335,7 @@ class ApproveEditTestCase(DecisionTestCase):
         edit = self.make_edit()
         self.answer(edit, self.questions["contact"], index=2, name="Dea")
         self.decide(APPROVE, edit)
-        self.assertEqual(
-            self.answers_of(self.original)[("contact", 2)], "Dea"
-        )
+        self.assertEqual(self.answers_of(self.original)[("contact", 2)], "Dea")
 
     def test_the_dataset_keeps_one_record(self):
         edit = self.make_edit()
@@ -363,9 +348,7 @@ class ApproveEditTestCase(DecisionTestCase):
         self.assertEqual(kept.reviewed_by, self.approver)
         self.assertEqual(kept.review_status, DataApprovalStatus.approved)
         # The file of the original is written again, not that of the edit.
-        self.async_task.assert_called_once_with(
-            PUBLISH_TASK, [self.original.id]
-        )
+        self.async_task.assert_called_once_with(PUBLISH_TASK, [self.original.id])
 
     def test_two_edits_apply_oldest_first(self):
         first, second = self.make_edit(), self.make_edit()
@@ -375,16 +358,10 @@ class ApproveEditTestCase(DecisionTestCase):
 
         self.assertEqual(self.answers_of(self.original)[("beds", 0)], 30)
         self.assertEqual(
-            list(
-                AnswerHistory.objects.order_by("id").values_list(
-                    "value", flat=True
-                )
-            ),
+            list(AnswerHistory.objects.order_by("id").values_list("value", flat=True)),
             [10, 20],
         )
-        self.async_task.assert_called_once_with(
-            PUBLISH_TASK, [self.original.id]
-        )
+        self.async_task.assert_called_once_with(PUBLISH_TASK, [self.original.id])
 
     def test_monitoring_edit_changes_that_visit_only(self):
         questions = self.add_questions(self.a["monitoring"])
@@ -414,13 +391,12 @@ class ApproveEditTestCase(DecisionTestCase):
         self.decide(APPROVE, edit)
         self.assert_result(
             self.decide(APPROVE, edit, data, user=self.a["user"]),
-            updated=[data], skipped=[(edit, "already_approved")],
+            updated=[data],
+            skipped=[(edit, "already_approved")],
         )
 
     def assert_skipped(self, edit, reason):
-        self.assert_result(
-            self.decide(APPROVE, edit), skipped=[(edit, reason)]
-        )
+        self.assert_result(self.decide(APPROVE, edit), skipped=[(edit, reason)])
         self.assert_untouched(edit)
         self.async_task.assert_not_called()
 
@@ -472,13 +448,11 @@ class ConcurrentDecisionTestCase(TransactionTestCase):
     def test_approve_and_reject_at_once_agree_on_the_outcome(self):
         self.data = self.fixture.make_data()
         with ThreadPoolExecutor(max_workers=2) as pool:
-            list(pool.map(
-                self.run_in_thread, [approve_submissions, reject_submissions]
-            ))
+            list(
+                pool.map(self.run_in_thread, [approve_submissions, reject_submissions])
+            )
         self.data.refresh_from_db()
         # Whichever came first, the item ends approved and published: a
         # rejected item may still be approved, an approved one not rejected.
         self.assertFalse(self.data.is_pending)
-        self.assertEqual(
-            self.data.review_status, DataApprovalStatus.approved
-        )
+        self.assertEqual(self.data.review_status, DataApprovalStatus.approved)

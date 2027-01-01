@@ -21,10 +21,13 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         # Create superuser for testing
-        super_adm = Administration.objects.filter(
-            level__level=0,
-            parent_administration__isnull=True
-        ).order_by("?").first()
+        super_adm = (
+            Administration.objects.filter(
+                level__level=0, parent_administration__isnull=True
+            )
+            .order_by("?")
+            .first()
+        )
         super_user = self.create_user(
             email="super@test.com",
             role_level=self.IS_SUPER_ADMIN,
@@ -33,10 +36,13 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         self.token = self.get_auth_token(super_user.email)
 
         # Create non-superuser for testing
-        non_super_adm = Administration.objects.filter(
-            level__level__gt=0,
-            parent_administration__gt=0
-        ).order_by("?").first()
+        non_super_adm = (
+            Administration.objects.filter(
+                level__level__gt=0, parent_administration__gt=0
+            )
+            .order_by("?")
+            .first()
+        )
         non_super = self.create_user(
             email="non.super@test.com",
             role_level=self.IS_ADMIN,
@@ -48,7 +54,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         res = self.client.get(
             "/api/v1/roles/",
             content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(res.status_code, 200)
         data = res.json()
@@ -68,7 +74,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
                 "role_access",
                 "role_features",
                 "total_users",
-            ]
+            ],
         )
 
         self.assertGreater(data["total"], 0)
@@ -96,15 +102,10 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         data = res.json()
         self.assertEqual(data["name"], new_role["name"])
         self.assertEqual(data["description"], new_role["description"])
-        self.assertEqual(
-            data["administration_level"],
-            new_role["administration_level"]
-        )
+        self.assertEqual(data["administration_level"], new_role["administration_level"])
         self.assertIn("id", data)
         # count of role access should match the number of accesses provided
-        self.assertEqual(
-            len(data["role_access_list"]), len(new_role["role_access"])
-        )
+        self.assertEqual(len(data["role_access_list"]), len(new_role["role_access"]))
 
     def test_get_role_detail(self):
         # Get existing role
@@ -124,7 +125,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
             {
                 "id": role.administration_level.id,
                 "name": role.administration_level.name,
-            }
+            },
         )
         self.assertIn("role_access", data)
         # Show role access as a list of dictionaries
@@ -158,8 +159,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(data["name"], updated_role["name"])
         self.assertEqual(data["description"], updated_role["description"])
         self.assertEqual(
-            data["administration_level"],
-            updated_role["administration_level"]
+            data["administration_level"], updated_role["administration_level"]
         )
         self.assertIn("id", data)
         # count of role access should match the number of accesses provided
@@ -183,7 +183,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         # Get a role to attempt to delete
         role = Role.objects.order_by("?").first()
         # Mock the delete method to raise ProtectedError
-        with patch.object(Role, 'delete') as mock_delete:
+        with patch.object(Role, "delete") as mock_delete:
             # Make it raise ProtectedError when called
             mock_delete.side_effect = ProtectedError("Cannot delete role", [])
 
@@ -203,7 +203,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
             self.assertIn("referenced_by", data)
 
             # Verify error message contains the role name
-            self.assertTrue(f'Role: {role}' in data["error"])
+            self.assertTrue(f"Role: {role}" in data["error"])
             self.assertTrue("referenced by other data" in data["error"])
 
     def test_get_roles_list_non_superuser(self):
@@ -217,8 +217,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         data = res.json()
         self.assertIn("detail", data)
         self.assertEqual(
-            data["detail"],
-            "You do not have permission to perform this action."
+            data["detail"], "You do not have permission to perform this action."
         )
 
     def test_create_role_non_superuser(self):
@@ -243,8 +242,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         data = res.json()
         self.assertIn("detail", data)
         self.assertEqual(
-            data["detail"],
-            "You do not have permission to perform this action."
+            data["detail"], "You do not have permission to perform this action."
         )
 
     def test_get_role_detail_non_superuser(self):
@@ -260,8 +258,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         data = res.json()
         self.assertIn("detail", data)
         self.assertEqual(
-            data["detail"],
-            "You do not have permission to perform this action."
+            data["detail"], "You do not have permission to perform this action."
         )
 
     def test_update_role_non_superuser(self):
@@ -287,8 +284,7 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         data = res.json()
         self.assertIn("detail", data)
         self.assertEqual(
-            data["detail"],
-            "You do not have permission to perform this action."
+            data["detail"], "You do not have permission to perform this action."
         )
 
     def test_delete_role_non_superuser(self):
@@ -304,6 +300,5 @@ class RolesEndpointTestCase(TestCase, ProfileTestHelperMixin):
         data = res.json()
         self.assertIn("detail", data)
         self.assertEqual(
-            data["detail"],
-            "You do not have permission to perform this action."
+            data["detail"], "You do not have permission to perform this action."
         )

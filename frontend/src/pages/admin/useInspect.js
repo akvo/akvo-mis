@@ -23,9 +23,7 @@ const useInspect = () => {
     api
       .post(`admin/tenants/${tenant.id}/inspect`)
       .then((res) => {
-        window.location.replace(
-          `${workspaceUrl(tenant.subdomain)}/inspect?code=${res.data.code}`
-        );
+        window.location.replace(`${workspaceUrl(tenant.subdomain)}/inspect?code=${res.data.code}`);
       })
       .catch(() => {
         setInspecting(null);

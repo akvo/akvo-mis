@@ -20,11 +20,7 @@ class JobDownloadUnitTestCase(TestCase):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         user = {"email": "admin@akvo.org", "password": "Test105*"}
-        user = self.client.post(
-            '/api/v1/login',
-            user,
-            content_type='application/json'
-        )
+        user = self.client.post("/api/v1/login", user, content_type="application/json")
 
     def call_command(self, *args, **kwargs):
         out = StringIO()
@@ -54,7 +50,7 @@ class JobDownloadUnitTestCase(TestCase):
         job = Jobs.objects.get(pk=result)
         self.assertEqual(
             job.info.get("child_form_ids"),
-            list(child_forms.values_list("id", flat=True))
+            list(child_forms.values_list("id", flat=True)),
         )
 
         url = job_generate_data_download(job_id=job.id, **job.info)
@@ -86,10 +82,7 @@ class JobDownloadUnitTestCase(TestCase):
         self.assertTrue(result)
 
         job = Jobs.objects.get(pk=result)
-        self.assertEqual(
-            job.info.get("child_form_ids"),
-            []
-        )
+        self.assertEqual(job.info.get("child_form_ids"), [])
 
         url = job_generate_data_download(job_id=job.id, **job.info)
         self.assertTrue("download-test_form" in url)
@@ -98,8 +91,9 @@ class JobDownloadUnitTestCase(TestCase):
         form = Forms.objects.get(pk=1)
         admin = SystemUser.objects.first()
         max_level = get_max_administration_level()
-        administration = Administration.objects \
-            .filter(level=max_level).order_by("?").first()
+        administration = (
+            Administration.objects.filter(level=max_level).order_by("?").first()
+        )
         result = self.call_command(
             form.id,
             admin.id,
@@ -109,10 +103,7 @@ class JobDownloadUnitTestCase(TestCase):
         self.assertTrue(result)
 
         job = Jobs.objects.get(pk=result)
-        self.assertEqual(
-            job.info.get("administration"),
-            administration.id
-        )
+        self.assertEqual(job.info.get("administration"), administration.id)
 
         url = job_generate_data_download(job_id=job.id, **job.info)
         self.assertTrue("download-test_form" in url)
@@ -132,8 +123,7 @@ class JobDownloadUnitTestCase(TestCase):
 
     def test_download_data_with_invalid_form_id(self):
         with self.assertRaisesMessage(
-            Forms.DoesNotExist,
-            "Forms matching query does not exist"
+            Forms.DoesNotExist, "Forms matching query does not exist"
         ):
             invalid_form_id = 9999
             admin = SystemUser.objects.first()

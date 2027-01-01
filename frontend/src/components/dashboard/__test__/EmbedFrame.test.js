@@ -36,10 +36,7 @@ describe("EmbedFrame sandbox", () => {
 
   it("puts the sandbox on the rendered iframe", () => {
     render(<EmbedFrame src={EMBED} title="Sales" />);
-    expect(screen.getByTitle("Sales")).toHaveAttribute(
-      "sandbox",
-      EMBED_SANDBOX
-    );
+    expect(screen.getByTitle("Sales")).toHaveAttribute("sandbox", EMBED_SANDBOX);
   });
 });
 
@@ -55,9 +52,7 @@ describe("EmbedFrame refuses a src it must not frame", () => {
   });
 
   it("refuses an absolute URL on our own origin", () => {
-    render(
-      <EmbedFrame src="http://localhost/api/v1/embed/tok" title="Sales" />
-    );
+    render(<EmbedFrame src="http://localhost/api/v1/embed/tok" title="Sales" />);
     expect(screen.queryByTitle("Sales")).not.toBeInTheDocument();
   });
 

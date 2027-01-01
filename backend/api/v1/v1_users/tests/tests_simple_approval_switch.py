@@ -52,8 +52,11 @@ class SimpleApprovalSwitchTestCase(TenantIsolationTestCase):
 
     def test_other_users_may_not_change_it(self):
         user = SystemUser.objects.create_user(
-            email="member@acme.org", password="Secret#Pass123",
-            first_name="M", last_name="M", tenant=self.a["tenant"],
+            email="member@acme.org",
+            password="Secret#Pass123",
+            first_name="M",
+            last_name="M",
+            tenant=self.a["tenant"],
         )
         res = self.switch(user, {"simple_approval": True})
         self.assertEqual(res.status_code, 403)
@@ -61,8 +64,10 @@ class SimpleApprovalSwitchTestCase(TenantIsolationTestCase):
 
     def test_user_without_a_workspace_is_refused(self):
         user = SystemUser.objects.create_superuser(
-            email="root@akvo.org", password="Secret#Pass123",
-            first_name="R", last_name="R",
+            email="root@akvo.org",
+            password="Secret#Pass123",
+            first_name="R",
+            last_name="R",
         )
         res = self.switch(user, {"simple_approval": True})
         self.assertEqual(res.status_code, 400)

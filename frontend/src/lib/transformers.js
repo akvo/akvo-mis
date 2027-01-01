@@ -27,11 +27,8 @@ export const transformRawData = (
     answers.find((a) => a.question === questionId && (a.index || 0) === index);
 
   const isMet = (index) => (dependency) => {
-    const { value } =
-      findAnswer(dependency.id, index) || findAnswer(dependency.id, 0) || {};
-    return Boolean(
-      (value || value === 0) && validateDependency(dependency, value)
-    );
+    const { value } = findAnswer(dependency.id, index) || findAnswer(dependency.id, 0) || {};
+    return Boolean((value || value === 0) && validateDependency(dependency, value));
   };
 
   const isAsked = (q, index) => {
@@ -50,9 +47,7 @@ export const transformRawData = (
     .flatMap((qg) => {
       const ids = qg.question.map((q) => q.id);
       // Also when the group does not repeat (any more)
-      const answered = answers
-        .filter((a) => ids.includes(a.question))
-        .map((a) => a.index || 0);
+      const answered = answers.filter((a) => ids.includes(a.question)).map((a) => a.index || 0);
       const lastIndex = answered.reduce((last, i) => Math.max(last, i), 0);
       const indices = uniq([
         ...range(Math.min(lastIndex + 1, MAX_BLANK_REPEATS)),
@@ -67,9 +62,7 @@ export const transformRawData = (
           label: qg.repeatable || isExtra ? `${title} #${index + 1}` : title,
           question: qg.question
             .filter(
-              (q) =>
-                findAnswer(q.id, index) ||
-                (!answeredOnly && !isExtra && isAsked(q, index))
+              (q) => findAnswer(q.id, index) || (!answeredOnly && !isExtra && isAsked(q, index))
             )
             .map((q) => {
               const answer = findAnswer(q.id, index);
@@ -102,14 +95,11 @@ export const countHiddenAnswers = (questionGroups = [], answers = []) => {
 export const getChangedAnswers = (groups = []) =>
   groups
     .flatMap((group) => group.question)
-    .filter(
-      (q) => (q.newValue || q.newValue === 0) && !isEqual(q.value, q.newValue)
-    )
+    .filter((q) => (q.newValue || q.newValue === 0) && !isEqual(q.value, q.newValue))
     .map((q) => ({
       question: q.questionId,
       index: q.index,
-      value:
-        q.type === QUESTION_TYPES.number ? parseFloat(q.newValue) : q.newValue,
+      value: q.type === QUESTION_TYPES.number ? parseFloat(q.newValue) : q.newValue,
     }));
 
 export const transformValue = (question, value, forApi = false, index = 0) => {
@@ -124,8 +114,7 @@ export const transformValue = (question, value, forApi = false, index = 0) => {
       transformedValue = Array.isArray(value) ? value : [value];
     } else {
       // For UI display - extract first value from array if it exists
-      transformedValue =
-        Array.isArray(value) && value.length ? value[0] : value;
+      transformedValue = Array.isArray(value) && value.length ? value[0] : value;
     }
   }
 
@@ -191,12 +180,7 @@ export const transformValue = (question, value, forApi = false, index = 0) => {
 /**
  * Process repeatable question groups by creating instances based on response data
  */
-export const processRepeatableGroup = (
-  qg,
-  responseData,
-  validateDependency,
-  QUESTION_TYPES
-) => {
+export const processRepeatableGroup = (qg, responseData, validateDependency, QUESTION_TYPES) => {
   const transformedGroups = [];
 
   // Find how many instances of each question exist
@@ -220,8 +204,7 @@ export const processRepeatableGroup = (
       .filter((q) => {
         if (q?.dependency) {
           const isValid = q.dependency.some((d) => {
-            const value = responseData.filter((r) => r.question === d.id)?.[i]
-              ?.value;
+            const value = responseData.filter((r) => r.question === d.id)?.[i]?.value;
             return validateDependency(d, value);
           });
           return isValid;

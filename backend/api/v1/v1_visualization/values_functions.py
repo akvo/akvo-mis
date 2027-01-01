@@ -47,15 +47,16 @@ def value_by_data(value_question, data_ids):
         return None
     values = defaultdict(list)
     if value_question.type == QuestionTypes.autofield:
-        rows = Answers.objects.filter(
-            data_id__in=data_ids,
-            question_id=value_question.id,
-            name__isnull=False,
-        ).exclude(
-            name__in=NON_VALUE_TOKENS
-        ).filter(
-            name__regex=NUMERIC_STRING_REGEX
-        ).values_list("data_id", "name")
+        rows = (
+            Answers.objects.filter(
+                data_id__in=data_ids,
+                question_id=value_question.id,
+                name__isnull=False,
+            )
+            .exclude(name__in=NON_VALUE_TOKENS)
+            .filter(name__regex=NUMERIC_STRING_REGEX)
+            .values_list("data_id", "name")
+        )
         for data_id, name in rows:
             try:
                 values[data_id].append(float(name.strip()))
@@ -125,9 +126,7 @@ def build_stack_labels(options):
             base = "{0} (option)".format(base)
         count = seen.get(base, 0) + 1
         seen[base] = count
-        labels.append(
-            base if count == 1 else "{0} ({1})".format(base, count)
-        )
+        labels.append(base if count == 1 else "{0} ({1})".format(base, count))
     return labels
 
 
@@ -145,9 +144,7 @@ def _period_question_id(params):
 
 def _should_fill_gaps(params):
     """Only gap-fill when both from_date and to_date are provided."""
-    return bool(
-        params.get("from_date") and params.get("to_date")
-    )
+    return bool(params.get("from_date") and params.get("to_date"))
 
 
 def _total_parents_in_scope(form, params):
@@ -162,7 +159,9 @@ def _total_parents_in_scope(form, params):
     if administration_id:
         qs = apply_administration_filter(qs, administration_id)
     qs = apply_parent_criteria_to_qs(
-        qs, True, params.get("parent_criteria"),
+        qs,
+        True,
+        params.get("parent_criteria"),
     )
     # VIZ-027: "No info" must not count the filtered-out registrations.
     qs = apply_global_filters(qs, "id", scope_form.id, params)
@@ -186,6 +185,7 @@ def _count_no_info_parents(form, params, qualifying_ids):
 
 # -- Count mode handler --
 
+
 def handle_count_mode(form, params):
     """Handle count mode (no question_id)."""
     form_id = form.id
@@ -195,19 +195,14 @@ def handle_count_mode(form, params):
     sum_by = params.get("sum_by")
     is_monitoring = form.parent is not None
 
-    if is_monitoring and monitoring == "latest" \
-            and sum_by == "parent_id":
-        qs, is_latest, _ = get_base_monitoring_qs(
-            form, form_id, params
-        )
+    if is_monitoring and monitoring == "latest" and sum_by == "parent_id":
+        qs, is_latest, _ = get_base_monitoring_qs(form, form_id, params)
         count = qs.count()
         if value_type == "percentage":
             # Same scope as the count above: administration, parent
             # criteria and the global filter (VIZ-027).
             total = _total_parents_in_scope(form, params)
-            value = round(
-                (count / total * 100), 2
-            ) if total > 0 else 0
+            value = round((count / total * 100), 2) if total > 0 else 0
         else:
             value = count
         return (
@@ -215,9 +210,7 @@ def handle_count_mode(form, params):
             ["Total"],
         )
 
-    qs, is_latest, _ = get_base_monitoring_qs(
-        form, form_id, params
-    )
+    qs, is_latest, _ = get_base_monitoring_qs(form, form_id, params)
 
     if not group_by:
         count = qs.count()
@@ -225,9 +218,7 @@ def handle_count_mode(form, params):
             # Same scope as the count above: administration, parent
             # criteria and the global filter (VIZ-027).
             total = _total_parents_in_scope(form, params)
-            value = round(
-                (count / total * 100), 2
-            ) if total > 0 else 0
+            value = round((count / total * 100), 2) if total > 0 else 0
         else:
             value = count
         return (
@@ -262,29 +253,38 @@ def _count_group_by_month(qs, is_latest, params):
                 question_id=date_qid,
                 name__isnull=False,
             )
-            results = answer_qs.annotate(
-                year_month=Substr("name", 1, 7),
-            ).values("year_month").annotate(
-                count=Count("data_id", distinct=True),
-            ).order_by("year_month")
+            results = (
+                answer_qs.annotate(
+                    year_month=Substr("name", 1, 7),
+                )
+                .values("year_month")
+                .annotate(
+                    count=Count("data_id", distinct=True),
+                )
+                .order_by("year_month")
+            )
             data = [
                 {
                     "value": r["count"],
-                    "label": format_month_label(
-                        r["year_month"]
-                    ),
+                    "label": format_month_label(r["year_month"]),
                     "group": r["year_month"],
                 }
                 for r in results
             ]
         else:
-            results = FormData.objects.filter(
-                id__in=data_ids,
-            ).annotate(
-                month=TruncMonth("created"),
-            ).values("month").annotate(
-                count=Count("id"),
-            ).order_by("month")
+            results = (
+                FormData.objects.filter(
+                    id__in=data_ids,
+                )
+                .annotate(
+                    month=TruncMonth("created"),
+                )
+                .values("month")
+                .annotate(
+                    count=Count("id"),
+                )
+                .order_by("month")
+            )
             data = [
                 {
                     "value": r["count"],
@@ -300,27 +300,35 @@ def _count_group_by_month(qs, is_latest, params):
                 question_id=date_qid,
                 name__isnull=False,
             )
-            results = answer_qs.annotate(
-                year_month=Substr("name", 1, 7),
-            ).values("year_month").annotate(
-                count=Count("data_id", distinct=True),
-            ).order_by("year_month")
+            results = (
+                answer_qs.annotate(
+                    year_month=Substr("name", 1, 7),
+                )
+                .values("year_month")
+                .annotate(
+                    count=Count("data_id", distinct=True),
+                )
+                .order_by("year_month")
+            )
             data = [
                 {
                     "value": r["count"],
-                    "label": format_month_label(
-                        r["year_month"]
-                    ),
+                    "label": format_month_label(r["year_month"]),
                     "group": r["year_month"],
                 }
                 for r in results
             ]
         else:
-            results = qs.annotate(
-                month=TruncMonth("created"),
-            ).values("month").annotate(
-                count=Count("id"),
-            ).order_by("month")
+            results = (
+                qs.annotate(
+                    month=TruncMonth("created"),
+                )
+                .values("month")
+                .annotate(
+                    count=Count("id"),
+                )
+                .order_by("month")
+            )
             data = [
                 {
                     "value": r["count"],
@@ -331,9 +339,7 @@ def _count_group_by_month(qs, is_latest, params):
             ]
 
     if _should_fill_gaps(params):
-        data = fill_month_gaps(
-            data, params["from_date"], params["to_date"]
-        )
+        data = fill_month_gaps(data, params["from_date"], params["to_date"])
     labels = [d["label"] for d in data]
     return data, labels
 
@@ -350,14 +356,19 @@ def _count_group_by_parent(qs, is_latest):
             for p in qs.only("id", "name")
         ]
     else:
-        results = qs.filter(
-            parent__isnull=False,
-        ).values(
-            "parent_id",
-            parent_name=F("parent__name"),
-        ).annotate(
-            count=Count("id"),
-        ).order_by("parent_name")
+        results = (
+            qs.filter(
+                parent__isnull=False,
+            )
+            .values(
+                "parent_id",
+                parent_name=F("parent__name"),
+            )
+            .annotate(
+                count=Count("id"),
+            )
+            .order_by("parent_name")
+        )
         data = [
             {
                 "value": r["count"],
@@ -400,15 +411,21 @@ def _count_group_by_date(qs, is_latest, params):
     data_ids = get_monitoring_data_ids(qs, is_latest)
 
     if date_qid:
-        results = Answers.objects.filter(
-            data_id__in=data_ids,
-            question_id=date_qid,
-            name__isnull=False,
-        ).annotate(
-            day=Substr("name", 1, 10),
-        ).values("day").annotate(
-            count=Count("data_id", distinct=True),
-        ).order_by("day")
+        results = (
+            Answers.objects.filter(
+                data_id__in=data_ids,
+                question_id=date_qid,
+                name__isnull=False,
+            )
+            .annotate(
+                day=Substr("name", 1, 10),
+            )
+            .values("day")
+            .annotate(
+                count=Count("data_id", distinct=True),
+            )
+            .order_by("day")
+        )
         data = [
             {
                 "value": r["count"],
@@ -418,13 +435,18 @@ def _count_group_by_date(qs, is_latest, params):
             for r in results
         ]
     else:
-        results = FormData.objects.filter(
-            id__in=data_ids,
-        ).values(
-            day=F("created__date"),
-        ).annotate(
-            count=Count("id"),
-        ).order_by("day")
+        results = (
+            FormData.objects.filter(
+                id__in=data_ids,
+            )
+            .values(
+                day=F("created__date"),
+            )
+            .annotate(
+                count=Count("id"),
+            )
+            .order_by("day")
+        )
         data = [
             {
                 "value": r["count"],
@@ -434,14 +456,13 @@ def _count_group_by_date(qs, is_latest, params):
             for r in results
         ]
     if _should_fill_gaps(params):
-        data = fill_date_gaps(
-            data, params["from_date"], params["to_date"]
-        )
+        data = fill_date_gaps(data, params["from_date"], params["to_date"])
     labels = [d["label"] for d in data]
     return data, labels
 
 
 # -- Option question handler --
+
 
 def handle_option_question(form, question, params):
     """Handle option/multiple_option questions."""
@@ -452,9 +473,7 @@ def handle_option_question(form, question, params):
     value_type = params.get("value_type", "number")
     stack_by = params.get("stack_by")
 
-    qs, is_latest, _ = get_base_monitoring_qs(
-        form, form_id, params
-    )
+    qs, is_latest, _ = get_base_monitoring_qs(form, form_id, params)
     data_ids = get_monitoring_data_ids(qs, is_latest)
 
     options = QuestionOptions.objects.filter(
@@ -468,11 +487,14 @@ def handle_option_question(form, question, params):
 
     if option_value:
         return _option_value_filter(
-            question, data_ids, qs, is_latest,
-            option_value, sum_by, value_type,
-            include_unanswered=params.get(
-                "include_unanswered", False
-            ),
+            question,
+            data_ids,
+            qs,
+            is_latest,
+            option_value,
+            sum_by,
+            value_type,
+            include_unanswered=params.get("include_unanswered", False),
             form=form,
             params=params,
             include_empty=params.get("include_empty", False),
@@ -485,31 +507,28 @@ def handle_option_question(form, question, params):
     # bar is one option, so its only non-zero segment is that same
     # option. That is the plain option breakdown wearing a legend, so
     # fall through and draw the plain one.
-    self_crosstab = (
-        group_by == "option" and stack_question.id == question.id
-    )
+    self_crosstab = group_by == "option" and stack_question.id == question.id
     # Resolved once for every path below: None means "count rows", which
     # is what every stored dashboard does (VIZ-015.b).
-    values_by_data = value_by_data(
-        params.get("value_question"), data_ids
-    )
+    values_by_data = value_by_data(params.get("value_question"), data_ids)
 
-    if stack_by == "administration" and group_by in (
-        "month", "date"
-    ):
+    if stack_by == "administration" and group_by in ("month", "date"):
         raw_level = params.get("admin_level")
         admin_level = raw_level if raw_level is not None else 1
-        admin_groups = _build_admin_groups(
-            data_ids, admin_level
-        )
+        admin_groups = _build_admin_groups(data_ids, admin_level)
         admin_names = sorted(admin_groups.keys())
         if not admin_names:
             return {
-                "data": [], "labels": [],
-                "stack_labels": [], "colors": [],
+                "data": [],
+                "labels": [],
+                "stack_labels": [],
+                "colors": [],
             }
         return _count_stack_admin_by_period(
-            data_ids, admin_groups, admin_names, params,
+            data_ids,
+            admin_groups,
+            admin_names,
+            params,
             period=group_by,
         )
 
@@ -522,21 +541,28 @@ def handle_option_question(form, question, params):
             ).order_by("order", "id")
         )
         return handle_stack_by_option(
-            question, options, stack_question, stack_options,
-            data_ids, qs, is_latest, params,
-            values_by_data=values_by_data
+            question,
+            options,
+            stack_question,
+            stack_options,
+            data_ids,
+            qs,
+            is_latest,
+            params,
+            values_by_data=values_by_data,
         )
 
     if group_by == "option":
-        restricted = _extract_criteria_option_values(
-            params, question.id
-        )
+        restricted = _extract_criteria_option_values(params, question.id)
         return _option_group_by_option(
-            question, options, data_ids, qs,
-            is_latest, value_type, restricted,
-            include_unanswered=params.get(
-                "include_unanswered", False
-            ),
+            question,
+            options,
+            data_ids,
+            qs,
+            is_latest,
+            value_type,
+            restricted,
+            include_unanswered=params.get("include_unanswered", False),
             form=form,
             params=params,
             values_by_data=values_by_data,
@@ -547,9 +573,16 @@ def handle_option_question(form, question, params):
 
 
 def _option_value_filter(
-    question, data_ids, qs, is_latest,
-    option_value, sum_by, value_type,
-    include_unanswered=False, form=None, params=None,
+    question,
+    data_ids,
+    qs,
+    is_latest,
+    option_value,
+    sum_by,
+    value_type,
+    include_unanswered=False,
+    form=None,
+    params=None,
     include_empty=False,
 ):
     """Filter by specific option value and count.
@@ -568,9 +601,7 @@ def _option_value_filter(
         options__contains=[option_value],
     )
     if sum_by == "parent_id":
-        count = count.values(
-            "data__parent_id"
-        ).distinct().count()
+        count = count.values("data__parent_id").distinct().count()
     else:
         count = count.count()
 
@@ -583,20 +614,18 @@ def _option_value_filter(
             .values_list("parent_id", flat=True)
             .distinct()
         )
-        extra = _count_no_info_parents(
-            form, params or {}, monitored_parent_ids
-        )
+        extra = _count_no_info_parents(form, params or {}, monitored_parent_ids)
     elif include_unanswered and is_monitoring:
         all_answered_ids = set(
             Answers.objects.filter(
                 data_id__in=data_ids,
                 question_id=question.id,
                 options__isnull=False,
-            ).values_list("data__parent_id", flat=True).distinct()
+            )
+            .values_list("data__parent_id", flat=True)
+            .distinct()
         )
-        extra = _count_no_info_parents(
-            form, params or {}, all_answered_ids
-        )
+        extra = _count_no_info_parents(form, params or {}, all_answered_ids)
 
     if value_type == "percentage":
         if (include_empty or include_unanswered) and is_monitoring:
@@ -605,9 +634,7 @@ def _option_value_filter(
         else:
             total = qs.count() if is_latest else len(data_ids)
             numerator = count
-        value = round(
-            (numerator / total * 100), 2
-        ) if total > 0 else 0
+        value = round((numerator / total * 100), 2) if total > 0 else 0
     else:
         value = count + extra
 
@@ -617,9 +644,7 @@ def _option_value_filter(
     )
 
 
-def _option_value_group_by_month(
-    question, data_ids, option_value, sum_by, params
-):
+def _option_value_group_by_month(question, data_ids, option_value, sum_by, params):
     """Filter by option_value, then bucket by month.
 
     Used by charts like "Proposed completion date": filter to
@@ -629,11 +654,13 @@ def _option_value_group_by_month(
     """
     date_qid = _period_question_id(params)
 
-    matching_ids = list(Answers.objects.filter(
-        data_id__in=data_ids,
-        question_id=question.id,
-        options__contains=[option_value],
-    ).values_list("data_id", flat=True))
+    matching_ids = list(
+        Answers.objects.filter(
+            data_id__in=data_ids,
+            question_id=question.id,
+            options__contains=[option_value],
+        ).values_list("data_id", flat=True)
+    )
 
     if not matching_ids:
         data = []
@@ -644,35 +671,45 @@ def _option_value_group_by_month(
             name__isnull=False,
         )
         if sum_by == "parent_id":
-            answer_qs = answer_qs.annotate(
-                year_month=Substr("name", 1, 7),
-            ).values("year_month").annotate(
-                count=Count(
-                    "data__parent_id", distinct=True
-                ),
-            ).order_by("year_month")
+            answer_qs = (
+                answer_qs.annotate(
+                    year_month=Substr("name", 1, 7),
+                )
+                .values("year_month")
+                .annotate(
+                    count=Count("data__parent_id", distinct=True),
+                )
+                .order_by("year_month")
+            )
         else:
-            answer_qs = answer_qs.annotate(
-                year_month=Substr("name", 1, 7),
-            ).values("year_month").annotate(
-                count=Count("data_id", distinct=True),
-            ).order_by("year_month")
+            answer_qs = (
+                answer_qs.annotate(
+                    year_month=Substr("name", 1, 7),
+                )
+                .values("year_month")
+                .annotate(
+                    count=Count("data_id", distinct=True),
+                )
+                .order_by("year_month")
+            )
         data = [
             {
                 "value": r["count"],
-                "label": format_month_label(
-                    r["year_month"]
-                ),
+                "label": format_month_label(r["year_month"]),
                 "group": r["year_month"],
             }
             for r in answer_qs
         ]
     else:
-        fd_qs = FormData.objects.filter(
-            id__in=matching_ids,
-        ).annotate(
-            month=TruncMonth("created"),
-        ).values("month")
+        fd_qs = (
+            FormData.objects.filter(
+                id__in=matching_ids,
+            )
+            .annotate(
+                month=TruncMonth("created"),
+            )
+            .values("month")
+        )
         if sum_by == "parent_id":
             fd_qs = fd_qs.annotate(
                 count=Count("parent_id", distinct=True),
@@ -691,9 +728,7 @@ def _option_value_group_by_month(
         ]
 
     if _should_fill_gaps(params):
-        data = fill_month_gaps(
-            data, params["from_date"], params["to_date"]
-        )
+        data = fill_month_gaps(data, params["from_date"], params["to_date"])
     labels = [d["label"] for d in data]
     return data, labels
 
@@ -732,10 +767,18 @@ def _extract_criteria_option_values(params, question_id):
 
 
 def _option_group_by_option(
-    question, options, data_ids, qs,
-    is_latest, value_type, restricted_values=None,
-    include_unanswered=False, form=None, params=None,
-    values_by_data=None, agg="average",
+    question,
+    options,
+    data_ids,
+    qs,
+    is_latest,
+    value_type,
+    restricted_values=None,
+    include_unanswered=False,
+    form=None,
+    params=None,
+    values_by_data=None,
+    agg="average",
 ):
     """Group by option values (donut chart).
 
@@ -755,8 +798,7 @@ def _option_group_by_option(
     """
     option_values = {o.value for o in options}
     tally_values = (
-        option_values & restricted_values
-        if restricted_values else option_values
+        option_values & restricted_values if restricted_values else option_values
     )
     # Submission ids per option, not a running count: a count is len()
     # of the list, and a value question needs the ids to look its
@@ -766,9 +808,7 @@ def _option_group_by_option(
     # Registration forms have no parent; track data_id directly.
     # Monitoring forms track data__parent_id (the registration ID).
     is_registration = form is not None and form.parent is None
-    tracking_field = (
-        "data_id" if is_registration else "data__parent_id"
-    )
+    tracking_field = "data_id" if is_registration else "data__parent_id"
     # `data_id` alongside the tracking field: the tracking field may be
     # the PARENT's id (used for the percentage denominator), while a
     # value lookup is always keyed on the submission itself.
@@ -778,7 +818,7 @@ def _option_group_by_option(
         options__isnull=False,
     ).values_list(tracking_field, "data_id", "options"):
         matched = False
-        for v in (opts or []):
+        for v in opts or []:
             if v in tally_values:
                 members[v].append(data_id)
                 matched = True
@@ -786,13 +826,13 @@ def _option_group_by_option(
             qualifying_parents.add(tracking_id)
 
     counts = [
-        cell_value(members.get(opt.value, []), values_by_data, agg)
-        for opt in options
+        cell_value(members.get(opt.value, []), values_by_data, agg) for opt in options
     ]
 
     bucket_count = (
         _count_no_info_parents(form, params, qualifying_parents)
-        if include_unanswered else 0
+        if include_unanswered
+        else 0
     )
 
     if value_type == "percentage":
@@ -807,26 +847,32 @@ def _option_group_by_option(
     for opt, count in zip(options, counts):
         val = (
             round((count / denom * 100), 2)
-            if value_type == "percentage" and denom else count
+            if value_type == "percentage" and denom
+            else count
         )
-        data.append({
-            "value": val,
-            "label": opt.label,
-            "group": opt.value,
-            "color": opt.color,
-        })
+        data.append(
+            {
+                "value": val,
+                "label": opt.label,
+                "group": opt.value,
+                "color": opt.color,
+            }
+        )
 
     if include_unanswered and bucket_count > 0:
         bucket_val = (
             round((bucket_count / denom * 100), 2)
-            if value_type == "percentage" and denom else bucket_count
+            if value_type == "percentage" and denom
+            else bucket_count
         )
-        data.append({
-            "value": bucket_val,
-            "label": "No information available",
-            "group": "_no_info",
-            "color": "#bfbfbf",
-        })
+        data.append(
+            {
+                "value": bucket_val,
+                "label": "No information available",
+                "group": "_no_info",
+                "color": "#bfbfbf",
+            }
+        )
 
     labels = [d["label"] for d in data]
     return data, labels
@@ -834,27 +880,25 @@ def _option_group_by_option(
 
 # -- Number / Numeric Autofield question handlers --
 
+
 def _numeric_answers_qs(question, data_ids):
     """Return answers annotated with a unified num_value field."""
     if question.type == QuestionTypes.autofield:
-        return Answers.objects.filter(
-            data_id__in=data_ids,
-            question_id=question.id,
-            name__isnull=False,
-        ).exclude(
-            name__in=NON_VALUE_TOKENS
-        ).annotate(
-            num_value=NUMERIC_AUTOFIELD_EXPR
-        ).filter(
-            num_value__isnull=False
+        return (
+            Answers.objects.filter(
+                data_id__in=data_ids,
+                question_id=question.id,
+                name__isnull=False,
+            )
+            .exclude(name__in=NON_VALUE_TOKENS)
+            .annotate(num_value=NUMERIC_AUTOFIELD_EXPR)
+            .filter(num_value__isnull=False)
         )
     return Answers.objects.filter(
         data_id__in=data_ids,
         question_id=question.id,
         value__isnull=False,
-    ).annotate(
-        num_value=F("value")
-    )
+    ).annotate(num_value=F("value"))
 
 
 def handle_number_question(form, question, params):
@@ -865,64 +909,49 @@ def handle_number_question(form, question, params):
     value_type = params.get("value_type", "number")
     stack_by = params.get("stack_by")
 
-    qs, is_latest, _ = get_base_monitoring_qs(
-        form, form_id, params
-    )
+    qs, is_latest, _ = get_base_monitoring_qs(form, form_id, params)
     data_ids = get_monitoring_data_ids(qs, is_latest)
     agg_func = AGG_FUNCS.get(repeat_agg, Avg)
 
     if stack_by == "administration":
-        return handle_stack_by_administration(
-            question, qs, is_latest, data_ids, params
-        )
+        return handle_stack_by_administration(question, qs, is_latest, data_ids, params)
 
     if stack_by == "parent_id":
-        return handle_stack_by_parent(
-            question, qs, is_latest,
-            data_ids, params
-        )
+        return handle_stack_by_parent(question, qs, is_latest, data_ids, params)
 
     if group_by == "parent_id":
-        return _number_group_by_parent(
-            question, data_ids, agg_func, value_type
-        )
+        return _number_group_by_parent(question, data_ids, agg_func, value_type)
 
     if group_by == "id":
-        return _number_group_by_id(
-            question, data_ids, agg_func, value_type
-        )
+        return _number_group_by_id(question, data_ids, agg_func, value_type)
 
     if group_by == "date":
-        return _number_group_by_date(
-            question, data_ids, params
-        )
+        return _number_group_by_date(question, data_ids, params)
 
     if group_by == "month":
-        return _number_group_by_month(
-            question, data_ids, agg_func, value_type, params
-        )
+        return _number_group_by_month(question, data_ids, agg_func, value_type, params)
 
     result = _numeric_answers_qs(question, data_ids).aggregate(
         agg_value=agg_func("num_value")
     )
 
-    value = (
-        round(result["agg_value"], 2)
-        if result["agg_value"] is not None else 0
-    )
+    value = round(result["agg_value"], 2) if result["agg_value"] is not None else 0
     return [{"value": value, "label": "Total"}], ["Total"]
 
 
-def _number_group_by_parent(
-    question, data_ids, agg_func, value_type
-):
+def _number_group_by_parent(question, data_ids, agg_func, value_type):
     """Number or numeric autofield question grouped by parent_id."""
-    results = _numeric_answers_qs(question, data_ids).values(
-        parent_name=F("data__parent__name"),
-        parent_id=F("data__parent_id"),
-    ).annotate(
-        agg_value=agg_func("num_value"),
-    ).order_by("parent_name")
+    results = (
+        _numeric_answers_qs(question, data_ids)
+        .values(
+            parent_name=F("data__parent__name"),
+            parent_id=F("data__parent_id"),
+        )
+        .annotate(
+            agg_value=agg_func("num_value"),
+        )
+        .order_by("parent_name")
+    )
 
     data = [
         {
@@ -937,24 +966,25 @@ def _number_group_by_parent(
         total = sum(d["value"] for d in data)
         if total > 0:
             for d in data:
-                d["value"] = round(
-                    d["value"] / total * 100, 2
-                )
+                d["value"] = round(d["value"] / total * 100, 2)
 
     labels = [d["label"] for d in data]
     return data, labels
 
 
-def _number_group_by_id(
-    question, data_ids, agg_func, value_type
-):
+def _number_group_by_id(question, data_ids, agg_func, value_type):
     """Number or numeric autofield question grouped by the record id."""
-    results = _numeric_answers_qs(question, data_ids).values(
-        "data_id",
-        data_name=F("data__name"),
-    ).annotate(
-        agg_value=agg_func("num_value"),
-    ).order_by("data_name")
+    results = (
+        _numeric_answers_qs(question, data_ids)
+        .values(
+            "data_id",
+            data_name=F("data__name"),
+        )
+        .annotate(
+            agg_value=agg_func("num_value"),
+        )
+        .order_by("data_name")
+    )
 
     data = [
         {
@@ -969,9 +999,7 @@ def _number_group_by_id(
         total = sum(d["value"] for d in data)
         if total > 0:
             for d in data:
-                d["value"] = round(
-                    d["value"] / total * 100, 2
-                )
+                d["value"] = round(d["value"] / total * 100, 2)
 
     labels = [d["label"] for d in data]
     return data, labels
@@ -990,50 +1018,59 @@ def _number_group_by_date(question, data_ids, params):
             question_id=date_qid,
             name__isnull=False,
         ).values("name")[:1]
-        results = base.annotate(
-            date_name=Subquery(date_sq),
-        ).filter(
-            date_name__isnull=False,
-        ).annotate(
-            date_key=Substr("date_name", 1, 10),
-        ).values("date_key").annotate(
-            agg_value=agg_func("num_value"),
-        ).order_by("date_key")
+        results = (
+            base.annotate(
+                date_name=Subquery(date_sq),
+            )
+            .filter(
+                date_name__isnull=False,
+            )
+            .annotate(
+                date_key=Substr("date_name", 1, 10),
+            )
+            .values("date_key")
+            .annotate(
+                agg_value=agg_func("num_value"),
+            )
+            .order_by("date_key")
+        )
         data = [
             {
                 "value": round(r["agg_value"], 2),
                 "label": format_date_group(r["date_key"]),
                 "group": format_date_group(r["date_key"]),
             }
-            for r in results if r["agg_value"] is not None
+            for r in results
+            if r["agg_value"] is not None
         ]
     else:
-        results = base.values(
-            date=F("data__created__date"),
-        ).annotate(
-            agg_value=agg_func("num_value"),
-        ).order_by("date")
+        results = (
+            base.values(
+                date=F("data__created__date"),
+            )
+            .annotate(
+                agg_value=agg_func("num_value"),
+            )
+            .order_by("date")
+        )
         data = [
             {
                 "value": round(r["agg_value"], 2),
                 "label": format_date_group(r["date"]),
                 "group": format_date_group(r["date"]),
             }
-            for r in results if r["agg_value"] is not None
+            for r in results
+            if r["agg_value"] is not None
         ]
 
     data.sort(key=lambda x: x["group"])
     if _should_fill_gaps(params):
-        data = fill_date_gaps(
-            data, params["from_date"], params["to_date"]
-        )
+        data = fill_date_gaps(data, params["from_date"], params["to_date"])
     labels = [d["label"] for d in data]
     return data, labels
 
 
-def _number_group_by_month(
-    question, data_ids, agg_func, value_type, params
-):
+def _number_group_by_month(question, data_ids, agg_func, value_type, params):
     """Number or numeric autofield question grouped by month."""
     date_qid = _period_question_id(params)
     base = _numeric_answers_qs(question, data_ids)
@@ -1044,51 +1081,61 @@ def _number_group_by_month(
             question_id=date_qid,
             name__isnull=False,
         ).values("name")[:1]
-        results = base.annotate(
-            date_name=Subquery(date_sq),
-        ).filter(
-            date_name__isnull=False,
-        ).annotate(
-            month_key=Substr("date_name", 1, 7),
-        ).values("month_key").annotate(
-            agg_value=agg_func("num_value"),
-        ).order_by("month_key")
+        results = (
+            base.annotate(
+                date_name=Subquery(date_sq),
+            )
+            .filter(
+                date_name__isnull=False,
+            )
+            .annotate(
+                month_key=Substr("date_name", 1, 7),
+            )
+            .values("month_key")
+            .annotate(
+                agg_value=agg_func("num_value"),
+            )
+            .order_by("month_key")
+        )
         data = [
             {
                 "value": round(r["agg_value"], 2),
                 "label": format_month_label(r["month_key"]),
                 "group": r["month_key"],
             }
-            for r in results if r["agg_value"] is not None
+            for r in results
+            if r["agg_value"] is not None
         ]
     else:
-        results = base.annotate(
-            month=TruncMonth("data__created"),
-        ).values("month").annotate(
-            agg_value=agg_func("num_value"),
-        ).order_by("month")
+        results = (
+            base.annotate(
+                month=TruncMonth("data__created"),
+            )
+            .values("month")
+            .annotate(
+                agg_value=agg_func("num_value"),
+            )
+            .order_by("month")
+        )
         data = [
             {
                 "value": round(r["agg_value"], 2),
                 "label": format_month_label(r["month"]),
                 "group": format_month_group(r["month"]),
             }
-            for r in results if r["agg_value"] is not None
+            for r in results
+            if r["agg_value"] is not None
         ]
 
     if value_type == "percentage":
         total = sum(d["value"] for d in data)
         if total > 0:
             for d in data:
-                d["value"] = round(
-                    d["value"] / total * 100, 2
-                )
+                d["value"] = round(d["value"] / total * 100, 2)
 
     data.sort(key=lambda x: x["group"])
     if _should_fill_gaps(params):
-        data = fill_month_gaps(
-            data, params["from_date"], params["to_date"]
-        )
+        data = fill_month_gaps(data, params["from_date"], params["to_date"])
 
     labels = [d["label"] for d in data]
     return data, labels
@@ -1096,9 +1143,17 @@ def _number_group_by_month(
 
 # -- Stack handlers --
 
+
 def handle_stack_by_option(
-    question, options, stack_question, stack_options,
-    data_ids, qs, is_latest, params, values_by_data=None
+    question,
+    options,
+    stack_question,
+    stack_options,
+    data_ids,
+    qs,
+    is_latest,
+    params,
+    values_by_data=None,
 ):
     """Handle stack_by=option: stacked bar charts.
 
@@ -1120,28 +1175,52 @@ def handle_stack_by_option(
 
     if group_by in ("month", "date"):
         return _stack_option_by_period(
-            stack_question, stack_options, labels, colors,
-            data_ids, value_type, is_multi, params, period=group_by,
-            values_by_data=values_by_data, agg=agg
+            stack_question,
+            stack_options,
+            labels,
+            colors,
+            data_ids,
+            value_type,
+            is_multi,
+            params,
+            period=group_by,
+            values_by_data=values_by_data,
+            agg=agg,
         )
 
     if group_by == "parent_id":
         return _stack_option_by_parent(
-            stack_question, stack_options, labels, colors,
-            data_ids, qs, is_latest,
-            values_by_data=values_by_data, agg=agg
+            stack_question,
+            stack_options,
+            labels,
+            colors,
+            data_ids,
+            qs,
+            is_latest,
+            values_by_data=values_by_data,
+            agg=agg,
         )
 
     if group_by == "option":
         return _stack_option_crosstab(
-            question, options, stack_question, stack_options,
-            labels, colors, data_ids, value_type, is_multi,
-            values_by_data=values_by_data, agg=agg
+            question,
+            options,
+            stack_question,
+            stack_options,
+            labels,
+            colors,
+            data_ids,
+            value_type,
+            is_multi,
+            values_by_data=values_by_data,
+            agg=agg,
         )
 
     return {
-        "data": [], "labels": [],
-        "stack_labels": [], "colors": [],
+        "data": [],
+        "labels": [],
+        "stack_labels": [],
+        "colors": [],
     }
 
 
@@ -1163,9 +1242,7 @@ def _percentage_denominator(cells, submission_ids, is_multi):
 
 def _apply_percentage(row, labels, cells, submission_ids, is_multi):
     """Rewrite a row's cells as percentages of its own bar, in place."""
-    denominator = _percentage_denominator(
-        cells, submission_ids, is_multi
-    )
+    denominator = _percentage_denominator(cells, submission_ids, is_multi)
     if denominator <= 0:
         return
     for label in labels:
@@ -1173,9 +1250,17 @@ def _apply_percentage(row, labels, cells, submission_ids, is_multi):
 
 
 def _stack_option_by_period(
-    question, options, labels, colors,
-    data_ids, value_type, is_multi, params, period="month",
-    values_by_data=None, agg="average"
+    question,
+    options,
+    labels,
+    colors,
+    data_ids,
+    value_type,
+    is_multi,
+    params,
+    period="month",
+    values_by_data=None,
+    agg="average",
 ):
     """Stack by option, grouped by month or by day.
 
@@ -1205,17 +1290,24 @@ def _stack_option_by_period(
             question_id=date_qid,
             name__isnull=False,
         ).values("name")[:1]
-        rows = base.annotate(
-            date_name=Subquery(date_sq),
-        ).filter(
-            date_name__isnull=False,
-        ).annotate(
-            period_key=Substr("date_name", 1, width),
-        ).values("period_key", "options", "data_id")
+        rows = (
+            base.annotate(
+                date_name=Subquery(date_sq),
+            )
+            .filter(
+                date_name__isnull=False,
+            )
+            .annotate(
+                period_key=Substr("date_name", 1, width),
+            )
+            .values("period_key", "options", "data_id")
+        )
         get_key = lambda r: r["period_key"]  # noqa: E731
     elif by_day:
         rows = base.values(
-            "options", "data_id", day=F("data__created__date"),
+            "options",
+            "data_id",
+            day=F("data__created__date"),
         )
         get_key = lambda r: format_date_group(r["day"])  # noqa: E731
     else:
@@ -1233,7 +1325,7 @@ def _stack_option_by_period(
         if not key:
             continue
         submissions[key].add(r["data_id"])
-        for v in (r["options"] or []):
+        for v in r["options"] or []:
             if v in option_values:
                 buckets[key][v].append(r["data_id"])
 
@@ -1247,9 +1339,7 @@ def _stack_option_by_period(
         for label, cell in zip(labels, cells):
             row[label] = cell
         if value_type == "percentage":
-            _apply_percentage(
-                row, labels, cells, submissions[key], is_multi
-            )
+            _apply_percentage(row, labels, cells, submissions[key], is_multi)
         data.append(row)
 
     # No gap filling: fill_month_gaps injects {value, label, group}
@@ -1264,8 +1354,15 @@ def _stack_option_by_period(
 
 
 def _stack_option_by_parent(
-    question, options, labels, colors,
-    data_ids, qs, is_latest, values_by_data=None, agg="average"
+    question,
+    options,
+    labels,
+    colors,
+    data_ids,
+    qs,
+    is_latest,
+    values_by_data=None,
+    agg="average",
 ):
     """Stack by option, grouped by parent_id.
 
@@ -1285,10 +1382,14 @@ def _stack_option_by_parent(
     if is_latest:
         parents = qs
     else:
-        parent_ids = list(FormData.objects.filter(
-            id__in=data_ids,
-            parent__isnull=False,
-        ).values_list("parent_id", flat=True).distinct())
+        parent_ids = list(
+            FormData.objects.filter(
+                id__in=data_ids,
+                parent__isnull=False,
+            )
+            .values_list("parent_id", flat=True)
+            .distinct()
+        )
         if parent_ids:
             # is_pending is re-checked on the parent here, not inherited:
             # data_ids bound the *children*, and a pending registration
@@ -1314,10 +1415,12 @@ def _stack_option_by_parent(
             p_data_ids = [parent.id]
             p_name = parent.name
         else:
-            p_data_ids = list(FormData.objects.filter(
-                id__in=data_ids,
-                parent_id=parent.id,
-            ).values_list("id", flat=True))
+            p_data_ids = list(
+                FormData.objects.filter(
+                    id__in=data_ids,
+                    parent_id=parent.id,
+                ).values_list("id", flat=True)
+            )
             p_name = parent.name
 
         # One query per site rather than one per (site, option): the
@@ -1329,14 +1432,12 @@ def _stack_option_by_parent(
             data_id__in=p_data_ids,
             question_id=question.id,
         ).values_list("data_id", "options"):
-            for value in (opts or []):
+            for value in opts or []:
                 chosen[value].append(data_id)
 
         row = {"label": p_name, "group": parent.id}
         for option, label in zip(options, labels):
-            row[label] = cell_value(
-                chosen.get(option.value, []), values_by_data, agg
-            )
+            row[label] = cell_value(chosen.get(option.value, []), values_by_data, agg)
         data.append(row)
 
     return {
@@ -1348,9 +1449,17 @@ def _stack_option_by_parent(
 
 
 def _stack_option_crosstab(
-    question, options, stack_question, stack_options,
-    labels, colors, data_ids, value_type, is_multi,
-    values_by_data=None, agg="average"
+    question,
+    options,
+    stack_question,
+    stack_options,
+    labels,
+    colors,
+    data_ids,
+    value_type,
+    is_multi,
+    values_by_data=None,
+    agg="average",
 ):
     """Cross-tab: bars are one question's options, columns another's.
 
@@ -1372,7 +1481,7 @@ def _stack_option_crosstab(
             question_id=question_id,
         ).values_list("data_id", "options")
         for data_id, opts in rows:
-            for value in (opts or []):
+            for value in opts or []:
                 if value in allowed:
                     chosen[data_id].add(value)
         return chosen
@@ -1409,9 +1518,7 @@ def _stack_option_crosstab(
             row[label] = cell
         total = sum(cells)
         if value_type == "percentage":
-            _apply_percentage(
-                row, labels, cells, submissions[value], is_multi
-            )
+            _apply_percentage(row, labels, cells, submissions[value], is_multi)
         # D-2: bars read by magnitude, so they sort by total
         # descending. The index breaks ties on the question's own
         # option order, so two equal bars cannot swap between renders.
@@ -1455,9 +1562,7 @@ def _build_admin_groups(data_ids, target_level):
         if lvl == target_level:
             ancestor_ids.add(info["id"])
         elif lvl > target_level and info["path"]:
-            segments = [
-                int(s) for s in info["path"].split(".") if s
-            ]
+            segments = [int(s) for s in info["path"].split(".") if s]
             if target_level < len(segments):
                 ancestor_ids.add(segments[target_level])
 
@@ -1474,14 +1579,10 @@ def _build_admin_groups(data_ids, target_level):
         if lvl == target_level:
             admin_to_ancestor[admin_id] = info["name"]
         elif lvl > target_level and info["path"]:
-            segments = [
-                int(s) for s in info["path"].split(".") if s
-            ]
+            segments = [int(s) for s in info["path"].split(".") if s]
             if target_level < len(segments):
                 anc_id = segments[target_level]
-                admin_to_ancestor[admin_id] = (
-                    ancestor_names.get(anc_id, str(anc_id))
-                )
+                admin_to_ancestor[admin_id] = ancestor_names.get(anc_id, str(anc_id))
 
     groups = defaultdict(list)
     for data_id, admin_id in data_to_admin.items():
@@ -1491,9 +1592,7 @@ def _build_admin_groups(data_ids, target_level):
     return groups
 
 
-def handle_stack_by_administration(
-    question, qs, is_latest, data_ids, params
-):
+def handle_stack_by_administration(question, qs, is_latest, data_ids, params):
     """Handle stack_by=administration: one line per admin area."""
     group_by = params.get("group_by")
     raw_level = params.get("admin_level")
@@ -1507,7 +1606,10 @@ def handle_stack_by_administration(
 
     if group_by in ("month", "date"):
         return _stack_admin_by_period(
-            question, admin_groups, admin_names, params,
+            question,
+            admin_groups,
+            admin_names,
+            params,
             period=group_by,
         )
 
@@ -1515,7 +1617,10 @@ def handle_stack_by_administration(
 
 
 def _stack_admin_by_period(
-    question, admin_groups, admin_names, params,
+    question,
+    admin_groups,
+    admin_names,
+    params,
     period="month",
 ):
     """Stack by administration, grouped by month or date.
@@ -1545,17 +1650,23 @@ def _stack_admin_by_period(
             question_id=date_qid,
             name__isnull=False,
         ).values("name")[:1]
-        rows = base.annotate(
-            date_name=Subquery(date_sq),
-        ).filter(
-            date_name__isnull=False,
-        ).annotate(
-            period_key=Substr("date_name", 1, width),
-        ).values("data_id", "period_key", "num_value")
+        rows = (
+            base.annotate(
+                date_name=Subquery(date_sq),
+            )
+            .filter(
+                date_name__isnull=False,
+            )
+            .annotate(
+                period_key=Substr("date_name", 1, width),
+            )
+            .values("data_id", "period_key", "num_value")
+        )
         get_key = lambda r: r["period_key"]  # noqa: E731
     elif by_day:
         rows = base.values(
-            "data_id", "num_value",
+            "data_id",
+            "num_value",
             day=F("data__created__date"),
         )
         get_key = lambda r: format_date_group(r["day"])  # noqa: E731
@@ -1581,10 +1692,7 @@ def _stack_admin_by_period(
         row = {"group": key, "label": format_label(key)}
         for name in admin_names:
             values = buckets[key].get(name, [])
-            row[name] = (
-                round(aggregate_values(values, repeat_agg), 2)
-                if values else 0
-            )
+            row[name] = round(aggregate_values(values, repeat_agg), 2) if values else 0
         data.append(row)
 
     label_key = "label"
@@ -1596,7 +1704,10 @@ def _stack_admin_by_period(
 
 
 def _count_stack_admin_by_period(
-    data_ids, admin_groups, admin_names, params,
+    data_ids,
+    admin_groups,
+    admin_names,
+    params,
     period="month",
 ):
     """Count submissions per admin area, grouped by period."""
@@ -1611,13 +1722,17 @@ def _count_stack_admin_by_period(
             data_to_admin[data_id] = admin_name
 
     if date_qid:
-        rows = Answers.objects.filter(
-            data_id__in=data_ids,
-            question_id=date_qid,
-            name__isnull=False,
-        ).annotate(
-            period_key=Substr("name", 1, width),
-        ).values("data_id", "period_key")
+        rows = (
+            Answers.objects.filter(
+                data_id__in=data_ids,
+                question_id=date_qid,
+                name__isnull=False,
+            )
+            .annotate(
+                period_key=Substr("name", 1, width),
+            )
+            .values("data_id", "period_key")
+        )
         get_key = lambda r: r["period_key"]  # noqa: E731
     elif by_day:
         rows = FormData.objects.filter(
@@ -1625,11 +1740,15 @@ def _count_stack_admin_by_period(
         ).values("id", day=F("created__date"))
         get_key = lambda r: format_date_group(r["day"])  # noqa: E731
     else:
-        rows = FormData.objects.filter(
-            id__in=data_ids,
-        ).annotate(
-            month=TruncMonth("created"),
-        ).values("id", "month")
+        rows = (
+            FormData.objects.filter(
+                id__in=data_ids,
+            )
+            .annotate(
+                month=TruncMonth("created"),
+            )
+            .values("id", "month")
+        )
         get_key = lambda r: format_month_group(  # noqa: E731
             r["month"]
         )
@@ -1658,25 +1777,23 @@ def _count_stack_admin_by_period(
     }
 
 
-def handle_stack_by_parent(
-    question, qs, is_latest, data_ids, params
-):
+def handle_stack_by_parent(question, qs, is_latest, data_ids, params):
     """Handle stack_by=parent_id: multi-line charts."""
     group_by = params.get("group_by")
     repeat_agg = params.get("repeat_agg", "average")
     agg_func = AGG_FUNCS.get(repeat_agg, Avg)
 
     if is_latest:
-        parents = list(
-            qs.values("id", "name", "latest_id")
-        )
+        parents = list(qs.values("id", "name", "latest_id"))
     else:
-        parent_ids = FormData.objects.filter(
-            id__in=data_ids,
-            parent__isnull=False,
-        ).values_list(
-            "parent_id", flat=True
-        ).distinct()
+        parent_ids = (
+            FormData.objects.filter(
+                id__in=data_ids,
+                parent__isnull=False,
+            )
+            .values_list("parent_id", flat=True)
+            .distinct()
+        )
         # Same re-check as _stack_option_by_parent: data_ids bound the
         # children, so a pending parent would otherwise appear
         # here and nowhere else (D-3).
@@ -1702,23 +1819,18 @@ def handle_stack_by_parent(
 
     if group_by == "date":
         return _stack_parent_by_date(
-            question, parents, is_latest,
-            parent_names, agg_func, params
+            question, parents, is_latest, parent_names, agg_func, params
         )
 
     if group_by == "month":
         return _stack_parent_by_month(
-            question, parents, is_latest,
-            parent_names, agg_func, params
+            question, parents, is_latest, parent_names, agg_func, params
         )
 
     return {"data": [], "labels": [], "stack_labels": []}
 
 
-def _stack_parent_by_date(
-    question, parents, is_latest,
-    parent_names, agg_func, params
-):
+def _stack_parent_by_date(question, parents, is_latest, parent_names, agg_func, params):
     """Stack by parent_id, grouped by date.
 
     Prefetches date keys and aggregated values per data_id in two
@@ -1739,36 +1851,27 @@ def _stack_parent_by_date(
             question_id=date_qid,
             name__isnull=False,
         ).values("data_id", "name")
-        date_map = {
-            r["data_id"]: format_date_group(r["name"])
-            for r in date_rows
-        }
+        date_map = {r["data_id"]: format_date_group(r["name"]) for r in date_rows}
     else:
         fd_rows = FormData.objects.filter(
             id__in=all_data_ids,
         ).values("id", "created")
-        date_map = {
-            r["id"]: format_date_group(r["created"])
-            for r in fd_rows
-        }
+        date_map = {r["id"]: format_date_group(r["created"]) for r in fd_rows}
 
-    val_rows = _numeric_answers_qs(
-        question, all_data_ids
-    ).values("data_id").annotate(
-        agg_value=agg_func("num_value"),
+    val_rows = (
+        _numeric_answers_qs(question, all_data_ids)
+        .values("data_id")
+        .annotate(
+            agg_value=agg_func("num_value"),
+        )
     )
     val_map = {
-        r["data_id"]: r["agg_value"]
-        for r in val_rows
-        if r["agg_value"] is not None
+        r["data_id"]: r["agg_value"] for r in val_rows if r["agg_value"] is not None
     }
 
     all_rows = {}
     for p in parents:
-        p_ids = (
-            [p["latest_id"]] if is_latest
-            else p["data_ids"]
-        )
+        p_ids = [p["latest_id"]] if is_latest else p["data_ids"]
         for data_id in p_ids:
             date_key = date_map.get(data_id)
             agg_val = val_map.get(data_id)
@@ -1788,8 +1891,7 @@ def _stack_parent_by_date(
 
 
 def _stack_parent_by_month(
-    question, parents, is_latest,
-    parent_names, agg_func, params
+    question, parents, is_latest, parent_names, agg_func, params
 ):
     """Stack by parent_id, grouped by month.
 
@@ -1800,10 +1902,7 @@ def _stack_parent_by_month(
     all_rows = {}
 
     for p in parents:
-        p_ids = (
-            [p["latest_id"]] if is_latest
-            else p["data_ids"]
-        )
+        p_ids = [p["latest_id"]] if is_latest else p["data_ids"]
 
         base = _numeric_answers_qs(question, p_ids)
 
@@ -1813,15 +1912,22 @@ def _stack_parent_by_month(
                 question_id=date_qid,
                 name__isnull=False,
             ).values("name")[:1]
-            results = base.annotate(
-                date_name=Subquery(date_sq),
-            ).filter(
-                date_name__isnull=False,
-            ).annotate(
-                month_key=Substr("date_name", 1, 7),
-            ).values("month_key").annotate(
-                agg_value=agg_func("num_value"),
-            ).order_by("month_key")
+            results = (
+                base.annotate(
+                    date_name=Subquery(date_sq),
+                )
+                .filter(
+                    date_name__isnull=False,
+                )
+                .annotate(
+                    month_key=Substr("date_name", 1, 7),
+                )
+                .values("month_key")
+                .annotate(
+                    agg_value=agg_func("num_value"),
+                )
+                .order_by("month_key")
+            )
             for r in results:
                 if r["agg_value"] is None:
                     continue
@@ -1831,26 +1937,31 @@ def _stack_parent_by_month(
                         "month": format_month_label(month_key),
                     }
                 all_rows[month_key][p["name"]] = round(
-                    r["agg_value"], 2,
+                    r["agg_value"],
+                    2,
                 )
         else:
-            results = base.annotate(
-                month=TruncMonth("data__created"),
-            ).values("month").annotate(
-                agg_value=agg_func("num_value"),
-            ).order_by("month")
+            results = (
+                base.annotate(
+                    month=TruncMonth("data__created"),
+                )
+                .values("month")
+                .annotate(
+                    agg_value=agg_func("num_value"),
+                )
+                .order_by("month")
+            )
             for r in results:
                 if r["agg_value"] is None:
                     continue
                 month_key = format_month_group(r["month"])
                 if month_key not in all_rows:
                     all_rows[month_key] = {
-                        "month": format_month_label(
-                            r["month"]
-                        ),
+                        "month": format_month_label(r["month"]),
                     }
                 all_rows[month_key][p["name"]] = round(
-                    r["agg_value"], 2,
+                    r["agg_value"],
+                    2,
                 )
 
     data = [all_rows[k] for k in sorted(all_rows.keys())]
@@ -1864,43 +1975,39 @@ def _stack_parent_by_month(
 
 # -- Autofield question handlers (Mixed-Value Rule) --
 
+
 def handle_autofield_question(form, question, params):
     """Handle autofield questions according to the Mixed-Value Rule."""
     group_by = params.get("group_by")
     value_type = params.get("value_type", "number")
 
-    qs, is_latest, _ = get_base_monitoring_qs(
-        form, form.id, params
-    )
+    qs, is_latest, _ = get_base_monitoring_qs(form, form.id, params)
     data_ids = get_monitoring_data_ids(qs, is_latest)
 
-    has_string_values = Answers.objects.filter(
-        data_id__in=data_ids,
-        question_id=question.id,
-        name__isnull=False,
-    ).exclude(
-        name__in=NON_VALUE_TOKENS
-    ).exclude(
-        name__regex=NUMERIC_STRING_REGEX
-    ).exists()
+    has_string_values = (
+        Answers.objects.filter(
+            data_id__in=data_ids,
+            question_id=question.id,
+            name__isnull=False,
+        )
+        .exclude(name__in=NON_VALUE_TOKENS)
+        .exclude(name__regex=NUMERIC_STRING_REGEX)
+        .exists()
+    )
 
     if not has_string_values and group_by != "option":
         return handle_number_question(form, question, params)
 
     return _autofield_group_by_option(
-        question, data_ids, qs, is_latest, value_type,
-        form=form, params=params
+        question, data_ids, qs, is_latest, value_type, form=form, params=params
     )
 
 
 def _autofield_group_by_option(
-    question, data_ids, qs, is_latest, value_type,
-    form=None, params=None
+    question, data_ids, qs, is_latest, value_type, form=None, params=None
 ):
     """Group by distinct string values for autofield (categorical mode)."""
-    values_by_data = value_by_data(
-        (params or {}).get("value_question"), data_ids
-    )
+    values_by_data = value_by_data((params or {}).get("value_question"), data_ids)
     agg = (params or {}).get("repeat_agg", "average")
     include_empty = (params or {}).get("include_empty", False)
 
@@ -1913,9 +2020,7 @@ def _autofield_group_by_option(
         answer_qs = answer_qs.exclude(name__in=NON_VALUE_TOKENS)
 
     distinct_names = list(
-        answer_qs.values_list("name", flat=True)
-        .distinct()
-        .order_by("name")
+        answer_qs.values_list("name", flat=True).distinct().order_by("name")
     )
 
     members = defaultdict(list)
@@ -1936,14 +2041,17 @@ def _autofield_group_by_option(
     for name, count in zip(distinct_names, counts):
         val = (
             round((count / denom * 100), 2)
-            if value_type == "percentage" and denom else count
+            if value_type == "percentage" and denom
+            else count
         )
-        data.append({
-            "value": val,
-            "label": name,
-            "group": name,
-            "color": None,
-        })
+        data.append(
+            {
+                "value": val,
+                "label": name,
+                "group": name,
+                "color": None,
+            }
+        )
 
     labels = [d["label"] for d in data]
     return data, labels

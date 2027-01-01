@@ -13,9 +13,9 @@ class EntityDataListTestCase(TestCase):
         call_command("entities_seeder", "--test", True)
 
     def test_get_valid_entity_data(self):
-        entity_data = EntityData.objects.filter(
-            entity__name="School"
-        ).order_by('?').first()
+        entity_data = (
+            EntityData.objects.filter(entity__name="School").order_by("?").first()
+        )
         entity_id = entity_data.entity.id
         adm_id = entity_data.administration.id
         res = self.client.get(f"/api/v1/entity-data/{entity_id}/list/{adm_id}")

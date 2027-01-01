@@ -1,15 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import {
-  Table,
-  ConfigProvider,
-  Empty,
-  Modal,
-  Tag,
-  Tooltip,
-  Button,
-  Row,
-  Col,
-} from "antd";
+import { Table, ConfigProvider, Empty, Modal, Tag, Tooltip, Button, Row, Col } from "antd";
 import { useNavigate } from "react-router-dom";
 import { isEmpty, union, xor, without } from "lodash";
 import { LeftCircleOutlined, DownCircleOutlined } from "@ant-design/icons";
@@ -43,9 +33,7 @@ const ManageDataTable = ({
 
   const isMonitoringView = viewMode !== "registration";
 
-  const { administration, selectedForm, user } = store.useState(
-    (state) => state
-  );
+  const { administration, selectedForm, user } = store.useState((state) => state);
   const { language, advancedFilters, dateRange } = store.useState((s) => s);
   const { active: activeLang } = language;
   const text = useMemo(() => {
@@ -102,10 +90,7 @@ const ManageDataTable = ({
   }, [administration]);
 
   const isAdministrationLoaded = useMemo(() => {
-    return (
-      selectedAdministration?.id === user?.administration?.id ||
-      administration?.length > 1
-    );
+    return selectedAdministration?.id === user?.administration?.id || administration?.length > 1;
   }, [selectedAdministration, administration, user?.administration?.id]);
 
   const handleChange = (e, _, sorter) => {
@@ -157,12 +142,7 @@ const ManageDataTable = ({
         setUpdateRecord(true);
       }
     }
-  }, [
-    activeFilter,
-    selectedAdministration,
-    isAdministrationLoaded,
-    updateRecord,
-  ]);
+  }, [activeFilter, selectedAdministration, isAdministrationLoaded, updateRecord]);
 
   const fetchData = useCallback(() => {
     const formId = isMonitoringView ? viewMode : formIdFromUrl || selectedForm;
@@ -296,8 +276,7 @@ const ManageDataTable = ({
         dataIndex: "name",
         key: "name",
         filtered: true,
-        onFilter: (value, filters) =>
-          filters.name.toLowerCase().includes(value.toLowerCase()),
+        onFilter: (value, filters) => filters.name.toLowerCase().includes(value.toLowerCase()),
         onCell: (record) => ({
           onClick: () => goToMonitoring(record),
         }),
@@ -410,11 +389,7 @@ const ManageDataTable = ({
     <div>
       <ConfigProvider
         renderEmpty={() => (
-          <Empty
-            description={
-              selectedForm ? text.noFormText : text.noFormSelectedText
-            }
-          />
+          <Empty description={selectedForm ? text.noFormText : text.noFormSelectedText} />
         )}
       >
         <Table
@@ -427,16 +402,13 @@ const ManageDataTable = ({
             total: totalCount,
             pageSize: 10,
             showSizeChanger: false,
-            showTotal: (total, range) =>
-              `Results: ${range[0]} - ${range[1]} of ${total} data`,
+            showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} data`,
           }}
           rowClassName={(record) => {
             if (!isMonitoringView) {
               return "row-normal sticky";
             }
-            const rowEdited = editedRecord[record.id]
-              ? "row-edited"
-              : "row-normal sticky";
+            const rowEdited = editedRecord[record.id] ? "row-edited" : "row-normal sticky";
             return `expandable-row ${rowEdited}`;
           }}
           rowKey="id"
@@ -466,12 +438,7 @@ const ManageDataTable = ({
               >
                 {text.cancelButton}
               </Button>
-              <Button
-                type="primary"
-                danger
-                loading={deleting}
-                onClick={handleDeleteData}
-              >
+              <Button type="primary" danger loading={deleting} onClick={handleDeleteData}>
                 {text.deleteText}
               </Button>
             </Col>

@@ -1,9 +1,5 @@
 import { Row, Col, Tag, Space } from "antd";
-import {
-  FileTextFilled,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-} from "@ant-design/icons";
+import { FileTextFilled, CheckCircleOutlined, ClockCircleOutlined } from "@ant-design/icons";
 
 export const columnsApproval = () => [
   {
@@ -66,8 +62,7 @@ export const columnsApproval = () => [
       const remainingCount = names.length - maxNames;
       const displayText =
         displayedNames.length > 0
-          ? displayedNames.join(", ") +
-            (remainingCount > 0 ? ` and ${remainingCount} more` : "")
+          ? displayedNames.join(", ") + (remainingCount > 0 ? ` and ${remainingCount} more` : "")
           : "No approver assigned";
       return (
         <Space direction="vertical" style={{ width: "100%" }}>
@@ -87,9 +82,7 @@ export const columnsApproval = () => [
       return (
         <span>
           <Tag
-            icon={
-              allowApprove ? <ClockCircleOutlined /> : <CheckCircleOutlined />
-            }
+            icon={allowApprove ? <ClockCircleOutlined /> : <CheckCircleOutlined />}
             color={allowApprove ? "default" : "success"}
           >
             {allowApprove ? "Pending" : "Approved"}

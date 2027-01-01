@@ -8,9 +8,7 @@ import SettingRow from "./SettingRow";
 
 /** The workspace switch between simple approval and batches. */
 const SimpleApprovalSetting = () => {
-  const simpleApproval = store.useState((s) =>
-    Boolean(s.user?.simple_approval)
-  );
+  const simpleApproval = store.useState((s) => Boolean(s.user?.simple_approval));
   const activeLang = store.useState((s) => s.language.active);
   const text = useMemo(() => uiText[activeLang], [activeLang]);
   const [saving, setSaving] = useState(false);
@@ -50,9 +48,7 @@ const SimpleApprovalSetting = () => {
   };
 
   const confirmChange = (turnOn) => {
-    const effects = turnOn
-      ? text.simpleApprovalOnEffects
-      : text.simpleApprovalOffEffects;
+    const effects = turnOn ? text.simpleApprovalOnEffects : text.simpleApprovalOffEffects;
     Modal.confirm({
       title: turnOn ? text.simpleApprovalOnTitle : text.simpleApprovalOffTitle,
       width: 520,

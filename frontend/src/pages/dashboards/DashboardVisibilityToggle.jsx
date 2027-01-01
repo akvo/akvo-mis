@@ -26,9 +26,7 @@ const DashboardVisibilityToggle = ({ isPublic, isPublished, onChange }) => {
       }`}
     >
       <div className="builder-inspector-visibility-top">
-        <span className="builder-inspector-visibility-title">
-          {text.dashboardVisibilityTitle}
-        </span>
+        <span className="builder-inspector-visibility-title">{text.dashboardVisibilityTitle}</span>
         <Switch
           size="small"
           role="switch"
@@ -41,9 +39,7 @@ const DashboardVisibilityToggle = ({ isPublic, isPublished, onChange }) => {
         />
       </div>
       <div className="builder-inspector-hint">
-        {isPublished
-          ? text.dashboardVisibilityHintOn
-          : text.dashboardVisibilityHintDraft}
+        {isPublished ? text.dashboardVisibilityHintOn : text.dashboardVisibilityHintDraft}
       </div>
     </div>
   );

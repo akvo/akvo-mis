@@ -52,9 +52,7 @@ class TaskRetryIdempotencyTestCase(TestCase):
             validate_excel_result(task)  # django-q re-delivery
             validate_excel_result(task)  # and again
 
-        self.assertEqual(
-            Jobs.objects.filter(type=JobTypes.seed_data).count(), 1
-        )
+        self.assertEqual(Jobs.objects.filter(type=JobTypes.seed_data).count(), 1)
         self.assertEqual(mock_async.call_count, 1)
         job.refresh_from_db()
         self.assertEqual(job.status, JobStatus.done)
@@ -85,9 +83,7 @@ class TaskRetryIdempotencyTestCase(TestCase):
         ) as mock_async:
             validate_excel_result(task)
 
-        self.assertEqual(
-            Jobs.objects.filter(type=JobTypes.seed_data).count(), 0
-        )
+        self.assertEqual(Jobs.objects.filter(type=JobTypes.seed_data).count(), 0)
         mock_async.assert_not_called()
         job.refresh_from_db()
         self.assertEqual(job.status, JobStatus.failed)
@@ -102,10 +98,14 @@ class TaskRetryIdempotencyTestCase(TestCase):
         )
         # result = number of records seeded (> 0)
         task = SimpleNamespace(id="seed-task-1", result=2, success=True)
-        with patch("api.v1.v1_jobs.job.storage.download"), patch(
-            "api.v1.v1_jobs.job.pd.read_excel",
-            return_value=pd.DataFrame({"q1": [1, 2]}),
-        ), patch("api.v1.v1_jobs.job.send_email") as mock_send:
+        with (
+            patch("api.v1.v1_jobs.job.storage.download"),
+            patch(
+                "api.v1.v1_jobs.job.pd.read_excel",
+                return_value=pd.DataFrame({"q1": [1, 2]}),
+            ),
+            patch("api.v1.v1_jobs.job.send_email") as mock_send,
+        ):
             seed_data_job_result(task)  # first delivery
             seed_data_job_result(task)  # django-q re-delivery
 

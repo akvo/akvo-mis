@@ -90,9 +90,7 @@ describe("stackAcrossForms", () => {
   });
 
   test("an empty category response returns nothing", () => {
-    expect(
-      stackAcrossForms({ category: category([]), series: series([]) })
-    ).toEqual([]);
+    expect(stackAcrossForms({ category: category([]), series: series([]) })).toEqual([]);
   });
 
   test("an empty series response leaves bars with no segments", () => {

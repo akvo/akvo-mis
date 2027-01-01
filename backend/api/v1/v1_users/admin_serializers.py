@@ -55,9 +55,7 @@ class TenantListSerializer(serializers.ModelSerializer):
         if instance.name:
             return instance.name
         roots = [
-            unit
-            for unit in instance.administrations.all()
-            if unit.parent_id is None
+            unit for unit in instance.administrations.all() if unit.parent_id is None
         ]
         return roots[0].name if roots else ""
 
@@ -79,9 +77,7 @@ class TenantFeaturesSerializer(serializers.Serializer):
     def validate(self, attrs):
         payload = self.initial_data
         if not isinstance(payload, dict):
-            raise serializers.ValidationError(
-                "Expected an object of feature keys."
-            )
+            raise serializers.ValidationError("Expected an object of feature keys.")
         unknown = set(payload) - set(FeatureFlags.FieldStr)
         if unknown:
             raise serializers.ValidationError(
@@ -108,12 +104,8 @@ class TenantSummarySerializer(TenantListSerializer):
     # wire names stay what the console reads.
     users = serializers.IntegerField(read_only=True, source="users_count")
     forms = serializers.IntegerField(read_only=True, source="forms_count")
-    dashboards = serializers.IntegerField(
-        read_only=True, source="dashboards_count"
-    )
-    datapoints = serializers.IntegerField(
-        read_only=True, source="datapoints_count"
-    )
+    dashboards = serializers.IntegerField(read_only=True, source="dashboards_count")
+    datapoints = serializers.IntegerField(read_only=True, source="datapoints_count")
     devices = serializers.IntegerField(read_only=True, source="devices_count")
 
     class Meta(TenantListSerializer.Meta):

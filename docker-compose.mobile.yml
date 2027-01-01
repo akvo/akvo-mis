@@ -1,0 +1,8 @@
+---
+# Loaded only by dc-mobile.sh, so the plain dev stack doesn't hold the
+# Expo ports.
+services:
+  mainnetwork:
+    ports:
+      - 8081:8081
+      - 19000:19000

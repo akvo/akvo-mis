@@ -37,25 +37,20 @@ def seed_administration(row: dict, geo_config: list = []) -> None:
         if geo["level"] > 0:
             # Get parent Level
             prev_level = geo["level"] - 1
-            parent_level = Levels.objects.filter(
-                level=prev_level
-            ).first()
+            parent_level = Levels.objects.filter(level=prev_level).first()
             if parent_level:
                 parent_key = f"{parent_level.name}_{parent_level.level}"
                 parent_name = row.get(parent_key)
                 if parent_name:
                     parent = Administration.objects.filter(
-                        name=parent_name,
-                        level=parent_level
+                        name=parent_name, level=parent_level
                     ).first()
                 else:
                     # The row names no parent at this tier, so attach to
                     # the root. This used to look the root up by
                     # COUNTRY_NAME.capitalize(), which was "Fiji" even
                     # while seeding the Indonesian sample.
-                    parent = Administration.objects.filter(
-                        parent__isnull=True
-                    ).first()
+                    parent = Administration.objects.filter(parent__isnull=True).first()
 
         # Get the level from the geo_config
         level = Levels.objects.filter(level=geo["level"]).first()
@@ -99,9 +94,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        parser.add_argument(
-            "-t", "--test", nargs="?", const=1, default=False, type=int
-        )
+        parser.add_argument("-t", "--test", nargs="?", const=1, default=False, type=int)
         parser.add_argument(
             "-c", "--clean", nargs="?", const=1, default=False, type=int
         )

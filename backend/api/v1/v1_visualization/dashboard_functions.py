@@ -41,9 +41,7 @@ VALID_MEASURES = {"current_state", "all_submissions"}
 # with an embedded newline that no URL could reach.
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\Z")
 
-WIDGET_TYPE_IDS = {
-    name: value for value, name in WidgetTypes.FieldStr.items()
-}
+WIDGET_TYPE_IDS = {name: value for value, name in WidgetTypes.FieldStr.items()}
 
 KIND_IDS = {name: value for value, name in DashboardKind.FieldStr.items()}
 
@@ -119,9 +117,7 @@ MAX_LENGTH = 255
 def copy_name(name):
     """Name for a duplicate: "<name> (copy)"."""
     suffix = " (copy)"
-    return "{0}{1}".format(
-        (name or "")[: MAX_LENGTH - len(suffix)], suffix
-    )
+    return "{0}{1}".format((name or "")[: MAX_LENGTH - len(suffix)], suffix)
 
 
 def copy_slug(slug, queryset):
@@ -164,14 +160,10 @@ def _resolve_kind(data, dashboard):
     # would come back as a 500 rather than the 400 this function exists
     # to produce.
     if raw is not None and (not isinstance(raw, str) or raw not in KIND_IDS):
-        return None, _error(
-            "kind must be one of: widgets, embed", field="kind"
-        )
+        return None, _error("kind must be one of: widgets, embed", field="kind")
     if dashboard is not None:
         if raw is not None and KIND_IDS[raw] != dashboard.kind:
-            return None, _error(
-                "kind cannot be changed after creation", field="kind"
-            )
+            return None, _error("kind cannot be changed after creation", field="kind")
         return dashboard.kind, None
     if raw is None:
         return DashboardKind.widgets, None
@@ -205,24 +197,16 @@ def _validate_embed(data, dashboard, tenant):
         # the stored one rather than failing as though it were absent.
         snippet = dashboard.embed_snippet
     if not isinstance(snippet, str) or not snippet.strip():
-        return _error(
-            "embed_snippet is required", field="embed_snippet"
-        )
+        return _error("embed_snippet is required", field="embed_snippet")
     if len(snippet) > EMBED_SNIPPET_MAX:
         return _error(
-            "embed_snippet must be {0} characters or fewer".format(
-                EMBED_SNIPPET_MAX
-            ),
+            "embed_snippet must be {0} characters or fewer".format(EMBED_SNIPPET_MAX),
             field="embed_snippet",
         )
     if data.get("root_form") is not None:
-        return _error(
-            "an embedded dashboard has no root_form", field="root_form"
-        )
+        return _error("an embedded dashboard has no root_form", field="root_form")
     if data.get("widgets"):
-        return _error(
-            "an embedded dashboard has no widgets", field="widgets"
-        )
+        return _error("an embedded dashboard has no widgets", field="widgets")
     return None
 
 
@@ -266,18 +250,13 @@ def validate_dashboard_payload(data, user, dashboard=None):
     if kind == DashboardKind.embed:
         # An embed has no root_form, no widget family and no filters, so
         # none of the rules below apply to it.
-        return _validate_embed(
-            data, dashboard, getattr(user, "tenant", None)
-        )
+        return _validate_embed(data, dashboard, getattr(user, "tenant", None))
 
     if dashboard is None:
         root_form = forms.filter(pk=_as_int(data.get("root_form"))).first()
         if root_form is None:
             return _error("root_form not found", field="root_form")
-        if (
-            root_form.type != FormTypes.registration
-            or root_form.parent_id is not None
-        ):
+        if root_form.type != FormTypes.registration or root_form.parent_id is not None:
             return _error(
                 "root_form must be a registration form with no parent",
                 field="root_form",
@@ -285,10 +264,7 @@ def validate_dashboard_payload(data, user, dashboard=None):
         live_widget_ids = set()
     else:
         requested_root = _as_int(data.get("root_form"))
-        if (
-            requested_root is not None
-            and requested_root != dashboard.root_form_id
-        ):
+        if requested_root is not None and requested_root != dashboard.root_form_id:
             # D-3: changing the data source orphans every widget, so
             # this is a refusal, not a cascading rewrite.
             return _error(
@@ -296,9 +272,7 @@ def validate_dashboard_payload(data, user, dashboard=None):
                 field="root_form",
             )
         root_form = dashboard.root_form
-        live_widget_ids = set(
-            dashboard.widgets.values_list("id", flat=True)
-        )
+        live_widget_ids = set(dashboard.widgets.values_list("id", flat=True))
 
     questions = Questions.objects.for_user(user)
     seen_widget_ids = set()
@@ -313,9 +287,7 @@ def validate_dashboard_payload(data, user, dashboard=None):
                 # to one row, silently dropping the widget the user
                 # thinks they added (VIZ-007's "duplicate dashboard" is
                 # exactly the feature that would reach this).
-                return _error(
-                    "duplicate widget id in payload", index, "id"
-                )
+                return _error("duplicate widget id in payload", index, "id")
             seen_widget_ids.add(widget_id)
         error = _validate_widget(
             widget, index, root_form, forms, questions, live_widget_ids
@@ -323,9 +295,15 @@ def validate_dashboard_payload(data, user, dashboard=None):
         if error:
             return error
     return _validate_filter_questions(
-        data.get("default_filters"), root_form, forms, questions,
+        data.get("default_filters"),
+        root_form,
+        forms,
+        questions,
     ) or _validate_date_question(
-        data.get("default_filters"), root_form, forms, questions,
+        data.get("default_filters"),
+        root_form,
+        forms,
+        questions,
     )
 
 
@@ -368,11 +346,11 @@ def _validate_date_question(default_filters, root_form, forms, questions):
     if question is None:
         return _error("question not found", field=field)
     if question.type != QuestionTypes.date:
-        return _error("only a date question can date the dashboard",
-                      field=field)
+        return _error("only a date question can date the dashboard", field=field)
     if question.form_id not in family:
         return _error(
-            "question is not in this dashboard's form family", field=field,
+            "question is not in this dashboard's form family",
+            field=field,
         )
     return None
 
@@ -400,11 +378,7 @@ def _validate_filter_questions(default_filters, root_form, forms, questions):
     def strict_int(value):
         # Not _as_int: "12" would pass here, be stored as a string, and
         # then match nothing at Publish, silently dropping the filter.
-        return (
-            value
-            if isinstance(value, int) and not isinstance(value, bool)
-            else None
-        )
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     family = _family_ids(root_form, forms)
     pairs = []
@@ -502,28 +476,20 @@ def normalize_table_columns(columns):
     return normalized
 
 
-def _validate_widget(
-    widget, index, root_form, forms, questions, live_widget_ids
-):
+def _validate_widget(widget, index, root_form, forms, questions, live_widget_ids):
     widget_id = widget.get("id")
     if widget_id is not None and widget_id not in live_widget_ids:
         # A stale canvas must not be able to adopt another dashboard's
         # widget row by guessing its id.
-        return _error(
-            "widget id does not belong to this dashboard", index, "id"
-        )
+        return _error("widget id does not belong to this dashboard", index, "id")
 
     type_name = widget.get("type")
     if type_name not in WIDGET_TYPE_IDS:
-        return _error(
-            "unknown widget type: {0!r}".format(type_name), index, "type"
-        )
+        return _error("unknown widget type: {0!r}".format(type_name), index, "type")
 
     col_span = widget.get("col_span", 24)
     if not isinstance(col_span, int) or not 1 <= col_span <= 24:
-        return _error(
-            "col_span must be between 1 and 24", index, "col_span"
-        )
+        return _error("col_span must be between 1 and 24", index, "col_span")
 
     # title is varchar(255), color varchar(32). An unbounded value here
     # would make the dashboard permanently unsavable — every future PUT
@@ -555,17 +521,14 @@ def _validate_widget(
         form = forms.filter(pk=_as_int(form_id)).first()
         if form is None:
             return _error("form not found", index, "form")
-        in_family = (
-            form.id == root_form.id or form.parent_id == root_form.id
-        )
+        in_family = form.id == root_form.id or form.parent_id == root_form.id
         if not in_family:
             # sum_by=parent_id and monitoring=latest are defined
             # relative to a known registration form, so a widget
             # outside the family renders numbers that look fine and
             # are not.
             return _error(
-                "form must be the dashboard's root form or one of its "
-                "monitoring forms",
+                "form must be the dashboard's root form or one of its monitoring forms",
                 index,
                 "form",
             )
@@ -586,9 +549,7 @@ def _validate_widget(
             # Answers stores numerics in `value`, choices in `options`
             # and everything else in `name`, so only these four types
             # are aggregatable at all.
-            return _error(
-                "question type is not aggregatable", index, "question"
-            )
+            return _error("question type is not aggregatable", index, "question")
 
     measure = config.get("measure")
     if measure is not None:
@@ -607,9 +568,7 @@ def _validate_widget(
                 "config.measure",
             )
 
-    if config.get("stack_by") and not (
-        config.get("group_by") and question_id
-    ):
+    if config.get("stack_by") and not (config.get("group_by") and question_id):
         return _error(
             "stack_by requires group_by and a question",
             index,
@@ -643,9 +602,7 @@ def _validate_widget(
         # stored config uses, without comparing form ids.
         stack_form_id = _as_int(config.get("stack_form"))
         is_cross_form = (
-            stack_form_id is not None
-            and form is not None
-            and stack_form_id != form.id
+            stack_form_id is not None and form is not None and stack_form_id != form.id
         )
 
         if not is_cross_form and config.get("group_by") != "option":
@@ -662,15 +619,12 @@ def _validate_widget(
         if is_cross_form:
             stack_form = forms.filter(pk=stack_form_id).first()
             if stack_form is None:
-                return _error(
-                    "stack form not found", index, "config.stack_form"
-                )
+                return _error("stack form not found", index, "config.stack_form")
             # The same family test widget.form already passes, so VIZ-001
             # D-3 stays intact: a widget still cannot reach outside the
             # registration form and its monitoring children.
             if not (
-                stack_form.id == root_form.id
-                or stack_form.parent_id == root_form.id
+                stack_form.id == root_form.id or stack_form.parent_id == root_form.id
             ):
                 return _error(
                     "stack form must be the dashboard's root form or one "
@@ -688,9 +642,7 @@ def _validate_widget(
                     index,
                     "config.stack_form",
                 )
-            if question is not None and (
-                question.type != QuestionTypes.option
-            ):
+            if question is not None and (question.type != QuestionTypes.option):
                 # The join takes one category answer per site, so a
                 # multi-select measured question would have every answer
                 # after the first dropped without a word.
@@ -705,8 +657,10 @@ def _validate_widget(
         stack_question = questions.filter(
             pk=_as_int(stack_question_id),
         ).first()
-        if stack_question is None or stack_form is None or (
-            stack_question.form_id != stack_form.id
+        if (
+            stack_question is None
+            or stack_form is None
+            or (stack_question.form_id != stack_form.id)
         ):
             return _error(
                 "stack question must belong to the stack form"
@@ -717,8 +671,7 @@ def _validate_widget(
             )
         if stack_question.type not in STACK_QUESTION_TYPES:
             return _error(
-                "stack question must be an option or multiple_option"
-                " question",
+                "stack question must be an option or multiple_option question",
                 index,
                 "config.stack_question",
             )
@@ -730,8 +683,7 @@ def _validate_widget(
     if value_question_id is not None:
         if question is None or question.type not in STACK_QUESTION_TYPES:
             return _error(
-                "value_question requires an option or multiple_option"
-                " question",
+                "value_question requires an option or multiple_option question",
                 index,
                 "config.value_question",
             )
@@ -751,8 +703,7 @@ def _validate_widget(
             # whose bars are sums of a number question — and makes the
             # percentage denominator a parent count.
             return _error(
-                "value_question cannot be combined with"
-                " include_unmonitored",
+                "value_question cannot be combined with include_unmonitored",
                 index,
                 "config.value_question",
             )
@@ -761,16 +712,17 @@ def _validate_widget(
             # summing would need the value per site in the response and
             # a rule for which submission a site contributes.
             return _error(
-                "value_question cannot be combined with a cross-form"
-                " stack",
+                "value_question cannot be combined with a cross-form stack",
                 index,
                 "config.value_question",
             )
         value_question = questions.filter(
             pk=_as_int(value_question_id),
         ).first()
-        if value_question is None or form is None or (
-            value_question.form_id != form.id
+        if (
+            value_question is None
+            or form is None
+            or (value_question.form_id != form.id)
         ):
             return _error(
                 "value question must belong to the widget's form",
@@ -790,11 +742,7 @@ def _validate_widget(
         # measured question when the stack is its own options.
         split = stack_question or question
         stack_multi = split.type == QuestionTypes.multiple_option
-        if (
-            config.get("repeat_agg") == "sum"
-            and config.get("stack_by")
-            and stack_multi
-        ):
+        if config.get("repeat_agg") == "sum" and config.get("stack_by") and stack_multi:
             return _error(
                 "sum cannot be combined with a multiple_option split;"
                 " use average, max or min",
@@ -813,9 +761,7 @@ def _validate_widget(
         value = config.get(key)
         if value and value not in allowed:
             return _error(
-                "{0} must be one of: {1}".format(
-                    key, ", ".join(sorted(allowed))
-                ),
+                "{0} must be one of: {1}".format(key, ", ".join(sorted(allowed))),
                 index,
                 "config.{0}".format(key),
             )
@@ -823,9 +769,7 @@ def _validate_widget(
     if type_name == "table":
         columns = config.get("columns")
         if columns is not None and not isinstance(columns, list):
-            return _error(
-                "columns must be a list", index, "config.columns"
-            )
+            return _error("columns must be a list", index, "config.columns")
         seen_column_keys = set()
         for column in columns or []:
             if not isinstance(column, dict):
@@ -868,9 +812,7 @@ def _validate_widget(
                 col_q_id = _as_int(column.get("question"))
                 if col_q_id is None:
                     return _error(
-                        "column source '{0}' requires a question".format(
-                            source
-                        ),
+                        "column source '{0}' requires a question".format(source),
                         index,
                         "config.columns",
                     )
@@ -884,16 +826,14 @@ def _validate_widget(
                 if source == "parent_answer":
                     if col_q.form_id != root_form.id:
                         return _error(
-                            "parent_answer question must belong to the"
-                            " root form",
+                            "parent_answer question must belong to the root form",
                             index,
                             "config.columns",
                         )
                 elif source == "answer":
                     if form is None or col_q.form_id != form.id:
                         return _error(
-                            "column question must belong to the"
-                            " widget's form",
+                            "column question must belong to the widget's form",
                             index,
                             "config.columns",
                         )
@@ -909,16 +849,13 @@ def _validate_widget(
                         )
                     if form is None or col_q.form_id != form.id:
                         return _error(
-                            "column question must belong to the"
-                            " widget's form",
+                            "column question must belong to the widget's form",
                             index,
                             "config.columns",
                         )
         criteria = config.get("criteria")
         if criteria is not None and not isinstance(criteria, list):
-            return _error(
-                "criteria must be a list", index, "config.criteria"
-            )
+            return _error("criteria must be a list", index, "config.criteria")
         for criterion in criteria or []:
             if not isinstance(criterion, dict):
                 return _error(
@@ -964,9 +901,7 @@ def apply_widgets(dashboard, widgets):
             and "columns" in w_config
         ):
             w_config = dict(w_config)
-            w_config["columns"] = normalize_table_columns(
-                w_config["columns"]
-            )
+            w_config["columns"] = normalize_table_columns(w_config["columns"])
         fields = {
             "order": payload.get("order", index + 1),
             "type": WIDGET_TYPE_IDS[payload["type"]],

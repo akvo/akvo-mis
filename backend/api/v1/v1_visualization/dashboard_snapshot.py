@@ -48,7 +48,8 @@ def build_snapshot(dashboard):
     widgets = dashboard.widgets.order_by("order", "id")
     return {
         "default_filters": _snapshot_default_filters(
-            dashboard.default_filters or {}, dashboard.root_form_id,
+            dashboard.default_filters or {},
+            dashboard.root_form_id,
         ),
         "widgets": DashboardWidgetSerializer(widgets, many=True).data,
     }
@@ -56,7 +57,8 @@ def build_snapshot(dashboard):
 
 def _options_prefetch():
     return Prefetch(
-        "options", queryset=QuestionOptions.objects.order_by("order", "id"),
+        "options",
+        queryset=QuestionOptions.objects.order_by("order", "id"),
     )
 
 
@@ -73,8 +75,7 @@ def _merge_options(option_lists):
             if option["label"] not in seen:
                 seen.append(option["label"])
     return [
-        {"value": value, "label": " / ".join(names)}
-        for value, names in labels.items()
+        {"value": value, "label": " / ".join(names)} for value, names in labels.items()
     ]
 
 
@@ -94,17 +95,21 @@ def _snapshot_default_filters(default_filters, root_form_id):
     if not isinstance(entries, list) or not entries:
         return default_filters
     family = set(
-        Forms.objects.filter(Q(pk=root_form_id) | Q(parent_id=root_form_id))
-        .values_list("pk", flat=True)
+        Forms.objects.filter(
+            Q(pk=root_form_id) | Q(parent_id=root_form_id)
+        ).values_list("pk", flat=True)
     )
     names = {
-        entry.get("name") for entry in entries
+        entry.get("name")
+        for entry in entries
         if isinstance(entry, dict) and isinstance(entry.get("name"), str)
     }
     by_name = defaultdict(list)
     for question in (
         Questions.objects.filter(
-            form_id__in=family, name__in=names, type__in=OPTION_TYPES,
+            form_id__in=family,
+            name__in=names,
+            type__in=OPTION_TYPES,
         )
         .order_by("form_id", "id")
         .prefetch_related(_options_prefetch())
@@ -125,15 +130,19 @@ def _snapshot_default_filters(default_filters, root_form_id):
         )
         if not group:
             continue
-        questions.append({
-            "form": form_id,
-            "name": name,
-            "label": group[0].label,
-            "options": _merge_options([
-                serialize_question(question).get("options") or []
-                for question in group
-            ]),
-        })
+        questions.append(
+            {
+                "form": form_id,
+                "name": name,
+                "label": group[0].label,
+                "options": _merge_options(
+                    [
+                        serialize_question(question).get("options") or []
+                        for question in group
+                    ]
+                ),
+            }
+        )
     return {**default_filters, "questions": questions}
 
 
@@ -155,13 +164,12 @@ def live_filter_questions(default_filters, tenant):
     # on a monitoring form also counts for the family scope of its parent
     # (the registration form). Anything else would 400 every widget the
     # moment a viewer picked a value.
-    forms = {
-        entry.get("form") for entry in entries if isinstance(entry, dict)
-    }
+    forms = {entry.get("form") for entry in entries if isinstance(entry, dict)}
     query = Questions.objects.filter(
         Q(form_id__in=forms) | Q(form__parent_id__in=forms),
         name__in={
-            entry.get("name") for entry in entries
+            entry.get("name")
+            for entry in entries
             if isinstance(entry, dict) and isinstance(entry.get("name"), str)
         },
         type__in=OPTION_TYPES,
@@ -171,7 +179,9 @@ def live_filter_questions(default_filters, tenant):
         query = query.filter(**{Questions.TENANT_PATH: tenant})
     live = set()
     for form_id, parent_id, name in query.values_list(
-        "form_id", "form__parent_id", "name",
+        "form_id",
+        "form__parent_id",
+        "name",
     ):
         live.add((form_id, name))
         if parent_id is not None:
@@ -179,7 +189,8 @@ def live_filter_questions(default_filters, tenant):
     return {
         **default_filters,
         "questions": [
-            entry for entry in entries
+            entry
+            for entry in entries
             if isinstance(entry, dict)
             and (entry.get("form"), entry.get("name")) in live
         ],
@@ -210,6 +221,7 @@ def annotate_broken(widgets, tenant):
     the caller's snapshot is never mutated, because it is a row from
     the database that nobody meant to write back.
     """
+
     def live(model, ids):
         query = model.objects.filter(id__in={i for i in ids if i})
         if tenant is not None:
@@ -224,8 +236,7 @@ def annotate_broken(widgets, tenant):
 
     live_forms = live(
         Forms,
-        [w.get("form") for w in widgets]
-        + [stack_form(w) for w in widgets],
+        [w.get("form") for w in widgets] + [stack_form(w) for w in widgets],
     )
     # Both question references in one query: the widget's own, and the
     # stacking question a bar may name in its config (VIZ-015). A stack
@@ -234,8 +245,7 @@ def annotate_broken(widgets, tenant):
     # turn into a visible broken widget.
     live_questions = live(
         Questions,
-        [w.get("question") for w in widgets]
-        + [stack_question(w) for w in widgets],
+        [w.get("question") for w in widgets] + [stack_question(w) for w in widgets],
     )
 
     annotated = []
@@ -254,9 +264,7 @@ def annotate_broken(widgets, tenant):
             reason = "question_deleted"
         elif stack_form_id and stack_form_id not in live_forms:
             reason = "stack_form_deleted"
-        elif stack_question_id and (
-            stack_question_id not in live_questions
-        ):
+        elif stack_question_id and (stack_question_id not in live_questions):
             reason = "stack_question_deleted"
         else:
             reason = None

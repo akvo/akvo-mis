@@ -24,20 +24,10 @@ const FormEditorBanners = ({
         />
       )}
       {infoBannerText && (
-        <Alert
-          type="info"
-          message={infoBannerText}
-          style={{ marginBottom: 8 }}
-          showIcon
-        />
+        <Alert type="info" message={infoBannerText} style={{ marginBottom: 8 }} showIcon />
       )}
       {errorBannerText && (
-        <Alert
-          type="error"
-          message={errorBannerText}
-          style={{ marginBottom: 8 }}
-          showIcon
-        />
+        <Alert type="error" message={errorBannerText} style={{ marginBottom: 8 }} showIcon />
       )}
     </>
   );

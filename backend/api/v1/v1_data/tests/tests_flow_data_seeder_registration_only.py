@@ -32,24 +32,17 @@ class RegistrationFlagTestCase(TestCase):
             email="test@example.com",
             first_name="Test",
             last_name="User",
-            password="testpass123"
+            password="testpass123",
         )
 
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.refresh_materialized_data'
+        "api.v1.v1_data.management.commands.flow_data_seeder.refresh_materialized_data"
     )
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.load_and_prepare_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.load_and_prepare_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_registration_flag_shows_mode_message(
         self, mock_validate, mock_get_form, mock_load_data, mock_refresh
@@ -72,11 +65,13 @@ class RegistrationFlagTestCase(TestCase):
             out = StringIO()
             call_command(
                 "flow_data_seeder",
-                "-f", "123",
-                "--email", "test@example.com",
+                "-f",
+                "123",
+                "--email",
+                "test@example.com",
                 "--registration",
                 stdout=out,
-                stderr=StringIO()
+                stderr=StringIO(),
             )
 
             output = out.getvalue()
@@ -86,20 +81,13 @@ class RegistrationFlagTestCase(TestCase):
             shutil.rmtree(temp_dir)
 
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.refresh_materialized_data'
+        "api.v1.v1_data.management.commands.flow_data_seeder.refresh_materialized_data"
     )
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.load_and_prepare_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.load_and_prepare_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_registration_flag_shows_zero_monitoring(
         self, mock_validate, mock_get_form, mock_load_data, mock_refresh
@@ -122,11 +110,13 @@ class RegistrationFlagTestCase(TestCase):
             out = StringIO()
             call_command(
                 "flow_data_seeder",
-                "-f", "123",
-                "--email", "test@example.com",
+                "-f",
+                "123",
+                "--email",
+                "test@example.com",
                 "--registration",
                 stdout=out,
-                stderr=StringIO()
+                stderr=StringIO(),
             )
 
             output = out.getvalue()
@@ -135,20 +125,13 @@ class RegistrationFlagTestCase(TestCase):
             shutil.rmtree(temp_dir)
 
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.refresh_materialized_data'
+        "api.v1.v1_data.management.commands.flow_data_seeder.refresh_materialized_data"
     )
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.load_and_prepare_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.load_and_prepare_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_without_registration_flag_no_mode_message(
         self, mock_validate, mock_get_form, mock_load_data, mock_refresh
@@ -171,10 +154,12 @@ class RegistrationFlagTestCase(TestCase):
             out = StringIO()
             call_command(
                 "flow_data_seeder",
-                "-f", "123",
-                "--email", "test@example.com",
+                "-f",
+                "123",
+                "--email",
+                "test@example.com",
                 stdout=out,
-                stderr=StringIO()
+                stderr=StringIO(),
             )
 
             output = out.getvalue()
@@ -183,20 +168,13 @@ class RegistrationFlagTestCase(TestCase):
             shutil.rmtree(temp_dir)
 
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.refresh_materialized_data'
+        "api.v1.v1_data.management.commands.flow_data_seeder.refresh_materialized_data"
     )
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.load_and_prepare_data")
+    @patch("api.v1.v1_data.management.commands.flow_data_seeder.get_form_by_flow_id")
     @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.load_and_prepare_data'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.get_form_by_flow_id'
-    )
-    @patch(
-        'api.v1.v1_data.management.commands'
-        '.flow_data_seeder.validate_and_prepare_config'
+        "api.v1.v1_data.management.commands"
+        ".flow_data_seeder.validate_and_prepare_config"
     )
     def test_registration_flag_with_limit(
         self, mock_validate, mock_get_form, mock_load_data, mock_refresh
@@ -213,19 +191,21 @@ class RegistrationFlagTestCase(TestCase):
             mock_get_form.return_value = mock_form
             mock_load_data.return_value = (pd.DataFrame(), {})
             mock_validate.return_value = SeederConfig(
-                flow_form_id=123, limit=5, user=self.test_user,
-                source_dir=temp_dir
+                flow_form_id=123, limit=5, user=self.test_user, source_dir=temp_dir
             )
 
             out = StringIO()
             call_command(
                 "flow_data_seeder",
-                "-f", "123",
-                "--email", "test@example.com",
+                "-f",
+                "123",
+                "--email",
+                "test@example.com",
                 "--registration",
-                "--limit", "5",
+                "--limit",
+                "5",
                 stdout=out,
-                stderr=StringIO()
+                stderr=StringIO(),
             )
 
             output = out.getvalue()

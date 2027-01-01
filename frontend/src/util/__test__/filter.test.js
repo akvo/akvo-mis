@@ -13,9 +13,7 @@ describe("util/filter", () => {
     ];
 
     const result = generateAdvanceFilterURL(advancedFilterFakeData, url);
-    expect(result).toBe(
-      "jmp/519630048?administration=1&&options=603100002%7C%7Crural"
-    );
+    expect(result).toBe("jmp/519630048?administration=1&&options=603100002%7C%7Crural");
     expect(result).toMatchSnapshot();
   });
 });

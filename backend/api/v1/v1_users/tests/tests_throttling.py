@@ -62,9 +62,7 @@ class ThrottleKeyTestCase(TestCase):
                 HTTP_X_FORWARDED_FOR="9.9.9.9",
                 REMOTE_ADDR="127.0.0.1",
             )
-            plain = self.key_for(
-                EmailDispatchIPThrottle, REMOTE_ADDR="127.0.0.1"
-            )
+            plain = self.key_for(EmailDispatchIPThrottle, REMOTE_ADDR="127.0.0.1")
         self.assertEqual(spoofed, plain)
 
     def test_client_prefix_cannot_move_the_key_behind_the_gclb(self):
@@ -129,12 +127,10 @@ class ThrottleKeyTestCase(TestCase):
 
     def test_email_key_is_case_and_whitespace_insensitive(self):
         request = drf_request(
-            self.factory,
-            "/api/v1/register", {"email": "  Founder@Acme.ORG "}
+            self.factory, "/api/v1/register", {"email": "  Founder@Acme.ORG "}
         )
         other = drf_request(
-            self.factory,
-            "/api/v1/register", {"email": "founder@acme.org"}
+            self.factory, "/api/v1/register", {"email": "founder@acme.org"}
         )
         throttle = EmailDispatchEmailThrottle()
         self.assertEqual(
@@ -145,8 +141,7 @@ class ThrottleKeyTestCase(TestCase):
     def test_email_key_does_not_contain_the_address(self):
         """The address is hashed, so no mailbox reaches a cache dump."""
         request = drf_request(
-            self.factory,
-            "/api/v1/register", {"email": "founder@acme.org"}
+            self.factory, "/api/v1/register", {"email": "founder@acme.org"}
         )
         key = EmailDispatchEmailThrottle().get_cache_key(request, None)
         self.assertNotIn("founder", key)
@@ -160,9 +155,7 @@ class ThrottleKeyTestCase(TestCase):
         mailbox.
         """
         request = drf_request(self.factory, "/api/v1/register", {})
-        self.assertIsNone(
-            EmailDispatchEmailThrottle().get_cache_key(request, None)
-        )
+        self.assertIsNone(EmailDispatchEmailThrottle().get_cache_key(request, None))
 
     def test_non_object_body_is_not_throttled_by_the_email_throttle(self):
         """A bare JSON list leaves request.data without .get.
@@ -170,13 +163,8 @@ class ThrottleKeyTestCase(TestCase):
         Unguarded this is an AttributeError inside the throttle, which
         surfaces as a 500 on a malformed request that deserves a 400.
         """
-        request = drf_request(
-            self.factory,
-            "/api/v1/register", [1, 2], format="json"
-        )
-        self.assertIsNone(
-            EmailDispatchEmailThrottle().get_cache_key(request, None)
-        )
+        request = drf_request(self.factory, "/api/v1/register", [1, 2], format="json")
+        self.assertIsNone(EmailDispatchEmailThrottle().get_cache_key(request, None))
 
 
 class ThrottleRateTestCase(TestCase):
@@ -193,9 +181,7 @@ class ThrottleRateTestCase(TestCase):
             {"email": "founder@acme.org"},
             REMOTE_ADDR="127.0.0.1",
         )
-        with mock.patch.object(
-            EmailDispatchEmailThrottle, "rate", "3/hour"
-        ):
+        with mock.patch.object(EmailDispatchEmailThrottle, "rate", "3/hour"):
             allowed = [
                 EmailDispatchEmailThrottle().allow_request(request, None)
                 for _ in range(4)
@@ -203,24 +189,12 @@ class ThrottleRateTestCase(TestCase):
         self.assertEqual(allowed, [True, True, True, False])
 
     def test_a_different_address_has_its_own_budget(self):
-        first = drf_request(
-            self.factory,
-            "/api/v1/register", {"email": "a@acme.org"}
-        )
-        second = drf_request(
-            self.factory,
-            "/api/v1/register", {"email": "b@acme.org"}
-        )
-        with mock.patch.object(
-            EmailDispatchEmailThrottle, "rate", "1/hour"
-        ):
+        first = drf_request(self.factory, "/api/v1/register", {"email": "a@acme.org"})
+        second = drf_request(self.factory, "/api/v1/register", {"email": "b@acme.org"})
+        with mock.patch.object(EmailDispatchEmailThrottle, "rate", "1/hour"):
             EmailDispatchEmailThrottle().allow_request(first, None)
-            self.assertFalse(
-                EmailDispatchEmailThrottle().allow_request(first, None)
-            )
-            self.assertTrue(
-                EmailDispatchEmailThrottle().allow_request(second, None)
-            )
+            self.assertFalse(EmailDispatchEmailThrottle().allow_request(first, None))
+            self.assertTrue(EmailDispatchEmailThrottle().allow_request(second, None))
 
     def test_a_counter_survives_many_other_keys(self):
         """A throttle cache has a capacity, and the default is 300.
@@ -237,12 +211,8 @@ class ThrottleRateTestCase(TestCase):
         victim = drf_request(
             self.factory, "/api/v1/register", {"email": "victim@acme.org"}
         )
-        with mock.patch.object(
-            EmailDispatchEmailThrottle, "rate", "1/hour"
-        ):
-            self.assertTrue(
-                EmailDispatchEmailThrottle().allow_request(victim, None)
-            )
+        with mock.patch.object(EmailDispatchEmailThrottle, "rate", "1/hour"):
+            self.assertTrue(EmailDispatchEmailThrottle().allow_request(victim, None))
             # Well past the 300-entry default.
             for n in range(400):
                 other = drf_request(
@@ -251,9 +221,7 @@ class ThrottleRateTestCase(TestCase):
                     {"email": "filler{0}@acme.org".format(n)},
                 )
                 EmailDispatchEmailThrottle().allow_request(other, None)
-            self.assertFalse(
-                EmailDispatchEmailThrottle().allow_request(victim, None)
-            )
+            self.assertFalse(EmailDispatchEmailThrottle().allow_request(victim, None))
 
     def test_rates_are_inert_under_the_test_suite_by_default(self):
         """Without an explicit patch, nothing throttles.
@@ -263,12 +231,10 @@ class ThrottleRateTestCase(TestCase):
         times is about to start failing too, by shuffle order.
         """
         request = drf_request(
-            self.factory,
-            "/api/v1/register", {"email": "founder@acme.org"}
+            self.factory, "/api/v1/register", {"email": "founder@acme.org"}
         )
         allowed = [
-            EmailDispatchEmailThrottle().allow_request(request, None)
-            for _ in range(20)
+            EmailDispatchEmailThrottle().allow_request(request, None) for _ in range(20)
         ]
         self.assertTrue(all(allowed))
 
@@ -296,9 +262,7 @@ class ThrottledEndpointTestCase(TestCase):
         )
 
     def test_register_refuses_past_the_per_email_limit(self):
-        with mock.patch.object(
-            EmailDispatchEmailThrottle, "rate", "2/hour"
-        ):
+        with mock.patch.object(EmailDispatchEmailThrottle, "rate", "2/hour"):
             self.register(subdomain="acme")
             self.register(subdomain="acmetwo")
             response = self.register(subdomain="acmethree")
@@ -309,9 +273,7 @@ class ThrottledEndpointTestCase(TestCase):
         with mock.patch.object(EmailDispatchIPThrottle, "rate", "2/hour"):
             self.register(email="a@acme.org", subdomain="acmea")
             self.register(email="b@acme.org", subdomain="acmeb")
-            response = self.register(
-                email="c@acme.org", subdomain="acmec"
-            )
+            response = self.register(email="c@acme.org", subdomain="acmec")
         self.assertEqual(response.status_code, 429)
 
     def test_every_mail_endpoint_refuses_past_the_per_email_limit(self):
@@ -331,12 +293,8 @@ class ThrottledEndpointTestCase(TestCase):
             with self.subTest(url=url):
                 caches["throttle"].clear()
                 body = {"email": "nobody@acme.org"}
-                with mock.patch.object(
-                    EmailDispatchEmailThrottle, "rate", "1/hour"
-                ):
-                    self.client.post(
-                        url, body, content_type="application/json"
-                    )
+                with mock.patch.object(EmailDispatchEmailThrottle, "rate", "1/hour"):
+                    self.client.post(url, body, content_type="application/json")
                     response = self.client.post(
                         url, body, content_type="application/json"
                     )
@@ -404,9 +362,7 @@ class ThrottledEndpointTestCase(TestCase):
         into a silent success; letting it propagate gives the 400 it
         deserves.
         """
-        with mock.patch.object(
-            EmailDispatchEmailThrottle, "rate", "5/hour"
-        ):
+        with mock.patch.object(EmailDispatchEmailThrottle, "rate", "5/hour"):
             response = self.client.post(
                 "/api/v1/register",
                 "{not json",

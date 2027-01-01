@@ -87,14 +87,14 @@ class MarkAsDummyTest(TestCase):
 
     def make_form_data(self, name):
         user = SystemUser.objects.create_user(
-            email="someone@test.com", first_name="A", last_name="B",
+            email="someone@test.com",
+            first_name="A",
+            last_name="B",
         )
         return FormData.objects.create(
             name=name,
             form=Forms.objects.filter(parent__isnull=True).first(),
-            administration=Administration.objects.filter(
-                parent__isnull=False
-            ).first(),
+            administration=Administration.objects.filter(parent__isnull=False).first(),
             created_by=user,
             geo=[0, 0],
         )
@@ -168,9 +168,7 @@ class PrefixTest(SeederTestModeMixin, TestCase):
 
     def test_generated_accounts_are_namespaced(self):
         self.seed("-r", 2)
-        seeded = SystemUser.objects.filter(
-            email__startswith=DUMMY_EMAIL_PREFIX
-        )
+        seeded = SystemUser.objects.filter(email__startswith=DUMMY_EMAIL_PREFIX)
         self.assertTrue(seeded.exists())
         for user in seeded:
             self.assertTrue(user.email.endswith(DUMMY_EMAIL_DOMAIN))
@@ -247,9 +245,7 @@ class CleanTest(SeederTestModeMixin, TestCase):
         with override_settings(DEBUG=False):
             self.seed("--clean=true")
         self.assertEqual(
-            FormData.objects_with_deleted.filter(
-                name__startswith=DUMMY_PREFIX
-            ).count(),
+            FormData.objects_with_deleted.filter(name__startswith=DUMMY_PREFIX).count(),
             0,
         )
 
@@ -268,16 +264,12 @@ class CleanPreservesRealDataTest(SeederTestModeMixin, TestCase):
 
         # A real submitter the seeder is free to pick up, holding a real
         # datapoint that carries no prefix.
-        reused = SystemUser.objects.filter(
-            email__startswith=DUMMY_EMAIL_PREFIX
-        ).first()
+        reused = SystemUser.objects.filter(email__startswith=DUMMY_EMAIL_PREFIX).first()
         self.assertIsNotNone(reused)
         real_row = FormData.objects.create(
             name="Real village survey",
             form=Forms.objects.filter(parent__isnull=True).first(),
-            administration=Administration.objects.filter(
-                parent__isnull=False
-            ).first(),
+            administration=Administration.objects.filter(parent__isnull=False).first(),
             created_by=reused,
             geo=[0, 0],
         )
@@ -288,22 +280,19 @@ class CleanPreservesRealDataTest(SeederTestModeMixin, TestCase):
         self.assertIsNone(real_row.deleted_at)
         self.assertEqual(real_row.name, "Real village survey")
         # The account is kept too, because it still owns a live datapoint.
-        self.assertTrue(
-            SystemUser.objects_with_deleted.filter(pk=reused.pk).exists()
-        )
+        self.assertTrue(SystemUser.objects_with_deleted.filter(pk=reused.pk).exists())
 
     def test_unprefixed_rows_from_another_author_survive(self):
         self.seed("-r", 2)
         author = SystemUser.objects.create_user(
             email="real.person@ministry.gov",
-            first_name="Real", last_name="Person",
+            first_name="Real",
+            last_name="Person",
         )
         keeper = FormData.objects.create(
             name="Genuine submission",
             form=Forms.objects.filter(parent__isnull=True).first(),
-            administration=Administration.objects.filter(
-                parent__isnull=False
-            ).first(),
+            administration=Administration.objects.filter(parent__isnull=False).first(),
             created_by=author,
             geo=[0, 0],
         )
@@ -320,9 +309,7 @@ class ApprovedOnlyTest(SeederTestModeMixin, TestCase):
 
     def test_default_run_has_no_pending_no_approvers(self):
         self.seed("-r", 3)
-        self.assertEqual(
-            FormData.objects.filter(is_pending=True).count(), 0
-        )
+        self.assertEqual(FormData.objects.filter(is_pending=True).count(), 0)
         self.assertEqual(
             SystemUser.objects.filter(
                 email__startswith=f"{DUMMY_EMAIL_PREFIX}approver"
@@ -332,9 +319,7 @@ class ApprovedOnlyTest(SeederTestModeMixin, TestCase):
 
     def test_approved_false_produces_pending_rows(self):
         self.seed("-r", 4, "--approved=false")
-        self.assertTrue(
-            FormData.objects.filter(is_pending=True).exists()
-        )
+        self.assertTrue(FormData.objects.filter(is_pending=True).exists())
 
 
 class RequiredArgumentsTest(TestCase):
@@ -371,14 +356,11 @@ class RequiredArgumentsTest(TestCase):
 
     def test_workspace_without_a_hierarchy_is_rejected(self):
         tenant = Tenant.objects.create(subdomain="acme")
-        level = Levels.objects.create(name="National", level=0,
-                                      tenant=tenant)
+        level = Levels.objects.create(name="National", level=0, tenant=tenant)
         Administration.objects.create(
             parent=None, level=level, name="Acme", tenant=tenant
         )
-        with self.assertRaisesMessage(
-            CommandError, "administration_csv_seeder"
-        ):
+        with self.assertRaisesMessage(CommandError, "administration_csv_seeder"):
             self.seed("-r", 1, "--tenant", "acme")
 
     def test_clean_needs_only_a_tenant(self):
@@ -392,9 +374,7 @@ class RequiredArgumentsTest(TestCase):
         # carries its own coordinates.
         self.seed("-r", 1, "--test=true")
         self.assertTrue(FormData.objects.exists())
-        self.assertTrue(
-            all(row.geo for row in FormData.objects.all())
-        )
+        self.assertTrue(all(row.geo for row in FormData.objects.all()))
 
 
 class TenantWorkspaceMixin:
@@ -412,9 +392,7 @@ class TenantWorkspaceMixin:
 
         Forms.objects.filter(tenant__isnull=True).update(tenant=tenant)
         Role.objects.filter(tenant__isnull=True).update(tenant=tenant)
-        Organisation.objects.filter(tenant__isnull=True).update(
-            tenant=tenant
-        )
+        Organisation.objects.filter(tenant__isnull=True).update(tenant=tenant)
         Levels.objects.filter(tenant__isnull=True).update(tenant=tenant)
         if not with_hierarchy:
             # Only the root survives: the state configure_project leaves.
@@ -422,17 +400,13 @@ class TenantWorkspaceMixin:
             # parent cannot go before its children.
             non_root = Administration.objects.filter(parent__isnull=False)
             depths = sorted(
-                non_root.values_list(
-                    "level__level", flat=True
-                ).distinct(),
+                non_root.values_list("level__level", flat=True).distinct(),
                 reverse=True,
             )
             for depth in depths:
                 non_root.filter(level__level=depth).delete()
             Levels.objects.filter(level__gt=0).delete()
-        Administration.objects.filter(tenant__isnull=True).update(
-            tenant=tenant
-        )
+        Administration.objects.filter(tenant__isnull=True).update(tenant=tenant)
         return tenant
 
     def attach_bboxes(self, tenant):
@@ -450,9 +424,7 @@ class TenantWorkspaceMixin:
         for offset, unit in enumerate(units):
             min_lng = 170.0 + offset * 0.5
             min_lat = -18.0 + offset * 0.5
-            raw = (
-                f"{min_lng},{min_lat},{min_lng + 0.1},{min_lat + 0.1}"
-            )
+            raw = f"{min_lng},{min_lat},{min_lng + 0.1},{min_lat + 0.1}"
             AdministrationAttributeValue.objects.create(
                 administration=unit,
                 attribute=attribute,
@@ -465,7 +437,8 @@ class TenantWorkspaceMixin:
         out = StringIO()
         call_command(
             "fake_complete_data_seeder",
-            "--tenant", tenant.subdomain,
+            "--tenant",
+            tenant.subdomain,
             *args,
             stdout=out,
             stderr=StringIO(),
@@ -507,9 +480,7 @@ class GeoFromHierarchyTest(TenantWorkspaceMixin, TestCase):
         tenant = self.make_workspace("acme", with_hierarchy=True)
         _attribute, boxes = self.attach_bboxes(tenant)
         self.seed(tenant, "-r", 2)
-        for row in FormData.objects.filter(
-            form__tenant=tenant, parent__isnull=False
-        ):
+        for row in FormData.objects.filter(form__tenant=tenant, parent__isnull=False):
             self.assertEqual(row.geo, row.parent.geo)
 
     def test_pins_are_not_all_identical(self):
@@ -518,10 +489,7 @@ class GeoFromHierarchyTest(TenantWorkspaceMixin, TestCase):
         tenant = self.make_workspace("acme", with_hierarchy=True)
         self.attach_bboxes(tenant)
         self.seed(tenant, "-r", 6)
-        pins = {
-            tuple(row.geo)
-            for row in FormData.objects.filter(form__tenant=tenant)
-        }
+        pins = {tuple(row.geo) for row in FormData.objects.filter(form__tenant=tenant)}
         self.assertGreater(len(pins), 1)
 
     def test_ancestor_box_is_used_when_the_leaf_has_none(self):
@@ -529,15 +497,19 @@ class GeoFromHierarchyTest(TenantWorkspaceMixin, TestCase):
         # workspace that later gains a tier has targets below the boxes.
         tenant = self.make_workspace("acme", with_hierarchy=True)
         attribute = get_bbox_attribute(tenant, create=True)
-        deepest = Administration.objects.filter(
-            tenant=tenant, parent__isnull=False
-        ).order_by("-level__level").first().level.level
+        deepest = (
+            Administration.objects.filter(tenant=tenant, parent__isnull=False)
+            .order_by("-level__level")
+            .first()
+            .level.level
+        )
         raw = "170.0,-18.0,170.5,-17.5"
         for unit in Administration.objects.filter(
             tenant=tenant, parent__isnull=False
         ).exclude(level__level=deepest):
             AdministrationAttributeValue.objects.create(
-                administration=unit, attribute=attribute,
+                administration=unit,
+                attribute=attribute,
                 value={"value": raw},
             )
         self.seed(tenant, "-r", 2)
@@ -555,41 +527,31 @@ class GeoFromHierarchyTest(TenantWorkspaceMixin, TestCase):
         tenant = self.make_workspace("acme", with_hierarchy=True)
         attribute = get_bbox_attribute(tenant, create=True)
         units = list(
-            Administration.objects.filter(
-                tenant=tenant, parent__isnull=False
-            ).order_by("level__level")
+            Administration.objects.filter(tenant=tenant, parent__isnull=False).order_by(
+                "level__level"
+            )
         )
         for unit in units:
-            raw = (
-                "not a box" if unit is units[-1]
-                else "170.0,-18.0,170.5,-17.5"
-            )
+            raw = "not a box" if unit is units[-1] else "170.0,-18.0,170.5,-17.5"
             AdministrationAttributeValue.objects.create(
-                administration=unit, attribute=attribute,
+                administration=unit,
+                attribute=attribute,
                 value={"value": raw},
             )
         self.seed(tenant, "-r", 2)
-        self.assertTrue(
-            FormData.objects.filter(form__tenant=tenant).exists()
-        )
+        self.assertTrue(FormData.objects.filter(form__tenant=tenant).exists())
 
     def test_seeding_without_any_box_is_refused(self):
         tenant = self.make_workspace("acme", with_hierarchy=True)
-        with self.assertRaisesMessage(
-            CommandError, BBOX_ATTRIBUTE_NAME
-        ):
+        with self.assertRaisesMessage(CommandError, BBOX_ATTRIBUTE_NAME):
             self.seed(tenant, "-r", 2)
-        self.assertFalse(
-            FormData.objects.filter(form__tenant=tenant).exists()
-        )
+        self.assertFalse(FormData.objects.filter(form__tenant=tenant).exists())
 
     def test_workspace_with_only_a_root_is_refused(self):
         # This is where ensure_hierarchy used to invent a throwaway tree.
         # It could only ever produce datapoints without coordinates.
         tenant = self.make_workspace("acme")
-        with self.assertRaisesMessage(
-            CommandError, "administration_csv_seeder"
-        ):
+        with self.assertRaisesMessage(CommandError, "administration_csv_seeder"):
             self.seed(tenant, "-r", 2)
 
     def test_clean_keeps_the_boxes(self):
@@ -600,9 +562,7 @@ class GeoFromHierarchyTest(TenantWorkspaceMixin, TestCase):
         before = AdministrationAttributeValue.objects.count()
         self.seed(tenant, "-r", 2)
         self.seed(tenant, "--clean=true")
-        self.assertEqual(
-            AdministrationAttributeValue.objects.count(), before
-        )
+        self.assertEqual(AdministrationAttributeValue.objects.count(), before)
         self.assertIsNotNone(get_bbox_attribute(tenant))
 
     def test_clean_keeps_a_real_hierarchy(self):
@@ -611,9 +571,7 @@ class GeoFromHierarchyTest(TenantWorkspaceMixin, TestCase):
         before = Administration.objects.filter(tenant=tenant).count()
         self.seed(tenant, "-r", 2)
         self.seed(tenant, "--clean=true")
-        self.assertEqual(
-            Administration.objects.filter(tenant=tenant).count(), before
-        )
+        self.assertEqual(Administration.objects.filter(tenant=tenant).count(), before)
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True, DEBUG=True)
@@ -626,18 +584,16 @@ class CleanTenantScopeTest(TenantWorkspaceMixin, TestCase):
         would silently move the first tenant's data.
         """
         tenant = Tenant.objects.create(subdomain=subdomain)
-        level = Levels.objects.create(
-            name="National", level=0, tenant=tenant
-        )
+        level = Levels.objects.create(name="National", level=0, tenant=tenant)
         root = Administration.objects.create(
             parent=None, level=level, name=subdomain, tenant=tenant
         )
         # A child tier, because datapoints only ever attach below the root.
-        child_level = Levels.objects.create(
-            name="Province", level=1, tenant=tenant
-        )
+        child_level = Levels.objects.create(name="Province", level=1, tenant=tenant)
         Administration.objects.create(
-            parent=root, level=child_level, name=f"{subdomain} province",
+            parent=root,
+            level=child_level,
+            name=f"{subdomain} province",
             tenant=tenant,
         )
         role = Role.objects.create(
@@ -668,9 +624,5 @@ class CleanTenantScopeTest(TenantWorkspaceMixin, TestCase):
 
         # Cleaning acme must not touch beta's rows.
         self.seed(acme, "--clean=true")
-        self.assertEqual(
-            FormData.objects.filter(form__tenant=beta).count(), beta_rows
-        )
-        self.assertEqual(
-            FormData.objects.filter(form__tenant=acme).count(), 0
-        )
+        self.assertEqual(FormData.objects.filter(form__tenant=beta).count(), beta_rows)
+        self.assertEqual(FormData.objects.filter(form__tenant=acme).count(), 0)

@@ -66,17 +66,23 @@ class FilterQuestionsConfigTestCase(GlobalFilterTestMixin, APITestCase):
     def test_option_questions_of_the_family_are_accepted(self):
         # "Is the infrastructure operational?" and "What is the water
         # source?": both option questions on water point forms.
-        self.assertIsNone(self.check([
-            {"form": self.CHECK_ID, "name": "infrastructure_status"},
-            {"form": self.REG_ID, "name": "water_source"},
-        ]))
+        self.assertIsNone(
+            self.check(
+                [
+                    {"form": self.CHECK_ID, "name": "infrastructure_status"},
+                    {"form": self.REG_ID, "name": "water_source"},
+                ]
+            )
+        )
 
     def test_dashboard_without_filter_questions_still_saves(self):
-        self.assertIsNone(validate_dashboard_payload(
-            {"name": "Water Points", "widgets": [], "default_filters": {}},
-            self.user,
-            dashboard=self.dashboard,
-        ))
+        self.assertIsNone(
+            validate_dashboard_payload(
+                {"name": "Water Points", "widgets": [], "default_filters": {}},
+                self.user,
+                dashboard=self.dashboard,
+            )
+        )
 
     def test_school_question_is_refused(self):
         # "Does the school have a toilet?" belongs to another family.
@@ -123,7 +129,10 @@ class FilterQuestionsConfigTestCase(GlobalFilterTestMixin, APITestCase):
     def test_a_name_with_a_colon_is_refused(self):
         # The grammar splits on `:`; such a name could not be sent back.
         self._question(
-            self.check_form, 700304, "pump:status", "Pump status",
+            self.check_form,
+            700304,
+            "pump:status",
+            "Pump status",
             [(OPERATIONAL, "Operational"), (BROKEN, "Broken")],
         )
         self.assert_refused([{"form": self.CHECK_ID, "name": "pump:status"}])
@@ -139,13 +148,12 @@ class FilterQuestionsConfigTestCase(GlobalFilterTestMixin, APITestCase):
             ],
         }
         self.dashboard.save()
-        entry = build_snapshot(self.dashboard)["default_filters"][
-            "questions"
-        ][0]
+        entry = build_snapshot(self.dashboard)["default_filters"]["questions"][0]
         self.assertEqual(entry["form"], self.CHECK_ID)
         self.assertEqual(entry["name"], "infrastructure_status")
         self.assertEqual(
-            entry.get("label"), "Is the infrastructure operational?",
+            entry.get("label"),
+            "Is the infrastructure operational?",
         )
         self.assertEqual(
             entry.get("options"),
@@ -166,7 +174,9 @@ class FilterQuestionsConfigTestCase(GlobalFilterTestMixin, APITestCase):
         #   stormy   Stormy       -            Stormy
         # On the check form alone, only the check form's options.
         self._question(
-            self.visit_form, 700205, "weather",
+            self.visit_form,
+            700205,
+            "weather",
             "What is the weather during the visit?",
             [(FINE, "Clear sky"), (RAINY, "Rainy"), ("stormy", "Stormy")],
         )
@@ -177,11 +187,10 @@ class FilterQuestionsConfigTestCase(GlobalFilterTestMixin, APITestCase):
             ],
         }
         self.dashboard.save()
-        family, check = build_snapshot(self.dashboard)["default_filters"][
-            "questions"
-        ]
+        family, check = build_snapshot(self.dashboard)["default_filters"]["questions"]
         self.assertEqual(
-            family.get("label"), "What is the weather during the visit?",
+            family.get("label"),
+            "What is the weather during the visit?",
         )
         self.assertEqual(
             family.get("options"),
@@ -192,7 +201,8 @@ class FilterQuestionsConfigTestCase(GlobalFilterTestMixin, APITestCase):
             ],
         )
         self.assertEqual(
-            check.get("label"), "What is the weather during the check?",
+            check.get("label"),
+            "What is the weather during the check?",
         )
         self.assertEqual(
             check.get("options"),
@@ -214,23 +224,31 @@ class FilterQuestionsConfigTestCase(GlobalFilterTestMixin, APITestCase):
             "widgets": [],
         }
         allowed = allowlist_from(self.dashboard)
-        self.assertTrue(allowed.permits_filter(
-            self.CHECK_ID, "infrastructure_status",
-        ))
+        self.assertTrue(
+            allowed.permits_filter(
+                self.CHECK_ID,
+                "infrastructure_status",
+            )
+        )
         self.assertFalse(allowed.permits_filter(self.CHECK_ID, "weather"))
         # The same name on another form is another filter (D-20).
-        self.assertFalse(allowed.permits_filter(
-            self.REG_ID, "infrastructure_status",
-        ))
+        self.assertFalse(
+            allowed.permits_filter(
+                self.REG_ID,
+                "infrastructure_status",
+            )
+        )
 
     def test_malformed_filter_entries_narrow_the_allowlist(self):
         self.dashboard.published_config = {
-            "default_filters": {"questions": [
-                "junk",
-                {"form": "abc", "name": "infrastructure_status"},
-                {"form": self.CHECK_ID, "name": 5},
-                {"form": self.CHECK_ID, "name": "infrastructure_status"},
-            ]},
+            "default_filters": {
+                "questions": [
+                    "junk",
+                    {"form": "abc", "name": "infrastructure_status"},
+                    {"form": self.CHECK_ID, "name": 5},
+                    {"form": self.CHECK_ID, "name": "infrastructure_status"},
+                ]
+            },
             "widgets": [],
         }
         self.assertEqual(
@@ -285,34 +303,41 @@ class PublicViewerFilterTestCase(GlobalFilterTestMixin, APITestCase):
             is_public=True,
             published_config={
                 "default_filters": {
-                    "questions": [{
-                        "form": self.CHECK_ID,
-                        "name": "infrastructure_status",
-                    }],
+                    "questions": [
+                        {
+                            "form": self.CHECK_ID,
+                            "name": "infrastructure_status",
+                        }
+                    ],
                 },
-                "widgets": [{
-                    "id": 1,
-                    "order": 1,
-                    "type": "bar",
-                    "col_span": 12,
-                    "title": "Sample taken",
-                    "color": None,
-                    "form": self.VISIT_ID,
-                    "question": self.Q_SAMPLE,
-                    "config": {"group_by": "option"},
-                }],
+                "widgets": [
+                    {
+                        "id": 1,
+                        "order": 1,
+                        "type": "bar",
+                        "col_span": 12,
+                        "title": "Sample taken",
+                        "color": None,
+                        "form": self.VISIT_ID,
+                        "question": self.Q_SAMPLE,
+                        "config": {"group_by": "option"},
+                    }
+                ],
             },
         )
         self.client.credentials()
 
     def sample_chart(self, global_criteria):
-        return self.client.get(self.VALUES_URL, {
-            "form_id": self.VISIT_ID,
-            "question_id": self.Q_SAMPLE,
-            "group_by": "option",
-            "dashboard_slug": "water-points",
-            "global_criteria": global_criteria,
-        })
+        return self.client.get(
+            self.VALUES_URL,
+            {
+                "form_id": self.VISIT_ID,
+                "question_id": self.Q_SAMPLE,
+                "group_by": "option",
+                "dashboard_slug": "water-points",
+                "global_criteria": global_criteria,
+            },
+        )
 
     def test_filtering_out_non_operational_works_for_the_public(self):
         # Yes (latest visit) was 8: sites 1-3 and 5-9. Broken 5 and 6
@@ -330,9 +355,13 @@ class PublicViewerFilterTestCase(GlobalFilterTestMixin, APITestCase):
     def test_the_same_name_at_another_scope_is_refused(self):
         # D-20: the bar offers the status on the check form. The family
         # scope of the same name is another filter, not offered.
-        response = self.sample_chart(self.filter_out_on(
-            self.REG_ID, "infrastructure_status", BROKEN,
-        ))
+        response = self.sample_chart(
+            self.filter_out_on(
+                self.REG_ID,
+                "infrastructure_status",
+                BROKEN,
+            )
+        )
         self.assertEqual(response.status_code, 404, response.content)
 
     def test_a_widget_question_cannot_be_used_as_a_filter(self):
@@ -347,13 +376,16 @@ class PublicViewerFilterTestCase(GlobalFilterTestMixin, APITestCase):
         # `global_criteria[0]=...`, which check_ids never saw. Nothing reads
         # that key now, so it cannot sneak in an unlisted question: the
         # chart is exactly the unfiltered one (Yes 8).
-        response = self.client.get(self.VALUES_URL, {
-            "form_id": self.VISIT_ID,
-            "question_id": self.Q_SAMPLE,
-            "group_by": "option",
-            "dashboard_slug": "water-points",
-            "global_criteria[0]": self.filter_out(self.Q_WEATHER, FINE)[0],
-        })
+        response = self.client.get(
+            self.VALUES_URL,
+            {
+                "form_id": self.VISIT_ID,
+                "question_id": self.Q_SAMPLE,
+                "group_by": "option",
+                "dashboard_slug": "water-points",
+                "global_criteria[0]": self.filter_out(self.Q_WEATHER, FINE)[0],
+            },
+        )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["data"][0]["value"], 8)
 
@@ -361,11 +393,14 @@ class PublicViewerFilterTestCase(GlobalFilterTestMixin, APITestCase):
         # Review finding (MEDIUM): parsing used to run in the serializer,
         # before scoping, and answered "not in this form family" for any
         # form id. Now the form is refused first.
-        response = self.client.get(self.VALUES_URL, {
-            "form_id": self.SCHOOL_ID,
-            "dashboard_slug": "water-points",
-            "global_criteria": self.filter_out(self.Q_STATUS, BROKEN),
-        })
+        response = self.client.get(
+            self.VALUES_URL,
+            {
+                "form_id": self.SCHOOL_ID,
+                "dashboard_slug": "water-points",
+                "global_criteria": self.filter_out(self.Q_STATUS, BROKEN),
+            },
+        )
         self.assertEqual(response.status_code, 404, response.content)
 
 
@@ -388,10 +423,12 @@ class DeletedFilterQuestionTestCase(GlobalFilterTestMixin, APITestCase):
             created_by=self.user,
             status=DashboardStatus.published,
             published_config={
-                "default_filters": {"questions": [
-                    {"form": self.CHECK_ID, "name": "infrastructure_status"},
-                    {"form": self.REG_ID, "name": "water_source"},
-                ]},
+                "default_filters": {
+                    "questions": [
+                        {"form": self.CHECK_ID, "name": "infrastructure_status"},
+                        {"form": self.REG_ID, "name": "water_source"},
+                    ]
+                },
                 "widgets": [],
             },
         )
@@ -399,10 +436,7 @@ class DeletedFilterQuestionTestCase(GlobalFilterTestMixin, APITestCase):
         def offered():
             response = self.client.get("/api/v1/dashboards/water-points")
             self.assertEqual(response.status_code, 200, response.content)
-            return [
-                q["name"]
-                for q in response.json()["default_filters"]["questions"]
-            ]
+            return [q["name"] for q in response.json()["default_filters"]["questions"]]
 
         self.assertEqual(offered(), ["infrastructure_status", "water_source"])
         Questions.objects.filter(pk=self.Q_STATUS).delete()
@@ -419,9 +453,11 @@ class DeletedFilterQuestionTestCase(GlobalFilterTestMixin, APITestCase):
             created_by=self.user,
             status=DashboardStatus.published,
             published_config={
-                "default_filters": {"questions": [
-                    {"form": self.REG_ID, "name": "weather"},
-                ]},
+                "default_filters": {
+                    "questions": [
+                        {"form": self.REG_ID, "name": "weather"},
+                    ]
+                },
                 "widgets": [],
             },
         )
@@ -432,7 +468,8 @@ class DeletedFilterQuestionTestCase(GlobalFilterTestMixin, APITestCase):
             return response.json()["default_filters"]["questions"]
 
         self.assertEqual(
-            offered(), [{"form": self.REG_ID, "name": "weather"}],
+            offered(),
+            [{"form": self.REG_ID, "name": "weather"}],
         )
         Forms.objects.filter(pk=self.CHECK_ID).delete()
         self.assertEqual(offered(), [])
@@ -447,9 +484,11 @@ class DeletedFilterQuestionTestCase(GlobalFilterTestMixin, APITestCase):
             created_by=self.user,
             status=DashboardStatus.published,
             published_config={
-                "default_filters": {"questions": [
-                    {"form": self.CHECK_ID, "name": "infrastructure_status"},
-                ]},
+                "default_filters": {
+                    "questions": [
+                        {"form": self.CHECK_ID, "name": "infrastructure_status"},
+                    ]
+                },
                 "widgets": [],
             },
         )
@@ -457,5 +496,6 @@ class DeletedFilterQuestionTestCase(GlobalFilterTestMixin, APITestCase):
         response = self.client.get("/api/v1/dashboards/water-points")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
-            response.json()["default_filters"]["questions"], [],
+            response.json()["default_filters"]["questions"],
+            [],
         )

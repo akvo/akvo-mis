@@ -37,10 +37,7 @@ const Settings = () => {
                 ]}
               />
             </Row>
-            <DescriptionPanel
-              description={text.settingsDescriptionPanel}
-              title={text.settings}
-            />
+            <DescriptionPanel description={text.settingsDescriptionPanel} title={text.settings} />
           </div>
           <div style={{ padding: 24 }}>
             <div className="setting-list">

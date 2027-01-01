@@ -1,13 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import {
-  Table,
-  ConfigProvider,
-  Empty,
-  Button,
-  Space,
-  Popover,
-  List,
-} from "antd";
+import { Table, ConfigProvider, Empty, Button, Space, Popover, List } from "antd";
 import {
   LoadingOutlined,
   DownloadOutlined,
@@ -105,9 +97,7 @@ const DownloadTable = ({ type = "download" }) => {
             if (["done", "failed"].includes(res?.data?.status)) {
               setDataset((ds) =>
                 ds.map((d) =>
-                  d.task_id === pending?.[0]?.task_id
-                    ? { ...d, status: res.data.status }
-                    : d
+                  d.task_id === pending?.[0]?.task_id ? { ...d, status: res.data.status } : d
                 )
               );
             }
@@ -160,9 +150,7 @@ const DownloadTable = ({ type = "download" }) => {
       dataIndex: "type",
       render: (value, { attributes }) => {
         const downloadType = attributes?.length ? value : "download_excel";
-        return (
-          <DownloadIcon type={downloadType} style={{ fontSize: "20px" }} />
-        );
+        return <DownloadIcon type={downloadType} style={{ fontSize: "20px" }} />;
       },
       width: 40,
     },
@@ -219,9 +207,7 @@ const DownloadTable = ({ type = "download" }) => {
                   renderItem={(x, i) => (
                     <List.Item key={`popover-tag-${i}`}>
                       {x?.form_id ? (
-                        <Link
-                          to={`/control-center/data/${x?.form_id}/monitoring/${x?.id}`}
-                        >
+                        <Link to={`/control-center/data/${x?.form_id}/monitoring/${x?.id}`}>
                           {x?.name}
                         </Link>
                       ) : (
@@ -235,14 +221,8 @@ const DownloadTable = ({ type = "download" }) => {
               title={text.moreItems}
               trigger="click"
             >
-              <span
-                className="download-filter"
-                style={{ cursor: "pointer", color: "#1890ff" }}
-              >
-                {text.moreCount.replace(
-                  "{{count}}",
-                  row.attributes.length - MAX_ITEMS
-                )}
+              <span className="download-filter" style={{ cursor: "pointer", color: "#1890ff" }}>
+                {text.moreCount.replace("{{count}}", row.attributes.length - MAX_ITEMS)}
               </span>
             </Popover>
           )}
@@ -254,9 +234,7 @@ const DownloadTable = ({ type = "download" }) => {
     },
     {
       dataIndex: "date",
-      render: (row) => (
-        <span>{row ? row : moment().format("MMMM DD, YYYY hh:mm A")}</span>
-      ),
+      render: (row) => <span>{row ? row : moment().format("MMMM DD, YYYY hh:mm A")}</span>,
     },
     {
       render: (row) => (

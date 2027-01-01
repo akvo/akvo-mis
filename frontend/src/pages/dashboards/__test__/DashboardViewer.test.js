@@ -96,15 +96,9 @@ describe("loading a published dashboard", () => {
 
     await waitFor(() => expect(screen.getByTestId("grid")).toBeInTheDocument());
 
-    expect(dashboardApi.getPublished).toHaveBeenCalledWith(
-      "water-points-overview"
-    );
-    expect(screen.getAllByText("Water Points Overview").length).toBeGreaterThan(
-      0
-    );
-    expect(
-      screen.getByText(/Operational status across all registered sites/)
-    ).toBeInTheDocument();
+    expect(dashboardApi.getPublished).toHaveBeenCalledWith("water-points-overview");
+    expect(screen.getAllByText("Water Points Overview").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Operational status across all registered sites/)).toBeInTheDocument();
 
     const grid = screen.getByTestId("grid");
     expect(grid).toHaveAttribute("data-widget-count", "2");
@@ -114,10 +108,7 @@ describe("loading a published dashboard", () => {
     // The slug from the route, passed straight through: every widget
     // request needs it so the anonymous-caller endpoints (Tasks 7, 8, 10)
     // can tell what an unauthenticated reader may ask about.
-    expect(grid).toHaveAttribute(
-      "data-dashboard-slug",
-      "water-points-overview"
-    );
+    expect(grid).toHaveAttribute("data-dashboard-slug", "water-points-overview");
   });
 
   test("passes default_filters and root_administration_id through to the filter bar", async () => {
@@ -126,15 +117,10 @@ describe("loading a published dashboard", () => {
     });
     renderViewer();
 
-    await waitFor(() =>
-      expect(screen.getByTestId("filters")).toBeInTheDocument()
-    );
+    await waitFor(() => expect(screen.getByTestId("filters")).toBeInTheDocument());
     expect(screen.getByTestId("filters")).toHaveAttribute("data-date", "true");
     expect(screen.getByTestId("filters")).toHaveAttribute("data-adm", "true");
-    expect(screen.getByTestId("filters")).toHaveAttribute(
-      "data-root-adm",
-      "101"
-    );
+    expect(screen.getByTestId("filters")).toHaveAttribute("data-root-adm", "101");
   });
 
   test("the published viewer shows no Preview badge", async () => {
@@ -149,28 +135,21 @@ describe("loading a published dashboard", () => {
 });
 
 describe("not found", () => {
-  test.each([[404], [500]])(
-    "a %s renders one not-found screen",
-    async (code) => {
-      dashboardApi.getPublished.mockRejectedValue({
-        response: { status: code },
-      });
-      renderViewer();
+  test.each([[404], [500]])("a %s renders one not-found screen", async (code) => {
+    dashboardApi.getPublished.mockRejectedValue({
+      response: { status: code },
+    });
+    renderViewer();
 
-      // Asserted against the copy itself, not a transcription of it: the
-      // literal /dashboard not found/i outlived the text it was quoting
-      // when #362 reworded the screen, and failed for a wording change
-      // rather than for a behaviour change.
-      await waitFor(() =>
-        expect(
-          screen.getByText(uiText.en.dashboardNotFound)
-        ).toBeInTheDocument()
-      );
-      // Unpublished, deleted and another tenant's are indistinguishable by
-      // design, so the screen does not speculate about which.
-      expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
-    }
-  );
+    // Asserted against the copy itself, not a transcription of it: the
+    // literal /dashboard not found/i outlived the text it was quoting
+    // when #362 reworded the screen, and failed for a wording change
+    // rather than for a behaviour change.
+    await waitFor(() => expect(screen.getByText(uiText.en.dashboardNotFound)).toBeInTheDocument());
+    // Unpublished, deleted and another tenant's are indistinguishable by
+    // design, so the screen does not speculate about which.
+    expect(screen.queryByTestId("grid")).not.toBeInTheDocument();
+  });
 });
 
 describe("the top bar is a back button and nothing else", () => {
@@ -184,9 +163,7 @@ describe("the top bar is a back button and nothing else", () => {
     renderViewer();
 
     await waitFor(() => expect(screen.getByTestId("grid")).toBeInTheDocument());
-    expect(
-      screen.queryByRole("button", { name: /edit/i })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
   });
 
   test("back returns to wherever the visitor came from", async () => {
@@ -210,9 +187,7 @@ describe("the top bar is a back button and nothing else", () => {
     renderViewer();
 
     await waitFor(() => expect(screen.getByTestId("grid")).toBeInTheDocument());
-    expect(
-      screen.queryByRole("button", { name: /back/i })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
   });
 
   test("a signed-in visitor sees the back control", async () => {
@@ -283,9 +258,7 @@ describe("the content column is a flex context only for an embed", () => {
     const { container } = renderViewer("regional-sales");
 
     await screen.findByTitle("Regional Sales");
-    expect(
-      container.querySelector(".dashboard-view-content-embed")
-    ).not.toBeNull();
+    expect(container.querySelector(".dashboard-view-content-embed")).not.toBeNull();
   });
 
   it("leaves the widgets branch unmarked", async () => {
@@ -321,9 +294,7 @@ describe("exporting the dashboard", () => {
     renderViewer("regional-sales");
 
     await screen.findByTitle("Regional Sales");
-    expect(
-      screen.queryByRole("button", { name: /export/i })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /export/i })).not.toBeInTheDocument();
   });
 
   test("a payload with no kind still offers Export", async () => {

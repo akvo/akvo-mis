@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import PendingAnswers from "../PendingAnswers";
 import { api, store } from "../../lib";
@@ -55,8 +49,7 @@ const type = (from, to) => {
   fireEvent.click(screen.getByText(from));
   fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
 };
-const saveCell = () =>
-  fireEvent.click(screen.getByRole("button", { name: /^save Save$/ }));
+const saveCell = () => fireEvent.click(screen.getByRole("button", { name: /^save Save$/ }));
 const saveAll = () => screen.getByRole("button", { name: "Save Edits" });
 
 describe("PendingAnswers", () => {
@@ -81,14 +74,11 @@ describe("PendingAnswers", () => {
     });
     fireEvent.click(saveAll());
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith(
-        "form-pending-data/10?pending_data_id=5",
-        [{ question: 1, index: 1, value: "fixed" }]
-      )
+      expect(api.put).toHaveBeenCalledWith("form-pending-data/10?pending_data_id=5", [
+        { question: 1, index: 1, value: "fixed" },
+      ])
     );
-    await waitFor(() =>
-      expect(onEditedChange).toHaveBeenLastCalledWith(5, false)
-    );
+    await waitFor(() => expect(onEditedChange).toHaveBeenLastCalledWith(5, false));
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
@@ -123,9 +113,7 @@ describe("PendingAnswers", () => {
   test("says so when the answers cannot be loaded", async () => {
     api.get.mockRejectedValue(new Error("down"));
     render(<PendingAnswers record={{ id: 5, form: 10 }} editable />);
-    expect(
-      await screen.findByText("The answers could not be loaded.")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("The answers could not be loaded.")).toBeInTheDocument();
   });
 
   test("tries again after the answers could not be loaded", async () => {
@@ -170,9 +158,7 @@ describe("PendingAnswers", () => {
     const onEditedChange = jest.fn();
     const props = { record: { id: 5, form: 10 }, editable: true, drafts };
     api.get.mockRejectedValue(new Error("down"));
-    const { unmount } = render(
-      <PendingAnswers {...props} onEditedChange={onEditedChange} />
-    );
+    const { unmount } = render(<PendingAnswers {...props} onEditedChange={onEditedChange} />);
     expect(onEditedChange).toHaveBeenLastCalledWith(5, true);
     await screen.findByText("The answers could not be loaded.");
     expect(onEditedChange).toHaveBeenLastCalledWith(5, true);
@@ -191,10 +177,7 @@ describe("PendingAnswers", () => {
     expect(onLoadedChange).toHaveBeenLastCalledWith(5, true);
     api.get.mockRejectedValue(new Error("down"));
     rerender(
-      <PendingAnswers
-        record={{ ...record, version: "2" }}
-        onLoadedChange={onLoadedChange}
-      />
+      <PendingAnswers record={{ ...record, version: "2" }} onLoadedChange={onLoadedChange} />
     );
     expect(onLoadedChange).toHaveBeenLastCalledWith(5, false);
     await screen.findByText("The answers could not be loaded.");
@@ -242,16 +225,12 @@ describe("PendingAnswers", () => {
       data: [...answers, { question: 99, index: 0, value: "lost" }],
     });
     await setup();
-    expect(
-      screen.getByText(/1 answer\(s\) cannot be shown/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/1 answer\(s\) cannot be shown/)).toBeInTheDocument();
   });
 
   test("says so when the form is not published", async () => {
     render(<PendingAnswers record={{ id: 5, form: 77 }} editable />);
-    expect(
-      await screen.findByText(/This form is not published/)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/This form is not published/)).toBeInTheDocument();
   });
 
   test("compares an uploaded edit with its original", async () => {

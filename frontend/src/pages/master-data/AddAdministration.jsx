@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Button,
-  Col,
-  Divider,
-  Form,
-  Input,
-  Modal,
-  Row,
-  Select,
-  Space,
-} from "antd";
+import { Button, Col, Divider, Form, Input, Modal, Row, Select, Space } from "antd";
 import {
   AdministrationDropdown,
   Breadcrumbs,
@@ -97,9 +87,7 @@ const AddAdministration = () => {
           const { id: attrId, aggregate, ...fieldValue } = attr;
           const attributeValue = aggregate?.[0]
             ? Object.fromEntries(
-                Object.entries(aggregate[0]).filter(
-                  (entries) => entries?.[1] !== null
-                )
+                Object.entries(aggregate[0]).filter((entries) => entries?.[1] !== null)
               )
             : Object.values(fieldValue)?.[0] || null;
           return {
@@ -176,14 +164,10 @@ const AddAdministration = () => {
     try {
       const { data: _attributes } = await api.get("/administration-attributes");
       const attrFields = _attributes.map((attr) => {
-        const findValue = initialValues?.attributes?.find(
-          (a) => a?.attribute === attr?.id
-        );
+        const findValue = initialValues?.attributes?.find((a) => a?.attribute === attr?.id);
         if (attr.type === "aggregate") {
           const initAggregation = attr?.options?.reduce((acc, currentValue) => {
-            acc[currentValue] = id
-              ? findValue?.value?.[currentValue] || null
-              : null;
+            acc[currentValue] = id ? findValue?.value?.[currentValue] || null : null;
             return acc;
           }, {});
           return {
@@ -198,13 +182,9 @@ const AddAdministration = () => {
         };
       });
       setAttributes(_attributes);
-      const { data: findParent } = await api.get(
-        `administration/${initialValues?.parent?.id}`
-      );
+      const { data: findParent } = await api.get(`administration/${initialValues?.parent?.id}`);
       if (findParent && id) {
-        const findLevel = admLevels.find(
-          (l) => l?.level === findParent.level + 1
-        );
+        const findLevel = admLevels.find((l) => l?.level === findParent.level + 1);
         setLevel(findLevel?.id);
         const ancestors = await Promise.all(
           (findParent?.path?.split(".") ?? [])
@@ -223,9 +203,7 @@ const AddAdministration = () => {
             };
           });
         });
-        const level_id = levelIDs?.includes(findLevel?.id)
-          ? findLevel.id
-          : null;
+        const level_id = levelIDs?.includes(findLevel?.id) ? findLevel.id : null;
         form.setFieldsValue({
           ...initialValues,
           level_id,
@@ -352,20 +330,11 @@ const AddAdministration = () => {
             <Row className="form-row" justify="center" align="middle">
               <Col span={18} offset={6}>
                 <Space direction="horizontal">
-                  <Button
-                    type="primary"
-                    shape="round"
-                    htmlType="submit"
-                    loading={submitting}
-                  >
+                  <Button type="primary" shape="round" htmlType="submit" loading={submitting}>
                     {text.saveButton}
                   </Button>
                   {id && (
-                    <Button
-                      type="danger"
-                      shape="round"
-                      onClick={handleOnDelete}
-                    >
+                    <Button type="danger" shape="round" onClick={handleOnDelete}>
                       {text.deleteText}
                     </Button>
                   )}

@@ -70,13 +70,11 @@ class ManageFormVersionDetailTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def _create_form(self, payload=None):
         res = self.client.post(
@@ -174,9 +172,7 @@ class ManageFormVersionDetailTestCase(TestCase):
             **self.header,
         )
 
-        pvs = FormPublishedVersion.objects.filter(
-            form_id=form_id
-        ).order_by("version")
+        pvs = FormPublishedVersion.objects.filter(form_id=form_id).order_by("version")
         self.assertEqual(pvs.count(), 2)
         pv_v1 = pvs.first()
         pv_v2 = pvs.last()
@@ -249,21 +245,15 @@ class ManageFormVersionDetailTestCase(TestCase):
         self._publish_form(form_id)
 
         pvs = list(
-            FormPublishedVersion.objects.filter(
-                form_id=form_id
-            ).order_by("version")
+            FormPublishedVersion.objects.filter(form_id=form_id).order_by("version")
         )
         self.assertEqual(len(pvs), 2)
 
-        res_v1 = self.client.get(
-            self._url(form_id, pvs[0].id), **self.header
-        )
+        res_v1 = self.client.get(self._url(form_id, pvs[0].id), **self.header)
         self.assertEqual(res_v1.status_code, 200)
         self.assertEqual(res_v1.json()["version"], 1)
 
-        res_v2 = self.client.get(
-            self._url(form_id, pvs[1].id), **self.header
-        )
+        res_v2 = self.client.get(self._url(form_id, pvs[1].id), **self.header)
         self.assertEqual(res_v2.status_code, 200)
         self.assertEqual(res_v2.json()["version"], 2)
 
@@ -290,7 +280,7 @@ class ActivateSequenceSyncTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         res = self.client.post(
@@ -298,9 +288,7 @@ class ActivateSequenceSyncTestCase(TestCase):
             {"email": "admin@akvo.org", "password": "Test105*"},
             content_type="application/json",
         )
-        self.header = {
-            "HTTP_AUTHORIZATION": f"Bearer {res.json().get('token')}"
-        }
+        self.header = {"HTTP_AUTHORIZATION": f"Bearer {res.json().get('token')}"}
 
     def _create_and_publish(self):
         form_res = self.client.post(
@@ -339,8 +327,7 @@ class ActivateSequenceSyncTestCase(TestCase):
         real_q_id = Questions.objects.filter(form_id=form_id).first().id
         with connection.cursor() as cur:
             cur.execute(
-                "SELECT setval("
-                "pg_get_serial_sequence('question', 'id'), %s)",
+                "SELECT setval(pg_get_serial_sequence('question', 'id'), %s)",
                 [real_q_id - 1],
             )
 
@@ -352,9 +339,7 @@ class ActivateSequenceSyncTestCase(TestCase):
 
         self.assertEqual(res.status_code, 200)
         q_names = {
-            q["name"]
-            for g in res.json()["question_group"]
-            for q in g["question"]
+            q["name"] for g in res.json()["question_group"] for q in g["question"]
         }
         self.assertIn("question_one", q_names)
 
@@ -371,15 +356,16 @@ class ActivateSequenceSyncTestCase(TestCase):
 
         # Use objects_with_deleted to capture the true max PK including
         # any soft-deleted rows, so the baseline is the absolute ceiling.
-        max_id_before = Questions.objects_with_deleted.order_by(
-            "-id"
-        ).values_list("id", flat=True).first()
+        max_id_before = (
+            Questions.objects_with_deleted.order_by("-id")
+            .values_list("id", flat=True)
+            .first()
+        )
 
         real_q_id = Questions.objects.filter(form_id=form_id).first().id
         with connection.cursor() as cur:
             cur.execute(
-                "SELECT setval("
-                "pg_get_serial_sequence('question', 'id'), %s)",
+                "SELECT setval(pg_get_serial_sequence('question', 'id'), %s)",
                 [real_q_id - 1],
             )
 
@@ -390,8 +376,6 @@ class ActivateSequenceSyncTestCase(TestCase):
         )
         self.assertEqual(res.status_code, 200)
 
-        new_q = Questions.objects.filter(
-            form_id=form_id, name="question_one"
-        ).first()
+        new_q = Questions.objects.filter(form_id=form_id, name="question_one").first()
         self.assertIsNotNone(new_q)
         self.assertGreater(new_q.id, max_id_before)

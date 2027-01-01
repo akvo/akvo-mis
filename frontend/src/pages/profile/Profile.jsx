@@ -49,9 +49,7 @@ const Profile = () => {
 
   const fetchUserAdmin = useCallback(async () => {
     try {
-      const { data: _userAdm } = await api.get(
-        `administration/${authUser.administration.id}`
-      );
+      const { data: _userAdm } = await api.get(`administration/${authUser.administration.id}`);
       setUserAdminstration(_userAdm);
     } catch (error) {
       console.error(error);
@@ -62,9 +60,7 @@ const Profile = () => {
     fetchUserAdmin();
   }, [fetchUserAdmin]);
 
-  const fullAdministrationName = userAdminstration?.full_name
-    ?.split("|")
-    .join(" - ");
+  const fullAdministrationName = userAdminstration?.full_name?.split("|").join(" - ");
 
   return (
     <div id="profile">
@@ -72,10 +68,7 @@ const Profile = () => {
         <Breadcrumbs pagePath={pagePath} />
         <ProfileTour />
       </Row>
-      <DescriptionPanel
-        description={descriptionData}
-        title={text.profileLabel}
-      />
+      <DescriptionPanel description={descriptionData} title={text.profileLabel} />
       <Divider />
       <Card style={{ padding: 0, marginBottom: 12 }}>
         <h1>{text.myProfile}</h1>
@@ -100,9 +93,7 @@ const Profile = () => {
                   <li key={rI}>
                     <Space align="center">
                       <span>{r?.role}</span>
-                      <span style={{ fontStyle: "italic" }}>
-                        {r.administration?.full_name}
-                      </span>
+                      <span style={{ fontStyle: "italic" }}>{r.administration?.full_name}</span>
                     </Space>
                   </li>
                 ))}
@@ -136,9 +127,7 @@ const Profile = () => {
             <Space size="large" align="center">
               <span>
                 {authUser?.last_login
-                  ? moment
-                      .unix(authUser.last_login)
-                      .format("MMMM Do YYYY, h:mm:ss a")
+                  ? moment.unix(authUser.last_login).format("MMMM Do YYYY, h:mm:ss a")
                   : "-"}
               </span>
             </Space>

@@ -1,4 +1,5 @@
 """View-level tests for /api/v1/visualization/values/formula."""
+
 import json
 from urllib.parse import quote
 
@@ -17,9 +18,7 @@ def _encode(formula_dict):
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class FormulaValuesViewTests(
-    VisualizationValuesTestMixin, APITestCase
-):
+class FormulaValuesViewTests(VisualizationValuesTestMixin, APITestCase):
     """Mixin pre-creates two registrations and four monitoring children
     on form 6002 with answers on q_number (600202)."""
 
@@ -29,15 +28,19 @@ class FormulaValuesViewTests(
         # mon1b numeric=20.0 (latest for reg1, passes <= 25)
         # mon2b numeric=40.0 (latest for reg2, fails <= 25)
         return {
-            "buckets": [{
-                "value": "low",
-                "label": "Low",
-                "all_of": [{
-                    "question_id": self.Q_NUMBER_ID,
-                    "op": "<=",
-                    "value": 25,
-                }],
-            }],
+            "buckets": [
+                {
+                    "value": "low",
+                    "label": "Low",
+                    "all_of": [
+                        {
+                            "question_id": self.Q_NUMBER_ID,
+                            "op": "<=",
+                            "value": 25,
+                        }
+                    ],
+                }
+            ],
             "default": {"value": "high", "label": "High"},
         }
 
@@ -58,16 +61,20 @@ class FormulaValuesViewTests(
     def test_between_inclusive_bounds(self):
         # Salinity-style range: 6.5 <= value <= 8.5
         formula = {
-            "buckets": [{
-                "value": "in_range",
-                "label": "In",
-                "all_of": [{
-                    "question_id": self.Q_NUMBER_ID,
-                    "op": "between",
-                    "min": 6.5,
-                    "max": 25.0,
-                }],
-            }],
+            "buckets": [
+                {
+                    "value": "in_range",
+                    "label": "In",
+                    "all_of": [
+                        {
+                            "question_id": self.Q_NUMBER_ID,
+                            "op": "between",
+                            "min": 6.5,
+                            "max": 25.0,
+                        }
+                    ],
+                }
+            ],
             "default": {"value": "out", "label": "Out"},
         }
         url = (
@@ -78,10 +85,7 @@ class FormulaValuesViewTests(
         )
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        rows = {
-            row["group"]: row["label"]
-            for row in response.json()["data"]
-        }
+        rows = {row["group"]: row["label"] for row in response.json()["data"]}
         # reg1 latest=20.0 (in), reg2 latest=40.0 (out)
         self.assertEqual(rows[self.reg1.id], "in_range")
         self.assertEqual(rows[self.reg2.id], "out")
@@ -92,15 +96,19 @@ class FormulaValuesViewTests(
         # 0, 1, 2. The latest repeat (index=2) is 4.0. A formula
         # over the repeatable question should reflect 4.0 not 8.0.
         formula = {
-            "buckets": [{
-                "value": "small",
-                "label": "Small",
-                "all_of": [{
-                    "question_id": self.Q_NUMBER_REPEAT_ID,
-                    "op": "<=",
-                    "value": 5,
-                }],
-            }],
+            "buckets": [
+                {
+                    "value": "small",
+                    "label": "Small",
+                    "all_of": [
+                        {
+                            "question_id": self.Q_NUMBER_REPEAT_ID,
+                            "op": "<=",
+                            "value": 5,
+                        }
+                    ],
+                }
+            ],
             "default": {"value": "big", "label": "Big"},
         }
         url = (
@@ -111,10 +119,7 @@ class FormulaValuesViewTests(
         )
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        rows = {
-            row["group"]: row["label"]
-            for row in response.json()["data"]
-        }
+        rows = {row["group"]: row["label"] for row in response.json()["data"]}
         # reg1 latest mon1b: index=2 value=4.0 → small
         self.assertEqual(rows[self.reg1.id], "small")
         # reg2 latest mon2b: indices 0,1 values 25.0, 35.0 →
@@ -141,14 +146,19 @@ class FormulaValuesViewTests(
     def test_default_when_no_match(self):
         # Use a formula no datapoint can satisfy.
         formula = {
-            "buckets": [{
-                "value": "impossible",
-                "label": "Never",
-                "all_of": [{
-                    "question_id": self.Q_NUMBER_ID,
-                    "op": ">", "value": 9999,
-                }],
-            }],
+            "buckets": [
+                {
+                    "value": "impossible",
+                    "label": "Never",
+                    "all_of": [
+                        {
+                            "question_id": self.Q_NUMBER_ID,
+                            "op": ">",
+                            "value": 9999,
+                        }
+                    ],
+                }
+            ],
             "default": {"value": "fallback", "label": "FB"},
         }
         url = (
@@ -182,11 +192,7 @@ class FormulaValuesViewTests(
 
     def test_missing_required_param(self):
         # Missing form_id → 400
-        url = (
-            f"{self.BASE_URL}"
-            f"?group_by=parent_id"
-            f"&formula={_encode(self._formula())}"
-        )
+        url = f"{self.BASE_URL}?group_by=parent_id&formula={_encode(self._formula())}"
         response = self.client.get(url)
         self.assertEqual(response.status_code, 400)
 
@@ -220,10 +226,7 @@ class FormulaValuesViewTests(
         )
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        rows = {
-            row["group"]: row["label"]
-            for row in response.json()["data"]
-        }
+        rows = {row["group"]: row["label"] for row in response.json()["data"]}
         # reg1 still has an active monitoring → present.
         self.assertIn(self.reg1.id, rows)
         # reg2's latest (mon2b) is 'pending', not 'active', and
@@ -232,9 +235,7 @@ class FormulaValuesViewTests(
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class FormulaValuesRegistrationFormTests(
-    VisualizationValuesTestMixin, APITestCase
-):
+class FormulaValuesRegistrationFormTests(VisualizationValuesTestMixin, APITestCase):
     """Formula endpoint with a registration-form question (no form.parent).
 
     The endpoint must group by the datapoint's own id rather than parent_id,
@@ -262,15 +263,19 @@ class FormulaValuesRegistrationFormTests(
 
     def _formula(self):
         return {
-            "buckets": [{
-                "value": "yes",
-                "label": "Yes",
-                "all_of": [{
-                    "question_id": self.Q_REG_OPTION_ID,
-                    "op": "option_equals",
+            "buckets": [
+                {
                     "value": "yes",
-                }],
-            }],
+                    "label": "Yes",
+                    "all_of": [
+                        {
+                            "question_id": self.Q_REG_OPTION_ID,
+                            "op": "option_equals",
+                            "value": "yes",
+                        }
+                    ],
+                }
+            ],
             "default": {"value": "no", "label": "No"},
         }
 
@@ -287,10 +292,7 @@ class FormulaValuesRegistrationFormTests(
         )
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        rows = {
-            row["group"]: row["label"]
-            for row in response.json()["data"]
-        }
+        rows = {row["group"]: row["label"] for row in response.json()["data"]}
         # Both registration datapoints should appear.
         self.assertIn(self.reg1.id, rows)
         self.assertIn(self.reg2.id, rows)

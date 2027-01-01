@@ -5,6 +5,7 @@ tenant host and are authorised by the inspection token rather than by a
 console session -- the console's cookie is host-only and never reaches
 this origin.
 """
+
 import datetime
 
 from django.shortcuts import get_object_or_404
@@ -23,8 +24,9 @@ from api.v1.v1_users.models import Tenant, TenantInspection
 CODE_TTL_SECONDS = 60
 
 
-@extend_schema(tags=CONSOLE_TAG,
-               summary="Exchange a one-time code for an inspection session")
+@extend_schema(
+    tags=CONSOLE_TAG, summary="Exchange a one-time code for an inspection session"
+)
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def exchange_code(request, version):
@@ -106,8 +108,7 @@ def switchable():
     )
 
 
-@extend_schema(tags=CONSOLE_TAG,
-               summary="Workspaces this session may switch to")
+@extend_schema(tags=CONSOLE_TAG, summary="Workspaces this session may switch to")
 @api_view(["GET"])
 @permission_classes([IsInspecting])
 def switchable_tenants(request, version):

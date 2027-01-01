@@ -11,7 +11,9 @@ from django.test import TestCase
 from api.v1.v1_profile.models import Administration, Levels
 from api.v1.v1_data.models import FormData, Answers, AnswerHistory
 from api.v1.v1_forms.models import (
-    Forms, Questions, QuestionGroup as QG,
+    Forms,
+    Questions,
+    QuestionGroup as QG,
 )
 from api.v1.v1_forms.management.commands.form_seeder import (
     migrate_question_answers,
@@ -23,9 +25,7 @@ from utils.functions import atomic_write_json
 def seed_administration_test():
     level = Levels(name="country", level=1)
     level.save()
-    administration = Administration(
-        id=1, name="Indonesia", parent=None, level=level
-    )
+    administration = Administration(id=1, name="Indonesia", parent=None, level=level)
     administration.save()
 
 
@@ -35,10 +35,7 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
 
     def setUp(self):
         seed_administration_test()
-        call_command(
-            "form_seeder", "--test",
-            stdout=StringIO(), stderr=StringIO()
-        )
+        call_command("form_seeder", "--test", stdout=StringIO(), stderr=StringIO())
 
         self.admin = Administration.objects.first()
         self.user = SystemUser.objects.create_superuser(
@@ -71,9 +68,7 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
         migrate_question_answers(self.question, self.mon_form.id)
 
         self.assertTrue(
-            Answers.objects.filter(
-                data=self.reg_data, question=self.question
-            ).exists()
+            Answers.objects.filter(data=self.reg_data, question=self.question).exists()
         )
 
     def test_pending_children_are_skipped(self):
@@ -98,15 +93,13 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
 
         # Answer remains on source because no valid child exists
         self.assertTrue(
-            Answers.objects.filter(
-                data=self.reg_data, question=self.question
-            ).exists()
+            Answers.objects.filter(data=self.reg_data, question=self.question).exists()
         )
         # No answer copied to the pending children
         self.assertEqual(
-            Answers.objects.filter(question=self.question).exclude(
-                data=self.reg_data
-            ).count(),
+            Answers.objects.filter(question=self.question)
+            .exclude(data=self.reg_data)
+            .count(),
             0,
         )
 
@@ -137,9 +130,7 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
         migrate_question_answers(self.question, self.mon_form.id)
 
         self.assertFalse(
-            Answers.objects.filter(
-                data=self.reg_data, question=self.question
-            ).exists()
+            Answers.objects.filter(data=self.reg_data, question=self.question).exists()
         )
         self.assertTrue(
             Answers.objects.filter(
@@ -207,9 +198,7 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
                 data=self.reg_data, question=self.question
             ).exists()
         )
-        hist = AnswerHistory.objects.get(
-            data=child, question=self.question
-        )
+        hist = AnswerHistory.objects.get(data=child, question=self.question)
         self.assertEqual(hist.name, "old text")
         self.assertEqual(hist.value, 10.0)
         self.assertEqual(hist.options, ["x"])
@@ -245,9 +234,7 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
         migrate_question_answers(self.question, target_form_id=999999)
 
         self.assertTrue(
-            Answers.objects.filter(
-                data=self.reg_data, question=self.question
-            ).exists()
+            Answers.objects.filter(data=self.reg_data, question=self.question).exists()
         )
 
     def test_multiple_registration_datapoints_independent(self):
@@ -284,9 +271,7 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
 
         # First datapoint: migrated to child, removed from parent
         self.assertFalse(
-            Answers.objects.filter(
-                data=self.reg_data, question=self.question
-            ).exists()
+            Answers.objects.filter(data=self.reg_data, question=self.question).exists()
         )
         self.assertTrue(
             Answers.objects.filter(
@@ -321,8 +306,11 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
             atomic_write_json(form1_path, form1_json)
 
             call_command(
-                "form_seeder", "--test", source=tmp_source,
-                stdout=StringIO(), stderr=StringIO()
+                "form_seeder",
+                "--test",
+                source=tmp_source,
+                stdout=StringIO(),
+                stderr=StringIO(),
             )
             self.assertFalse(Questions.objects.filter(pk=111).exists())
         finally:
@@ -345,35 +333,41 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
                 mon_orig = f.read()
             # Add a second question group (id=12) with one question
             # (id=112) to form 1
-            form1_json["question_groups"].append({
-                "id": 12,
-                "order": 2,
-                "name": "temp_group",
-                "label": "Temporary Group",
-                "questions": [{
-                    "id": 112,
-                    "order": 1,
-                    "name": "temp_q",
-                    "label": "Temp Question",
-                    "type": "input",
-                    "meta": False,
-                    "required": False,
-                }],
-            })
+            form1_json["question_groups"].append(
+                {
+                    "id": 12,
+                    "order": 2,
+                    "name": "temp_group",
+                    "label": "Temporary Group",
+                    "questions": [
+                        {
+                            "id": 112,
+                            "order": 1,
+                            "name": "temp_q",
+                            "label": "Temp Question",
+                            "type": "input",
+                            "meta": False,
+                            "required": False,
+                        }
+                    ],
+                }
+            )
             atomic_write_json(form1_path, form1_json)
 
             # Seed so QG 12 with question 112 exists in DB
             call_command(
-                "form_seeder", "--test", source=tmp_source,
-                stdout=StringIO(), stderr=StringIO()
+                "form_seeder",
+                "--test",
+                source=tmp_source,
+                stdout=StringIO(),
+                stderr=StringIO(),
             )
             self.assertTrue(QG.objects.filter(pk=12).exists())
             self.assertTrue(Questions.objects.filter(pk=112).exists())
 
             # Now move question 112 to monitoring form and remove QG 12
             form1_json["question_groups"] = [
-                qg for qg in form1_json["question_groups"]
-                if qg["id"] != 12
+                qg for qg in form1_json["question_groups"] if qg["id"] != 12
             ]
             mon_json = json.loads(mon_orig)
             q112 = {
@@ -392,8 +386,11 @@ class MigrateQuestionAnswersEdgeCaseTests(TestCase):
 
             # Re-seed: question moves, group should be cleaned up
             call_command(
-                "form_seeder", "--test", source=tmp_source,
-                stdout=StringIO(), stderr=StringIO()
+                "form_seeder",
+                "--test",
+                source=tmp_source,
+                stdout=StringIO(),
+                stderr=StringIO(),
             )
 
             # Question 112 now belongs to monitoring form

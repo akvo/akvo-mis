@@ -43,6 +43,4 @@ class DiffWorkbooksTest(SimpleTestCase):
     def test_renamed_sheets_are_reported(self):
         a = _workbook(self.dir / "a.xlsx", [["x"]], sheet="data")
         b = _workbook(self.dir / "b.xlsx", [["x"]], sheet="Data")
-        self.assertEqual(
-            diff_workbooks(a, b), ["sheets ['data'] != ['Data']"]
-        )
+        self.assertEqual(diff_workbooks(a, b), ["sheets ['data'] != ['Data']"])

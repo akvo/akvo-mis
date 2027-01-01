@@ -27,9 +27,7 @@ class MobileAssignmentUploadImages(TestCase, AssignmentTokenTestHelperMixin):
             first_name="test",
             last_name="testing",
         )
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.form = Forms.objects.first()
         self.passcode = "passcode1234"
         MobileAssignment.objects.create_assignment(
@@ -40,9 +38,7 @@ class MobileAssignmentUploadImages(TestCase, AssignmentTokenTestHelperMixin):
         self.administration_children = Administration.objects.filter(
             parent=self.administration
         ).all()
-        self.mobile_assignment.administrations.add(
-            *self.administration_children
-        )
+        self.mobile_assignment.administrations.add(*self.administration_children)
         self.filename = generate_file(filename="test_image.jpg")
 
     def tearDown(self):

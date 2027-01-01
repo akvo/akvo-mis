@@ -58,20 +58,14 @@ class PendingReviewListTestCase(SimpleApprovalTestCase):
 
     def test_other_roles_do_not_widen_the_area(self):
         # Submitting for the whole country is not approving for it.
-        self.give_role(
-            self.approver, DataAccessTypes.submit, self.a["root"]
-        )
+        self.give_role(self.approver, DataAccessTypes.submit, self.a["root"])
         self.make_data("village")
         self.make_data("beside", administration=self.a["other_district"])
         self.assertEqual(self.names(self.approver), {"village"})
 
     def test_two_roles_on_one_area_list_an_item_once(self):
-        self.give_role(
-            self.approver, DataAccessTypes.approve, self.a["root"]
-        )
-        UserForms.objects.create(
-            user=self.approver, form=self.a["monitoring"]
-        )
+        self.give_role(self.approver, DataAccessTypes.approve, self.a["root"])
+        UserForms.objects.create(user=self.approver, form=self.a["monitoring"])
         self.make_data()
         self.assertEqual(self.get(self.approver, URL).json()["total"], 1)
 
@@ -80,7 +74,9 @@ class PendingReviewListTestCase(SimpleApprovalTestCase):
 
     def test_approver_of_another_form_sees_nothing(self):
         user = self.make_member(
-            "other@acme.org", DataAccessTypes.approve, self.a["root"],
+            "other@acme.org",
+            DataAccessTypes.approve,
+            self.a["root"],
             form=False,
         )
         self.make_data()
@@ -110,12 +106,12 @@ class PendingReviewListTestCase(SimpleApprovalTestCase):
         self.make_data("published", is_pending=False)
         self.make_data("deleted", deleted_at=timezone.now())
         batch = DataBatch.objects.create(
-            name="old", form=self.a["form"], user=self.submitter,
+            name="old",
+            form=self.a["form"],
+            user=self.submitter,
             administration=self.a["village"],
         )
-        DataBatchList.objects.create(
-            batch=batch, data=self.make_data("batched")
-        )
+        DataBatchList.objects.create(batch=batch, data=self.make_data("batched"))
         self.assertEqual(self.names(self.approver), {"waiting"})
 
     def test_status_filter(self):
@@ -127,12 +123,8 @@ class PendingReviewListTestCase(SimpleApprovalTestCase):
             reviewed_at=timezone.now(),
         )
         self.assertEqual(self.names(self.approver), {"waiting"})
-        self.assertEqual(
-            self.names(self.approver, status="pending"), {"waiting"}
-        )
-        self.assertEqual(
-            self.names(self.approver, status="rejected"), {"rejected"}
-        )
+        self.assertEqual(self.names(self.approver, status="pending"), {"waiting"})
+        self.assertEqual(self.names(self.approver, status="rejected"), {"rejected"})
         row = self.get(self.approver, URL, status="rejected").json()["data"][0]
         self.assertEqual(row["review_status"], DataApprovalStatus.rejected)
         self.assertEqual(row["reviewed_by"], self.approver.get_full_name())
@@ -179,9 +171,7 @@ class PendingReviewListTestCase(SimpleApprovalTestCase):
         for i in range(11):
             self.make_data(f"d{i}")
         res = self.get(self.approver, URL, page=2).json()
-        self.assertEqual(
-            (res["current"], res["total"], res["total_page"]), (2, 11, 2)
-        )
+        self.assertEqual((res["current"], res["total"], res["total_page"]), (2, 11, 2))
         self.assertEqual(len(res["data"]), 1)
 
     def test_query_count_does_not_grow_with_the_queue(self):
@@ -195,7 +185,9 @@ class PendingReviewListTestCase(SimpleApprovalTestCase):
         before = queries()
         for i in range(5):
             self.make_data(
-                f"d{i}", form=self.a["monitoring"], parent=parent,
+                f"d{i}",
+                form=self.a["monitoring"],
+                parent=parent,
                 review_status=None,
             )
         self.assertEqual(queries(), before)

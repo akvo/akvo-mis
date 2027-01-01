@@ -115,9 +115,11 @@ def send_feedback(request, version):
 )
 @api_view(["GET"])
 def list_entity_data(request, version, entity_id, administration_id):
-    instance = EntityData.objects.for_user(request.user).filter(
-        entity__id=entity_id, administration__id=administration_id
-    ).all()
+    instance = (
+        EntityData.objects.for_user(request.user)
+        .filter(entity__id=entity_id, administration__id=administration_id)
+        .all()
+    )
     return Response(
         ListEntityDataSerializer(instance=instance, many=True).data,
         status=status.HTTP_200_OK,
@@ -131,14 +133,12 @@ class AdministrationViewSet(ModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        queryset = Administration.objects.for_user(
-            self.request.user
-        ).select_related(
-            'level'
-        ).prefetch_related(
-            'parent_administration',
-            'attributes'
-        ).all()
+        queryset = (
+            Administration.objects.for_user(self.request.user)
+            .select_related("level")
+            .prefetch_related("parent_administration", "attributes")
+            .all()
+        )
 
         search = self.request.query_params.get("search")
         parent_id = self.request.query_params.get("parent")
@@ -151,7 +151,7 @@ class AdministrationViewSet(ModelViewSet):
 
         if parent_id:
             if Administration.objects.filter(id=parent_id).exists():
-                parent = Administration.objects.only('path').get(id=parent_id)
+                parent = Administration.objects.only("path").get(id=parent_id)
                 queryset = queryset.filter(
                     path__startswith=f"{parent.path or ''}{parent.id}."
                 )
@@ -216,9 +216,9 @@ class AdministrationAttributeViewSet(ModelViewSet):
     pagination_class = None
 
     def get_queryset(self):
-        return AdministrationAttribute.objects.for_user(
-            self.request.user
-        ).order_by("id")
+        return AdministrationAttribute.objects.for_user(self.request.user).order_by(
+            "id"
+        )
 
 
 @extend_schema(tags=["Entities"])
@@ -242,11 +242,11 @@ class EntityDataViewSet(ModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        queryset = EntityData.objects.for_user(
-            self.request.user
-        ).select_related(
-            "administration", "entity"
-        ).all()
+        queryset = (
+            EntityData.objects.for_user(self.request.user)
+            .select_related("administration", "entity")
+            .all()
+        )
         search = self.request.query_params.get("search")
         adm_id = self.request.query_params.get("administration")
         entity_id = self.request.query_params.get("entity")
@@ -316,16 +316,13 @@ def export_administrations_template(request: Request, version):
     attributes = clean_array_param(
         request.query_params.get("attributes", ""), maybe_int
     )
-    filepath = generate_administration_excel(
-        cast(SystemUser, request.user), attributes
-    )
+    filepath = generate_administration_excel(cast(SystemUser, request.user), attributes)
     filename = filepath.split("/")[-1].replace(" ", "-")
     with open(filepath, "rb") as template_file:
         response = HttpResponse(
             FileWrapper(template_file),
             content_type=(
-                "application/vnd.openxmlformats-officedocument"
-                ".spreadsheetml.sheet"
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ),
         )
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -460,16 +457,13 @@ def export_entities_data_template(request: Request, version):
     entity_ids = clean_array_param(
         request.query_params.get("entity_types", ""), maybe_int
     )
-    filepath = generate_entities_data_excel(
-        cast(SystemUser, request.user), entity_ids
-    )
+    filepath = generate_entities_data_excel(cast(SystemUser, request.user), entity_ids)
     filename = filepath.split("/")[-1].replace(" ", "-")
     with open(filepath, "rb") as template_file:
         response = HttpResponse(
             FileWrapper(template_file),
             content_type=(
-                "application/vnd.openxmlformats-officedocument"
-                ".spreadsheetml.sheet"
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ),
         )
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -510,24 +504,23 @@ def export_pre_entities_data_template(request: Request, version):
     adm_id = request.query_params.get("adm_id")
     administration = None
     if adm_id:
-        administration = Administration.objects.for_user(
-            request.user
-        ).filter(pk=adm_id).first()
+        administration = (
+            Administration.objects.for_user(request.user).filter(pk=adm_id).first()
+        )
     TESTING = settings.TEST_ENV
     filepath = generate_entities_data_excel(
         cast(SystemUser, request.user),
         entity_ids=entity_ids,
         administration=administration,
         prefilled=True,
-        testing=TESTING
+        testing=TESTING,
     )
     filename = filepath.split("/")[-1].replace(" ", "-")
     with open(filepath, "rb") as template_file:
         response = HttpResponse(
             FileWrapper(template_file),
             content_type=(
-                "application/vnd.openxmlformats-officedocument"
-                ".spreadsheetml.sheet"
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ),
         )
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -556,9 +549,7 @@ class LevelViewSet(ModelViewSet):
         return Levels.objects.for_user(self.request.user).order_by("level")
 
     def _deepest_level(self):
-        return Levels.objects.for_user(self.request.user).aggregate(
-            m=Max("level")
-        )["m"]
+        return Levels.objects.for_user(self.request.user).aggregate(m=Max("level"))["m"]
 
     def _units_below_root(self):
         """Has the tenant built units under its root yet?
@@ -570,9 +561,7 @@ class LevelViewSet(ModelViewSet):
         return Administration.objects.for_user(self.request.user).count() > 1
 
     def _rejected(self, message):
-        return Response(
-            {"message": message}, status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
 
     def create(self, request, *args, **kwargs):
         if self._units_below_root():
@@ -618,9 +607,7 @@ class LevelViewSet(ModelViewSet):
         # With the two gates above passed, the only unit that can still sit
         # at this level is the root at level 0 — this is what stops a tenant
         # from deleting the last tier out from under its own root.
-        if Administration.objects.for_user(request.user).filter(
-            level=level
-        ).exists():
+        if Administration.objects.for_user(request.user).filter(level=level).exists():
             return self._rejected("This level still has administrative units")
         # Role.administration_level cascades, so deleting the level would
         # take the role, its access rows and every user assignment with it.
@@ -647,10 +634,7 @@ class RoleViewSet(ModelViewSet):
         return queryset
 
     def get_serializer_class(self):
-        if self.request and self.action in [
-            "list",
-            "retrieve"
-        ]:
+        if self.request and self.action in ["list", "retrieve"]:
             return RoleDetailSerializer
         return super().get_serializer_class()
 

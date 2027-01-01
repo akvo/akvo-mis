@@ -29,17 +29,17 @@ class VisualizationValuesTestMixin(ProfileTestHelperMixin):
     MONITORING_FORM_ID = 6002
 
     # Question IDs from example-vis-6.monitoring seed file
-    Q_DATE_ID = 600201            # date: inspection_date
-    Q_NUMBER_ID = 600202          # number: measurement_value
-    Q_OPTION_ID = 600203          # option: operational_status
-    Q_MULTI_ID = 600204           # multiple_option: features
-    Q_TEXT_ID = 600205            # text: notes (unsupported type)
-    Q_NUMBER_REPEAT_ID = 600206   # number: test_result (repeatable)
+    Q_DATE_ID = 600201  # date: inspection_date
+    Q_NUMBER_ID = 600202  # number: measurement_value
+    Q_OPTION_ID = 600203  # option: operational_status
+    Q_MULTI_ID = 600204  # multiple_option: features
+    Q_TEXT_ID = 600205  # text: notes (unsupported type)
+    Q_NUMBER_REPEAT_ID = 600206  # number: test_result (repeatable)
 
     # Registration question IDs
-    Q_REG_OPTION_ID = 600102      # option: site_type
-    Q_REG_ADMIN_ID = 600103       # administration: location
-    Q_REG_GEO_ID = 600104         # geo: geolocation
+    Q_REG_OPTION_ID = 600102  # option: site_type
+    Q_REG_ADMIN_ID = 600103  # administration: location
+    Q_REG_GEO_ID = 600104  # geo: geolocation
 
     BASE_URL = "/api/v1/visualization/values"
 
@@ -67,9 +67,7 @@ class VisualizationValuesTestMixin(ProfileTestHelperMixin):
         # APIClient stringifies rather than JSON-encodes, so the login
         # view receives invalid JSON.
         self.token = str(RefreshToken.for_user(self.user).access_token)
-        self.client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
-        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {self.token}")
 
         # Load seeded forms
         self.registration = Forms.objects.get(

@@ -22,9 +22,7 @@ class MobileAssignmentToken(AccessToken):
 
     @classmethod
     def for_user(cls, _):
-        raise NotImplementedError(
-            ".for_user() is not used on this token type."
-        )
+        raise NotImplementedError(".for_user() is not used on this token type.")
 
     @property
     def assignment(self):
@@ -34,11 +32,7 @@ class MobileAssignmentToken(AccessToken):
 
     def _get_assignment(self):
         assignment_id = self.payload.get("assignment_id", None)
-        return (
-            MobileAssignment.objects.get(id=assignment_id)
-            if assignment_id
-            else None
-        )
+        return MobileAssignment.objects.get(id=assignment_id) if assignment_id else None
 
     def check_exp(self, claim="exp", current_time=None):
         """

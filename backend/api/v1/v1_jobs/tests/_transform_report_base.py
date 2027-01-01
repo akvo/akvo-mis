@@ -41,9 +41,7 @@ class TransformReportBaseTest(TestCase, ProfileTestHelperMixin):
         self.repeatable_form = Forms.objects.get(pk=4)
 
         self.data = (
-            self.form.form_form_data.filter(is_pending=False)
-            .order_by("?")
-            .first()
+            self.form.form_form_data.filter(is_pending=False).order_by("?").first()
         )
 
         self.repeatable_data = (

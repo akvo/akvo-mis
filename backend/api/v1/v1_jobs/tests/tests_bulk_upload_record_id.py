@@ -41,9 +41,7 @@ class BulkUploadRecordIdTestCase(SimpleApprovalTestCase):
         )
 
     def published(self, side, form, questions):
-        data = self.make_data(
-            "Clinic", side=side, form=form, is_pending=False
-        )
+        data = self.make_data("Clinic", side=side, form=form, is_pending=False)
         self.answer(data, questions["beds"], value=10)
         return data
 
@@ -51,9 +49,7 @@ class BulkUploadRecordIdTestCase(SimpleApprovalTestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         path = os.path.join(folder.name, "upload.xlsx")
-        area = "|".join(
-            self.a[key].name for key in ("root", "child", "village")
-        )
+        area = "|".join(self.a[key].name for key in ("root", "child", "village"))
         pd.DataFrame(
             [{"administration": area, "beds": 99, **row} for row in rows]
         ).to_excel(path, sheet_name="data", index=False)
@@ -88,9 +84,11 @@ class BulkUploadRecordIdTestCase(SimpleApprovalTestCase):
         return seed_excel_data(job=job, test=True)
 
     def snapshot(self, data):
-        row = FormData.objects.filter(pk=data.pk).values(
-            "form_id", "administration_id", "name", "uuid", "is_pending"
-        ).get()
+        row = (
+            FormData.objects.filter(pk=data.pk)
+            .values("form_id", "administration_id", "name", "uuid", "is_pending")
+            .get()
+        )
         return row, self.answers_of(data)
 
     def test_accepts_a_record_of_the_form(self):
@@ -139,9 +137,7 @@ class BulkUploadRecordIdTestCase(SimpleApprovalTestCase):
                 count = FormData.objects_with_deleted.count()
                 self.assertIsNone(self.seed(self.a["user"], data.id))
                 self.assertEqual(self.answers_of(data), answers)
-                self.assertEqual(
-                    FormData.objects_with_deleted.count(), count
-                )
+                self.assertEqual(FormData.objects_with_deleted.count(), count)
 
     def test_saving_a_mixed_file_keeps_the_right_rows(self):
         before = self.snapshot(self.foreign)
@@ -157,9 +153,7 @@ class BulkUploadRecordIdTestCase(SimpleApprovalTestCase):
             validate(
                 self.a["monitoring"].id,
                 self.a["root"].id,
-                self.write(
-                    [{"id": self.other_form.id, "parent_id": self.own.id}]
-                ),
+                self.write([{"id": self.other_form.id, "parent_id": self.own.id}]),
             ),
             [],
         )
@@ -175,17 +169,13 @@ class BulkUploadRecordIdTestCase(SimpleApprovalTestCase):
 
     def test_a_visit_only_links_to_a_record_of_the_parent_form(self):
         file = self.write([{"parent_id": self.own.id}])
-        [visit] = self.seed_file(
-            self.a["user"], file, form=self.a["monitoring"]
-        )
+        [visit] = self.seed_file(self.a["user"], file, form=self.a["monitoring"])
         self.assertEqual(visit.parent, self.own)
         for parent in (self.foreign, self.other_form):
             with self.subTest(parent=parent.form.name):
                 file = self.write([{"parent_id": parent.id}])
                 self.assertIsNone(
-                    self.seed_file(
-                        self.a["user"], file, form=self.a["monitoring"]
-                    )
+                    self.seed_file(self.a["user"], file, form=self.a["monitoring"])
                 )
 
     def test_a_parent_is_not_found_by_uuid_in_another_workspace(self):

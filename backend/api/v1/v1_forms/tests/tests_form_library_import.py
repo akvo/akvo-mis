@@ -127,9 +127,7 @@ class FormLibraryImportTestCase(TestCase):
 
     @patch("api.v1.v1_forms.views.storage.upload")
     @patch("api.v1.v1_forms.views.async_task", return_value="task-abc")
-    def test_curator_import_flags_job_create_or_update(
-        self, _mock_async, _mock_upload
-    ):
+    def test_curator_import_flags_job_create_or_update(self, _mock_async, _mock_upload):
         res = self.client.post(
             "/api/v1/manage/forms/import",
             {"file": self._upload(_payload()), "as_template": "true"},
@@ -159,9 +157,7 @@ class FormLibraryImportTestCase(TestCase):
 
     def test_reimport_updates_same_template_no_duplicate(self):
         norm = normalize_form_definition(_payload(form_id=777011))
-        form1, _ = import_form_definition(
-            norm, self.curator, mode="create_or_update"
-        )
+        form1, _ = import_form_definition(norm, self.curator, mode="create_or_update")
         _tag_template_if_requested(form1, {"as_template": True})
         # Re-import the same file id → update in place, not a new template.
         norm2 = normalize_form_definition(
@@ -198,9 +194,7 @@ class FormLibraryImportTestCase(TestCase):
 
     def test_no_flag_leaves_meta_untouched(self):
         norm = normalize_form_definition(_payload(form_id=777030))
-        form, _ = import_form_definition(
-            norm, self.curator, mode="create_or_update"
-        )
+        form, _ = import_form_definition(norm, self.curator, mode="create_or_update")
         _tag_template_if_requested(form, {"as_template": False})
         form.refresh_from_db()
         self.assertFalse(bool(form.meta) and form.meta.get("template"))
@@ -235,9 +229,7 @@ class FormLibraryImportTestCase(TestCase):
         # keep the id-lock service tests green but break this one.
         fid = 778001
         settings_row = ["XLS Template", f"form_{fid}", "1", "English (en)"]
-        survey = [
-            ["text", "full_name", "Full Name", "yes", None, None, None, None]
-        ]
+        survey = [["text", "full_name", "Full Name", "yes", None, None, None, None]]
 
         r1, job1 = self._run_xlsform_job(
             _build_xlsx_file(survey, settings_row=settings_row),
@@ -284,7 +276,5 @@ class XlsformFormIdTestCase(SimpleTestCase):
         norm = normalize_form_definition(build_form_payload(parsed))
         self.assertEqual(norm["form_id"], 999)
         # absent/None → create a fresh form
-        norm_none = normalize_form_definition(
-            build_form_payload({"form_name": "Y"})
-        )
+        norm_none = normalize_form_definition(build_form_payload({"form_name": "Y"}))
         self.assertIsNone(norm_none["form_id"])

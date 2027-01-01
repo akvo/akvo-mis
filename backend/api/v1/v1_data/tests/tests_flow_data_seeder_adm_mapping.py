@@ -29,31 +29,33 @@ class LoadAdministrationMappingsTestCase(TestCase):
         super().setUp()
         self.config = SeederConfig(flow_form_id=123)
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_administration_mappings_success(self, mock_read_csv):
         """Test successful loading of administration mappings."""
-        csv_data = pd.DataFrame({
-            'flow_datapoint_id': [1, 2, 3],
-            'mis_value': ['adm1', 'adm2', 'adm3'],
-        })
+        csv_data = pd.DataFrame(
+            {
+                "flow_datapoint_id": [1, 2, 3],
+                "mis_value": ["adm1", "adm2", "adm3"],
+            }
+        )
         mock_read_csv.return_value = csv_data
 
         result = load_administration_mappings(self.config)
 
         self.assertEqual(len(result), 3)
-        self.assertEqual(result[1], 'adm1')
-        self.assertEqual(result[2], 'adm2')
-        self.assertEqual(result[3], 'adm3')
+        self.assertEqual(result[1], "adm1")
+        self.assertEqual(result[2], "adm2")
+        self.assertEqual(result[3], "adm3")
 
-    @patch('pandas.read_csv')
-    def test_load_administration_mappings_filters_empty_values(
-        self, mock_read_csv
-    ):
+    @patch("pandas.read_csv")
+    def test_load_administration_mappings_filters_empty_values(self, mock_read_csv):
         """Test that empty and null mis_value are filtered out."""
-        csv_data = pd.DataFrame({
-            'flow_datapoint_id': [1, 2, 3, 4],
-            'mis_value': ['adm1', '', None, 'adm3'],
-        })
+        csv_data = pd.DataFrame(
+            {
+                "flow_datapoint_id": [1, 2, 3, 4],
+                "mis_value": ["adm1", "", None, "adm3"],
+            }
+        )
         mock_read_csv.return_value = csv_data
 
         result = load_administration_mappings(self.config)
@@ -64,10 +66,8 @@ class LoadAdministrationMappingsTestCase(TestCase):
         self.assertNotIn(2, result)
         self.assertNotIn(3, result)
 
-    @patch('pandas.read_csv')
-    def test_load_administration_mappings_file_not_found(
-        self, mock_read_csv
-    ):
+    @patch("pandas.read_csv")
+    def test_load_administration_mappings_file_not_found(self, mock_read_csv):
         """Test handling when file is not found."""
         mock_read_csv.side_effect = FileNotFoundError("File not found")
 
@@ -75,7 +75,7 @@ class LoadAdministrationMappingsTestCase(TestCase):
 
         self.assertEqual(result, {})
 
-    @patch('pandas.read_csv')
+    @patch("pandas.read_csv")
     def test_load_administration_mappings_empty_file(self, mock_read_csv):
         """Test handling when file is empty."""
         mock_read_csv.side_effect = pd.errors.EmptyDataError("Empty file")
@@ -95,18 +95,13 @@ class LoadAdministrationDbMappingsTestCase(TestCase):
         self.level1 = Levels.objects.create(name="Country", level=1)
         self.level2 = Levels.objects.create(name="Region", level=2)
         self.country = Administration.objects.create(
-            name="Test Country",
-            level=self.level1
+            name="Test Country", level=self.level1
         )
         self.region1 = Administration.objects.create(
-            name="Region 1",
-            level=self.level2,
-            parent=self.country
+            name="Region 1", level=self.level2, parent=self.country
         )
         self.region2 = Administration.objects.create(
-            name="Region 2",
-            level=self.level2,
-            parent=self.country
+            name="Region 2", level=self.level2, parent=self.country
         )
 
     def test_load_administration_db_mappings_success(self):
@@ -137,66 +132,61 @@ class GetAdministrationIdTestCase(TestCase):
         self.level1 = Levels.objects.create(name="Country", level=1)
         self.level2 = Levels.objects.create(name="Region", level=2)
         self.country = Administration.objects.create(
-            name="Test Country",
-            level=self.level1
+            name="Test Country", level=self.level1
         )
         self.region1 = Administration.objects.create(
-            name="Region 1",
-            level=self.level2,
-            parent=self.country
+            name="Region 1", level=self.level2, parent=self.country
         )
         self.adm_mappings = {1: "100", 2: "200"}
         self.adm_db_mappings = {"Region 1": str(self.region1.id)}
 
     def test_get_administration_id_from_flow_mapping(self):
         """Test getting administration ID from flow datapoint mapping."""
-        row = pd.Series({
-            'datapoint_id': 1,
-            'administration': 'Some Admin'
-        })
+        row = pd.Series({"datapoint_id": 1, "administration": "Some Admin"})
         result = get_administration_id(
             row=row,
             adm_mappings=self.adm_mappings,
-            adm_db_mappings=self.adm_db_mappings
+            adm_db_mappings=self.adm_db_mappings,
         )
         self.assertEqual(result, 100)
 
     def test_get_administration_id_from_db_mapping(self):
         """Test getting administration ID from DB mapping fallback."""
-        row = pd.Series({
-            'datapoint_id': 999,  # Not in adm_mappings
-            'administration': 'Region 1'
-        })
+        row = pd.Series(
+            {
+                "datapoint_id": 999,  # Not in adm_mappings
+                "administration": "Region 1",
+            }
+        )
         result = get_administration_id(
             row=row,
             adm_mappings=self.adm_mappings,
-            adm_db_mappings=self.adm_db_mappings
+            adm_db_mappings=self.adm_db_mappings,
         )
         self.assertEqual(result, self.region1.id)
 
     def test_get_administration_id_not_found(self):
         """Test getting administration ID when not found."""
-        row = pd.Series({
-            'datapoint_id': 999,
-            'administration': 'Unknown Region'
-        })
+        row = pd.Series({"datapoint_id": 999, "administration": "Unknown Region"})
         result = get_administration_id(
             row=row,
             adm_mappings=self.adm_mappings,
-            adm_db_mappings=self.adm_db_mappings
+            adm_db_mappings=self.adm_db_mappings,
         )
         self.assertIsNone(result)
 
     def test_get_administration_id_flow_mapping_priority(self):
         """Test that flow mapping has priority over DB mapping."""
-        row = pd.Series({
-            'datapoint_id': 1,  # In adm_mappings as "100"
-            'administration': 'Region 1'  # In adm_db_mappings
-        })
+        row = pd.Series(
+            {
+                "datapoint_id": 1,  # In adm_mappings as "100"
+                "administration": "Region 1",  # In adm_db_mappings
+            }
+        )
         result = get_administration_id(
             row=row,
             adm_mappings=self.adm_mappings,
-            adm_db_mappings=self.adm_db_mappings
+            adm_db_mappings=self.adm_db_mappings,
         )
         # Should return flow mapping value (100), not DB mapping
         self.assertEqual(result, 100)

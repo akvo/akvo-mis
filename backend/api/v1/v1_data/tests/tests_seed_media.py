@@ -6,6 +6,7 @@ the disk or the internet. The queryset-scoping tests build their own minimal
 dummy image answers so they do not depend on which seeded form happens to carry
 an image question.
 """
+
 from unittest.mock import patch, MagicMock, mock_open
 
 import requests
@@ -31,9 +32,10 @@ class MaterializeOneTestCase(TestCase):
     """_materialize_one: skip / download / offline fallback."""
 
     def test_skips_when_already_in_storage(self):
-        with patch(f"{SEED_MEDIA}.storage") as storage, patch(
-            f"{SEED_MEDIA}.requests"
-        ) as req:
+        with (
+            patch(f"{SEED_MEDIA}.storage") as storage,
+            patch(f"{SEED_MEDIA}.requests") as req,
+        ):
             storage.check.return_value = True
             _materialize_one(f"{DUMMY_PREFIX}x.jpg")
             req.get.assert_not_called()
@@ -41,11 +43,13 @@ class MaterializeOneTestCase(TestCase):
 
     def test_downloads_remote_then_uploads_the_temp_file(self):
         resp = MagicMock(content=b"\xff\xd8\xff\xe0JPEG")
-        with patch(f"{SEED_MEDIA}.storage") as storage, patch(
-            f"{SEED_MEDIA}.requests"
-        ) as req, patch(f"{SEED_MEDIA}.os.makedirs"), patch(
-            f"{SEED_MEDIA}.os.remove"
-        ) as remove, patch("builtins.open", mock_open()) as mopen:
+        with (
+            patch(f"{SEED_MEDIA}.storage") as storage,
+            patch(f"{SEED_MEDIA}.requests") as req,
+            patch(f"{SEED_MEDIA}.os.makedirs"),
+            patch(f"{SEED_MEDIA}.os.remove") as remove,
+            patch("builtins.open", mock_open()) as mopen,
+        ):
             storage.check.return_value = False
             req.get.return_value = resp
             req.RequestException = requests.RequestException
@@ -63,9 +67,11 @@ class MaterializeOneTestCase(TestCase):
             remove.assert_called_once_with(f"./tmp/{DUMMY_PREFIX}x.jpg")
 
     def test_falls_back_to_bundled_source_when_offline(self):
-        with patch(f"{SEED_MEDIA}.storage") as storage, patch(
-            f"{SEED_MEDIA}.requests"
-        ) as req, patch(f"{SEED_MEDIA}.os.remove") as remove:
+        with (
+            patch(f"{SEED_MEDIA}.storage") as storage,
+            patch(f"{SEED_MEDIA}.requests") as req,
+            patch(f"{SEED_MEDIA}.os.remove") as remove,
+        ):
             storage.check.return_value = False
             req.RequestException = requests.RequestException
             req.get.side_effect = requests.RequestException("no internet")
@@ -103,22 +109,31 @@ class MaterializeDummyImagesTestCase(TestCase):
         self.form = Forms.objects.create(name="Dummy Media Form")
         qg = QuestionGroup.objects.create(form=self.form, name="g")
         self.img_q = Questions.objects.create(
-            form=self.form, question_group=qg, label="Photo",
-            name="photo", type=QuestionTypes.image,
+            form=self.form,
+            question_group=qg,
+            label="Photo",
+            name="photo",
+            type=QuestionTypes.image,
         )
         self.txt_q = Questions.objects.create(
-            form=self.form, question_group=qg, label="Txt",
-            name="txt", type=QuestionTypes.text,
+            form=self.form,
+            question_group=qg,
+            label="Txt",
+            name="txt",
+            type=QuestionTypes.text,
         )
         # A DUMMY datapoint with two dummy image answers — the only rows that
         # should be materialised.
         dummy = FormData.objects.create(
-            name=f"{DUMMY_PREFIX}dp-1", form=self.form,
-            administration=self.adm, created_by=self.user,
+            name=f"{DUMMY_PREFIX}dp-1",
+            form=self.form,
+            administration=self.adm,
+            created_by=self.user,
         )
         for suffix in ("a", "b"):
             Answers.objects.create(
-                data=dummy, question=self.img_q,
+                data=dummy,
+                question=self.img_q,
                 name=f"http://x/images/{DUMMY_PREFIX}{suffix}.jpg",
                 created_by=self.user,
             )
@@ -126,22 +141,29 @@ class MaterializeDummyImagesTestCase(TestCase):
         # data__name), and a non-image answer on the dummy datapoint (excluded
         # by question type).
         real = FormData.objects.create(
-            name="Real Household", form=self.form,
-            administration=self.adm, created_by=self.user,
+            name="Real Household",
+            form=self.form,
+            administration=self.adm,
+            created_by=self.user,
         )
         Answers.objects.create(
-            data=real, question=self.img_q,
-            name=f"http://x/images/{DUMMY_PREFIX}c.jpg", created_by=self.user,
+            data=real,
+            question=self.img_q,
+            name=f"http://x/images/{DUMMY_PREFIX}c.jpg",
+            created_by=self.user,
         )
         Answers.objects.create(
-            data=dummy, question=self.txt_q,
-            name=f"http://x/images/{DUMMY_PREFIX}d.jpg", created_by=self.user,
+            data=dummy,
+            question=self.txt_q,
+            name=f"http://x/images/{DUMMY_PREFIX}d.jpg",
+            created_by=self.user,
         )
 
     def test_schedules_only_the_missing_dummy_image_files(self):
-        with patch(f"{SEED_MEDIA}._materialize_one") as one, patch(
-            f"{SEED_MEDIA}.storage"
-        ) as storage:
+        with (
+            patch(f"{SEED_MEDIA}._materialize_one") as one,
+            patch(f"{SEED_MEDIA}.storage") as storage,
+        ):
             storage.check.return_value = False  # nothing on disk yet
 
             written = materialize_dummy_images()
@@ -153,9 +175,10 @@ class MaterializeDummyImagesTestCase(TestCase):
             )
 
     def test_returns_zero_when_all_already_stored(self):
-        with patch(f"{SEED_MEDIA}._materialize_one") as one, patch(
-            f"{SEED_MEDIA}.storage"
-        ) as storage:
+        with (
+            patch(f"{SEED_MEDIA}._materialize_one") as one,
+            patch(f"{SEED_MEDIA}.storage") as storage,
+        ):
             storage.check.return_value = True  # every file already present
 
             written = materialize_dummy_images()
@@ -165,9 +188,10 @@ class MaterializeDummyImagesTestCase(TestCase):
 
     def test_tenant_scope_excludes_other_tenants(self):
         other = Tenant.objects.create(subdomain="other")
-        with patch(f"{SEED_MEDIA}._materialize_one") as one, patch(
-            f"{SEED_MEDIA}.storage"
-        ) as storage:
+        with (
+            patch(f"{SEED_MEDIA}._materialize_one") as one,
+            patch(f"{SEED_MEDIA}.storage") as storage,
+        ):
             storage.check.return_value = False
 
             written = materialize_dummy_images(tenant=other)

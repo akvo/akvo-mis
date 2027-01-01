@@ -43,13 +43,13 @@ class TenantLifecycleTestCase(TestCase, TenantTestHelperMixin):
     def test_a_live_session_dies_on_suspension(self):
         # The whole point of filtering in the resolver: without it this
         # session keeps working for the remaining 12 hours of its token.
-        ok = self.client.get("/api/v1/profile", HTTP_HOST="acme.app.com",
-                             **self.token)
+        ok = self.client.get("/api/v1/profile", HTTP_HOST="acme.app.com", **self.token)
         self.assertEqual(ok.status_code, 200)
         self.acme.tenant.is_active = False
         self.acme.tenant.save(update_fields=["is_active"])
-        refused = self.client.get("/api/v1/profile",
-                                  HTTP_HOST="acme.app.com", **self.token)
+        refused = self.client.get(
+            "/api/v1/profile", HTTP_HOST="acme.app.com", **self.token
+        )
         self.assertEqual(refused.status_code, 404)
 
     def test_login_is_refused_while_suspended(self):
@@ -67,6 +67,7 @@ class TenantLifecycleTestCase(TestCase, TenantTestHelperMixin):
         self.acme.tenant.save(update_fields=["is_active"])
         self.acme.tenant.is_active = True
         self.acme.tenant.save(update_fields=["is_active"])
-        response = self.client.get("/api/v1/profile",
-                                   HTTP_HOST="acme.app.com", **self.token)
+        response = self.client.get(
+            "/api/v1/profile", HTTP_HOST="acme.app.com", **self.token
+        )
         self.assertEqual(response.status_code, 200)

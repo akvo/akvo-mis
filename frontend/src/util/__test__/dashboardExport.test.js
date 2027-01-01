@@ -108,9 +108,7 @@ describe("freezeAnimations", () => {
 
     freezeAnimations(clone);
 
-    expect(clone.head.querySelector("style").textContent).toContain(
-      "*::before"
-    );
+    expect(clone.head.querySelector("style").textContent).toContain("*::before");
   });
 });
 

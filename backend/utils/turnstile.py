@@ -7,6 +7,7 @@ this scale, and the same verify-the-token-server-side shape.
 Inert unless TURNSTILE_SECRET is set. See that setting for why
 enabling is two steps and why their order matters.
 """
+
 import logging
 
 import requests
@@ -49,9 +50,7 @@ def turnstile_failure_reason(token, remote_ip=None):
     if remote_ip:
         payload["remoteip"] = remote_ip
     try:
-        response = requests.post(
-            VERIFY_URL, data=payload, timeout=TIMEOUT_SECONDS
-        )
+        response = requests.post(VERIFY_URL, data=payload, timeout=TIMEOUT_SECONDS)
         verdict = response.json()
     except Exception:
         # Broad on purpose: a verification outage must not become a 500

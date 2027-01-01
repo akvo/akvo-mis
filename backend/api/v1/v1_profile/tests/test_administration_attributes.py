@@ -9,7 +9,6 @@ from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
 class AdministrationAttributeTestCase(TestCase, ProfileTestHelperMixin):
-
     def setUp(self) -> None:
         super().setUp()
         call_command("administration_seeder", "--test")

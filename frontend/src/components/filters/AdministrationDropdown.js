@@ -19,9 +19,7 @@ const AdministrationDropdown = ({
   selectedAdministrations = [],
   ...props
 }) => {
-  const { user, administration, levels, language } = store.useState(
-    (state) => state
-  );
+  const { user, administration, levels, language } = store.useState((state) => state);
   const [checked, setChecked] = useState(false);
   const lowestLevel = levels
     .slice()
@@ -42,8 +40,7 @@ const AdministrationDropdown = ({
 
   // Resolve the selectable level from the normalised depth; fall back to the
   // deepest level when maxLevel is not provided.
-  const currLevel =
-    levels?.find((l) => l?.level === maxDepth - 1) || lowestLevel;
+  const currLevel = levels?.find((l) => l?.level === maxDepth - 1) || lowestLevel;
 
   const { active: activeLang } = language;
   const text = useMemo(() => {
@@ -53,9 +50,7 @@ const AdministrationDropdown = ({
   const fetchUserAdmin = useCallback(async () => {
     if (user && !persist) {
       try {
-        const { data: apiData } = await api.get(
-          `administration/${user.administration.id}`
-        );
+        const { data: apiData } = await api.get(`administration/${user.administration.id}`);
         store.update((s) => {
           s.administration = [apiData];
         });
@@ -106,9 +101,8 @@ const AdministrationDropdown = ({
     if (e.target.checked) {
       setChecked(true);
       const admItems =
-        administration?.find(
-          (admLevel) => admLevel?.level === currLevel?.level - 1
-        )?.children || [];
+        administration?.find((admLevel) => admLevel?.level === currLevel?.level - 1)?.children ||
+        [];
       if (selectedAdministrations.length === admItems.length) {
         return;
       }
@@ -134,14 +128,10 @@ const AdministrationDropdown = ({
     } else {
       setChecked(false);
       store.update((s) => {
-        s.administration = s.administration.filter(
-          (data) => data.level <= currLevel?.level - 1
-        );
+        s.administration = s.administration.filter((data) => data.level <= currLevel?.level - 1);
       });
       if (onChange) {
-        onChange(
-          administration.filter((data) => data.level <= currLevel?.level - 1)
-        );
+        onChange(administration.filter((data) => data.level <= currLevel?.level - 1));
       }
     }
   };
@@ -173,8 +163,7 @@ const AdministrationDropdown = ({
               const isLastItem =
                 (maxDepth && maxDepth - 1 === regionIdx + 1) ||
                 region.level === currLevel?.level - 1;
-              const selectMode =
-                allowMultiple && isLastItem ? "multiple" : null;
+              const selectMode = allowMultiple && isLastItem ? "multiple" : null;
               const selectValues =
                 selectMode === "multiple"
                   ? uniq(
@@ -185,9 +174,7 @@ const AdministrationDropdown = ({
                             region.children?.some((c) => c?.id === a?.id) &&
                             (!user?.is_superuser && user?.roles?.length
                               ? user.roles.some((role) => {
-                                  if (
-                                    role?.administration?.level_id === a.level
-                                  ) {
+                                  if (role?.administration?.level_id === a.level) {
                                     return role.administration.id === a.id;
                                   }
                                   return true;

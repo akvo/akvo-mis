@@ -8,8 +8,7 @@ from utils.tenant_scoped_model import TenantStampedSerializerMixin
 from utils.custom_serializer_fields import TenantScopedPrimaryKeyRelatedField
 
 
-class _StampSerializer(TenantStampedSerializerMixin,
-                       serializers.ModelSerializer):
+class _StampSerializer(TenantStampedSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Forms
         fields = ["name"]
@@ -25,16 +24,17 @@ class WriteMechanismsTestCase(TestCase):
         self.acme = Tenant.objects.create(subdomain="acme")
         self.beta = Tenant.objects.create(subdomain="beta")
         self.acme_user = SystemUser.objects.create_superuser(
-            email="a@acme.org", password="Secret#Pass123",
-            first_name="A", last_name="A", tenant=self.acme,
+            email="a@acme.org",
+            password="Secret#Pass123",
+            first_name="A",
+            last_name="A",
+            tenant=self.acme,
         )
         self.beta_form = Forms.objects.create(name="beta", tenant=self.beta)
         self.acme_form = Forms.objects.create(name="acme", tenant=self.acme)
 
     def test_stamp_sets_tenant_from_context_user(self):
-        s = _StampSerializer(
-            data={"name": "new"}, context={"user": self.acme_user}
-        )
+        s = _StampSerializer(data={"name": "new"}, context={"user": self.acme_user})
         s.is_valid(raise_exception=True)
         instance = s.save()
         self.assertEqual(instance.tenant, self.acme)

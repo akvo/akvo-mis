@@ -65,9 +65,7 @@ describe("Levels management", () => {
     // The draft sits in the table at the depth it will occupy, rather than
     // in a separate form.
     expect(screen.getByText("Level 2")).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText(/Province, District, Ward/i)
-    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Province, District, Ward/i)).toBeInTheDocument();
     // Nothing to save until it is named.
     expect(screen.getByRole("button", { name: /^Save$/i })).toBeDisabled();
   });

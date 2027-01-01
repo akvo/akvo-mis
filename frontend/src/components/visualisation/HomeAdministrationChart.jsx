@@ -9,13 +9,7 @@ import { Chart } from "../../components";
 import PropTypes from "prop-types";
 import { Color } from "../../components/chart/options/common";
 
-const HomeAdministrationChart = ({
-  setup,
-  formId,
-  index,
-  setMapValues,
-  identifier = "",
-}) => {
+const HomeAdministrationChart = ({ setup, formId, index, setMapValues, identifier = "" }) => {
   const [dataset, setDataset] = useState([]);
   const [showEmpty, setShowEmpty] = useState(false);
   const [isStack, setIsStack] = useState(false);
@@ -34,9 +28,7 @@ const HomeAdministrationChart = ({
     return (
       Color.option.find((c) => {
         const lookUp = name?.toLowerCase();
-        return lookUp
-          ? c.keys?.some((keyStr) => keyStr.toLowerCase() === lookUp)
-          : false;
+        return lookUp ? c.keys?.some((keyStr) => keyStr.toLowerCase() === lookUp) : false;
       })?.color || Color.color[index]
     );
   };
@@ -75,9 +67,7 @@ const HomeAdministrationChart = ({
                   title: stackRes?.title || dc.name,
                   value: dc.value,
                   color: stackRes?.color || getOptionColor(dc.name, dcI),
-                  total: !isNil(stackRes?.score)
-                    ? dc.value * stackRes.score
-                    : dc.value,
+                  total: !isNil(stackRes?.score) ? dc.value * stackRes.score : dc.value,
                 };
               }),
             };
@@ -124,9 +114,7 @@ const HomeAdministrationChart = ({
 
   const transformDataset = useMemo(() => {
     if (isStack) {
-      return showEmpty
-        ? dataset
-        : dataset.filter((d) => sumBy(d.stack, "value") > 0);
+      return showEmpty ? dataset : dataset.filter((d) => sumBy(d.stack, "value") > 0);
     }
     // transform stack value
     let data = dataset.length ? dataset.flatMap((d) => d.stack) : [];
@@ -147,10 +135,7 @@ const HomeAdministrationChart = ({
   }, [isStack, dataset, showEmpty]);
 
   return (
-    <Card
-      className="chart-wrap"
-      style={{ display: setup?.hide ? "none" : "block" }}
-    >
+    <Card className="chart-wrap" style={{ display: setup?.hide ? "none" : "block" }}>
       <Row justify="space-between" align="middle">
         <h3>
           {isStack ? "County" : "National"} {title} ({identifier})

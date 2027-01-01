@@ -79,12 +79,8 @@ class WebFormDetailsTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, 200)
 
     def test_get_web_form_details_with_max_level_administration(self):
-        q = self.form.form_questions.filter(
-            id=104
-        ).first()
-        q.api = {
-            "max_level": 1
-        }
+        q = self.form.form_questions.filter(id=104).first()
+        q.api = {"max_level": 1}
         q.save()
 
         response = self.client.get(
@@ -96,8 +92,7 @@ class WebFormDetailsTestCase(TestCase, ProfileTestHelperMixin):
         data = response.json()
         question_group = data["question_group"][0]
         question = next(
-            filter(lambda x: x["id"] == 104, question_group["question"]),
-            None
+            filter(lambda x: x["id"] == 104, question_group["question"]), None
         )
 
         self.assertIn("query_params", question["api"])

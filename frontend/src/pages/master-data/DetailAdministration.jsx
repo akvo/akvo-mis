@@ -33,11 +33,7 @@ const AdministratioAttributeValues = ({ attribute, attributeValue }) => {
   return null;
 };
 
-const DetailAdministration = ({
-  record = {},
-  initialValues = [],
-  attributes = [],
-}) => {
+const DetailAdministration = ({ record = {}, initialValues = [], attributes = [] }) => {
   const [records, setRecords] = useState(initialValues);
   const [preload, setPreload] = useState(true);
   const [loading, setLoading] = useState(true);

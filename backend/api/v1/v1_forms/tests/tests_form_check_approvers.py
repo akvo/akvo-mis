@@ -14,9 +14,7 @@ class FormCheckApproverTestCase(TestCase, ProfileTestHelperMixin):
         call_command("default_roles_seeder", "--test", 1)
         call_command("form_seeder", "--test", 1)
 
-        self.form = Forms.objects.filter(
-            parent__isnull=True
-        ).order_by("?").first()
+        self.form = Forms.objects.filter(parent__isnull=True).order_by("?").first()
 
         self.adm = Administration.objects.filter(
             level__level__gt=2,

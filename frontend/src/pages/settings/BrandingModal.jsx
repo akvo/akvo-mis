@@ -1,19 +1,8 @@
 import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Modal, Button, Upload, Space, Typography, Popconfirm } from "antd";
-import {
-  UploadOutlined,
-  DeleteOutlined,
-  LoadingOutlined,
-} from "@ant-design/icons";
-import {
-  api,
-  config,
-  store,
-  uiText,
-  validateLogoFile,
-  LOGO_ACCEPT_TYPES,
-} from "../../lib";
+import { UploadOutlined, DeleteOutlined, LoadingOutlined } from "@ant-design/icons";
+import { api, config, store, uiText, validateLogoFile, LOGO_ACCEPT_TYPES } from "../../lib";
 import { useNotification } from "../../util/hooks";
 import { fetchTenant } from "../../util/tenant";
 
@@ -99,12 +88,7 @@ const BrandingModal = ({ open, onClose }) => {
   };
 
   return (
-    <Modal
-      title={text.brandingModalTitle}
-      visible={open}
-      onCancel={onClose}
-      footer={null}
-    >
+    <Modal title={text.brandingModalTitle} visible={open} onCancel={onClose} footer={null}>
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <div
           style={{

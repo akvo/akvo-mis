@@ -43,9 +43,7 @@ const Submissions = () => {
   const { language } = store.useState((s) => s);
   const { active: activeLang } = language;
   const { notify } = useNotification();
-  const simpleApproval = store.useState((s) =>
-    Boolean(s.user?.simple_approval)
-  );
+  const simpleApproval = store.useState((s) => Boolean(s.user?.simple_approval));
   const hasBatches = useHasBatches(selectedForm, simpleApproval);
   const showBatchTabs = !simpleApproval || hasBatches;
 
@@ -242,9 +240,7 @@ const Submissions = () => {
     if (val?.parent?.id && val?.parent?.is_pending) {
       ids.push(val.parent.id);
     }
-    let rowIds = selectedRowKeys.includes(id)
-      ? without(selectedRowKeys, id)
-      : uniq(ids);
+    let rowIds = selectedRowKeys.includes(id) ? without(selectedRowKeys, id) : uniq(ids);
     rowIds = rowIds.filter((r) => parseInt(r, 10)); // Remove any falsy values
     setSelectedRowKeys(rowIds);
   };
@@ -325,26 +321,18 @@ const Submissions = () => {
               tabBarExtraContent={btnBatchSelected}
             >
               <TabPane
-                tab={
-                  simpleApproval ? text.reviewSubmissionsTab : text.uploadsTab1
-                }
+                tab={simpleApproval ? text.reviewSubmissionsTab : text.uploadsTab1}
                 key="pending-submission"
               ></TabPane>
               {showBatchTabs && (
                 <TabPane
-                  tab={
-                    simpleApproval ? text.reviewOpenBatches : text.uploadsTab2
-                  }
+                  tab={simpleApproval ? text.reviewOpenBatches : text.uploadsTab2}
                   key="pending-approval"
                 ></TabPane>
               )}
               {showBatchTabs && (
                 <TabPane
-                  tab={
-                    simpleApproval
-                      ? text.reviewApprovedBatches
-                      : text.uploadsTab3
-                  }
+                  tab={simpleApproval ? text.reviewApprovedBatches : text.uploadsTab3}
                   key="approved"
                 ></TabPane>
               )}
@@ -377,8 +365,7 @@ const Submissions = () => {
                 total: totalCount,
                 pageSize: 10,
                 showSizeChanger: false,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} users`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} users`,
               }}
               expandedRowKeys={expandedKeys}
               expandable={{
@@ -387,9 +374,7 @@ const Submissions = () => {
                     return (
                       <BatchDetail
                         // Batches add an uploaded edit as a record of its own
-                        expanded={
-                          simpleApproval ? record : { ...record, edit_of: null }
-                        }
+                        expanded={simpleApproval ? record : { ...record, edit_of: null }}
                         setReload={setReload}
                         confirmDelete={confirmDelete}
                         deleting={deleting}
@@ -403,9 +388,7 @@ const Submissions = () => {
                   return expanded ? (
                     <DownCircleOutlined
                       onClick={(e) => {
-                        setExpandedKeys(
-                          expandedKeys.filter((k) => k !== record.id)
-                        );
+                        setExpandedKeys(expandedKeys.filter((k) => k !== record.id));
                         onExpand(record, e);
                       }}
                       style={{ color: "#404797", fontSize: "19px" }}
@@ -429,17 +412,12 @@ const Submissions = () => {
                       prevExpandedKeys.filter((key) => key !== record.id)
                     );
                   } else {
-                    setExpandedKeys((prevExpandedKeys) => [
-                      ...prevExpandedKeys,
-                      record.id,
-                    ]);
+                    setExpandedKeys((prevExpandedKeys) => [...prevExpandedKeys, record.id]);
                   }
                 },
               })}
               rowClassName={(record) => {
-                const rowEdited = editedRecord[record.id]
-                  ? "row-edited"
-                  : "row-normal";
+                const rowEdited = editedRecord[record.id] ? "row-edited" : "row-normal";
                 return `expandable-row ${rowEdited}`;
               }}
               expandRowByClick

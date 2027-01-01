@@ -10,6 +10,7 @@ django-q schedules a task by dotted path, and because nothing here is
 a request: the callers are the scheduler and the management command
 that exists so a human can see what the scheduler would do.
 """
+
 import logging
 from datetime import timedelta
 
@@ -62,28 +63,21 @@ def uninitiated_tenants():
     runs its own correlated subquery against `Administration` instead
     of joining, so a tenant with zero rows there has nothing to match.
     """
-    cutoff = timezone.now() - timedelta(
-        hours=settings.TENANT_PURGE_AFTER_HOURS
+    cutoff = timezone.now() - timedelta(hours=settings.TENANT_PURGE_AFTER_HOURS)
+    has_root = Administration.objects.filter(tenant=OuterRef("pk"), parent__isnull=True)
+    candidates = (
+        Tenant.objects.filter(
+            created_at__lt=cutoff,
+            # An operator's DELETE is an explicit human act with its own
+            # meaning. Finishing it off automatically would quietly
+            # change what that button does.
+            deleted_at=None,
+        )
+        .exclude(Exists(has_root))
+        .exclude(subdomain=BACKFILL_SUBDOMAIN)
+        .order_by("pk")
     )
-    has_root = Administration.objects.filter(
-        tenant=OuterRef("pk"), parent__isnull=True
-    )
-    candidates = Tenant.objects.filter(
-        created_at__lt=cutoff,
-        # An operator's DELETE is an explicit human act with its own
-        # meaning. Finishing it off automatically would quietly
-        # change what that button does.
-        deleted_at=None,
-    ).exclude(
-        Exists(has_root)
-    ).exclude(
-        subdomain=BACKFILL_SUBDOMAIN
-    ).order_by("pk")
-    return [
-        tenant
-        for tenant in candidates
-        if not tenant_is_configured(tenant)
-    ]
+    return [tenant for tenant in candidates if not tenant_is_configured(tenant)]
 
 
 def _purge_one(tenant, dry_run):
@@ -115,9 +109,7 @@ def _purge_one(tenant, dry_run):
         # hard=True because the plain delete() is a soft delete, which
         # would leave the FK in place and the job looping on this
         # workspace forever.
-        SystemUser.objects_with_deleted.filter(tenant=tenant).delete(
-            hard=True
-        )
+        SystemUser.objects_with_deleted.filter(tenant=tenant).delete(hard=True)
         tenant.delete()
         if dry_run:
             # The same code path as a real purge, rolled back at the

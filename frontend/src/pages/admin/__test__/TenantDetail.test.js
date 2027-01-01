@@ -103,18 +103,14 @@ describe("Tenant detail", () => {
       });
       const call = axios.mock.calls.find(([conf]) => conf.method === "POST");
       expect(call[0].url).toContain("admin/tenants/42/inspect");
-      expect(window.location.replace).toHaveBeenCalledWith(
-        "http://mohhs.app.com/inspect?code=xyz"
-      );
+      expect(window.location.replace).toHaveBeenCalledWith("http://mohhs.app.com/inspect?code=xyz");
     });
 
     it("is absent for a workspace whose host cannot resolve", async () => {
       // Suspended and deleted workspaces 404 at their own address, so
       // the button would open a dead page.
       await renderDetail({ state: "suspended" });
-      expect(
-        screen.queryByRole("button", { name: /inspect/i })
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /inspect/i })).not.toBeInTheDocument();
     });
   });
 
@@ -185,9 +181,7 @@ describe("Tenant detail", () => {
     await act(async () => {
       userEvent.click(screen.getByRole("button", { name: /^delete$/i }));
     });
-    expect(
-      await screen.findByText(/address stops resolving/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/address stops resolving/i)).toBeInTheDocument();
   });
 
   it("does not delete until the confirmation is accepted", async () => {
@@ -198,9 +192,7 @@ describe("Tenant detail", () => {
     await act(async () => {
       userEvent.click(screen.getByRole("button", { name: /^delete$/i }));
     });
-    expect(
-      axios.mock.calls.find(([conf]) => conf.method === "DELETE")
-    ).toBeUndefined();
+    expect(axios.mock.calls.find(([conf]) => conf.method === "DELETE")).toBeUndefined();
   });
 
   it("keeps the counts on screen after a mutation", async () => {
@@ -240,12 +232,8 @@ describe("Tenant detail", () => {
         </MemoryRouter>
       );
     });
-    expect(
-      screen.queryByRole("button", { name: /restore/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^delete$/i })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /restore/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^delete$/i })).not.toBeInTheDocument();
   });
 
   it("opens the rename dialog on its impact preflight", async () => {
@@ -259,9 +247,7 @@ describe("Tenant detail", () => {
       userEvent.click(screen.getByRole("button", { name: /^rename$/i }));
     });
     expect(
-      axios.mock.calls.some(([conf]) =>
-        conf.url.includes("admin/tenants/42/rename-impact")
-      )
+      axios.mock.calls.some(([conf]) => conf.url.includes("admin/tenants/42/rename-impact"))
     ).toBe(true);
     expect(await screen.findByText(/3 dashboard links/)).toBeInTheDocument();
   });
@@ -297,9 +283,7 @@ describe("Tenant detail", () => {
     });
 
     expect(screen.getByText("Edit name for mohhs")).toBeInTheDocument();
-    const input = screen.getByPlaceholderText(
-      /e\.g\. Ministry of Health & Human Services/i
-    );
+    const input = screen.getByPlaceholderText(/e\.g\. Ministry of Health & Human Services/i);
     expect(input).toHaveValue("Ministry of Health HSS");
 
     axios.mockClear();
@@ -332,8 +316,6 @@ describe("Tenant detail", () => {
       )
     ).toBe(true);
 
-    expect(
-      await screen.findByText("Ministry of Health & Sanitation")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Ministry of Health & Sanitation")).toBeInTheDocument();
   });
 });

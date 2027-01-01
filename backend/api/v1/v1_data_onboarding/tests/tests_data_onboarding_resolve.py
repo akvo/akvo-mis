@@ -18,7 +18,9 @@ from utils.tenant_test_case import TenantIsolationTestCase
 
 
 @override_settings(
-    USE_TZ=False, BASE_DOMAIN="app.com", OPENAI_API_KEY="sk-test-mock-key",
+    USE_TZ=False,
+    BASE_DOMAIN="app.com",
+    OPENAI_API_KEY="sk-test-mock-key",
     TEST_ENV=True,
 )
 class ResolveAmbiguityTestCase(TenantIsolationTestCase):
@@ -61,8 +63,11 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
     def edit(self, pk, **body):
         with patch("openai.OpenAI") as openai:
             res = self.client.post(
-                f"{URL}/{pk}/edits", body, content_type="application/json",
-                **self.auth(self.a["user"]), **self.host(),
+                f"{URL}/{pk}/edits",
+                body,
+                content_type="application/json",
+                **self.auth(self.a["user"]),
+                **self.host(),
             )
         openai.assert_not_called()
         return res
@@ -77,8 +82,10 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         from api.v1.v1_data_onboarding.tasks import apply_onboarding
 
         self.assertEqual(self.apply(pk).status_code, 200)
-        apply_onboarding(*self.async_task.call_args.args[1:],
-                         forms=self.async_task.call_args.kwargs["forms"])
+        apply_onboarding(
+            *self.async_task.call_args.args[1:],
+            forms=self.async_task.call_args.kwargs["forms"],
+        )
         body = self.get(pk).json()
         self.assertEqual(body["status"], "applied")
         return body["report"]
@@ -90,26 +97,29 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         )
 
     def units(self, name):
-        return Administration.objects.filter(
-            tenant=self.a["tenant"], name=name
-        ).count()
+        return Administration.objects.filter(tenant=self.a["tenant"], name=name).count()
 
     def test_a_near_match_resolved_to_the_existing_unit_applies(self):
         self.add_unit("Norths")
         pk = self.onboard()
         self.assertEqual(self.kinds(pk), {"sites": ["near_match"]})
 
-        res = self.edit(pk, op="resolve_near_match", name="North",
-                        match="Norths", use="existing")
+        res = self.edit(
+            pk, op="resolve_near_match", name="North", match="Norths", use="existing"
+        )
 
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["blocked"], [])
         self.assertEqual(res.json()["proposal"], proposal())  # names kept out
         report = self.apply_now(pk)
-        self.assertEqual(self.located(report["forms"][0]["form"]), [
-            ("Alpha well", "Norths"), ("Beta well", "South"),
-            ("Gamma well", "Norths"),
-        ])
+        self.assertEqual(
+            self.located(report["forms"][0]["form"]),
+            [
+                ("Alpha well", "Norths"),
+                ("Beta well", "South"),
+                ("Gamma well", "Norths"),
+            ],
+        )
         self.assertEqual(self.units("North"), 0)
 
     @override_settings(DATA_ONBOARDING_DAILY_CAP=2)
@@ -119,13 +129,16 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         self.add_unit("Norths")
         pk = self.onboard()  # the draft: 1 of 2
         for use in ("new", "existing"):  # edits use none of the cap
-            self.edit(pk, op="resolve_near_match", name="North",
-                      match="Norths", use=use)
+            self.edit(
+                pk, op="resolve_near_match", name="North", match="Norths", use=use
+            )
         with self.captureOnCommitCallbacks(execute=True):
             res = self.client.post(
-                f"{URL}/{pk}/revise", {"instruction": "Rename the form"},
+                f"{URL}/{pk}/revise",
+                {"instruction": "Rename the form"},
                 content_type="application/json",
-                **self.auth(self.a["user"]), **self.host(),
+                **self.auth(self.a["user"]),
+                **self.host(),
             )
         self.assertEqual(res.status_code, 200)
 
@@ -143,15 +156,20 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         self.add_unit("Norths")
         pk = self.onboard()
 
-        res = self.edit(pk, op="resolve_near_match", name="North",
-                        match="Norths", use="new")
+        res = self.edit(
+            pk, op="resolve_near_match", name="North", match="Norths", use="new"
+        )
 
         self.assertEqual(res.json()["blocked"], [])
         report = self.apply_now(pk)
-        self.assertEqual(self.located(report["forms"][0]["form"]), [
-            ("Alpha well", "North"), ("Beta well", "South"),
-            ("Gamma well", "North"),
-        ])
+        self.assertEqual(
+            self.located(report["forms"][0]["form"]),
+            [
+                ("Alpha well", "North"),
+                ("Beta well", "South"),
+                ("Gamma well", "North"),
+            ],
+        )
         self.assertEqual(self.units("Norths"), 1)
 
     def tree(self, *paths):
@@ -163,11 +181,15 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         for district, name in paths:
             if district not in nodes:
                 nodes[district] = Administration.objects.create(
-                    parent=self.a["root"], level=self.a["child_level"],
-                    name=district, tenant=self.a["tenant"],
+                    parent=self.a["root"],
+                    level=self.a["child_level"],
+                    name=district,
+                    tenant=self.a["tenant"],
                 )
             Administration.objects.create(
-                parent=nodes[district], level=village, name=name,
+                parent=nodes[district],
+                level=village,
+                name=name,
                 tenant=self.a["tenant"],
             )
         return nodes
@@ -190,50 +212,60 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
 
     def test_a_level_mapping_is_resolved_by_picking_the_columns(self):
         self.tree(("North", "Hill"), ("South", "Dale"), ("North", "Vale"))
-        pk = self.onboard(self.VILLAGES, self.located_proposal(
-            ["village", "district", "water_source"]
-        ))
-        self.assertEqual(
-            set(self.kinds(pk)["sites"]), {"level_mapping"}
+        pk = self.onboard(
+            self.VILLAGES,
+            self.located_proposal(["village", "district", "water_source"]),
         )
+        self.assertEqual(set(self.kinds(pk)["sites"]), {"level_mapping"})
 
-        res = self.edit(pk, op="map_level", form="sites",
-                        columns=["district", "village"], level=1)
+        res = self.edit(
+            pk, op="map_level", form="sites", columns=["district", "village"], level=1
+        )
 
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["blocked"], [])
         report = self.apply_now(pk)
-        self.assertEqual(self.located(report["forms"][0]["form"]), [
-            ("Alpha well", "Hill"), ("Beta well", "Dale"),
-            ("Gamma well", "Vale"),
-        ])
+        self.assertEqual(
+            self.located(report["forms"][0]["form"]),
+            [
+                ("Alpha well", "Hill"),
+                ("Beta well", "Dale"),
+                ("Gamma well", "Vale"),
+            ],
+        )
 
     def test_a_name_under_several_parents_is_resolved_by_its_parent(self):
-        nodes = self.tree(("North", "Hill"), ("South", "Hill"),
-                          ("North", "Vale"))
+        nodes = self.tree(("North", "Hill"), ("South", "Hill"), ("North", "Vale"))
         content = (
             "site_id;site_name;village;water_source\n"
             "S-001;Alpha well;Hill;BH\n"
             "S-002;Beta well;Vale;BH\n"
         )
         pk = self.onboard(content, self.located_proposal(["village"]))
-        self.assertEqual(self.kinds(pk),
-                         {"sites": ["level_mapping", "shared_name"]})
+        self.assertEqual(self.kinds(pk), {"sites": ["level_mapping", "shared_name"]})
 
-        self.edit(pk, op="map_level", form="sites", columns=["village"],
-                  level=2)
+        self.edit(pk, op="map_level", form="sites", columns=["village"], level=2)
         body = self.get(pk).json()
-        self.assertEqual(body["blocked"][0]["causes"], [{
-            "kind": "shared_name",
-            "reason": body["blocked"][0]["causes"][0]["reason"],
-            "units": [{"name": "Hill", "parents": [
-                {"id": nodes["North"].id, "name": "North"},
-                {"id": nodes["South"].id, "name": "South"},
-            ]}],
-        }])
+        self.assertEqual(
+            body["blocked"][0]["causes"],
+            [
+                {
+                    "kind": "shared_name",
+                    "reason": body["blocked"][0]["causes"][0]["reason"],
+                    "units": [
+                        {
+                            "name": "Hill",
+                            "parents": [
+                                {"id": nodes["North"].id, "name": "North"},
+                                {"id": nodes["South"].id, "name": "South"},
+                            ],
+                        }
+                    ],
+                }
+            ],
+        )
 
-        res = self.edit(pk, op="choose_parent", name="Hill",
-                        parent=nodes["South"].id)
+        res = self.edit(pk, op="choose_parent", name="Hill", parent=nodes["South"].id)
 
         self.assertEqual(res.json()["blocked"], [])
         self.assertNotIn("Hill", json.dumps(res.json()["proposal"]))
@@ -246,9 +278,7 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
 
     def no_location(self):
         p = proposal()
-        p["administration"].update(
-            source={"sheet": None, "columns": []}
-        )
+        p["administration"].update(source={"sheet": None, "columns": []})
         p["data"][0]["administration_columns"] = []
         return p
 
@@ -256,36 +286,34 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         pk = self.onboard(p=self.no_location())
         self.assertEqual(self.kinds(pk), {"sites": ["no_location"]})
 
-        res = self.edit(pk, op="set_location_column", form="sites",
-                        column="district")
+        res = self.edit(pk, op="set_location_column", form="sites", column="district")
 
         self.assertEqual(res.json()["blocked"], [])
         report = self.apply_now(pk)
-        self.assertEqual(self.located(report["forms"][0]["form"]), [
-            ("Alpha well", "North"), ("Beta well", "South"),
-            ("Gamma well", "North"),
-        ])
+        self.assertEqual(
+            self.located(report["forms"][0]["form"]),
+            [
+                ("Alpha well", "North"),
+                ("Beta well", "South"),
+                ("Gamma well", "North"),
+            ],
+        )
 
     def test_a_form_with_no_location_can_be_dropped(self):
         p = self.no_location()
-        other = {**proposal()["forms"][0], "key": "other",
-                 "name": "Other sites"}
+        other = {**proposal()["forms"][0], "key": "other", "name": "Other sites"}
         p["forms"].append(other)
         p["data"].append({**proposal()["data"][0], "form": "other"})
-        p["administration"]["source"] = {"sheet": "csv",
-                                         "columns": ["district"]}
+        p["administration"]["source"] = {"sheet": "csv", "columns": ["district"]}
         pk = self.onboard(p=p)
         self.assertEqual(self.kinds(pk), {"sites": ["no_location"]})
 
         res = self.edit(pk, op="drop_form", form="sites")
 
-        self.assertEqual(
-            [f["key"] for f in res.json()["proposal"]["forms"]], ["other"]
-        )
+        self.assertEqual([f["key"] for f in res.json()["proposal"]["forms"]], ["other"])
         self.assertEqual(res.json()["blocked"], [])
         report = self.apply_now(pk)
-        self.assertEqual([f["name"] for f in report["forms"]],
-                         ["Other sites"])
+        self.assertEqual([f["name"] for f in report["forms"]], ["Other sites"])
 
     def test_refused_edits_change_nothing(self):
         self.add_unit("Norths")
@@ -293,12 +321,19 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         before = self.get(pk).json()
         for body in (
             {"op": "rewrite_everything"},
-            {"op": "resolve_near_match", "name": "South", "match": "Norths",
-             "use": "existing"},
-            {"op": "resolve_near_match", "name": "North", "match": "Norths",
-             "use": "maybe"},
-            {"op": "map_level", "form": "sites", "columns": ["nope"],
-             "level": 1},
+            {
+                "op": "resolve_near_match",
+                "name": "South",
+                "match": "Norths",
+                "use": "existing",
+            },
+            {
+                "op": "resolve_near_match",
+                "name": "North",
+                "match": "Norths",
+                "use": "maybe",
+            },
+            {"op": "map_level", "form": "sites", "columns": ["nope"], "level": 1},
             {"op": "choose_parent", "name": "North", "parent": 1},
             {"op": "drop_form", "form": "nope"},
         ):
@@ -312,8 +347,11 @@ class ResolveAmbiguityTestCase(TenantIsolationTestCase):
         pk = self.onboard()
         body = {"op": "drop_form", "form": "sites"}
         res = self.client.post(
-            f"{URL}/{pk}/edits", body, content_type="application/json",
-            **self.auth(self.b["user"]), **self.host("b"),
+            f"{URL}/{pk}/edits",
+            body,
+            content_type="application/json",
+            **self.auth(self.b["user"]),
+            **self.host("b"),
         )
         self.assertEqual(res.status_code, 404)
         self.apply(pk)

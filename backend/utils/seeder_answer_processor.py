@@ -20,22 +20,22 @@ logger = logging.getLogger(__name__)
 
 # Valid image MIME types
 VALID_IMAGE_MIME_TYPES = {
-    'image/jpeg',
-    'image/png',
-    'image/gif',
-    'image/webp',
-    'image/bmp',
-    'image/tiff',
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+    "image/bmp",
+    "image/tiff",
 }
 
 # Image magic bytes for validation
 IMAGE_MAGIC_BYTES = {
-    b'\xff\xd8\xff': 'jpg',      # JPEG
-    b'\x89PNG\r\n\x1a\n': 'png',  # PNG
-    b'GIF87a': 'gif',            # GIF87a
-    b'GIF89a': 'gif',            # GIF89a
-    b'RIFF': 'webp',             # WebP (starts with RIFF)
-    b'BM': 'bmp',                # BMP
+    b"\xff\xd8\xff": "jpg",  # JPEG
+    b"\x89PNG\r\n\x1a\n": "png",  # PNG
+    b"GIF87a": "gif",  # GIF87a
+    b"GIF89a": "gif",  # GIF89a
+    b"RIFF": "webp",  # WebP (starts with RIFF)
+    b"BM": "bmp",  # BMP
 }
 
 
@@ -74,10 +74,10 @@ class DownloadPhotoProcessor:
         """
         parsed = urlparse(url)
         path = parsed.path.lower()
-        for ext in ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tiff']:
-            if path.endswith(f'.{ext}'):
-                return 'jpg' if ext == 'jpeg' else ext
-        return 'jpg'
+        for ext in ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tiff"]:
+            if path.endswith(f".{ext}"):
+                return "jpg" if ext == "jpeg" else ext
+        return "jpg"
 
     @staticmethod
     def download_image(url: str, timeout: int = 30) -> Optional[bytes]:
@@ -94,17 +94,15 @@ class DownloadPhotoProcessor:
             response = requests.get(
                 url,
                 timeout=timeout,
-                headers={
-                    'User-Agent': 'Mozilla/5.0 (compatible; AkvoMIS/1.0)'
-                },
-                stream=True
+                headers={"User-Agent": "Mozilla/5.0 (compatible; AkvoMIS/1.0)"},
+                stream=True,
             )
             response.raise_for_status()
 
             # Check content type if available
-            content_type = response.headers.get('Content-Type', '').lower()
+            content_type = response.headers.get("Content-Type", "").lower()
             if content_type:
-                mime_type = content_type.split(';')[0].strip()
+                mime_type = content_type.split(";")[0].strip()
                 if mime_type and mime_type not in VALID_IMAGE_MIME_TYPES:
                     # Allow unknown content types but log a warning
                     logger.warning(
@@ -113,7 +111,7 @@ class DownloadPhotoProcessor:
 
             # Limit download size to 50MB
             max_size = 50 * 1024 * 1024
-            content = b''
+            content = b""
             for chunk in response.iter_content(chunk_size=8192):
                 content += chunk
                 if len(content) > max_size:
@@ -154,9 +152,7 @@ class DownloadPhotoProcessor:
         # Validate image content by checking magic bytes
         detected_ext = cls.validate_image_content(content)
         if detected_ext is None:
-            logger.warning(
-                f"Downloaded content is not a valid image format: {url}"
-            )
+            logger.warning(f"Downloaded content is not a valid image format: {url}")
             return None
 
         # Use detected extension or fall back to URL extension
@@ -171,22 +167,17 @@ class DownloadPhotoProcessor:
         try:
             # Create temp file with proper extension
             with tempfile.NamedTemporaryFile(
-                suffix=f'.{extension}',
-                delete=False
+                suffix=f".{extension}", delete=False
             ) as tmp:
                 tmp.write(content)
                 tmp_file = tmp.name
 
             # Upload to storage/images
             stored_path = storage.upload(
-                file=tmp_file,
-                folder="images",
-                filename=filename
+                file=tmp_file, folder="images", filename=filename
             )
 
-            logger.info(
-                f"Successfully downloaded and stored image: {stored_path}"
-            )
+            logger.info(f"Successfully downloaded and stored image: {stored_path}")
             return stored_path
 
         except Exception as e:
@@ -262,9 +253,7 @@ class AnswerProcessor:
         """
         if row_value is None:
             return None, None, None
-        options = [
-            float(g) for g in str(row_value).split("|")
-        ]
+        options = [float(g) for g in str(row_value).split("|")]
         return None, None, options
 
     @staticmethod
@@ -333,7 +322,7 @@ class AnswerProcessor:
         url = str(row_value).strip()
 
         # If not a URL, return as-is (might be an existing local path)
-        if not url.startswith(('http://', 'https://')):
+        if not url.startswith(("http://", "https://")):
             return row_value, None, None
 
         # Check pre-downloaded cache first

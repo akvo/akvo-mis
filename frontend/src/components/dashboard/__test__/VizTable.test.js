@@ -29,9 +29,7 @@ const COLUMNS = [
   { key: "answer_10106", source: "answer", question: 10106, label: "Members" },
 ];
 
-const CRITERIA = [
-  { type: "option_equals", question: 10106, value: "children" },
-];
+const CRITERIA = [{ type: "option_equals", question: 10106, value: "children" }];
 
 // Exactly what /escalation returns, keyed by each column's `key`.
 const ROWS = [
@@ -88,23 +86,13 @@ describe("configuration states", () => {
   });
 
   test("fully configured renders the rows", () => {
-    render(
-      <VizTable
-        config={widget({ columns: COLUMNS, criteria: CRITERIA })}
-        data={ROWS}
-      />
-    );
+    render(<VizTable config={widget({ columns: COLUMNS, criteria: CRITERIA })} data={ROWS} />);
     expect(screen.getByText("Conrad-Forbes")).toBeInTheDocument();
     expect(screen.getByText("Beard PLC")).toBeInTheDocument();
   });
 
   test("built-in columns show their label, not the raw key", () => {
-    render(
-      <VizTable
-        config={widget({ columns: COLUMNS, criteria: CRITERIA })}
-        data={ROWS}
-      />
-    );
+    render(<VizTable config={widget({ columns: COLUMNS, criteria: CRITERIA })} data={ROWS} />);
     expect(screen.getByText("Datapoint name")).toBeInTheDocument();
     expect(screen.queryByText("parent_name")).not.toBeInTheDocument();
   });
@@ -115,28 +103,18 @@ describe("row limit", () => {
     id: i + 1,
     parent_name: `Site ${i + 1}`,
   }));
-  const cols = [
-    { key: "parent_name", source: "parent_name", label: "Datapoint name" },
-  ];
+  const cols = [{ key: "parent_name", source: "parent_name", label: "Datapoint name" }];
 
   test("page_size caps how many rows are drawn", () => {
     render(
-      <VizTable
-        config={widget({ columns: cols, criteria: CRITERIA, page_size: 5 })}
-        data={many}
-      />
+      <VizTable config={widget({ columns: cols, criteria: CRITERIA, page_size: 5 })} data={many} />
     );
     expect(screen.getByText("Site 5")).toBeInTheDocument();
     expect(screen.queryByText("Site 6")).not.toBeInTheDocument();
   });
 
   test("it falls back to 20 when unset", () => {
-    render(
-      <VizTable
-        config={widget({ columns: cols, criteria: CRITERIA })}
-        data={many}
-      />
-    );
+    render(<VizTable config={widget({ columns: cols, criteria: CRITERIA })} data={many} />);
     expect(screen.getByText("Site 12")).toBeInTheDocument();
   });
 });
@@ -178,11 +156,7 @@ describe("paging over a set larger than the page", () => {
   test("choosing a page asks the server for it", () => {
     const p = pager();
     render(
-      <VizTable
-        config={widget({ columns: cols, page_size: 3 })}
-        data={page1}
-        pagination={p}
-      />
+      <VizTable config={widget({ columns: cols, page_size: 3 })} data={page1} pagination={p} />
     );
     fireEvent.click(screen.getByTitle("2"));
     expect(p.onChange).toHaveBeenCalledWith(2, expect.anything());

@@ -68,13 +68,8 @@ from utils.data_access_scope import accessible_administration_q
 )
 @api_view(["GET"])
 def formdata_stats(request, form_id, version):
-    form = get_object_or_404(
-        Forms.objects.for_user(request.user), pk=form_id
-    )
-    serializer = FormDataStatsFilterSerializer(
-        data=request.GET,
-        context={"form": form}
-    )
+    form = get_object_or_404(Forms.objects.for_user(request.user), pk=form_id)
+    serializer = FormDataStatsFilterSerializer(data=request.GET, context={"form": form})
     if not serializer.is_valid():
         return Response(
             {"message": validate_serializers_message(serializer.errors)},
@@ -93,29 +88,29 @@ def formdata_stats(request, form_id, version):
             is_pending=False,
         ).all():
             if question.type == QuestionTypes.number:
-                data.extend([
-                    {
-                        "id": d.id,
-                        "value": a.value,
-                    }
-                    for a in d.data_answer.filter(
-                        question_id=question.id
-                    ).all()
-                ])
+                data.extend(
+                    [
+                        {
+                            "id": d.id,
+                            "value": a.value,
+                        }
+                        for a in d.data_answer.filter(question_id=question.id).all()
+                    ]
+                )
             if question.type in [
                 QuestionTypes.option,
                 QuestionTypes.multiple_option,
             ]:
-                for a in d.data_answer.filter(
-                    question_id=question.id
-                ).all():
+                for a in d.data_answer.filter(question_id=question.id).all():
                     for v in a.options:
                         v_data = question.options.filter(value=v).first()
                         if v_data:
-                            data.append({
-                                "id": d.id,
-                                "value": v_data.id,
-                            })
+                            data.append(
+                                {
+                                    "id": d.id,
+                                    "value": v_data.id,
+                                }
+                            )
         return Response(
             FormDataStatSerializer(
                 instance={
@@ -136,13 +131,14 @@ def formdata_stats(request, form_id, version):
                 "value": a.value,
             }
             for fd in form_data
-            for ld in [fd.children.filter(
-                form_id=form_id,
-                is_pending=False,
-            ).last()] if ld
-            for a in ld.data_answer.filter(
-                question_id=question.id
-            ).all()
+            for ld in [
+                fd.children.filter(
+                    form_id=form_id,
+                    is_pending=False,
+                ).last()
+            ]
+            if ld
+            for a in ld.data_answer.filter(question_id=question.id).all()
         ]
         return Response(
             FormDataStatSerializer(
@@ -172,9 +168,7 @@ def formdata_stats(request, form_id, version):
         for v in json.loads(o.split("||")[1])
     ]
     # filter data based on the question_id
-    data = list(filter(
-        lambda x: x["question_id"] == question.id, data
-    ))
+    data = list(filter(lambda x: x["question_id"] == question.id, data))
     return Response(
         FormDataStatSerializer(
             instance={
@@ -269,7 +263,6 @@ def monitoring_stats(request, version):
 
 
 class GeolocationListView(APIView):
-
     @extend_schema(
         responses=GeoLocationListSerializer,
         parameters=[
@@ -285,8 +278,7 @@ class GeolocationListView(APIView):
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.QUERY,
                 description=(
-                    "AND-joined multi-criteria filter "
-                    "(same grammar as /values)."
+                    "AND-joined multi-criteria filter (same grammar as /values)."
                 ),
             ),
             OpenApiParameter(
@@ -355,9 +347,7 @@ class GeolocationListView(APIView):
                 request.query_params.get("monitoring_form_id"),
             ],
             question_ids=[
-                *question_ids_in_criteria(
-                    request.query_params.get("criteria")
-                ),
+                *question_ids_in_criteria(request.query_params.get("criteria")),
                 request.query_params.get("date_question_id"),
             ],
             filter_keys=filter_keys_in_global_criteria(
@@ -370,7 +360,8 @@ class GeolocationListView(APIView):
         global_criteria = None
         if form is not None:
             global_criteria, error = parse_request_global_criteria(
-                request, form,
+                request,
+                form,
             )
             if error:
                 return Response(
@@ -389,22 +380,24 @@ class GeolocationListView(APIView):
         if form is None:
             # The same 404 get_object_or_404 gave, without a second lookup.
             raise Http404("form not found")
-        queryset = form.form_form_data.filter(
-            is_pending=False,
-            geo__isnull=False
-        )
+        queryset = form.form_form_data.filter(is_pending=False, geo__isnull=False)
         criteria = serializer.validated_data.get("criteria")
         if criteria:
             queryset = apply_criteria_to_monitoring_qs(
-                queryset, False, criteria,
+                queryset,
+                False,
+                criteria,
             )
 
         from_date = serializer.validated_data.get("from_date")
         to_date = serializer.validated_data.get("to_date")
         date_question_id = serializer.validated_data.get("date_question_id")
-        date_filters = build_date_filters({
-            "from_date": from_date, "to_date": to_date,
-        })
+        date_filters = build_date_filters(
+            {
+                "from_date": from_date,
+                "to_date": to_date,
+            }
+        )
         # VIZ-027 D-18: dated by the dashboard's date question, matched by
         # name on each form; `created` where a form does not ask it.
         date_name = date_question_name(date_question_id)
@@ -421,17 +414,14 @@ class GeolocationListView(APIView):
                 "date_question_name": date_name,
             },
         )
-        include_monitoring = serializer.validated_data.get(
-            "include_monitoring", False
-        )
+        include_monitoring = serializer.validated_data.get("include_monitoring", False)
 
-        monitoring_form_id = serializer.validated_data.get(
-            "monitoring_form_id"
-        )
+        monitoring_form_id = serializer.validated_data.get("monitoring_form_id")
 
         if include_monitoring and date_filters:
             child_forms = (
-                [monitoring_form_id] if monitoring_form_id
+                [monitoring_form_id]
+                if monitoring_form_id
                 else Forms.objects.filter(parent_id=form.id).values("id")
             )
             dated_children = FormData.objects.filter(
@@ -461,24 +451,16 @@ class GeolocationListView(APIView):
             if adm.path:
                 adm_path = f"{adm.path}{adm.id}."
             queryset = queryset.filter(
-                Q(administration=adm) |
-                Q(administration__path__startswith=adm_path)
+                Q(administration=adm) | Q(administration__path__startswith=adm_path)
             )
         # Authenticated non-superusers are always confined to their own
         # administration subtree, whether or not an administration filter was
         # supplied. Anonymous callers go through the published-public-dashboard
         # path (resolve_view_scope) and are intentionally not role-scoped;
         # superusers see the whole tenant.
-        if (
-            request.user.is_authenticated and
-            not request.user.is_superuser
-        ):
-            queryset = queryset.filter(
-                accessible_administration_q(request.user)
-            )
-        rows = list(
-            queryset.values("id", "name", "geo", "administration_id")
-        )
+        if request.user.is_authenticated and not request.user.is_superuser:
+            queryset = queryset.filter(accessible_administration_q(request.user))
+        rows = list(queryset.values("id", "name", "geo", "administration_id"))
         serializer = GeoLocationListSerializer(rows, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -492,25 +474,29 @@ class GeolocationListView(APIView):
     tags=["Visualization"],
     parameters=[
         OpenApiParameter(
-            name="form_id", required=True,
+            name="form_id",
+            required=True,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
             description="The monitoring form id.",
         ),
         OpenApiParameter(
-            name="group_by", required=True,
+            name="group_by",
+            required=True,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=["parent_id"],
         ),
         OpenApiParameter(
-            name="monitoring", required=False,
+            name="monitoring",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             enum=["latest"],
         ),
         OpenApiParameter(
-            name="formula", required=True,
+            name="formula",
+            required=True,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
             description=(
@@ -519,26 +505,27 @@ class GeolocationListView(APIView):
             ),
         ),
         OpenApiParameter(
-            name="criteria", required=False,
+            name="criteria",
+            required=False,
             type=OpenApiTypes.STR,
             location=OpenApiParameter.QUERY,
-            description=(
-                "AND-joined multi-criteria filter "
-                "(same grammar as /values)."
-            ),
+            description=("AND-joined multi-criteria filter (same grammar as /values)."),
         ),
         OpenApiParameter(
-            name="from_date", required=False,
+            name="from_date",
+            required=False,
             type=OpenApiTypes.DATE,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="to_date", required=False,
+            name="to_date",
+            required=False,
             type=OpenApiTypes.DATE,
             location=OpenApiParameter.QUERY,
         ),
         OpenApiParameter(
-            name="date_question_id", required=False,
+            name="date_question_id",
+            required=False,
             type=OpenApiTypes.INT,
             location=OpenApiParameter.QUERY,
             description=(
@@ -591,25 +578,20 @@ def visualization_values_formula(request, version):
         allowed,
         form_ids=[validated["form_id"]],
         question_ids=[
-            *question_ids_in_formula(
-                request.query_params.get("formula")
-            ),
-            *question_ids_in_criteria(
-                request.query_params.get("criteria")
-            ),
+            *question_ids_in_formula(request.query_params.get("formula")),
+            *question_ids_in_criteria(request.query_params.get("criteria")),
             validated.get("date_question_id"),
         ],
         filter_keys=filter_keys_in_global_criteria(
             request.query_params.getlist("global_criteria")
         ),
     )
-    form = get_object_or_404(
-        tenant_scoped_forms(tenant), pk=validated["form_id"]
-    )
+    form = get_object_or_404(tenant_scoped_forms(tenant), pk=validated["form_id"])
     global_criteria, error = parse_request_global_criteria(request, form)
     if error:
         return Response(
-            {"message": error}, status=status.HTTP_400_BAD_REQUEST,
+            {"message": error},
+            status=status.HTTP_400_BAD_REQUEST,
         )
     # VIZ-027 D-18: dated by the dashboard's date question, by name.
     date_name = date_question_name(validated.get("date_question_id"))
@@ -626,9 +608,7 @@ def visualization_values_formula(request, version):
     )
     if criteria:
         qs = apply_criteria_to_monitoring_qs(qs, False, criteria)
-    date_filters = build_date_filters(
-        {"from_date": from_date, "to_date": to_date}
-    )
+    date_filters = build_date_filters({"from_date": from_date, "to_date": to_date})
     # Registration rows: their own date or a monitoring one (D-23).
     qs = qs.filter(
         registration_in_date_range(date_filters, form.id, date_name)
@@ -671,9 +651,9 @@ def visualization_values_formula(request, version):
         id_to_group = {v: k for k, v in latest_by_parent.items()}
         data_ids = list(id_to_group.keys())
 
-    answers = Answers.objects.filter(
-        data_id__in=data_ids
-    ).values("data_id", "question_id", "value", "options", "index")
+    answers = Answers.objects.filter(data_id__in=data_ids).values(
+        "data_id", "question_id", "value", "options", "index"
+    )
 
     answers_by_data = {}
     for ans in answers:

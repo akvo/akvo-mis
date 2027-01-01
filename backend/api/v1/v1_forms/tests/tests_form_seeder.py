@@ -21,9 +21,7 @@ SOURCE_FOLDER = "./source/forms/"
 def seed_administration_test():
     level = Levels(name="country", level=1)
     level.save()
-    administration = Administration(
-        id=1, name="Indonesia", parent=None, level=level
-    )
+    administration = Administration(id=1, name="Indonesia", parent=None, level=level)
     administration.save()
     administration = Administration(
         id=2, name="Jakarta", parent=administration, level=level
@@ -45,17 +43,13 @@ class FormSeederTestCase(TestCase):
         return out.getvalue()
 
     def get_question_group(self, form, question_group_name):
-        return [
-            g
-            for g in form["question_group"]
-            if g["name"] == question_group_name
-        ][0]
+        return [g for g in form["question_group"] if g["name"] == question_group_name][
+            0
+        ]
 
     def get_user_token(self):
         user = {"email": "admin@akvo.org", "password": "Test105*"}
-        user = self.client.post(
-            "/api/v1/login", user, content_type="application/json"
-        )
+        user = self.client.post("/api/v1/login", user, content_type="application/json")
         user = user.json()
         return user.get("token")
 
@@ -74,24 +68,16 @@ class FormSeederTestCase(TestCase):
         self.maxDiff = None
         Forms.objects.all().delete()
         expected = len(
-            [
-                f
-                for f in os.listdir(SOURCE_FOLDER)
-                if f.endswith(".prod.json")
-            ]
+            [f for f in os.listdir(SOURCE_FOLDER) if f.endswith(".prod.json")]
         )
-        self.assertGreater(
-            expected, 0, "the repo must ship at least one seedable form"
-        )
+        self.assertGreater(expected, 0, "the repo must ship at least one seedable form")
 
         # RUN SEED NEW FORM
         output = self.call_command()
         output = list(filter(lambda x: len(x), output.split("\n")))
         self.assertEqual(Forms.objects.count(), expected)
         # No example-* fixture may be among them.
-        self.assertFalse(
-            Forms.objects.filter(pk__in=[1, 2, 3, 4, 5]).exists()
-        )
+        self.assertFalse(Forms.objects.filter(pk__in=[1, 2, 3, 4, 5]).exists())
         # Every seeded form logs "Form Created | <name> V<version>".
         self.assertEqual(len(output), expected)
         for line in output:
@@ -113,16 +99,12 @@ class FormSeederTestCase(TestCase):
         data = response.json()
         self.assertIn("approval_instructions", data)
         gender = [
-            q
-            for q in data["question_group"][0]["question"]
-            if q["name"] == "gender"
+            q for q in data["question_group"][0]["question"] if q["name"] == "gender"
         ][0]
         self.assertIn("tooltip", gender)
         self.assertIn("color", gender["option"][0])
         autofield = [
-            q
-            for q in data["question_group"][0]["question"]
-            if q["name"] == "autofield"
+            q for q in data["question_group"][0]["question"] if q["name"] == "autofield"
         ][0]
         self.assertIn("fn", autofield)
 
@@ -141,9 +123,7 @@ class FormSeederTestCase(TestCase):
 
         data = response.json()
         gender = [
-            q
-            for q in data["question_group"][0]["question"]
-            if q["name"] == "gender"
+            q for q in data["question_group"][0]["question"] if q["name"] == "gender"
         ][0]
         self.assertIn("pre", gender)
 
@@ -162,16 +142,12 @@ class FormSeederTestCase(TestCase):
 
         data = response.json()
         name = [
-            q
-            for q in data["question_group"][0]["question"]
-            if q["name"] == "name"
+            q for q in data["question_group"][0]["question"] if q["name"] == "name"
         ][0]
         self.assertIn("displayOnly", name)
         self.assertTrue(name["displayOnly"])
         phone = [
-            q
-            for q in data["question_group"][0]["question"]
-            if q["name"] == "phone"
+            q for q in data["question_group"][0]["question"] if q["name"] == "phone"
         ][0]
         self.assertEqual(phone["short_label"], "Phone Number")
 
@@ -190,16 +166,12 @@ class FormSeederTestCase(TestCase):
 
         data = response.json()
         question_group = [
-            qg
-            for qg in data["question_group"]
-            if qg["name"] == "testimonials"
+            qg for qg in data["question_group"] if qg["name"] == "testimonials"
         ][0]
         self.assertIn("repeatable", question_group)
         self.assertTrue(question_group["repeatable"])
         self.assertIn("repeat_text", question_group)
-        self.assertEqual(
-            question_group["repeat_text"], "Add more"
-        )
+        self.assertEqual(question_group["repeat_text"], "Add more")
 
     def test_form_seeder_with_children(self):
         seed_administration_test()
@@ -311,16 +283,12 @@ class FormSeederTestCase(TestCase):
             self.assertEqual(question_109.form_id, mon_form.id)
 
             # Step 6: Answer redistributed to monitoring FormData
-            mon_answers = Answers.objects.filter(
-                data=mon_data, question=question_109
-            )
+            mon_answers = Answers.objects.filter(data=mon_data, question=question_109)
             self.assertTrue(mon_answers.exists())
             self.assertEqual(mon_answers.first().value, 3.14)
 
             # Step 7: Original answer removed from registration data
-            reg_answers = Answers.objects.filter(
-                data=reg_data, question=question_109
-            )
+            reg_answers = Answers.objects.filter(data=reg_data, question=question_109)
             self.assertFalse(reg_answers.exists())
 
             # Step 8: AnswerHistory redistributed to monitoring FormData

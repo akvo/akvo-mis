@@ -80,9 +80,7 @@ describe("InspectionBanner", () => {
     renderBanner();
     expect(screen.getByText("acme")).toBeInTheDocument();
     expect(screen.getByText(/read only/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /exit inspection/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /exit inspection/i })).toBeInTheDocument();
   });
 
   it("says when the session ends", () => {
@@ -98,9 +96,7 @@ describe("InspectionBanner", () => {
       hour: "2-digit",
       minute: "2-digit",
     });
-    expect(
-      screen.getByText(new RegExp(`ends ${expected}`))
-    ).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`ends ${expected}`))).toBeInTheDocument();
   });
 
   it("survives a token it cannot read", () => {
@@ -147,9 +143,7 @@ describe("InspectionBanner workspace switcher", () => {
       </CookiesProvider>
     );
     await act(async () => {
-      userEvent.click(
-        screen.getByRole("button", { name: /switch workspace/i })
-      );
+      userEvent.click(screen.getByRole("button", { name: /switch workspace/i }));
     });
   };
 
@@ -203,9 +197,7 @@ describe("InspectionBanner workspace switcher", () => {
       userEvent.click(screen.getByText("beta"));
     });
     await waitFor(() => {
-      expect(window.location.replace).toHaveBeenCalledWith(
-        "http://beta.app.com/inspect?code=xyz"
-      );
+      expect(window.location.replace).toHaveBeenCalledWith("http://beta.app.com/inspect?code=xyz");
     });
   });
 });

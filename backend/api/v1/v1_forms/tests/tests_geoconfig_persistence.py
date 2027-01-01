@@ -163,9 +163,7 @@ def _login(client, email="admin@akvo.org", password="Test105*"):
 def _payload(geo_config=GEO_CONFIG):
     """Form payload whose geoshape question carries `geo_config`."""
     payload = copy.deepcopy(FORM_PAYLOAD)
-    payload["question_group"][0]["question"][1]["extra"] = {
-        "geoConfig": geo_config
-    }
+    payload["question_group"][0]["question"][1]["extra"] = {"geoConfig": geo_config}
     return payload
 
 
@@ -183,7 +181,7 @@ class GeoConfigPersistenceTestCase(TestCase, AssignmentTokenTestHelperMixin):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
@@ -215,9 +213,7 @@ class GeoConfigPersistenceTestCase(TestCase, AssignmentTokenTestHelperMixin):
         return res.json()
 
     def _get(self, form_id):
-        return self.client.get(
-            f"/api/v1/manage/forms/{form_id}", **self.header
-        )
+        return self.client.get(f"/api/v1/manage/forms/{form_id}", **self.header)
 
     def _put(self, form_id, payload):
         return self.client.put(
@@ -308,9 +304,7 @@ class GeoConfigPersistenceTestCase(TestCase, AssignmentTokenTestHelperMixin):
         """The mirror of the test above. Without it, a gate that ignored
         the stored value and returned every geoshape question would still
         look correct."""
-        form_id = self._create_ok(
-            _payload({**GEO_CONFIG, "detectOverlaps": False})
-        )
+        form_id = self._create_ok(_payload({**GEO_CONFIG, "detectOverlaps": False}))
         self._publish(form_id)
         self.assertEqual(
             enabled_geoshape_question_ids(Forms.objects.get(pk=form_id)),
@@ -358,17 +352,13 @@ class GeoConfigPersistenceTestCase(TestCase, AssignmentTokenTestHelperMixin):
 
         self._put_new_threshold(form_id, 35)
         self.assertEqual(
-            self._device_geoshape(form_id)["extra"]["geoConfig"][
-                "overlapThreshold"
-            ],
+            self._device_geoshape(form_id)["extra"]["geoConfig"]["overlapThreshold"],
             20,
         )
 
         self._publish(form_id)
         self.assertEqual(
-            self._device_geoshape(form_id)["extra"]["geoConfig"][
-                "overlapThreshold"
-            ],
+            self._device_geoshape(form_id)["extra"]["geoConfig"]["overlapThreshold"],
             35,
         )
 
@@ -425,9 +415,7 @@ class GeoConfigPersistenceTestCase(TestCase, AssignmentTokenTestHelperMixin):
         ):
             with self.subTest(config=config):
                 form_id = self._create_ok(_payload(config))
-                self.assertEqual(
-                    self._geoshape(form_id).extra, {"geoConfig": config}
-                )
+                self.assertEqual(self._geoshape(form_id).extra, {"geoConfig": config})
 
 
 class GeoConfigImportValidationTestCase(TestCase):
@@ -482,8 +470,7 @@ class GeoConfigImportValidationTestCase(TestCase):
                 errors = [
                     i
                     for i in self._issues(geo_config)
-                    if i["level"] == "error"
-                    and i["code"] == "invalid_geo_config"
+                    if i["level"] == "error" and i["code"] == "invalid_geo_config"
                 ]
                 self.assertTrue(errors, "import must refuse this config")
                 self.assertIn("geoConfig", errors[0]["path"])
@@ -529,17 +516,11 @@ class GeoConfigPairValidationTestCase(TestCase):
         so it is inverted in effect even though only one key was
         authored. The editor bounds each input by the other and reaches
         the same answer; D-1 is why the API cannot rely on that."""
-        self.assertEqual(
-            len(_geo_config_issues({"overlapThresholdFloor": 50})), 1
-        )
-        self.assertEqual(
-            _geo_config_issues({"overlapThresholdFloor": 3}), []
-        )
+        self.assertEqual(len(_geo_config_issues({"overlapThresholdFloor": 50})), 1)
+        self.assertEqual(_geo_config_issues({"overlapThresholdFloor": 3}), [])
 
     def test_a_ceiling_alone_is_never_inverted(self):
         """The default floor is 5, below every legal ceiling."""
         for ceiling in (5, 20, 100):
             with self.subTest(ceiling=ceiling):
-                self.assertEqual(
-                    _geo_config_issues({"overlapThreshold": ceiling}), []
-                )
+                self.assertEqual(_geo_config_issues({"overlapThreshold": ceiling}), [])

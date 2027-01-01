@@ -4,11 +4,7 @@ import { Button, Col, Input, Row, Select, Space } from "antd";
 import RemoveFiltersButton from "./RemoveFiltersButton";
 import AdministrationDropdown from "./AdministrationDropdown";
 import { api, store, uiText } from "../../lib";
-import {
-  DownloadOutlined,
-  PlusOutlined,
-  UploadOutlined,
-} from "@ant-design/icons";
+import { DownloadOutlined, PlusOutlined, UploadOutlined } from "@ant-design/icons";
 
 const { Search } = Input;
 const { Option } = Select;
@@ -94,10 +90,7 @@ const EntityDataFilters = ({
               );
             })}
           </Select>
-          <AdministrationDropdown
-            loading={loading}
-            persist={search ? false : true}
-          />
+          <AdministrationDropdown loading={loading} persist={search ? false : true} />
           <RemoveFiltersButton
             extra={(s) => {
               s.filters = {
@@ -113,11 +106,7 @@ const EntityDataFilters = ({
       {["Super Admin"].includes(authUser?.role?.value) && (
         <Col>
           <Space>
-            <Button
-              icon={<DownloadOutlined />}
-              shape="round"
-              onClick={onDownload}
-            >
+            <Button icon={<DownloadOutlined />} shape="round" onClick={onDownload}>
               {text.download}
             </Button>
             <Link to="/control-center/master-data/entities/upload">

@@ -130,12 +130,7 @@ const UploadAttachmentModal = ({
         <Button key="cancel" onClick={handleOnCancel}>
           {text.cancelButton}
         </Button>,
-        <Button
-          key="submit"
-          type="primary"
-          loading={loading}
-          onClick={handleUpload}
-        >
+        <Button key="submit" type="primary" loading={loading} onClick={handleUpload}>
           {text.uploadText}
         </Button>,
       ]}
@@ -162,9 +157,7 @@ const UploadAttachmentModal = ({
           />
         </div>
         {isEmpty && (
-          <i style={{ fontSize: 12, color: "#ef7575" }}>
-            {text.uploadAttachmentsRequired}
-          </i>
+          <i style={{ fontSize: 12, color: "#ef7575" }}>{text.uploadAttachmentsRequired}</i>
         )}
         <Input.TextArea
           rows={4}

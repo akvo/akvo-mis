@@ -2,12 +2,7 @@ import React, { useState } from "react";
 import { Row, Col } from "antd";
 import { config } from "../../lib";
 
-const GradationLegend = ({
-  title = "",
-  thresholds = [],
-  colors = null,
-  onClick = () => {},
-}) => {
+const GradationLegend = ({ title = "", thresholds = [], colors = null, onClick = () => {} }) => {
   const [shapeFilterColor, setShapeFilterColor] = useState(null);
   const colorRange = colors || config.mapConfig.colorRange;
 

@@ -6,12 +6,7 @@ import { useNotification } from "../util/hooks";
 
 const { Dragger } = Upload;
 
-const DocumentUploader = ({
-  setFileList,
-  fileList = [],
-  multiple = true,
-  name = "files",
-}) => {
+const DocumentUploader = ({ setFileList, fileList = [], multiple = true, name = "files" }) => {
   const { language } = store.useState((s) => s);
   const { active: activeLang } = language;
 
@@ -45,9 +40,7 @@ const DocumentUploader = ({
         }
       }}
       onRemove={(file) => {
-        setFileList((prevFileList) =>
-          prevFileList.filter((f) => f.uid !== file.uid)
-        );
+        setFileList((prevFileList) => prevFileList.filter((f) => f.uid !== file.uid));
       }}
       fileList={fileList}
       customRequest={({ onSuccess }) => {

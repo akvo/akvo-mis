@@ -1,16 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import {
-  Modal,
-  Upload,
-  Alert,
-  Radio,
-  Select,
-  Button,
-  Space,
-  Spin,
-  Result,
-  Typography,
-} from "antd";
+import { Modal, Upload, Alert, Radio, Select, Button, Space, Spin, Result, Typography } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../../lib";
@@ -37,8 +26,7 @@ const IssueList = ({ issues, type, title }) => {
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {issues.map((issue, idx) => (
             <li key={idx}>
-              {issue.path ? <Text code>{issue.path}</Text> : null}{" "}
-              {issue.message}
+              {issue.path ? <Text code>{issue.path}</Text> : null} {issue.message}
             </li>
           ))}
         </ul>
@@ -294,9 +282,7 @@ const ImportFormModal = ({
   // A monitoring import attaches to a parent; only a registration root carries
   // library categories, so the done-step category step is shown for those only.
   const isMonitoringImport =
-    importFormat === "xlsform"
-      ? formType === "monitoring"
-      : Boolean(preflight?.parent?.required);
+    importFormat === "xlsform" ? formType === "monitoring" : Boolean(preflight?.parent?.required);
 
   const saveTemplateCategories = (ids) => {
     const previous = templateCats;
@@ -319,9 +305,7 @@ const ImportFormModal = ({
   const renderUploadStep = () => (
     <>
       <div className="import-modal-format-section">
-        <p className="import-modal-section-label">
-          {text.formBuilderImportFormatLabel}
-        </p>
+        <p className="import-modal-section-label">{text.formBuilderImportFormatLabel}</p>
         <Radio.Group
           value={importFormat}
           onChange={(e) => {
@@ -331,19 +315,11 @@ const ImportFormModal = ({
           optionType="button"
           buttonStyle="solid"
         >
-          <Radio.Button value="json">
-            {text.formBuilderImportFormatJson}
-          </Radio.Button>
-          <Radio.Button value="xlsform">
-            {text.formBuilderImportFormatXlsform}
-          </Radio.Button>
+          <Radio.Button value="json">{text.formBuilderImportFormatJson}</Radio.Button>
+          <Radio.Button value="xlsform">{text.formBuilderImportFormatXlsform}</Radio.Button>
         </Radio.Group>
       </div>
-      <IssueList
-        issues={errors}
-        type="error"
-        title={text.formBuilderImportErrorsTitle}
-      />
+      <IssueList issues={errors} type="error" title={text.formBuilderImportErrorsTitle} />
       <Spin spinning={preflightLoading}>
         <Dragger
           accept={importFormat === "xlsform" ? ".xlsx,.xls" : ".json"}
@@ -368,8 +344,8 @@ const ImportFormModal = ({
   const renderJsonReview = () => (
     <>
       <p>
-        <strong>{text.formBuilderImportFormLabel}:</strong>{" "}
-        {preflight?.form?.name} (ID: {preflight?.form?.id})
+        <strong>{text.formBuilderImportFormLabel}:</strong> {preflight?.form?.name} (ID:{" "}
+        {preflight?.form?.id})
       </p>
       <IssueList
         issues={preflight?.warnings}
@@ -381,9 +357,7 @@ const ImportFormModal = ({
           type="warning"
           showIcon
           style={{ marginBottom: 12 }}
-          message={text.consoleFLImportUpdateExisting(
-            preflight.match.form?.name
-          )}
+          message={text.consoleFLImportUpdateExisting(preflight.match.form?.name)}
         />
       )}
       {!asTemplate && matchExists && (
@@ -392,9 +366,7 @@ const ImportFormModal = ({
             type="info"
             showIcon
             style={{ marginBottom: 12 }}
-            message={text.formBuilderImportUpdateTitle(
-              preflight.match.form?.name
-            )}
+            message={text.formBuilderImportUpdateTitle(preflight.match.form?.name)}
             description={text.formBuilderImportUpdateDesc(
               preflight.match.form?.submission_count || 0
             )}
@@ -413,12 +385,8 @@ const ImportFormModal = ({
             style={{ marginBottom: 12 }}
           >
             <Space direction="vertical">
-              <Radio value="create_or_update">
-                {text.formBuilderImportModeUpdate}
-              </Radio>
-              <Radio value="create_copy">
-                {text.formBuilderImportModeCopy}
-              </Radio>
+              <Radio value="create_or_update">{text.formBuilderImportModeUpdate}</Radio>
+              <Radio value="create_copy">{text.formBuilderImportModeCopy}</Radio>
             </Space>
           </Radio.Group>
         </>
@@ -450,16 +418,10 @@ const ImportFormModal = ({
         </div>
       )}
       <Space>
-        <Button
-          type="primary"
-          disabled={parentMissing}
-          onClick={onConfirmImport}
-        >
+        <Button type="primary" disabled={parentMissing} onClick={onConfirmImport}>
           {text.formBuilderImportConfirmButton}
         </Button>
-        <Button onClick={resetState}>
-          {text.formBuilderImportRetryButton}
-        </Button>
+        <Button onClick={resetState}>{text.formBuilderImportRetryButton}</Button>
       </Space>
     </>
   );
@@ -485,8 +447,7 @@ const ImportFormModal = ({
             {preflight?.form?.name || "Untitled Form"}
           </div>
           <div className="import-modal-form-counts">
-            {text.formBuilderImportQuestionsLabel}:{" "}
-            {preflight?.question_count || 0} &nbsp;|&nbsp;{" "}
+            {text.formBuilderImportQuestionsLabel}: {preflight?.question_count || 0} &nbsp;|&nbsp;{" "}
             {text.formBuilderImportGroupsLabel}: {preflight?.group_count || 0}
           </div>
         </div>
@@ -496,9 +457,7 @@ const ImportFormModal = ({
             type="info"
             showIcon
             style={{ marginBottom: 12 }}
-            message={text.formBuilderImportSkippedCount(
-              preflight.skipped_count
-            )}
+            message={text.formBuilderImportSkippedCount(preflight.skipped_count)}
           />
         )}
 
@@ -513,16 +472,12 @@ const ImportFormModal = ({
             type="warning"
             showIcon
             style={{ marginBottom: 12 }}
-            message={text.consoleFLImportUpdateExisting(
-              preflight.match.form?.name
-            )}
+            message={text.consoleFLImportUpdateExisting(preflight.match.form?.name)}
           />
         )}
 
         <div style={{ marginBottom: 16 }}>
-          <p className="import-modal-section-label">
-            {text.formBuilderImportFormTypeLabel} *
-          </p>
+          <p className="import-modal-section-label">{text.formBuilderImportFormTypeLabel} *</p>
           <Radio.Group
             value={formType}
             onChange={(e) => {
@@ -536,21 +491,15 @@ const ImportFormModal = ({
             }}
           >
             <Space direction="vertical">
-              <Radio value="registration">
-                {text.formBuilderImportFormTypeRegistration}
-              </Radio>
-              <Radio value="monitoring">
-                {text.formBuilderImportFormTypeMonitoring}
-              </Radio>
+              <Radio value="registration">{text.formBuilderImportFormTypeRegistration}</Radio>
+              <Radio value="monitoring">{text.formBuilderImportFormTypeMonitoring}</Radio>
             </Space>
           </Radio.Group>
         </div>
 
         {isMonitoring && (
           <div style={{ marginBottom: 16 }}>
-            <p className="import-modal-section-label">
-              {text.formBuilderImportParentLabel} *
-            </p>
+            <p className="import-modal-section-label">{text.formBuilderImportParentLabel} *</p>
             {monitoringParentMissing && (
               <Alert
                 type="warning"
@@ -575,16 +524,10 @@ const ImportFormModal = ({
 
         <div className="import-modal-actions">
           <Space>
-            <Button
-              type="primary"
-              disabled={confirmDisabled}
-              onClick={onConfirmImport}
-            >
+            <Button type="primary" disabled={confirmDisabled} onClick={onConfirmImport}>
               {text.formBuilderImportConfirmButton}
             </Button>
-            <Button onClick={resetState}>
-              {text.formBuilderImportRetryButton}
-            </Button>
+            <Button onClick={resetState}>{text.formBuilderImportRetryButton}</Button>
           </Space>
         </div>
       </div>
@@ -606,11 +549,7 @@ const ImportFormModal = ({
       <Result
         status="success"
         title={text.formBuilderImportSuccess}
-        subTitle={
-          importedForm
-            ? `${importedForm.name || ""} (${importedForm.action || ""})`
-            : null
-        }
+        subTitle={importedForm ? `${importedForm.name || ""} (${importedForm.action || ""})` : null}
         extra={[
           importedForm?.id ? (
             <Button
@@ -620,9 +559,7 @@ const ImportFormModal = ({
                 if (onEdit) {
                   onEdit(importedForm.id);
                 } else {
-                  navigate(
-                    `/control-center/form-builder/${importedForm.id}/edit`
-                  );
+                  navigate(`/control-center/form-builder/${importedForm.id}/edit`);
                 }
               }}
             >
@@ -656,11 +593,7 @@ const ImportFormModal = ({
   const renderFailedStep = () => (
     <>
       <Result status="error" title={text.formBuilderImportFailed} />
-      <IssueList
-        issues={errors}
-        type="error"
-        title={text.formBuilderImportErrorsTitle}
-      />
+      <IssueList issues={errors} type="error" title={text.formBuilderImportErrorsTitle} />
       <Space>
         <Button type="primary" onClick={resetState}>
           {text.formBuilderImportRetryButton}

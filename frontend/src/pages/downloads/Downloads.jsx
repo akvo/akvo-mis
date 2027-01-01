@@ -38,10 +38,7 @@ const Downloads = () => {
             </div>
             <div className="table-section">
               <div className="table-wrapper">
-                <div
-                  style={{ padding: 0, minHeight: "40vh" }}
-                  bodystyle={{ padding: 0 }}
-                >
+                <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
                   <DownloadTable type={null} />
                 </div>
               </div>
