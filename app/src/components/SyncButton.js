@@ -5,6 +5,16 @@ import { UIState } from '../store';
 import i18n from '../lib/i18n';
 import useTheme from '../lib/theme';
 
+const syncLabel = (trans, { online, syncing, pending }) => {
+  if (!online) {
+    return trans.offlineText;
+  }
+  if (syncing) {
+    return trans.syncingText;
+  }
+  return pending > 0 ? `${trans.syncDataPointBtn} (${pending})` : trans.syncDataPointBtn;
+};
+
 /**
  * Floating sync button on Home (APP-585). Replaces the bottom Sync tab: a tab press
  * implies navigating away, but sync stays on Home. Behaviour is unchanged — the guards
@@ -22,16 +32,7 @@ const SyncButton = ({
   const activeLang = UIState.useState((s) => s.lang);
   const trans = i18n.text(activeLang);
   const disabled = !online || syncing;
-
-  const label = (() => {
-    if (!online) {
-      return trans.offlineText;
-    }
-    if (syncing) {
-      return trans.syncingText;
-    }
-    return pending > 0 ? `${trans.syncDataPointBtn} (${pending})` : trans.syncDataPointBtn;
-  })();
+  const label = syncLabel(trans, { online, syncing, pending });
 
   return (
     <TouchableOpacity

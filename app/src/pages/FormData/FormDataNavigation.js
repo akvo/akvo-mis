@@ -4,6 +4,12 @@ import { UIState } from '../../store';
 import { i18n } from '../../lib';
 import useTheme from '../../lib/theme';
 
+const NavButton = ({ onPress, disabled, testID, containerStyle, textStyle, label }) => (
+  <TouchableOpacity style={containerStyle} onPress={onPress} disabled={disabled} testID={testID}>
+    <Text style={textStyle}>{label}</Text>
+  </TouchableOpacity>
+);
+
 const FormDataNavigation = ({ totalPage, currentPage, setCurrentPage }) => {
   const theme = useTheme();
   const activeLang = UIState.useState((s) => s.lang);
@@ -26,42 +32,31 @@ const FormDataNavigation = ({ totalPage, currentPage, setCurrentPage }) => {
         { backgroundColor: theme.bg.surfaceElevated3, borderTopColor: theme.border.listDivider },
       ]}
     >
-      <TouchableOpacity
-        style={styles.backButton}
+      <NavButton
         onPress={goBack}
         disabled={disabledBack}
         testID="button-back"
-      >
-        <Text
-          style={[
-            styles.backText,
-            { color: disabledBack ? theme.text.tertiary : theme.buttonGhost.color },
-          ]}
-        >
-          {trans.buttonBack}
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[
-          styles.nextButton,
-          {
-            backgroundColor: disabledNext ? theme.bg.surfaceTertiary : theme.buttonPrimary.bg,
-          },
+        containerStyle={styles.backButton}
+        textStyle={[
+          styles.backText,
+          { color: disabledBack ? theme.text.tertiary : theme.buttonGhost.color },
         ]}
+        label={trans.buttonBack}
+      />
+      <NavButton
         onPress={goNext}
         disabled={disabledNext}
         testID="button-next"
-      >
-        <Text
-          style={[
-            styles.nextText,
-            { color: disabledNext ? theme.text.tertiary : theme.buttonPrimary.text },
-          ]}
-        >
-          {trans.buttonNext}
-        </Text>
-      </TouchableOpacity>
+        containerStyle={[
+          styles.nextButton,
+          { backgroundColor: disabledNext ? theme.bg.surfaceTertiary : theme.buttonPrimary.bg },
+        ]}
+        textStyle={[
+          styles.nextText,
+          { color: disabledNext ? theme.text.tertiary : theme.buttonPrimary.text },
+        ]}
+        label={trans.buttonNext}
+      />
     </View>
   );
 };
