@@ -100,12 +100,7 @@ const RoleDetail = ({ record, onDelete, deleting }) => {
               {text.editButton}
             </Button>
           </Link>
-          <Button
-            danger
-            loading={deleting}
-            onClick={() => onDelete(record)}
-            shape="round"
-          >
+          <Button danger loading={deleting} onClick={() => onDelete(record)} shape="round">
             {text.deleteText}
           </Button>
         </Space>

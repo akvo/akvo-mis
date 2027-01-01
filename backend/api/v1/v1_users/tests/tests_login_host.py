@@ -20,9 +20,7 @@ class LoginHostTestCase(TestCase, TenantTestHelperMixin):
     """
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
         self.beta = self.create_tenant("beta", ["Country", "Region"], "Uganda")
         self.credentials = {
             "email": self.acme.admin.email,
@@ -30,26 +28,18 @@ class LoginHostTestCase(TestCase, TenantTestHelperMixin):
         }
 
     def test_own_workspace_signs_in(self):
-        response = self.client.post(
-            LOGIN, self.credentials, HTTP_HOST="acme.app.com"
-        )
+        response = self.client.post(LOGIN, self.credentials, HTTP_HOST="acme.app.com")
         self.assertEqual(response.status_code, 200)
 
     def test_other_workspace_is_refused(self):
-        response = self.client.post(
-            LOGIN, self.credentials, HTTP_HOST="beta.app.com"
-        )
+        response = self.client.post(LOGIN, self.credentials, HTTP_HOST="beta.app.com")
         self.assertEqual(response.status_code, 401)
-        self.assertEqual(
-            response.json()["message"], "Invalid login credentials"
-        )
+        self.assertEqual(response.json()["message"], "Invalid login credentials")
 
     def test_base_domain_does_not_sign_in(self):
         # The main site signs people up; it has no workspace to sign in
         # to. Refused before the password is even looked at.
-        response = self.client.post(
-            LOGIN, self.credentials, HTTP_HOST="app.com"
-        )
+        response = self.client.post(LOGIN, self.credentials, HTTP_HOST="app.com")
         self.assertEqual(response.status_code, 400)
 
     def test_tenant_less_account_is_refused_on_a_workspace(self):
@@ -122,9 +112,7 @@ class ProfileSubdomainTestCase(TestCase, TenantTestHelperMixin):
 
     def test_profile_carries_the_users_own_workspace(self):
         acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
-        response = self.client.get(
-            "/api/v1/profile", **self.bearer(acme.admin)
-        )
+        response = self.client.get("/api/v1/profile", **self.bearer(acme.admin))
         self.assertEqual(response.json()["subdomain"], "acme")
 
     def test_tenant_less_account_has_no_workspace(self):
@@ -143,9 +131,7 @@ class TenantInfoTestCase(TestCase, TenantTestHelperMixin):
     """What a visitor may know about a workspace before signing in."""
 
     def setUp(self):
-        self.acme = self.create_tenant(
-            "acme", ["Country", "Province"], "Kenya"
-        )
+        self.acme = self.create_tenant("acme", ["Country", "Province"], "Kenya")
 
     def test_workspace_host_names_its_workspace(self):
         response = self.client.get(TENANT_INFO, HTTP_HOST="acme.app.com")

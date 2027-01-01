@@ -55,9 +55,7 @@ def administration_in_user_scope(user, administration):
     that names an administration outside the caller's access (e.g. a sibling)
     before any work is queued, rather than only clamping the result.
     """
-    if administration is None or user is None or getattr(
-        user, "is_superuser", False
-    ):
+    if administration is None or user is None or getattr(user, "is_superuser", False):
         return True
     roles = getattr(user, "user_user_role", None)
     if roles is None:
@@ -67,8 +65,8 @@ def administration_in_user_scope(user, administration):
         if not role_adm:
             continue
         subtree = f"{role_adm.path or ''}{role_adm.id}."
-        if administration.id == role_adm.id or (
-            administration.path or ""
-        ).startswith(subtree):
+        if administration.id == role_adm.id or (administration.path or "").startswith(
+            subtree
+        ):
             return True
     return False

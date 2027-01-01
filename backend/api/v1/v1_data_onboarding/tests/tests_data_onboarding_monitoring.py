@@ -30,30 +30,40 @@ VISITS = [
     ["S1", "2026-01-05", "Working"],
     ["S1", "2026-02-05", "Broken"],
     ["S2", "2026-01-07", "Working"],
-    ["S9", "2026-01-08", "Working"],   # orphan: no site S9
-    ["S1", "2026-01-05", "Broken"],    # repeated visit key
-    ["", "2026-01-09", "Working"],     # blank parent key
+    ["S9", "2026-01-08", "Working"],  # orphan: no site S9
+    ["S1", "2026-01-05", "Broken"],  # repeated visit key
+    ["", "2026-01-09", "Working"],  # blank parent key
 ]
 
 
 def q(name, type, required=False, meta=False, option=(), extra=None):
     return {
-        "name": name, "label": name.title(), "type": type,
-        "required": required, "meta": meta,
+        "name": name,
+        "label": name.title(),
+        "type": type,
+        "required": required,
+        "meta": meta,
         "option": [{"label": o, "value": o.lower()} for o in option],
-        "rule": None, "extra": extra, "tooltip": None, "dependency": [],
+        "rule": None,
+        "extra": extra,
+        "tooltip": None,
+        "dependency": [],
         "dependency_rule": "AND",
     }
 
 
-def spec(form, sheet, key_columns, parent_key_columns=(), admin=(),
-         columns=()):
+def spec(form, sheet, key_columns, parent_key_columns=(), admin=(), columns=()):
     return {
-        "form": form, "sheet": sheet, "key_columns": list(key_columns),
+        "form": form,
+        "sheet": sheet,
+        "key_columns": list(key_columns),
         "parent_key_columns": list(parent_key_columns),
-        "administration_columns": list(admin), "geo": None,
+        "administration_columns": list(admin),
+        "geo": None,
         "columns": [{"question": c, "column": c} for c in columns],
-        "value_maps": [], "date_format": None, "multi_separator": None,
+        "value_maps": [],
+        "date_format": None,
+        "multi_separator": None,
         "unmapped_columns": [],
     }
 
@@ -67,34 +77,50 @@ PROPOSAL = {
     "forms": [
         # Monitoring first: Apply must not depend on the order.
         {
-            "key": "visits", "name": "Site visits", "type": "monitoring",
+            "key": "visits",
+            "name": "Site visits",
+            "type": "monitoring",
             "parent": "sites",
-            "question_group": [{"name": "visit", "label": "Visit",
-                                "repeatable": False,
-                                "question": [
-                                    q("date", "date", required=True),
-                                    q("status", "option",
-                                      option=("Working", "Broken")),
-                                ]}],
+            "question_group": [
+                {
+                    "name": "visit",
+                    "label": "Visit",
+                    "repeatable": False,
+                    "question": [
+                        q("date", "date", required=True),
+                        q("status", "option", option=("Working", "Broken")),
+                    ],
+                }
+            ],
         },
         {
-            "key": "sites", "name": "Water sites", "type": "registration",
+            "key": "sites",
+            "name": "Water sites",
+            "type": "registration",
             "parent": None,
-            "question_group": [{"name": "site", "label": "Site",
-                                "repeatable": False,
-                                "question": [
-                                    q("location", "cascade", required=True,
-                                      extra={"type": "administration"}),
-                                    q("site_name", "input", required=True,
-                                      meta=True),
-                                ]}],
+            "question_group": [
+                {
+                    "name": "site",
+                    "label": "Site",
+                    "repeatable": False,
+                    "question": [
+                        q(
+                            "location",
+                            "cascade",
+                            required=True,
+                            extra={"type": "administration"},
+                        ),
+                        q("site_name", "input", required=True, meta=True),
+                    ],
+                }
+            ],
         },
     ],
     "data": [
-        spec("visits", "visits", ["site", "date"], ["site"],
-             columns=["date", "status"]),
-        spec("sites", "sites", ["site_id"], admin=["district"],
-             columns=["site_name"]),
+        spec(
+            "visits", "visits", ["site", "date"], ["site"], columns=["date", "status"]
+        ),
+        spec("sites", "sites", ["site_id"], admin=["district"], columns=["site_name"]),
     ],
     "notes": [],
 }
@@ -118,14 +144,16 @@ class MonitoringApplyTestCase(TestCase):
 
     def setUp(self):
         self.tenant = Tenant.objects.create(subdomain="fresh")
-        level = Levels.objects.create(name="Country", level=0,
-                                      tenant=self.tenant)
+        level = Levels.objects.create(name="Country", level=0, tenant=self.tenant)
         Administration.objects.create(
             parent=None, level=level, name="Kenya", tenant=self.tenant
         )
         self.user = SystemUser.objects.create_superuser(
-            email="admin@fresh.org", password="Secret#Pass123",
-            first_name="A", last_name="A", tenant=self.tenant,
+            email="admin@fresh.org",
+            password="Secret#Pass123",
+            first_name="A",
+            last_name="A",
+            tenant=self.tenant,
         )
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
@@ -134,8 +162,7 @@ class MonitoringApplyTestCase(TestCase):
         path = os.path.join(self.dir, "sites.xlsx")
         with open(path, "wb") as fh:
             fh.write(xlsx({"sites": SITES, "visits": VISITS}))
-        return apply_proposal(PROPOSAL, path, "sites.xlsx", self.tenant,
-                              self.user)
+        return apply_proposal(PROPOSAL, path, "sites.xlsx", self.tenant, self.user)
 
     def test_visits_load_under_their_registration_records(self):
         report = self.apply()
@@ -149,21 +176,28 @@ class MonitoringApplyTestCase(TestCase):
         loaded = FormData.objects.filter(form=visits).order_by("id")
         self.assertEqual(
             [(v.parent, v.uuid, v.administration, v.name) for v in loaded],
-            [(alpha, alpha.uuid, alpha.administration, "Alpha"),
-             (alpha, alpha.uuid, alpha.administration, "Alpha"),
-             (beta, beta.uuid, beta.administration, "Beta")],
+            [
+                (alpha, alpha.uuid, alpha.administration, "Alpha"),
+                (alpha, alpha.uuid, alpha.administration, "Alpha"),
+                (beta, beta.uuid, beta.administration, "Beta"),
+            ],
         )
-        self.assertEqual(loaded[1].data_answer.get(question__name="status")
-                         .options, ["broken"])
+        self.assertEqual(
+            loaded[1].data_answer.get(question__name="status").options, ["broken"]
+        )
 
         by_key = {f["key"]: f["loaded"] for f in report["forms"]}
         self.assertEqual(by_key, {"sites": 2, "visits": 3})
         self.assertEqual(
-            [(i["sheet"], i["row"], i["question"], i["kind"])
-             for i in report["issues"]],
-            [("visits", 5, None, "skipped"),
-             ("visits", 6, None, "skipped"),
-             ("visits", 7, None, "skipped")],
+            [
+                (i["sheet"], i["row"], i["question"], i["kind"])
+                for i in report["issues"]
+            ],
+            [
+                ("visits", 5, None, "skipped"),
+                ("visits", 6, None, "skipped"),
+                ("visits", 7, None, "skipped"),
+            ],
         )
         reasons = " ".join(i["reason"] for i in report["issues"])
         self.assertNotIn("S9", reasons)
@@ -178,7 +212,9 @@ def openai_client(content):
 
 
 @override_settings(
-    USE_TZ=False, BASE_DOMAIN="app.com", OPENAI_API_KEY="sk-test-mock-key",
+    USE_TZ=False,
+    BASE_DOMAIN="app.com",
+    OPENAI_API_KEY="sk-test-mock-key",
     TEST_ENV=True,
 )
 class MonitoringEndpointTestCase(TenantIsolationTestCase):
@@ -200,8 +236,7 @@ class MonitoringEndpointTestCase(TenantIsolationTestCase):
             p = patch(target, side_effect=fake)
             p.start()
             self.addCleanup(p.stop)
-        p = patch("api.v1.v1_data_onboarding.views.async_task",
-                  return_value="task-id")
+        p = patch("api.v1.v1_data_onboarding.views.async_task", return_value="task-id")
         p.start()
         self.addCleanup(p.stop)
         # The tenant fixture's root is "Kenya"; units go under it.
@@ -214,13 +249,16 @@ class MonitoringEndpointTestCase(TenantIsolationTestCase):
         from api.v1.v1_data_onboarding.tasks import draft_proposal
 
         res = self.client.post(
-            URL, {"file": SimpleUploadedFile(
-                "sites.xlsx", xlsx({"sites": SITES, "visits": VISITS})
-            )}, **self.headers,
+            URL,
+            {
+                "file": SimpleUploadedFile(
+                    "sites.xlsx", xlsx({"sites": SITES, "visits": VISITS})
+                )
+            },
+            **self.headers,
         )
         pk = res.json()["id"]
-        with patch("openai.OpenAI",
-                   return_value=openai_client(json.dumps(proposal))):
+        with patch("openai.OpenAI", return_value=openai_client(json.dumps(proposal))):
             draft_proposal(pk)
         return pk, self.client.get(f"{URL}/{pk}", **self.headers).json()
 
@@ -251,18 +289,16 @@ class MonitoringEndpointTestCase(TenantIsolationTestCase):
 
     def test_a_monitoring_form_copying_its_parent_rows_is_dropped(self):
         p = copy.deepcopy(PROPOSAL)
-        p["data"][0].update(sheet="sites", key_columns=["site_id"],
-                            parent_key_columns=["site_id"],
-                            columns=[{"question": "status",
-                                      "column": "site_name"}])
+        p["data"][0].update(
+            sheet="sites",
+            key_columns=["site_id"],
+            parent_key_columns=["site_id"],
+            columns=[{"question": "status", "column": "site_name"}],
+        )
         _, body = self.draft(p)
         self.assertEqual(body["status"], "proposed")
-        self.assertEqual(
-            [f["key"] for f in body["proposal"]["forms"]], ["sites"]
-        )
-        self.assertEqual(
-            [d["form"] for d in body["proposal"]["data"]], ["sites"]
-        )
+        self.assertEqual([f["key"] for f in body["proposal"]["forms"]], ["sites"])
+        self.assertEqual([d["form"] for d in body["proposal"]["data"]], ["sites"])
 
     def test_visit_rows_need_parent_key_columns(self):
         p = copy.deepcopy(PROPOSAL)
@@ -283,21 +319,21 @@ class MonitoringEndpointTestCase(TenantIsolationTestCase):
             apply_onboarding(pk, self.a["user"].id)
         openai.assert_not_called()
 
-        report = self.client.get(f"{URL}/{pk}", **self.headers).json()[
-            "report"]
+        report = self.client.get(f"{URL}/{pk}", **self.headers).json()["report"]
         by_key = {f["key"]: f for f in report["forms"]}
         self.assertEqual(by_key["visits"]["loaded"], 3)
         self.assertEqual(
             [(i["sheet"], i["row"], i["kind"]) for i in report["issues"]],
-            [("visits", 5, "skipped"), ("visits", 6, "skipped"),
-             ("visits", 7, "skipped")],
+            [
+                ("visits", 5, "skipped"),
+                ("visits", 6, "skipped"),
+                ("visits", 7, "skipped"),
+            ],
         )
 
-        alpha = FormData.objects.get(form_id=by_key["sites"]["form"],
-                                     name="Alpha")
+        alpha = FormData.objects.get(form_id=by_key["sites"]["form"], name="Alpha")
         res = self.client.get(
-            f"/api/v1/form-data/{by_key['visits']['form']}"
-            f"?page=1&parent={alpha.uuid}",
+            f"/api/v1/form-data/{by_key['visits']['form']}?page=1&parent={alpha.uuid}",
             **self.headers,
         )
         self.assertEqual(res.status_code, 200)

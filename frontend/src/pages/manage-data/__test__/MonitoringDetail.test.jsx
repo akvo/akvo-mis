@@ -21,10 +21,7 @@ jest.mock("../DataDetail", () => {
   const MockDataDetail = ({ record, setDeleteData }) => (
     <div data-testid={`data-detail-${record?.id}`}>
       <span>{record?.name}</span>
-      <button
-        onClick={() => setDeleteData(record)}
-        data-testid={`delete-btn-${record?.id}`}
-      >
+      <button onClick={() => setDeleteData(record)} data-testid={`delete-btn-${record?.id}`}>
         Delete Data
       </button>
     </div>
@@ -34,9 +31,7 @@ jest.mock("../DataDetail", () => {
 });
 
 jest.mock("../MonitoringOverview", () => {
-  const MockMonitoringOverview = () => (
-    <div data-testid="monitoring-overview" />
-  );
+  const MockMonitoringOverview = () => <div data-testid="monitoring-overview" />;
   MockMonitoringOverview.displayName = "MockMonitoringOverview";
   return MockMonitoringOverview;
 });
@@ -127,9 +122,7 @@ describe("MonitoringDetail deletion flow", () => {
     fireEvent.click(screen.getByTestId("delete-btn-175"));
 
     // Modal should be visible with confirmation text
-    expect(
-      screen.getByText(/Are you sure want to delete this datapoint\?/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Are you sure want to delete this datapoint\?/i)).toBeInTheDocument();
 
     // Confirm deletion inside the Modal
     const deleteButtonInModal = screen.getByRole("button", {
@@ -195,9 +188,7 @@ describe("MonitoringDetail deletion flow", () => {
   });
 
   test("displays error notification when datapoint deletion fails and does not navigate", async () => {
-    jest
-      .spyOn(api, "delete")
-      .mockRejectedValue(new Error("Server error deleting"));
+    jest.spyOn(api, "delete").mockRejectedValue(new Error("Server error deleting"));
 
     renderComponent();
 

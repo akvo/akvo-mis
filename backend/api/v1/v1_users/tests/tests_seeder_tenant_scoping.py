@@ -10,6 +10,7 @@ tenant-scoped queryset it does reach resolves to `tenant IS NULL`.
 Each command keeps its tenant-less behaviour when --tenant is omitted:
 that is how the whole test suite and every single-host install run.
 """
+
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -26,12 +27,8 @@ class TenantHierarchyMixin:
 
     def make_tenant(self, subdomain):
         tenant = Tenant.objects.create(subdomain=subdomain)
-        national = Levels.objects.create(
-            name="National", level=0, tenant=tenant
-        )
-        district = Levels.objects.create(
-            name="District", level=1, tenant=tenant
-        )
+        national = Levels.objects.create(name="National", level=0, tenant=tenant)
+        district = Levels.objects.create(name="District", level=1, tenant=tenant)
         root = Administration.objects.create(
             name=f"{subdomain} country", level=national, tenant=tenant
         )
@@ -84,9 +81,7 @@ class CreateSuperUserTenantTestCase(TestCase):
                 last_name="Po",
                 tenant="acme",
             )
-        self.assertFalse(
-            SystemUser.objects.filter(email="super@typo.test").exists()
-        )
+        self.assertFalse(SystemUser.objects.filter(email="super@typo.test").exists())
 
     def test_rejects_a_duplicate_email_without_stranding_the_account(self):
         # Django checks the username field for uniqueness without knowing
@@ -112,14 +107,10 @@ class CreateSuperUserTenantTestCase(TestCase):
                 tenant="acme",
             )
         self.assertEqual(
-            SystemUser.objects_with_deleted.filter(
-                email="dupe@acme.test"
-            ).count(),
+            SystemUser.objects_with_deleted.filter(email="dupe@acme.test").count(),
             1,
         )
-        self.assertEqual(
-            SystemUser.objects_with_deleted.filter(tenant=None).count(), 0
-        )
+        self.assertEqual(SystemUser.objects_with_deleted.filter(tenant=None).count(), 0)
 
     def test_leaves_other_workspaces_alone(self):
         acme = Tenant.objects.create(subdomain="acme")
@@ -174,9 +165,7 @@ class OrganisationSeederTenantTestCase(TestCase):
         self.assertGreater(acme_count, 0)
         self.assertEqual(acme_count, beta_count)
         # Re-seeding the first workspace is still idempotent.
-        self.assertEqual(
-            Organisation.objects.filter(tenant=acme).count(), acme_count
-        )
+        self.assertEqual(Organisation.objects.filter(tenant=acme).count(), acme_count)
 
     def test_without_tenant_keeps_the_csv_primary_keys(self):
         call_command("organisation_seeder", "--test", 1)
@@ -205,9 +194,7 @@ class FakeOrganisationSeederTenantTestCase(TestCase):
     def test_without_tenant_stays_tenant_less(self):
         call_command("fake_organisation_seeder", "--repeat", 2)
         self.assertGreater(Organisation.objects.count(), 0)
-        self.assertEqual(
-            Organisation.objects.exclude(tenant=None).count(), 0
-        )
+        self.assertEqual(Organisation.objects.exclude(tenant=None).count(), 0)
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
@@ -256,9 +243,7 @@ class AssignFormsTenantTestCase(TestCase):
         beta_user = self.make_user(self.beta)
         call_command("assign_forms", beta_user.email, tenant="beta")
         self.assertEqual(beta_user.user_form.count(), 1)
-        self.assertEqual(
-            beta_user.user_form.first().form_id, self.beta_form.id
-        )
+        self.assertEqual(beta_user.user_form.first().form_id, self.beta_form.id)
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
@@ -273,9 +258,7 @@ class FakeUserSeederTenantTestCase(TestCase, TenantHierarchyMixin):
         call_command("default_roles_seeder", "--test", 1, tenant="acme")
         call_command("fake_organisation_seeder", "--repeat", 2, tenant="acme")
 
-        call_command(
-            "fake_user_seeder", "--repeat", 6, "--test", 1, tenant="acme"
-        )
+        call_command("fake_user_seeder", "--repeat", 6, "--test", 1, tenant="acme")
 
         created = SystemUser.objects.all()
         self.assertGreater(created.count(), 0)
@@ -291,16 +274,13 @@ class FakeUserSeederTenantTestCase(TestCase, TenantHierarchyMixin):
         # whichever workspace sorted first.
         roles = UserRole.objects.all()
         self.assertGreater(roles.count(), 0)
-        self.assertEqual(
-            roles.exclude(administration__tenant=acme).count(), 0
-        )
+        self.assertEqual(roles.exclude(administration__tenant=acme).count(), 0)
         self.assertEqual(roles.exclude(role__tenant=acme).count(), 0)
 
         # Organisations are workspace-owned too, so the users must not
         # land org-less the way the tenant-scoped fake data seeder does.
         self.assertEqual(
-            created.filter(organisation__isnull=True, is_superuser=False)
-            .count(),
+            created.filter(organisation__isnull=True, is_superuser=False).count(),
             0,
         )
 
@@ -316,13 +296,9 @@ class FakeUserSeederTenantTestCase(TestCase, TenantHierarchyMixin):
 
     def test_rejects_an_unknown_workspace(self):
         with self.assertRaises(CommandError):
-            call_command(
-                "fake_user_seeder", "--repeat", 1, "--test", 1, tenant="nope"
-            )
+            call_command("fake_user_seeder", "--repeat", 1, "--test", 1, tenant="nope")
 
     def test_requires_workspace_hierarchy(self):
         Tenant.objects.create(subdomain="acme")
         with self.assertRaises(CommandError):
-            call_command(
-                "fake_user_seeder", "--repeat", 1, "--test", 1, tenant="acme"
-            )
+            call_command("fake_user_seeder", "--repeat", 1, "--test", 1, tenant="acme")

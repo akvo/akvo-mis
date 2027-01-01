@@ -1,5 +1,6 @@
 from io import StringIO
 from django.test import TestCase, override_settings
+
 # from unittest import mock
 from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -43,12 +44,12 @@ class BatchUpdateAttachmentTestCase(TestCase, ProfileTestHelperMixin):
         self.pdf1 = SimpleUploadedFile(
             name="test_attachment1.pdf",
             content="This is a test PDF file content".encode(),
-            content_type="application/pdf"
+            content_type="application/pdf",
         )
         self.pdf2 = SimpleUploadedFile(
             name="test_attachment2.pdf",
             content="This is another test PDF file content".encode(),
-            content_type="application/pdf"
+            content_type="application/pdf",
         )
 
         data = {
@@ -74,7 +75,7 @@ class BatchUpdateAttachmentTestCase(TestCase, ProfileTestHelperMixin):
         new_pdf = SimpleUploadedFile(
             name="new_attachment.pdf",
             content="This is a new test PDF file content".encode(),
-            content_type="application/pdf"
+            content_type="application/pdf",
         )
         data = {
             "file": new_pdf,
@@ -98,10 +99,12 @@ class BatchUpdateAttachmentTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(len(response.data), 2)
 
         # Verify the updated attachment
-        updated_attachment = list(filter(
-            lambda x: x["id"] == attachment_id,
-            response.json(),
-        ))[0]
+        updated_attachment = list(
+            filter(
+                lambda x: x["id"] == attachment_id,
+                response.json(),
+            )
+        )[0]
         self.assertNotEqual(
             updated_attachment["file_path"],
             old_attachment.file_path,
@@ -112,7 +115,7 @@ class BatchUpdateAttachmentTestCase(TestCase, ProfileTestHelperMixin):
         same_file = SimpleUploadedFile(
             name="test_attachment1.pdf",
             content="This is a test PDF file content".encode(),
-            content_type="application/pdf"
+            content_type="application/pdf",
         )
         # Attempt to update the attachment with the same file
         data = {
@@ -120,9 +123,11 @@ class BatchUpdateAttachmentTestCase(TestCase, ProfileTestHelperMixin):
             "file": same_file,
             "comment": "Updating with the same file",
         }
-        attachment_id = self.batch.batch_batch_attachment.filter(
-            name="test_attachment1.pdf"
-        ).first().id
+        attachment_id = (
+            self.batch.batch_batch_attachment.filter(name="test_attachment1.pdf")
+            .first()
+            .id
+        )
 
         response = self.client.post(
             f"/api/v1/batch/attachment/{attachment_id}/edit",

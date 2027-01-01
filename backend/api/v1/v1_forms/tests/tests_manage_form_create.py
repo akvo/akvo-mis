@@ -6,7 +6,10 @@ from django.test import TestCase
 from django.test.utils import override_settings
 
 from api.v1.v1_forms.models import (
-    Forms, Questions, QuestionGroup, QuestionOptions,
+    Forms,
+    Questions,
+    QuestionGroup,
+    QuestionOptions,
 )
 from api.v1.v1_forms.constants import QuestionTypes, FormTypes
 from api.v1.v1_users.models import SystemUser
@@ -73,13 +76,11 @@ class ManageFormCreateTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     # ─────────────────────────────────────────────
     # POST /api/v1/manage/forms — Create
@@ -155,19 +156,27 @@ class ManageFormCreateTestCase(TestCase):
     def test_create_with_option_question(self):
         """POST /api/v1/manage/forms with option question creates options."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"][0].update({
-            "type": "option",
-            "option": [
-                {
-                    "order": 1, "label": "Yes", "value": "yes",
-                    "other": False, "color": None,
-                },
-                {
-                    "order": 2, "label": "No", "value": "no",
-                    "other": False, "color": None,
-                },
-            ],
-        })
+        payload["question_group"][0]["question"][0].update(
+            {
+                "type": "option",
+                "option": [
+                    {
+                        "order": 1,
+                        "label": "Yes",
+                        "value": "yes",
+                        "other": False,
+                        "color": None,
+                    },
+                    {
+                        "order": 2,
+                        "label": "No",
+                        "value": "no",
+                        "other": False,
+                        "color": None,
+                    },
+                ],
+            }
+        )
         res = self.client.post(
             "/api/v1/manage/forms",
             json.dumps(payload),
@@ -294,9 +303,7 @@ class ManageFormCreateTestCase(TestCase):
                             "type": "input",
                             "required": True,
                             "meta": True,
-                            "dependency": [
-                                {"id": Q_ID_1, "options": ["yes"]}
-                            ],
+                            "dependency": [{"id": Q_ID_1, "options": ["yes"]}],
                         },
                     ],
                 }
@@ -314,6 +321,7 @@ class ManageFormCreateTestCase(TestCase):
         form = Forms.objects.get(pk=FORM_ID)
         self.assertEqual(form.id, FORM_ID)
         from api.v1.v1_forms.models import QuestionGroup
+
         grp = QuestionGroup.objects.get(pk=GROUP_ID)
         self.assertEqual(grp.id, GROUP_ID)
         q1 = Questions.objects.get(pk=Q_ID_1)
@@ -326,10 +334,12 @@ class ManageFormCreateTestCase(TestCase):
     def test_create_with_geoshape_center(self):
         """POST stores center field for geoshape questions."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"][0].update({
-            "type": "geoshape",
-            "center": [-7.5, 110],
-        })
+        payload["question_group"][0]["question"][0].update(
+            {
+                "type": "geoshape",
+                "center": [-7.5, 110],
+            }
+        )
         res = self.client.post(
             "/api/v1/manage/forms",
             json.dumps(payload),
@@ -344,10 +354,12 @@ class ManageFormCreateTestCase(TestCase):
     def test_create_with_date_rule_min_max(self):
         """POST stores minDate/maxDate in rule JSONField for date questions."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"][0].update({
-            "type": "date",
-            "rule": {"minDate": "2020-01-01", "maxDate": "2029-01-01"},
-        })
+        payload["question_group"][0]["question"][0].update(
+            {
+                "type": "date",
+                "rule": {"minDate": "2020-01-01", "maxDate": "2029-01-01"},
+            }
+        )
         res = self.client.post(
             "/api/v1/manage/forms",
             json.dumps(payload),
@@ -396,9 +408,7 @@ class ManageFormCreateTestCase(TestCase):
                             "fn": None,
                             "pre": None,
                             "display_only": False,
-                            "translations": [
-                                {"language": "id", "name": "Pilih satu"}
-                            ],
+                            "translations": [{"language": "id", "name": "Pilih satu"}],
                             "option": [
                                 {
                                     "order": 1,
@@ -406,9 +416,7 @@ class ManageFormCreateTestCase(TestCase):
                                     "value": "yes",
                                     "other": False,
                                     "color": None,
-                                    "translations": [
-                                        {"language": "id", "name": "Ya"}
-                                    ],
+                                    "translations": [{"language": "id", "name": "Ya"}],
                                 }
                             ],
                         }
@@ -427,19 +435,13 @@ class ManageFormCreateTestCase(TestCase):
         # Form-level fields in response
         self.assertEqual(data["languages"], ["en", "id"])
         self.assertEqual(data["defaultLanguage"], "en")
-        self.assertEqual(
-            data["translations"], [{"language": "id", "name": "Formulir"}]
-        )
+        self.assertEqual(data["translations"], [{"language": "id", "name": "Formulir"}])
         # Group-level
         grp = data["question_group"][0]
-        self.assertEqual(
-            grp["translations"], [{"language": "id", "name": "Grup Satu"}]
-        )
+        self.assertEqual(grp["translations"], [{"language": "id", "name": "Grup Satu"}])
         # Question-level
         q = grp["question"][0]
-        self.assertEqual(
-            q["translations"], [{"language": "id", "name": "Pilih satu"}]
-        )
+        self.assertEqual(q["translations"], [{"language": "id", "name": "Pilih satu"}])
         # Option-level
         self.assertEqual(
             q["option"][0]["translations"], [{"language": "id", "name": "Ya"}]
@@ -453,13 +455,9 @@ class ManageFormCreateTestCase(TestCase):
             group_obj.translations, [{"language": "id", "name": "Grup Satu"}]
         )
         q_obj = Questions.objects.filter(form=form).first()
-        self.assertEqual(
-            q_obj.translations, [{"language": "id", "name": "Pilih satu"}]
-        )
+        self.assertEqual(q_obj.translations, [{"language": "id", "name": "Pilih satu"}])
         opt_obj = QuestionOptions.objects.filter(question=q_obj).first()
-        self.assertEqual(
-            opt_obj.translations, [{"language": "id", "name": "Ya"}]
-        )
+        self.assertEqual(opt_obj.translations, [{"language": "id", "name": "Ya"}])
 
     # ─────────────────────────────────────────────
     # Audit fields

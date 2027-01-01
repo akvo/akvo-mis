@@ -9,7 +9,6 @@ from utils.custom_helper import CustomPasscode
 
 
 class MobileApiSyncMonitoringDataTest(TestCase, ProfileTestHelperMixin):
-
     def setUp(self):
         call_command("administration_seeder", "--test")
         call_command("form_seeder", "--test")
@@ -23,9 +22,13 @@ class MobileApiSyncMonitoringDataTest(TestCase, ProfileTestHelperMixin):
             user_user_role__role__role_role_access__data_access=ds,
         ).first()
 
-        self.administration = user.user_user_role.filter(
-            role__role_role_access__data_access=ds,
-        ).first().administration
+        self.administration = (
+            user.user_user_role.filter(
+                role__role_role_access__data_access=ds,
+            )
+            .first()
+            .administration
+        )
 
         # Create approver based on the user's administration
         self.create_user(
@@ -46,9 +49,7 @@ class MobileApiSyncMonitoringDataTest(TestCase, ProfileTestHelperMixin):
         mobile_user.forms.add(self.form)
 
         self.mobile_user = mobile_user
-        self.code = CustomPasscode().decode(
-            encoded_passcode=self.mobile_user.passcode
-        )
+        self.code = CustomPasscode().decode(encoded_passcode=self.mobile_user.passcode)
         res = self.client.post(
             "/api/v1/device/auth",
             {"code": self.code},
@@ -118,7 +119,7 @@ class MobileApiSyncMonitoringDataTest(TestCase, ProfileTestHelperMixin):
                 10103: "6129912111",
                 10106: ["parent", "wife__husband__partner"],
                 10109: 99.1,
-            }
+            },
         }
 
         response = self.client.post(
@@ -138,10 +139,12 @@ class MobileApiSyncMonitoringDataTest(TestCase, ProfileTestHelperMixin):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.json()["total"], 2)
 
-        monitoring_data = list(filter(
-            lambda x: x["name"] == "Monitoring #1",
-            response.json()["data"],
-        ))
+        monitoring_data = list(
+            filter(
+                lambda x: x["name"] == "Monitoring #1",
+                response.json()["data"],
+            )
+        )
 
         # Administration should be set to the parent administration
         self.assertEqual(

@@ -175,7 +175,8 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
 
     def get(self, pk, t="a"):
         return self.client.get(
-            f"{URL}/{pk}", **self.auth(getattr(self, t)["user"]),
+            f"{URL}/{pk}",
+            **self.auth(getattr(self, t)["user"]),
             **self.host(t),
         )
 
@@ -264,17 +265,20 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         expected["data"][0].update(
             columns=expected["data"][0]["columns"][:1],
             value_maps=[],
-            unmapped_columns=[{
-                "column": "water_source",
-                "reason": "The form has no question for this column.",
-            }],
+            unmapped_columns=[
+                {
+                    "column": "water_source",
+                    "reason": "The form has no question for this column.",
+                }
+            ],
         )
         self.assertEqual(body["proposal"], expected)
 
     def test_an_option_question_on_a_column_never_listed_takes_text(self):
         drafted = proposal()
         drafted["forms"][0]["question_group"][0]["question"][1].update(
-            type="option", option=[{"label": "Site name", "value": "name"}],
+            type="option",
+            option=[{"label": "Site name", "value": "name"}],
         )
         pk = self.upload("sites.csv", CSV.encode()).json()["id"]
 
@@ -319,8 +323,7 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
     def test_a_small_file_sends_only_values_that_repeat(self):
         rows = [["name", "status"]]
         rows += [
-            [f"MARKER{i:04d}", ["open", "closed", "pending"][i % 3]]
-            for i in range(20)
+            [f"MARKER{i:04d}", ["open", "closed", "pending"][i % 3]] for i in range(20)
         ]
         pk = self.upload("people.xlsx", xlsx(rows)).json()["id"]
         client = self.draft(pk, "not json")
@@ -363,6 +366,7 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         ]
         pk = self.upload("sites.csv", CSV.encode()).json()["id"]
         from api.v1.v1_data_onboarding.tasks import draft_proposal
+
         with patch("openai.OpenAI", return_value=client):
             draft_proposal(pk)
 
@@ -427,12 +431,17 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         from api.v1.v1_users.models import SystemUser
 
         user = SystemUser.objects.create_user(
-            email="plain@acme.org", password="Secret#Pass123",
-            first_name="P", last_name="P", tenant=self.a["tenant"],
+            email="plain@acme.org",
+            password="Secret#Pass123",
+            first_name="P",
+            last_name="P",
+            tenant=self.a["tenant"],
         )
         res = self.client.post(
-            URL, {"file": SimpleUploadedFile("a.csv", CSV.encode())},
-            **self.auth(user), **self.host(),
+            URL,
+            {"file": SimpleUploadedFile("a.csv", CSV.encode())},
+            **self.auth(user),
+            **self.host(),
         )
         self.assertEqual(res.status_code, 403)
 
@@ -448,15 +457,15 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
 
         with self.captureOnCommitCallbacks(execute=True):
             res = self.client.post(
-                f"{URL}/{pk}/apply", **self.auth(self.a["user"]),
+                f"{URL}/{pk}/apply",
+                **self.auth(self.a["user"]),
                 **self.host(),
             )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["status"], "applying")
         self.assertEqual(
             self.async_task.call_args.args,
-            ("api.v1.v1_data_onboarding.tasks.apply_onboarding", pk,
-             self.a["user"].id),
+            ("api.v1.v1_data_onboarding.tasks.apply_onboarding", pk, self.a["user"].id),
         )
         again = self.client.post(
             f"{URL}/{pk}/apply", **self.auth(self.a["user"]), **self.host()
@@ -470,19 +479,29 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         body = self.get(pk).json()
         self.assertEqual(body["status"], "applied")
         form_id = body["report"]["forms"][0]["form"]
-        self.assertEqual(body["report"]["forms"], [{
-            "key": "sites", "name": "Water sites", "form": form_id,
-            "loaded": 3,
-        }])
         self.assertEqual(
-            [(i["sheet"], i["row"], i["question"], i["kind"])
-             for i in body["report"]["issues"]],
+            body["report"]["forms"],
+            [
+                {
+                    "key": "sites",
+                    "name": "Water sites",
+                    "form": form_id,
+                    "loaded": 3,
+                }
+            ],
+        )
+        self.assertEqual(
+            [
+                (i["sheet"], i["row"], i["question"], i["kind"])
+                for i in body["report"]["issues"]
+            ],
             [("csv", 5, "site_name", "skipped"), ("csv", 6, None, "skipped")],
         )
 
         data = self.client.get(
             f"/api/v1/form-data/{form_id}?page=1",
-            **self.auth(self.a["user"]), **self.host(),
+            **self.auth(self.a["user"]),
+            **self.host(),
         ).json()
         self.assertEqual(data["total"], 3)
         self.assertEqual(
@@ -494,24 +513,27 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         email = mail.outbox[0]
         self.assertEqual(email.to, ["admin@acme.org"])
         html = email.alternatives[0][0]
-        self.assertIn(
-            f"acme.app.com/control-center/data-onboarding/{pk}", html
-        )
+        self.assertIn(f"acme.app.com/control-center/data-onboarding/{pk}", html)
         self.assertIn("Water sites : 3", html)
 
     def add_unit(self, name):
         from api.v1.v1_profile.models import Administration
 
         Administration.objects.create(
-            parent=self.a["root"], level=self.a["child_level"], name=name,
+            parent=self.a["root"],
+            level=self.a["child_level"],
+            name=name,
             tenant=self.a["tenant"],
         )
 
     def apply(self, pk, **body):
         with self.captureOnCommitCallbacks(execute=True):
             return self.client.post(
-                f"{URL}/{pk}/apply", body, content_type="application/json",
-                **self.auth(self.a["user"]), **self.host(),
+                f"{URL}/{pk}/apply",
+                body,
+                content_type="application/json",
+                **self.auth(self.a["user"]),
+                **self.host(),
             )
 
     def test_a_blocked_form_shows_its_cause_and_cannot_be_applied(self):
@@ -522,13 +544,22 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         body = self.get(pk).json()
         self.assertEqual(body["status"], "proposed")
         self.assertEqual(body["proposal"], proposal())  # findings kept out
-        self.assertEqual(body["blocked"], [{
-            "form": "sites", "name": "Water sites", "causes": [{
-                "kind": "near_match",
-                "reason": body["blocked"][0]["causes"][0]["reason"],
-                "units": [{"name": "North", "match": "Norths"}],
-            }],
-        }])
+        self.assertEqual(
+            body["blocked"],
+            [
+                {
+                    "form": "sites",
+                    "name": "Water sites",
+                    "causes": [
+                        {
+                            "kind": "near_match",
+                            "reason": body["blocked"][0]["causes"][0]["reason"],
+                            "units": [{"name": "North", "match": "Norths"}],
+                        }
+                    ],
+                }
+            ],
+        )
         for body in ({}, {"forms": ["sites"]}):
             res = self.apply(pk, **body)
             self.assertEqual(res.status_code, 400)
@@ -566,11 +597,16 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         self.assertEqual(self.apply(pk).status_code, 200)
         self.assertEqual(self.async_task.call_args.kwargs["timeout"], 3600)
 
-        with patch(
-            "api.v1.v1_data_onboarding.apply.refresh_materialized_data",
-            side_effect=RuntimeError("view refresh"),
-        ), patch("api.v1.v1_data_onboarding.apply.async_task",
-                 side_effect=RuntimeError("queue down")):
+        with (
+            patch(
+                "api.v1.v1_data_onboarding.apply.refresh_materialized_data",
+                side_effect=RuntimeError("view refresh"),
+            ),
+            patch(
+                "api.v1.v1_data_onboarding.apply.async_task",
+                side_effect=RuntimeError("queue down"),
+            ),
+        ):
             apply_onboarding(*self.async_task.call_args.args[1:])
 
         body = self.get(pk).json()
@@ -588,17 +624,19 @@ class DataOnboardingDraftTestCase(TenantIsolationTestCase):
         self.assertEqual(self.apply(pk).status_code, 200)
 
         self.add_unit("Norths")  # the tree changed after review
-        apply_onboarding(*self.async_task.call_args.args[1:],
-                         forms=self.async_task.call_args.kwargs["forms"])
+        apply_onboarding(
+            *self.async_task.call_args.args[1:],
+            forms=self.async_task.call_args.kwargs["forms"],
+        )
 
         body = self.get(pk).json()
         self.assertEqual(body["status"], "applied")
         self.assertEqual(body["report"]["forms"], [])
         self.assertEqual(
-            [(b["form"], [c["kind"] for c in b["causes"]])
-             for b in body["report"]["blocked"]],
+            [
+                (b["form"], [c["kind"] for c in b["causes"]])
+                for b in body["report"]["blocked"]
+            ],
             [("sites", ["near_match"])],
         )
-        self.assertFalse(
-            Forms.objects.filter(name="Water sites").exists()
-        )
+        self.assertFalse(Forms.objects.filter(name="Water sites").exists())

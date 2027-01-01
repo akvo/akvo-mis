@@ -36,11 +36,7 @@ const Body = ({ children, className = "body", ...props }) => {
 };
 
 Body.propTypes = {
-  children: PropTypes.oneOfType([
-    PropTypes.string,
-    PropTypes.element,
-    PropTypes.node,
-  ]).isRequired,
+  children: PropTypes.oneOfType([PropTypes.string, PropTypes.element, PropTypes.node]).isRequired,
   className: PropTypes.string,
 };
 

@@ -41,14 +41,12 @@ class DashboardVisibilityTestCase(TestCase, ProfileTestHelperMixin):
             self.url,
             {"is_public": is_public},
             content_type="application/json",
-            **self.header
+            **self.header,
         )
 
     def publish_it(self):
         self.dashboard.status = DashboardStatus.published
-        self.dashboard.published_config = {
-            "default_filters": {}, "widgets": []
-        }
+        self.dashboard.published_config = {"default_filters": {}, "widgets": []}
         self.dashboard.save()
 
     def test_making_a_draft_public_is_rejected(self):
@@ -88,8 +86,7 @@ class DashboardVisibilityTestCase(TestCase, ProfileTestHelperMixin):
         self.publish_it()
         self.post(True)
         res = self.client.post(
-            "{0}/{1}/unpublish".format(BASE_URL, self.dashboard.id),
-            **self.header
+            "{0}/{1}/unpublish".format(BASE_URL, self.dashboard.id), **self.header
         )
         self.assertEqual(res.status_code, 200)
         self.dashboard.refresh_from_db()
@@ -101,12 +98,10 @@ class DashboardVisibilityTestCase(TestCase, ProfileTestHelperMixin):
         self.publish_it()
         self.post(True)
         self.client.post(
-            "{0}/{1}/unpublish".format(BASE_URL, self.dashboard.id),
-            **self.header
+            "{0}/{1}/unpublish".format(BASE_URL, self.dashboard.id), **self.header
         )
         self.client.post(
-            "{0}/{1}/publish".format(BASE_URL, self.dashboard.id),
-            **self.header
+            "{0}/{1}/publish".format(BASE_URL, self.dashboard.id), **self.header
         )
         self.dashboard.refresh_from_db()
         self.assertEqual(self.dashboard.status, DashboardStatus.published)

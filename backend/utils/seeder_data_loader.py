@@ -131,8 +131,7 @@ def load_child_data_files(
                     form_id = 0
                 child_data[form_id] = df
                 logger.info(
-                    f"Loaded {len(df)} rows from single child file "
-                    f"(backwards compat)"
+                    f"Loaded {len(df)} rows from single child file (backwards compat)"
                 )
             except Exception as e:
                 logger.error(f"Error loading single child file: {e}")
@@ -159,9 +158,7 @@ def load_data_file(
         DataLoadError: If file cannot be loaded
     """
     csv_file = (
-        f"{flow_id}_parent_data.csv"
-        if is_parent
-        else f"{flow_id}_child_data.csv"
+        f"{flow_id}_parent_data.csv" if is_parent else f"{flow_id}_child_data.csv"
     )
     csv_path = os.path.join(
         config.source_dir,
@@ -207,9 +204,7 @@ def load_questions(df: Optional[pd.DataFrame]) -> Dict[int, Questions]:
         return {}
 
     question_ids = [
-        int(float(col))
-        for col in df.columns
-        if col not in NON_QUESTION_COLUMNS
+        int(float(col)) for col in df.columns if col not in NON_QUESTION_COLUMNS
     ]
 
     if not question_ids:
@@ -277,23 +272,15 @@ def load_administration_mappings(
         df = df[df["mis_value"].notna() & (df["mis_value"] != "")]
         # Create a dict for adm[flow_datapoint_id] = mis_value
         adm_mappings = {
-            int(row["flow_datapoint_id"]): row["mis_value"]
-            for _, row in df.iterrows()
+            int(row["flow_datapoint_id"]): row["mis_value"] for _, row in df.iterrows()
         }
-        logger.info(
-            f"Loaded {len(adm_mappings)} "
-            f"administration mappings"
-        )
+        logger.info(f"Loaded {len(adm_mappings)} administration mappings")
         return adm_mappings
     except FileNotFoundError:
-        logger.warning(
-            f"Administration mapping file not found: {csv_path}"
-        )
+        logger.warning(f"Administration mapping file not found: {csv_path}")
         return {}
     except pd.errors.EmptyDataError:
-        logger.warning(
-            f"Administration mapping file is empty: {csv_path}"
-        )
+        logger.warning(f"Administration mapping file is empty: {csv_path}")
         return {}
     except KeyError as e:
         raise AdministrationMappingError(f"CSV structure error: {e}")
@@ -311,19 +298,14 @@ def load_administration_db_mappings() -> Dict[str, str]:
     try:
         adm_db_mappings = {
             adm.name: str(adm.id)
-            for adm in Administration.objects.filter(
-                parent__isnull=False
-            ).only("id", "name")
+            for adm in Administration.objects.filter(parent__isnull=False).only(
+                "id", "name"
+            )
         }
-        logger.info(
-            f"Loaded {len(adm_db_mappings)} "
-            f"administration DB mappings"
-        )
+        logger.info(f"Loaded {len(adm_db_mappings)} administration DB mappings")
         return adm_db_mappings
     except Exception as e:
-        raise AdministrationMappingError(
-            f"Error loading DB mappings: {e}"
-        )
+        raise AdministrationMappingError(f"Error loading DB mappings: {e}")
 
 
 def get_administration_id(
@@ -342,16 +324,12 @@ def get_administration_id(
         Administration ID or None if not found
     """
     # Try flow datapoint mapping first
-    administration_id = adm_mappings.get(
-        int(row[CsvColumns.DATAPOINT_ID])
-    )
+    administration_id = adm_mappings.get(int(row[CsvColumns.DATAPOINT_ID]))
     if administration_id:
         return int(administration_id)
 
     # Fall back to administration name mapping
-    administration_id = adm_db_mappings.get(
-        str(row[CsvColumns.ADMINISTRATION])
-    )
+    administration_id = adm_db_mappings.get(str(row[CsvColumns.ADMINISTRATION]))
     if administration_id:
         return int(administration_id)
 

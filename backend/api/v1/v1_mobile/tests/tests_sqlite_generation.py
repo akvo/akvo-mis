@@ -5,9 +5,7 @@ from api.v1.v1_profile.tests.utils import AdministrationEntitiesTestFactory
 from mis.settings import MASTER_DATA
 from django.test import TestCase, override_settings
 from api.v1.v1_profile.models import Administration, Entity, EntityData
-from api.v1.v1_profile.management.commands.administration_seeder import (
-    seed_levels
-)
+from api.v1.v1_profile.management.commands.administration_seeder import seed_levels
 from api.v1.v1_profile.constants import DEFAULT_ADMINISTRATION_LEVELS
 from api.v1.v1_users.models import Organisation, SystemUser
 from api.v1.v1_mobile.authentication import MobileAssignmentToken
@@ -86,8 +84,10 @@ class SQLiteGenerationTest(TestCase):
         # caller's tenant. This user is tenant-less, so it gets the root
         # file the assertions above just checked.
         user = SystemUser.objects.create_user(
-            email="device@test.org", password="Secret#Pass123",
-            first_name="D", last_name="D",
+            email="device@test.org",
+            password="Secret#Pass123",
+            first_name="D",
+            last_name="D",
         )
         assignment = MobileAssignment.objects.create_assignment(
             user=user, name="device"
@@ -102,9 +102,7 @@ class SQLiteGenerationTest(TestCase):
 
     def test_sqlite_file_endpoint_rejects_an_anonymous_caller(self):
         generate_sqlite(Administration)
-        response = self.client.get(
-            "/api/v1/device/sqlite/administrator.sqlite"
-        )
+        response = self.client.get("/api/v1/device/sqlite/administrator.sqlite")
         self.assertEqual(response.status_code, 401)
 
     def test_update_sqlite_org_added(self):
@@ -262,7 +260,7 @@ class SQLiteGenerationTest(TestCase):
         self.assertNotIn(
             "undefined_field",
             columns,
-            "Undefined field should not be added to the database"
+            "Undefined field should not be added to the database",
         )
         cursor.close()
         conn.close()

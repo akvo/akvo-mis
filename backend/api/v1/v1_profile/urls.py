@@ -44,9 +44,7 @@ urlpatterns = [
     ),
     re_path(
         r"^(?P<version>(v1))/levels-management/(?P<pk>[0-9]+)$",
-        LevelViewSet.as_view(
-            {"get": "retrieve", "put": "update", "delete": "destroy"}
-        ),
+        LevelViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"}),
         name="level-management-detail",
     ),
     re_path(
@@ -58,12 +56,11 @@ urlpatterns = [
         export_prefilled_administrations_template,
     ),
     re_path(
-        r"^(?P<version>(v1))/export/entity-data-template",
-        export_entities_data_template
+        r"^(?P<version>(v1))/export/entity-data-template", export_entities_data_template
     ),
     re_path(
         r"^(?P<version>(v1))/export/prefilled-entity-data-template",
-        export_pre_entities_data_template
+        export_pre_entities_data_template,
     ),
     re_path(r"^(?P<version>(v1))/export/entity-data", export_entity_data),
     re_path(

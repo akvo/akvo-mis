@@ -70,13 +70,11 @@ class ManageFormUpdateTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def _create_form(self, payload=None):
         res = self.client.post(
@@ -144,26 +142,39 @@ class ManageFormUpdateTestCase(TestCase):
         existing_q = group["question"][0]
 
         payload = {
-            "question_group": [{
-                "id": group["id"],
-                "name": group["name"],
-                "label": group["label"],
-                "order": group["order"],
-                "repeatable": group["repeatable"],
-                "repeat_text": group["repeat_text"],
-                "question": [
-                    {**existing_q, "option": []},
-                    {
-                        "id": None, "order": 2, "label": "Age",
-                        "short_label": None, "name": "age",
-                        "type": "number", "meta": False, "required": False,
-                        "rule": None, "dependency": None,
-                        "dependency_rule": "AND", "api": None,
-                        "extra": None, "tooltip": None, "fn": None,
-                        "pre": None, "display_only": False, "option": [],
-                    },
-                ],
-            }]
+            "question_group": [
+                {
+                    "id": group["id"],
+                    "name": group["name"],
+                    "label": group["label"],
+                    "order": group["order"],
+                    "repeatable": group["repeatable"],
+                    "repeat_text": group["repeat_text"],
+                    "question": [
+                        {**existing_q, "option": []},
+                        {
+                            "id": None,
+                            "order": 2,
+                            "label": "Age",
+                            "short_label": None,
+                            "name": "age",
+                            "type": "number",
+                            "meta": False,
+                            "required": False,
+                            "rule": None,
+                            "dependency": None,
+                            "dependency_rule": "AND",
+                            "api": None,
+                            "extra": None,
+                            "tooltip": None,
+                            "fn": None,
+                            "pre": None,
+                            "display_only": False,
+                            "option": [],
+                        },
+                    ],
+                }
+            ]
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -186,17 +197,17 @@ class ManageFormUpdateTestCase(TestCase):
         existing_q = group["question"][0]
 
         payload = {
-            "question_group": [{
-                "id": group["id"],
-                "name": group["name"],
-                "label": group["label"],
-                "order": group["order"],
-                "repeatable": group["repeatable"],
-                "repeat_text": group["repeat_text"],
-                "question": [
-                    {**existing_q, "label": "Full Name", "option": []}
-                ],
-            }]
+            "question_group": [
+                {
+                    "id": group["id"],
+                    "name": group["name"],
+                    "label": group["label"],
+                    "order": group["order"],
+                    "repeatable": group["repeatable"],
+                    "repeat_text": group["repeat_text"],
+                    "question": [{**existing_q, "label": "Full Name", "option": []}],
+                }
+            ]
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -212,14 +223,28 @@ class ManageFormUpdateTestCase(TestCase):
     def test_update_delete_question_without_answers(self):
         """Question absent from payload (no answers) is deleted."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"].append({
-            "id": None, "order": 2, "label": "Age",
-            "short_label": None, "name": "age", "type": "number",
-            "meta": False, "required": False, "rule": None,
-            "dependency": None, "dependency_rule": "AND",
-            "api": None, "extra": None, "tooltip": None,
-            "fn": None, "pre": None, "display_only": False, "option": [],
-        })
+        payload["question_group"][0]["question"].append(
+            {
+                "id": None,
+                "order": 2,
+                "label": "Age",
+                "short_label": None,
+                "name": "age",
+                "type": "number",
+                "meta": False,
+                "required": False,
+                "rule": None,
+                "dependency": None,
+                "dependency_rule": "AND",
+                "api": None,
+                "extra": None,
+                "tooltip": None,
+                "fn": None,
+                "pre": None,
+                "display_only": False,
+                "option": [],
+            }
+        )
         form_id = self._create_form(payload)
         detail = self.client.get(
             f"/api/v1/manage/forms/{form_id}", **self.header
@@ -230,15 +255,17 @@ class ManageFormUpdateTestCase(TestCase):
 
         # PUT with only q1 — q2 absent → deleted
         update = {
-            "question_group": [{
-                "id": group["id"],
-                "name": group["name"],
-                "label": group["label"],
-                "order": group["order"],
-                "repeatable": group["repeatable"],
-                "repeat_text": group["repeat_text"],
-                "question": [{**q1, "option": []}],
-            }]
+            "question_group": [
+                {
+                    "id": group["id"],
+                    "name": group["name"],
+                    "label": group["label"],
+                    "order": group["order"],
+                    "repeatable": group["repeatable"],
+                    "repeat_text": group["repeat_text"],
+                    "question": [{**q1, "option": []}],
+                }
+            ]
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -261,15 +288,27 @@ class ManageFormUpdateTestCase(TestCase):
     def _create_form_with_option_question(self):
         """Helper: create a form whose first question has two options."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"][0].update({
-            "type": "option",
-            "option": [
-                {"order": 1, "label": "Yes", "value": "yes",
-                 "other": False, "color": None},
-                {"order": 2, "label": "No", "value": "no",
-                 "other": False, "color": None},
-            ],
-        })
+        payload["question_group"][0]["question"][0].update(
+            {
+                "type": "option",
+                "option": [
+                    {
+                        "order": 1,
+                        "label": "Yes",
+                        "value": "yes",
+                        "other": False,
+                        "color": None,
+                    },
+                    {
+                        "order": 2,
+                        "label": "No",
+                        "value": "no",
+                        "other": False,
+                        "color": None,
+                    },
+                ],
+            }
+        )
         return self._create_form(payload)
 
     def test_update_add_option(self):
@@ -282,20 +321,39 @@ class ManageFormUpdateTestCase(TestCase):
         q = group["question"][0]
 
         payload = {
-            "question_group": [{
-                **group,
-                "question": [{
-                    **q,
-                    "option": [
-                        {"order": 1, "label": "Yes", "value": "yes",
-                         "other": False, "color": None},
-                        {"order": 2, "label": "No", "value": "no",
-                         "other": False, "color": None},
-                        {"order": 3, "label": "Maybe", "value": "maybe",
-                         "other": False, "color": None},
+            "question_group": [
+                {
+                    **group,
+                    "question": [
+                        {
+                            **q,
+                            "option": [
+                                {
+                                    "order": 1,
+                                    "label": "Yes",
+                                    "value": "yes",
+                                    "other": False,
+                                    "color": None,
+                                },
+                                {
+                                    "order": 2,
+                                    "label": "No",
+                                    "value": "no",
+                                    "other": False,
+                                    "color": None,
+                                },
+                                {
+                                    "order": 3,
+                                    "label": "Maybe",
+                                    "value": "maybe",
+                                    "other": False,
+                                    "color": None,
+                                },
+                            ],
+                        }
                     ],
-                }],
-            }]
+                }
+            ]
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -318,18 +376,32 @@ class ManageFormUpdateTestCase(TestCase):
         q = group["question"][0]
 
         payload = {
-            "question_group": [{
-                **group,
-                "question": [{
-                    **q,
-                    "option": [
-                        {"order": 1, "label": "Agree", "value": "yes",
-                         "other": False, "color": None},
-                        {"order": 2, "label": "Disagree", "value": "no",
-                         "other": False, "color": None},
+            "question_group": [
+                {
+                    **group,
+                    "question": [
+                        {
+                            **q,
+                            "option": [
+                                {
+                                    "order": 1,
+                                    "label": "Agree",
+                                    "value": "yes",
+                                    "other": False,
+                                    "color": None,
+                                },
+                                {
+                                    "order": 2,
+                                    "label": "Disagree",
+                                    "value": "no",
+                                    "other": False,
+                                    "color": None,
+                                },
+                            ],
+                        }
                     ],
-                }],
-            }]
+                }
+            ]
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -354,16 +426,25 @@ class ManageFormUpdateTestCase(TestCase):
 
         # Keep only one option
         payload = {
-            "question_group": [{
-                **group,
-                "question": [{
-                    **q,
-                    "option": [
-                        {"order": 1, "label": "Yes", "value": "yes",
-                         "other": False, "color": None},
+            "question_group": [
+                {
+                    **group,
+                    "question": [
+                        {
+                            **q,
+                            "option": [
+                                {
+                                    "order": 1,
+                                    "label": "Yes",
+                                    "value": "yes",
+                                    "other": False,
+                                    "color": None,
+                                },
+                            ],
+                        }
                     ],
-                }],
-            }]
+                }
+            ]
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -383,36 +464,42 @@ class ManageFormUpdateTestCase(TestCase):
         form_id = self._create_form()
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
-            json.dumps({
-                "question_group": [{
-                    "id": 9999999999001,
-                    "name": "new_group",
-                    "label": "New Group",
-                    "order": 1,
-                    "repeatable": False,
-                    "repeat_text": None,
-                    "question": [{
-                        "id": 9999999999002,
-                        "order": 1,
-                        "label": "New Question",
-                        "short_label": None,
-                        "name": "new_question",
-                        "type": "input",
-                        "meta": False,
-                        "required": False,
-                        "rule": None,
-                        "dependency": None,
-                        "dependency_rule": "AND",
-                        "api": None,
-                        "extra": None,
-                        "tooltip": None,
-                        "fn": None,
-                        "pre": None,
-                        "display_only": False,
-                        "option": [],
-                    }],
-                }],
-            }),
+            json.dumps(
+                {
+                    "question_group": [
+                        {
+                            "id": 9999999999001,
+                            "name": "new_group",
+                            "label": "New Group",
+                            "order": 1,
+                            "repeatable": False,
+                            "repeat_text": None,
+                            "question": [
+                                {
+                                    "id": 9999999999002,
+                                    "order": 1,
+                                    "label": "New Question",
+                                    "short_label": None,
+                                    "name": "new_question",
+                                    "type": "input",
+                                    "meta": False,
+                                    "required": False,
+                                    "rule": None,
+                                    "dependency": None,
+                                    "dependency_rule": "AND",
+                                    "api": None,
+                                    "extra": None,
+                                    "tooltip": None,
+                                    "fn": None,
+                                    "pre": None,
+                                    "display_only": False,
+                                    "option": [],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ),
             content_type="application/json",
             **self.header,
         )
@@ -438,13 +525,14 @@ class ManageFormUpdateTestCase(TestCase):
         data = res.json()
         self.assertEqual(data["id"], form_id)
         self.assertEqual(data["name"], "Updated Published Form")
-        self.assertEqual(data["version"], 1)        # active stays at v1
+        self.assertEqual(data["version"], 1)  # active stays at v1
         self.assertEqual(data["latest_version"], 2)  # snapshot created
         self.assertEqual(data["status"], "published")
 
     def test_update_published_does_not_change_active_version(self):
         """PUT must not overwrite an explicitly activated version."""
         from api.v1.v1_forms.models import FormPublishedVersion
+
         form_id = self._create_form()
         self._publish_form(form_id)  # v1, active=v1
         # PUT twice — updates pending snapshot (v2) in place
@@ -457,6 +545,7 @@ class ManageFormUpdateTestCase(TestCase):
                 **self.header,
             )
         from api.v1.v1_forms.models import Forms
+
         form = Forms.objects.get(pk=form_id)
         # active must still be v1
         self.assertEqual(form.active_version.version, 1)
@@ -493,19 +582,23 @@ class ManageFormUpdateTestCase(TestCase):
         question = group["question"][0]
         payload = {
             "name": "Updated with real IDs",
-            "question_group": [{
-                "id": group["id"],
-                "name": group["name"],
-                "label": group["label"],
-                "order": group["order"],
-                "repeatable": group["repeatable"],
-                "repeat_text": group["repeat_text"],
-                "question": [{
-                    **question,
-                    "label": "Updated Label",
-                    "option": [],
-                }],
-            }],
+            "question_group": [
+                {
+                    "id": group["id"],
+                    "name": group["name"],
+                    "label": group["label"],
+                    "order": group["order"],
+                    "repeatable": group["repeatable"],
+                    "repeat_text": group["repeat_text"],
+                    "question": [
+                        {
+                            **question,
+                            "label": "Updated Label",
+                            "option": [],
+                        }
+                    ],
+                }
+            ],
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -516,7 +609,7 @@ class ManageFormUpdateTestCase(TestCase):
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertEqual(data["id"], form_id)
-        self.assertEqual(data["version"], 1)        # active stays at v1
+        self.assertEqual(data["version"], 1)  # active stays at v1
         self.assertEqual(data["latest_version"], 2)  # new snapshot created
         q = data["question_group"][0]["question"][0]
         self.assertEqual(q["label"], "Updated Label")
@@ -557,20 +650,24 @@ class ManageFormUpdateTestCase(TestCase):
         q = group["question"][0]
 
         payload = {
-            "question_group": [{
-                "id": group["id"],
-                "name": group["name"],
-                "label": group["label"],
-                "order": group["order"],
-                "repeatable": group["repeatable"],
-                "repeat_text": group["repeat_text"],
-                "translations": [{"language": "id", "name": "Grup Info"}],
-                "question": [{
-                    **q,
-                    "translations": [{"language": "id", "name": "Kepala KK"}],
-                    "option": [],
-                }],
-            }]
+            "question_group": [
+                {
+                    "id": group["id"],
+                    "name": group["name"],
+                    "label": group["label"],
+                    "order": group["order"],
+                    "repeatable": group["repeatable"],
+                    "repeat_text": group["repeat_text"],
+                    "translations": [{"language": "id", "name": "Grup Info"}],
+                    "question": [
+                        {
+                            **q,
+                            "translations": [{"language": "id", "name": "Kepala KK"}],
+                            "option": [],
+                        }
+                    ],
+                }
+            ]
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
@@ -580,9 +677,7 @@ class ManageFormUpdateTestCase(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         grp = res.json()["question_group"][0]
-        self.assertEqual(
-            grp["translations"], [{"language": "id", "name": "Grup Info"}]
-        )
+        self.assertEqual(grp["translations"], [{"language": "id", "name": "Grup Info"}])
         self.assertEqual(
             grp["question"][0]["translations"],
             [{"language": "id", "name": "Kepala KK"}],

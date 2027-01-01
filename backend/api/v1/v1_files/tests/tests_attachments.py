@@ -30,9 +30,7 @@ class AttachmentUploadTest(TestCase):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
             f"/api/v1/upload/attachments/?{params}",
             {"file": open(filename, "rb")},
@@ -56,19 +54,14 @@ class AttachmentUploadTest(TestCase):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
             f"/api/v1/upload/attachments/?{params}&question_id=1",
             {"file": open(filename, "rb")},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            list(response.json()),
-            ["message", "file", "question_id"]
-        )
+        self.assertEqual(list(response.json()), ["message", "file", "question_id"])
         self.assertEqual(
             response.json().get("question_id"),
             "1",
@@ -90,13 +83,9 @@ class AttachmentUploadTest(TestCase):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
-            (
-                f"/api/v1/upload/attachments/?{params}"
-            ),
+            (f"/api/v1/upload/attachments/?{params}"),
             {"file": open(filename, "rb")},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -114,13 +103,9 @@ class AttachmentUploadTest(TestCase):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
-            (
-                f"/api/v1/upload/attachments/?{params}"
-            ),
+            (f"/api/v1/upload/attachments/?{params}"),
             {"file": open(filename, "rb")},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -142,13 +127,9 @@ class AttachmentUploadTest(TestCase):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
-            (
-                f"/api/v1/upload/attachments/?{params}"
-            ),
+            (f"/api/v1/upload/attachments/?{params}"),
             {"file": open(filename, "rb")},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -165,13 +146,9 @@ class AttachmentUploadTest(TestCase):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         response = self.client.post(
-            (
-                f"/api/v1/upload/attachments/?{params}"
-            ),
+            (f"/api/v1/upload/attachments/?{params}"),
             {},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -183,13 +160,9 @@ class AttachmentUploadTest(TestCase):
 
     def test_file_upload_with_no_allowed_file_types(self):
         filename = generate_file(filename="test", extension="pdf")
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in []
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in [])
         response = self.client.post(
-            (
-                f"/api/v1/upload/attachments/?{params}"
-            ),
+            (f"/api/v1/upload/attachments/?{params}"),
             {"file": open(filename, "rb")},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -211,12 +184,9 @@ class AttachmentUploadTest(TestCase):
             "docx",
             "doc",
         ]
-        params = "&".join(
-            f"allowed_file_types={ext}" for ext in allowed_file_types
-        )
+        params = "&".join(f"allowed_file_types={ext}" for ext in allowed_file_types)
         with patch(
-            "utils.storage.upload",
-            side_effect=ZeroDivisionError("division by zero")
+            "utils.storage.upload", side_effect=ZeroDivisionError("division by zero")
         ):
             response = self.client.post(
                 f"/api/v1/upload/attachments/?{params}",

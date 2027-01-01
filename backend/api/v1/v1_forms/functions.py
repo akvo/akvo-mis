@@ -49,12 +49,12 @@ def get_published_forms_payload(user):
     # The cache lives per process (backend and worker each have their own
     # file cache), so a form a worker job publishes never clears this one.
     # The key carries which forms are published, and at what version.
-    marks = hashlib.md5(str(list(forms.order_by("id").values_list(
-        "id", "version", "published_at"
-    ))).encode()).hexdigest()
-    cache_name = (
-        f"{PUBLISHED_FORMS_CACHE}-{tenant.id if tenant else 'none'}-{marks}"
-    )
+    marks = hashlib.md5(
+        str(
+            list(forms.order_by("id").values_list("id", "version", "published_at"))
+        ).encode()
+    ).hexdigest()
+    cache_name = f"{PUBLISHED_FORMS_CACHE}-{tenant.id if tenant else 'none'}-{marks}"
     cached = get_cache(cache_name)
     if cached is not None:
         return cached
@@ -76,9 +76,7 @@ def _parse_form_type(type_val):
     if isinstance(type_val, int):
         return type_val
     return (
-        FormTypes.registration
-        if type_val == "registration"
-        else FormTypes.monitoring
+        FormTypes.registration if type_val == "registration" else FormTypes.monitoring
     )
 
 
@@ -174,12 +172,14 @@ def option_value_issues(groups, existing=frozenset()):
                     continue
                 if (question.get("id"), value) in existing:
                     continue
-                issues.append((
-                    f"question_group[{gi}].question[{qi}].option[{oi}].value",
-                    f'Option "{option.get("label")}" in '
-                    f'"{question.get("label")}": code "{value}" may not '
-                    'contain ":", "," or "|"',
-                ))
+                issues.append(
+                    (
+                        f"question_group[{gi}].question[{qi}].option[{oi}].value",
+                        f'Option "{option.get("label")}" in '
+                        f'"{question.get("label")}": code "{value}" may not '
+                        'contain ":", "," or "|"',
+                    )
+                )
     return issues
 
 
@@ -198,15 +198,11 @@ def _save_questions(
         caller — skip per-question delete to avoid a redundant query.
     """
     incoming_q_ids = {q["id"] for q in questions_data if q.get("id")}
-    questions_to_remove = group.question_group_question.exclude(
-        id__in=incoming_q_ids
-    )
+    questions_to_remove = group.question_group_question.exclude(id__in=incoming_q_ids)
     if not allow_delete:
         for q in questions_to_remove:
             if Answers.objects.filter(question=q).exists():
-                raise ValueError(
-                    f"Can't delete question|Question {q.id} has answers"
-                )
+                raise ValueError(f"Can't delete question|Question {q.id} has answers")
         questions_to_remove.hard_delete()
     else:
         questions_to_remove.soft_delete()
@@ -222,7 +218,7 @@ def _save_questions(
         if q_type is None:
             qtype_str = q_data["type"]
             raise ValueError(
-                f"Invalid question type|" f"Invalid question type: {qtype_str}"
+                f"Invalid question type|Invalid question type: {qtype_str}"
             )
 
         q_defaults = dict(
@@ -258,9 +254,7 @@ def _save_questions(
             columns=q_data.get("columns"),
         )
         update_fields = {
-            k: v
-            for k, v in q_defaults.items()
-            if k not in ("form", "question_group")
+            k: v for k, v in q_defaults.items() if k not in ("form", "question_group")
         }
 
         q_id = q_data.get("id")
@@ -271,9 +265,7 @@ def _save_questions(
                 q_obj.deleted_at = None
                 for k, v in update_fields.items():
                     setattr(q_obj, k, v)
-                q_obj.save(
-                    update_fields=["deleted_at"] + list(update_fields.keys())
-                )
+                q_obj.save(update_fields=["deleted_at"] + list(update_fields.keys()))
                 question = q_obj
             else:
                 question = Questions.objects.create(id=q_id, **q_defaults)
@@ -371,18 +363,11 @@ def save_form(data, instance=None, user=None):
         incoming_group_ids = {
             g["id"] for g in data.get("question_group", []) if g.get("id")
         }
-        groups_to_remove = form.form_question_group.exclude(
-            id__in=incoming_group_ids
-        )
+        groups_to_remove = form.form_question_group.exclude(id__in=incoming_group_ids)
         if not allow_delete:
             for grp in groups_to_remove:
-                q_ids = list(
-                    grp.question_group_question.values_list("id", flat=True)
-                )
-                if (
-                    q_ids
-                    and Answers.objects.filter(question_id__in=q_ids).exists()
-                ):
+                q_ids = list(grp.question_group_question.values_list("id", flat=True))
+                if q_ids and Answers.objects.filter(question_id__in=q_ids).exists():
                     raise ValueError(
                         f"Can't delete question group|"
                         f"Question in group {grp.id} has answers"
@@ -394,9 +379,7 @@ def save_form(data, instance=None, user=None):
             groups_to_remove.soft_delete()
 
         # Batch-load all existing groups and questions (NF-9: one query each).
-        all_group_ids = [
-            g["id"] for g in data.get("question_group", []) if g.get("id")
-        ]
+        all_group_ids = [g["id"] for g in data.get("question_group", []) if g.get("id")]
         all_question_ids = [
             q["id"]
             for g in data.get("question_group", [])
@@ -404,16 +387,12 @@ def save_form(data, instance=None, user=None):
             if q.get("id")
         ]
         existing_groups = (
-            QuestionGroup.objects_with_deleted.filter(
-                id__in=all_group_ids
-            ).in_bulk()
+            QuestionGroup.objects_with_deleted.filter(id__in=all_group_ids).in_bulk()
             if all_group_ids
             else {}
         )
         existing_questions = (
-            Questions.objects_with_deleted.filter(
-                id__in=all_question_ids
-            ).in_bulk()
+            Questions.objects_with_deleted.filter(id__in=all_question_ids).in_bulk()
             if all_question_ids
             else {}
         )
@@ -445,18 +424,14 @@ def save_form(data, instance=None, user=None):
                 repeat_text=group_data.get("repeat_text"),
                 translations=group_data.get("translations"),
             )
-            grp_update = {
-                k: v for k, v in group_defaults.items() if k != "form"
-            }
+            grp_update = {k: v for k, v in group_defaults.items() if k != "form"}
             g_id = group_data.get("id")
             if g_id and g_id in existing_groups:
                 g_obj = existing_groups[g_id]
                 g_obj.deleted_at = None
                 for k, v in grp_update.items():
                     setattr(g_obj, k, v)
-                g_obj.save(
-                    update_fields=["deleted_at"] + list(grp_update.keys())
-                )
+                g_obj.save(update_fields=["deleted_at"] + list(grp_update.keys()))
                 group = g_obj
             elif g_id:
                 group = QuestionGroup.objects.create(id=g_id, **group_defaults)
@@ -489,9 +464,7 @@ def _next_copy_name(name, tenant):
     """
     match = _COPY_SUFFIX_RE.match(name)
     root = match.group("base") if match else name
-    taken = set(
-        Forms.objects.filter(tenant=tenant).values_list("name", flat=True)
-    )
+    taken = set(Forms.objects.filter(tenant=tenant).values_list("name", flat=True))
     candidate, n = f"{root} (Copy)", 1
     while candidate in taken:
         n += 1
@@ -593,26 +566,18 @@ def restore_from_snapshot(form, pv):
     schema = pv.schema
     snapshot_group_ids = {g["id"] for g in schema.get("question_group", [])}
     snapshot_q_ids = {
-        q["id"]
-        for g in schema.get("question_group", [])
-        for q in g.get("question", [])
+        q["id"] for g in schema.get("question_group", []) for q in g.get("question", [])
     }
 
     # Pass 1: soft-delete active rows not in this snapshot.
-    Questions.objects.filter(form=form).exclude(
-        id__in=snapshot_q_ids
-    ).soft_delete()
+    Questions.objects.filter(form=form).exclude(id__in=snapshot_q_ids).soft_delete()
     form.form_question_group.exclude(id__in=snapshot_group_ids).soft_delete()
 
     # Batch pre-load existing rows (NFR-5: 2 queries before the loop).
-    group_db = {
-        g.id: g for g in QuestionGroup.objects_with_deleted.filter(form=form)
-    }
+    group_db = {g.id: g for g in QuestionGroup.objects_with_deleted.filter(form=form)}
     question_db = {
         q.id: q
-        for q in Questions.objects_with_deleted.filter(
-            question_group__form=form
-        )
+        for q in Questions.objects_with_deleted.filter(question_group__form=form)
     }
 
     # Bulk-delete all options for snapshot questions (NFR-5: 1 query).
@@ -682,9 +647,7 @@ def restore_from_snapshot(form, pv):
                 variable_name=q_data.get("variable_name"),
                 translations=q_data.get("translations"),
                 hidden_string=q_data.get("hidden_string"),
-                required_double_entry=(
-                    q_data.get("required_double_entry") or False
-                ),
+                required_double_entry=(q_data.get("required_double_entry") or False),
                 disabled=q_data.get("disabled") or False,
                 addon_before=q_data.get("addon_before"),
                 addon_after=q_data.get("addon_after"),
@@ -813,9 +776,7 @@ def _geo_config_issues(geo_config) -> list:
             issues.append((f"extra.geoConfig.{key}", "must be a number"))
         elif value <= 0 or (upper is not None and value > upper):
             bound = f" and at most {upper}" if upper else ""
-            issues.append(
-                (f"extra.geoConfig.{key}", f"must be greater than 0{bound}")
-            )
+            issues.append((f"extra.geoConfig.{key}", f"must be greater than 0{bound}"))
 
     issues.extend(_overlap_clamp_issues(geo_config))
     return issues
@@ -896,7 +857,8 @@ def validate_form_payload(data, partial=False):
     errors.extend(
         message
         for _, message in option_value_issues(
-            groups, stored_option_pairs(groups),
+            groups,
+            stored_option_pairs(groups),
         )
     )
     return errors
@@ -1021,9 +983,7 @@ def store_version_snapshot(form, data, user):
     schema = {
         "version": next_version,
         "name": (
-            data["name"]
-            if "name" in data
-            else active_schema.get("name", form.name)
+            data["name"] if "name" in data else active_schema.get("name", form.name)
         ),
         "description": (
             data["description"]
@@ -1033,9 +993,7 @@ def store_version_snapshot(form, data, user):
         "approval_instructions": (
             data["approval_instructions"]
             if "approval_instructions" in data
-            else active_schema.get(
-                "approval_instructions", form.approval_instructions
-            )
+            else active_schema.get("approval_instructions", form.approval_instructions)
         ),
         "languages": (
             data["languages"]
@@ -1191,9 +1149,7 @@ def normalize_form_definition(raw):
         "version": raw.get("version"),
         "parent_hint": parent_hint,
         "languages": raw.get("languages"),
-        "default_language": (
-            raw.get("defaultLanguage") or raw.get("default_language")
-        ),
+        "default_language": (raw.get("defaultLanguage") or raw.get("default_language")),
         "translations": raw.get("translations"),
         "approval_instructions": raw.get("approval_instructions"),
         "question_group": groups,
@@ -1263,8 +1219,7 @@ def validate_form_definition(norm, check_entities=True):
                 "code": "invalid_type",
                 "path": "type",
                 "message": (
-                    f"type must be 1 (registration) or 2 (monitoring), "
-                    f"got {type_val!r}"
+                    f"type must be 1 (registration) or 2 (monitoring), got {type_val!r}"
                 ),
                 "level": "error",
             }
@@ -1286,9 +1241,7 @@ def validate_form_definition(norm, check_entities=True):
                     {
                         "code": "duplicate_group_id",
                         "path": f"{g_path}.id",
-                        "message": (
-                            f"id {g_id} already used in {group_ids[g_id]}"
-                        ),
+                        "message": (f"id {g_id} already used in {group_ids[g_id]}"),
                         "level": "error",
                     }
                 )
@@ -1453,11 +1406,7 @@ def validate_form_definition(norm, check_entities=True):
             # Entity cascade uses extra.type="entity" and its own rendering
             # path; it does not need api.list or api.initial.  All other
             # cascade questions with an endpoint do require both fields.
-            if (
-                q_type == "cascade"
-                and endpoint
-                and extra.get("type") != "entity"
-            ):
+            if q_type == "cascade" and endpoint and extra.get("type") != "entity":
                 missing = [f for f in ("list", "initial") if not api.get(f)]
                 if missing:
                     issues.append(
@@ -1494,7 +1443,8 @@ def validate_form_definition(norm, check_entities=True):
 
     groups = norm.get("question_group", [])
     for path, message in option_value_issues(
-        groups, stored_option_pairs(groups),
+        groups,
+        stored_option_pairs(groups),
     ):
         issues.append(
             {
@@ -1694,9 +1644,7 @@ def _sync_import_pk_sequences():
 def _build_import_id_remap(norm):
     """Return (group_id_remap, question_id_remap) for ids already in the DB."""
     file_group_ids = [
-        g["id"]
-        for g in norm.get("question_group", [])
-        if g.get("id") is not None
+        g["id"] for g in norm.get("question_group", []) if g.get("id") is not None
     ]
     file_q_ids = [
         q["id"]
@@ -1706,9 +1654,9 @@ def _build_import_id_remap(norm):
     ]
 
     taken_group_ids = set(
-        QuestionGroup.objects_with_deleted.filter(
-            id__in=file_group_ids
-        ).values_list("id", flat=True)
+        QuestionGroup.objects_with_deleted.filter(id__in=file_group_ids).values_list(
+            "id", flat=True
+        )
     )
     taken_q_ids = set(
         Questions.objects_with_deleted.filter(id__in=file_q_ids).values_list(
@@ -1716,9 +1664,7 @@ def _build_import_id_remap(norm):
         )
     )
 
-    group_remap = {
-        gid: None for gid in file_group_ids if gid in taken_group_ids
-    }
+    group_remap = {gid: None for gid in file_group_ids if gid in taken_group_ids}
     q_remap = {qid: None for qid in file_q_ids if qid in taken_q_ids}
     return group_remap, q_remap
 
@@ -1729,9 +1675,7 @@ def _apply_import_create_path(norm, user, parent_form, force_new_id):
     form_type = norm.get("type", FormTypes.registration)
 
     if not force_new_id and file_form_id is not None:
-        form_id_taken = Forms.objects_with_deleted.filter(
-            id=file_form_id
-        ).exists()
+        form_id_taken = Forms.objects_with_deleted.filter(id=file_form_id).exists()
         use_file_form_id = not form_id_taken
     else:
         use_file_form_id = False
@@ -1766,9 +1710,7 @@ def _apply_import_create_path(norm, user, parent_form, force_new_id):
 
     for g in norm.get("question_group", []):
         g_id = g.get("id")
-        use_g_id = (
-            not force_new_id and g_id is not None and g_id not in group_remap
-        )
+        use_g_id = not force_new_id and g_id is not None and g_id not in group_remap
 
         grp_kwargs = dict(
             form=form,
@@ -1788,9 +1730,7 @@ def _apply_import_create_path(norm, user, parent_form, force_new_id):
 
         for q in g.get("question", []):
             q_id = q.get("id")
-            use_q_id = (
-                not force_new_id and q_id is not None and q_id not in q_remap
-            )
+            use_q_id = not force_new_id and q_id is not None and q_id not in q_remap
 
             q_type = _TYPE_STR_TO_INT.get(q.get("type") or "")
             if q_type is None:
@@ -1896,9 +1836,7 @@ def _apply_import_update_path(
     answers stay linked).
     """
     snapshot_group_ids = {
-        g["id"]
-        for g in norm.get("question_group", [])
-        if g.get("id") is not None
+        g["id"] for g in norm.get("question_group", []) if g.get("id") is not None
     }
     snapshot_q_ids = {
         q["id"]
@@ -1907,9 +1845,7 @@ def _apply_import_update_path(
         if q.get("id") is not None
     }
 
-    stale_questions = Questions.objects.filter(form=form).exclude(
-        id__in=snapshot_q_ids
-    )
+    stale_questions = Questions.objects.filter(form=form).exclude(id__in=snapshot_q_ids)
     stale_groups = form.form_question_group.exclude(id__in=snapshot_group_ids)
     if never_delete:
         # Protect what carries submission data, and only that. A question
@@ -1948,22 +1884,16 @@ def _apply_import_update_path(
     stale_questions.soft_delete()
     stale_groups.soft_delete()
 
-    group_db = {
-        g.id: g for g in QuestionGroup.objects_with_deleted.filter(form=form)
-    }
+    group_db = {g.id: g for g in QuestionGroup.objects_with_deleted.filter(form=form)}
     if claim_foreign_questions:
         question_db = {
             q.id: q
-            for q in Questions.objects_with_deleted.filter(
-                id__in=snapshot_q_ids
-            )
+            for q in Questions.objects_with_deleted.filter(id__in=snapshot_q_ids)
         }
     else:
         question_db = {
             q.id: q
-            for q in Questions.objects_with_deleted.filter(
-                question_group__form=form
-            )
+            for q in Questions.objects_with_deleted.filter(question_group__form=form)
         }
 
     if snapshot_q_ids:
@@ -1994,9 +1924,7 @@ def _apply_import_update_path(
             # re-imports keep matching this group by id
             if (
                 g_id is not None
-                and not QuestionGroup.objects_with_deleted.filter(
-                    id=g_id
-                ).exists()
+                and not QuestionGroup.objects_with_deleted.filter(id=g_id).exists()
             ):
                 grp_fields["id"] = g_id
             g_obj = QuestionGroup.objects.create(form=form, **grp_fields)
@@ -2055,9 +1983,7 @@ def _apply_import_update_path(
                 # re-imports keep matching this question by id
                 if (
                     q_id is not None
-                    and not Questions.objects_with_deleted.filter(
-                        id=q_id
-                    ).exists()
+                    and not Questions.objects_with_deleted.filter(id=q_id).exists()
                 ):
                     q_fields["id"] = q_id
                 q_obj = Questions.objects.create(

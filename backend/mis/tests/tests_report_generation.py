@@ -695,9 +695,7 @@ class TestBase64ImageSupport(unittest.TestCase):
         ]
 
         # Create temporary file for report
-        with tempfile.NamedTemporaryFile(
-            suffix=".docx", delete=False
-        ) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as temp_file:
             temp_path = temp_file.name
 
         try:
@@ -743,9 +741,7 @@ class TestBase64ImageSupport(unittest.TestCase):
         ]
 
         # Create temporary file for report
-        with tempfile.NamedTemporaryFile(
-            suffix=".docx", delete=False
-        ) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as temp_file:
             temp_path = temp_file.name
 
         try:
@@ -883,9 +879,7 @@ class TestReportGenerationIntegration(unittest.TestCase):
                 "questions": [
                     {
                         "question": "Site Photo",
-                        "answers": [
-                            f"data:image/png;base64,{self.valid_base64_png}"
-                        ],
+                        "answers": [f"data:image/png;base64,{self.valid_base64_png}"],
                     },
                     {
                         "question": "Equipment Picture",
@@ -1097,18 +1091,14 @@ class TestImageWidthCalculation(unittest.TestCase):
         self.assertEqual(width, Inches(1.5))  # Fallback value
 
     @patch("utils.report_generator.logger")
-    def test_calculate_optimal_image_width_exception_handling(
-        self, mock_logger
-    ):
+    def test_calculate_optimal_image_width_exception_handling(self, mock_logger):
         """Test exception handling in width calculation"""
         from utils.report_generator import calculate_optimal_image_width
 
         # Create a mock table that will cause an exception
         mock_table = MagicMock()
         # Make accessing rows raise an AttributeError
-        type(mock_table).rows = PropertyMock(
-            side_effect=AttributeError("Access error")
-        )
+        type(mock_table).rows = PropertyMock(side_effect=AttributeError("Access error"))
 
         width = calculate_optimal_image_width(mock_table, 0)
 
@@ -1133,9 +1123,7 @@ class TestAddImagesToCellWithAutoWidth(unittest.TestCase):
 
     def tearDown(self):
         """Clean up test fixtures"""
-        if hasattr(self, "test_image_path") and os.path.exists(
-            self.test_image_path
-        ):
+        if hasattr(self, "test_image_path") and os.path.exists(self.test_image_path):
             os.unlink(self.test_image_path)
 
     def create_test_image(self):
@@ -1220,6 +1208,7 @@ class TestDisplayNamesInReport(unittest.TestCase):
     def tearDown(self):
         """Clean up temporary files"""
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_header_display_names_less_than_5(self):
@@ -1233,7 +1222,7 @@ class TestDisplayNamesInReport(unittest.TestCase):
                             "123-456-7890",
                             "987-654-3210",
                             "555-555-5555",
-                        ]
+                        ],
                     }
                 ],
             }
@@ -1277,7 +1266,7 @@ class TestDisplayNamesInReport(unittest.TestCase):
                             "111-222-3333",
                             "444-555-6666",
                             "777-888-9999",
-                        ]
+                        ],
                     }
                 ],
             }

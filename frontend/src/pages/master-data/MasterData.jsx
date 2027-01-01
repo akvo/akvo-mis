@@ -1,18 +1,8 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Col, Divider, Row, Table } from "antd";
 import { DownCircleOutlined, LeftCircleOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import {
-  AdministrationFilters,
-  Breadcrumbs,
-  DescriptionPanel,
-} from "../../components";
+import { AdministrationFilters, Breadcrumbs, DescriptionPanel } from "../../components";
 import { api, store, uiText } from "../../lib";
 import DetailAdministration from "./DetailAdministration";
 
@@ -27,9 +17,7 @@ const MasterData = () => {
   // page still set, then the page resets to 1); keep only the latest response so
   // a stale page-2 result can't overwrite the table.
   const fetchSeq = useRef(0);
-  const { language, administration, filters, levels } = store.useState(
-    (s) => s
-  );
+  const { language, administration, filters, levels } = store.useState((s) => s);
   const { active: activeLang } = language;
   const parent = administration.slice(-1)?.[0]?.id;
 
@@ -78,9 +66,7 @@ const MasterData = () => {
           <Button
             shape="round"
             type="primary"
-            onClick={() =>
-              navigate(`/control-center/master-data/administration/${recordID}`)
-            }
+            onClick={() => navigate(`/control-center/master-data/administration/${recordID}`)}
           >
             {text.editButton}
           </Button>
@@ -105,36 +91,33 @@ const MasterData = () => {
     }
   }, []);
 
-  const fetchData = useCallback(
-    async (currentPage = 1, parent = null, search = null) => {
-      const seq = (fetchSeq.current += 1);
-      try {
-        let url = `/administrations?page=${currentPage}`;
-        if (parent) {
-          url = url + `&parent=${parent}`;
-        }
-        if (search) {
-          url = url + `&search=${search}`;
-        }
-        const { data: apiData } = await api.get(url);
-        // A later request was started while this one was in flight — drop it.
-        if (seq !== fetchSeq.current) {
-          return;
-        }
-        const { total, current, data } = apiData;
-        setDataset(data);
-        setTotalCount(total);
-        setCurrentPage(current);
-        setLoading(false);
-      } catch {
-        if (seq !== fetchSeq.current) {
-          return;
-        }
-        setLoading(false);
+  const fetchData = useCallback(async (currentPage = 1, parent = null, search = null) => {
+    const seq = (fetchSeq.current += 1);
+    try {
+      let url = `/administrations?page=${currentPage}`;
+      if (parent) {
+        url = url + `&parent=${parent}`;
       }
-    },
-    []
-  );
+      if (search) {
+        url = url + `&search=${search}`;
+      }
+      const { data: apiData } = await api.get(url);
+      // A later request was started while this one was in flight — drop it.
+      if (seq !== fetchSeq.current) {
+        return;
+      }
+      const { total, current, data } = apiData;
+      setDataset(data);
+      setTotalCount(total);
+      setCurrentPage(current);
+      setLoading(false);
+    } catch {
+      if (seq !== fetchSeq.current) {
+        return;
+      }
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchAttributes();
@@ -172,10 +155,7 @@ const MasterData = () => {
             search={search}
           />
           <Divider />
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               dataSource={dataset}
@@ -186,8 +166,7 @@ const MasterData = () => {
                 current: currentPage,
                 total: totalCount,
                 pageSize: 10,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} items`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} items`,
               }}
               rowKey="id"
               expandable={{

@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Alert, Button, Space, Spin } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
@@ -95,9 +89,7 @@ const PendingAnswers = ({
       answeredOnly: isEdit,
     }).map((group) => ({
       ...group,
-      question: group.question.map((q) =>
-        q.id in draft ? { ...q, newValue: draft[q.id] } : q
-      ),
+      question: group.question.map((q) => (q.id in draft ? { ...q, newValue: draft[q.id] } : q)),
     }));
   }, [answers, questionGroups, isEdit, draft]);
 
@@ -110,8 +102,7 @@ const PendingAnswers = ({
   const hasOpenCell = openCells.length > 0;
   // Until the answers are there, a kept correction cannot be compared
   const isReady = Boolean(answers && questionGroups);
-  const hasChanges =
-    changes.length > 0 || (!isReady && Object.keys(draft).length > 0);
+  const hasChanges = changes.length > 0 || (!isReady && Object.keys(draft).length > 0);
   const edited = hasChanges || hasOpenCell;
   const isLoaded = loaded?.version === version && loaded?.reload === reload;
 
@@ -128,10 +119,7 @@ const PendingAnswers = ({
   }, [onEditedChange, id, edited]);
 
   // What the screen does not keep is gone once the row is
-  useEffect(
-    () => () => onEditedChange?.(id, kept.current),
-    [onEditedChange, id]
-  );
+  useEffect(() => () => onEditedChange?.(id, kept.current), [onEditedChange, id]);
 
   useEffect(() => {
     onLoadedChange?.(id, isLoaded);
@@ -179,10 +167,7 @@ const PendingAnswers = ({
 
   // Every changed question can be reset
   const resetButton = useMemo(
-    () =>
-      groups
-        .flatMap((g) => g.question)
-        .reduce((all, q) => ({ ...all, [q.id]: true }), {}),
+    () => groups.flatMap((g) => g.question).reduce((all, q) => ({ ...all, [q.id]: true }), {}),
     [groups]
   );
 
@@ -208,9 +193,7 @@ const PendingAnswers = ({
   if (!answers || !questionGroups) {
     return (
       <Space style={{ paddingTop: 18, color: "#9e9e9e" }} size="middle">
-        <Spin
-          indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />}
-        />
+        <Spin indicator={<LoadingOutlined style={{ color: "#1b91ff" }} spin />} />
         <span>{text.loadingText}</span>
       </Space>
     );

@@ -23,37 +23,27 @@ class DownloadDataRequestSerializer(serializers.Serializer):
         queryset=Administration.objects.none(), required=False
     )
     type = CustomChoiceField(
-        choices=[
-            DataDownloadTypes.FieldStr[d] for d in DataDownloadTypes.FieldStr
-        ],
+        choices=[DataDownloadTypes.FieldStr[d] for d in DataDownloadTypes.FieldStr],
         required=False,
     )
     use_label = serializers.BooleanField(required=False)
     child_form_ids = CustomListField(
-        child=TenantScopedPrimaryKeyRelatedField(
-            queryset=Forms.objects.none()
-        ),
+        child=TenantScopedPrimaryKeyRelatedField(queryset=Forms.objects.none()),
         required=False,
     )
     date_from = serializers.DateField(required=False, allow_null=True)
     date_to = serializers.DateField(required=False, allow_null=True)
     selection_ids = CustomListField(
-        child=TenantScopedPrimaryKeyRelatedField(
-            queryset=FormData.objects.none()
-        ),
+        child=TenantScopedPrimaryKeyRelatedField(queryset=FormData.objects.none()),
         required=False,
     )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.fields.get("form_id").queryset = Forms.objects.all()
-        self.fields.get(
-            "administration_id"
-        ).queryset = Administration.objects.all()
+        self.fields.get("administration_id").queryset = Administration.objects.all()
         self.fields.get("child_form_ids").child.queryset = Forms.objects.all()
-        self.fields.get(
-            "selection_ids"
-        ).child.queryset = FormData.objects.filter(
+        self.fields.get("selection_ids").child.queryset = FormData.objects.filter(
             form__parent__isnull=True
         ).all()
 
@@ -61,12 +51,8 @@ class DownloadDataRequestSerializer(serializers.Serializer):
         # The export is already clamped to the user's scope, but refuse an
         # out-of-scope administration (e.g. a sibling) up front rather than
         # queue a job that produces an empty file.
-        if not administration_in_user_scope(
-            self.context.get("user"), administration
-        ):
-            raise serializers.ValidationError(
-                "Administration outside your access."
-            )
+        if not administration_in_user_scope(self.context.get("user"), administration):
+            raise serializers.ValidationError("Administration outside your access.")
         return administration
 
     def validate(self, data):
@@ -79,9 +65,7 @@ class DownloadDataRequestSerializer(serializers.Serializer):
         selection_ids = data.get("selection_ids", [])
         form_id = data.get("form_id")
         if selection_ids and form_id:
-            invalid = [
-                fd for fd in selection_ids if fd.form_id != form_id.id
-            ]
+            invalid = [fd for fd in selection_ids if fd.form_id != form_id.id]
             if invalid:
                 raise serializers.ValidationError(
                     "selection_ids must belong to the requested form_id"
@@ -94,17 +78,13 @@ class DownloadListSerializer(serializers.ModelSerializer):
     category = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
     administration = serializers.SerializerMethodField()
-    date = serializers.DateTimeField(
-        source="available", format="%B %d, %Y %I:%M %p"
-    )
+    date = serializers.DateTimeField(source="available", format="%B %d, %Y %I:%M %p")
     form = serializers.SerializerMethodField()
     attributes = serializers.SerializerMethodField()
     download_type = serializers.SerializerMethodField()
 
     @extend_schema_field(
-        CustomChoiceField(
-            choices=[JobTypes.FieldStr[d] for d in JobTypes.FieldStr]
-        )
+        CustomChoiceField(choices=[JobTypes.FieldStr[d] for d in JobTypes.FieldStr])
     )
     def get_category(self, instance):
         job_type = JobTypes.FieldStr.get(instance.type)
@@ -117,18 +97,14 @@ class DownloadListSerializer(serializers.ModelSerializer):
         return "Form Data"
 
     @extend_schema_field(
-        CustomChoiceField(
-            choices=[JobStatus.FieldStr[d] for d in JobStatus.FieldStr]
-        )
+        CustomChoiceField(choices=[JobStatus.FieldStr[d] for d in JobStatus.FieldStr])
     )
     def get_status(self, instance):
         return JobStatus.FieldStr.get(instance.status)
 
     @extend_schema_field(OpenApiTypes.STR)
     def get_administration(self, instance):
-        admin_id = instance.info.get("administration") or instance.info.get(
-            "adm_id"
-        )
+        admin_id = instance.info.get("administration") or instance.info.get("adm_id")
         if admin_id:
             adm = Administration.objects.filter(pk=admin_id).first()
             if adm:
@@ -143,9 +119,7 @@ class DownloadListSerializer(serializers.ModelSerializer):
         return None
 
     @extend_schema_field(
-        CustomChoiceField(
-            choices=[JobTypes.FieldStr[d] for d in JobTypes.FieldStr]
-        )
+        CustomChoiceField(choices=[JobTypes.FieldStr[d] for d in JobTypes.FieldStr])
     )
     def get_type(self, instance):
         return JobTypes.FieldStr.get(instance.type)
@@ -181,9 +155,7 @@ class DownloadListSerializer(serializers.ModelSerializer):
             items = []
             child_form_ids = instance.info.get("child_form_ids")
             if child_form_ids:
-                forms = Forms.objects.filter(
-                    pk__in=child_form_ids
-                ).values("id", "name")
+                forms = Forms.objects.filter(pk__in=child_form_ids).values("id", "name")
                 items.extend(list(forms))
             return items
 
@@ -220,15 +192,11 @@ class UploadExcelSerializer(serializers.Serializer):
 class FormDataReportSerializer(serializers.Serializer):
     form_id = TenantScopedPrimaryKeyRelatedField(queryset=Forms.objects.none())
     child_form_ids = CustomListField(
-        child=TenantScopedPrimaryKeyRelatedField(
-            queryset=Forms.objects.none()
-        ),
+        child=TenantScopedPrimaryKeyRelatedField(queryset=Forms.objects.none()),
         required=False,
     )
     selection_ids = CustomListField(
-        child=TenantScopedPrimaryKeyRelatedField(
-            queryset=FormData.objects.none()
-        ),
+        child=TenantScopedPrimaryKeyRelatedField(queryset=FormData.objects.none()),
         required=False,
     )
 

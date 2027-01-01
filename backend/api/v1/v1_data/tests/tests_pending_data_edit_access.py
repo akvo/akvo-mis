@@ -1,6 +1,8 @@
 from api.v1.v1_approval.constants import DataApprovalStatus
 from api.v1.v1_approval.models import (
-    DataApproval, DataBatch, DataBatchList,
+    DataApproval,
+    DataBatch,
+    DataBatchList,
 )
 from api.v1.v1_approval.tests.simple_approval_base import (
     SimpleApprovalTestCase,
@@ -16,9 +18,7 @@ class PendingDataEditTestCase(SimpleApprovalTestCase):
         self.data = self.make_data()
         self.answer(self.data, self.questions["beds"], value=10)
         self.answer(self.data, self.questions["contact"], name="Ana")
-        self.answer(
-            self.data, self.questions["contact"], index=1, name="Ben"
-        )
+        self.answer(self.data, self.questions["contact"], index=1, name="Ben")
 
     def edit(self, user, *answers):
         res = self.client.put(
@@ -56,11 +56,10 @@ class PendingDataEditTestCase(SimpleApprovalTestCase):
 
     def test_anybody_else_may_not(self):
         strangers = (
+            self.make_member("other@acme.org", DataAccessTypes.submit, self.a["root"]),
             self.make_member(
-                "other@acme.org", DataAccessTypes.submit, self.a["root"]
-            ),
-            self.make_member(
-                "beside@acme.org", DataAccessTypes.approve,
+                "beside@acme.org",
+                DataAccessTypes.approve,
                 self.a["other_district"],
             ),
         )
@@ -77,18 +76,23 @@ class PendingDataEditTestCase(SimpleApprovalTestCase):
         # A batch is anchored at one item's area, so its approver may be
         # deciding on data of a neighbouring area too.
         user = self.make_member(
-            "beside@acme.org", DataAccessTypes.approve,
+            "beside@acme.org",
+            DataAccessTypes.approve,
             self.a["other_district"],
         )
         self.switch_off()
         batch = DataBatch.objects.create(
-            name="two areas", form=self.a["form"], user=self.submitter,
+            name="two areas",
+            form=self.a["form"],
+            user=self.submitter,
             administration=self.a["other_district"],
         )
         DataBatchList.objects.create(batch=batch, data=self.data)
         role = user.user_user_role.get()
         DataApproval.objects.create(
-            batch=batch, user=user, role=role.role,
+            batch=batch,
+            user=user,
+            role=role.role,
             administration=role.administration,
         )
         self.assertEqual(self.edit_beds(user).status_code, 200)
@@ -119,7 +123,8 @@ class PendingDataEditTestCase(SimpleApprovalTestCase):
     def test_a_question_of_another_form_changes_nothing(self):
         other = self.add_questions(self.b["form"])["beds"]
         res = self.edit(
-            self.approver, ("beds", 25, {}),
+            self.approver,
+            ("beds", 25, {}),
             ("beds", 1, {"question": other.id}),
         )
         self.assertEqual(res.status_code, 400)
@@ -148,20 +153,14 @@ class PendingDataEditTestCase(SimpleApprovalTestCase):
 
         self.reject()
         self.edit_beds(self.approver)
-        self.assertEqual(
-            self.data.review_status, DataApprovalStatus.rejected
-        )
+        self.assertEqual(self.data.review_status, DataApprovalStatus.rejected)
         self.assertEqual(self.data.reviewed_by, self.approver)
 
     def test_submitter_who_is_also_approver_counts_as_approver(self):
-        self.give_role(
-            self.submitter, DataAccessTypes.approve, self.a["child"]
-        )
+        self.give_role(self.submitter, DataAccessTypes.approve, self.a["child"])
         self.reject()
         self.edit_beds(self.submitter)
-        self.assertEqual(
-            self.data.review_status, DataApprovalStatus.rejected
-        )
+        self.assertEqual(self.data.review_status, DataApprovalStatus.rejected)
 
 
 class PendingDataDeleteTestCase(SimpleApprovalTestCase):
@@ -180,7 +179,9 @@ class PendingDataDeleteTestCase(SimpleApprovalTestCase):
     def test_superadmin_may_not_delete_batched_data(self):
         data = self.make_data()
         batch = DataBatch.objects.create(
-            name="old", form=self.a["form"], user=self.submitter,
+            name="old",
+            form=self.a["form"],
+            user=self.submitter,
             administration=self.a["village"],
         )
         DataBatchList.objects.create(batch=batch, data=data)

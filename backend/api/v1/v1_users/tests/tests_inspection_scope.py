@@ -20,18 +20,21 @@ class InspectionScopeTestCase(TestCase, TenantTestHelperMixin):
         self.acme = self.create_tenant("acme", ["Country"], "Kenya")
         self.beta = self.create_tenant("beta", ["Country"], "Uganda")
         Forms.objects.create(
-            name="acme-form", tenant=self.acme.tenant,
+            name="acme-form",
+            tenant=self.acme.tenant,
             status=FormStatus.published,
         )
         Forms.objects.create(
-            name="beta-form", tenant=self.beta.tenant,
+            name="beta-form",
+            tenant=self.beta.tenant,
             status=FormStatus.published,
         )
         self.operator = SystemUser.objects.create(
             email="ops@akvo.org", is_platform_admin=True, tenant=None
         )
         self.inspection = TenantInspection.objects.create(
-            operator=self.operator, tenant=self.acme.tenant,
+            operator=self.operator,
+            tenant=self.acme.tenant,
             code_hash="x" * 64,
         )
         token = TenantInspectionToken.for_inspection(self.inspection)
@@ -54,7 +57,8 @@ class InspectionScopeTestCase(TestCase, TenantTestHelperMixin):
 
     def test_an_ordinary_session_never_reports_inspecting(self):
         response = self.client.get(
-            "/api/v1/profile", HTTP_HOST="acme.app.com",
+            "/api/v1/profile",
+            HTTP_HOST="acme.app.com",
             **self.bearer(self.acme.admin),
         )
         self.assertFalse(response.json()["is_inspecting"])

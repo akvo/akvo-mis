@@ -73,7 +73,8 @@ def process_data_rows(
 
             # Find matching existing record
             matching = [
-                er for er in (existing_records or [])
+                er
+                for er in (existing_records or [])
                 if datapoint_id in er.name and er.parent_id == parent_pk
             ]
 
@@ -165,10 +166,11 @@ def process_child_data_for_parent(
             continue
 
         # Filter existing records for this form
-        form_existing_records = [
-            r for r in (existing_records or [])
-            if r.form_id == form_id
-        ] if existing_records else None
+        form_existing_records = (
+            [r for r in (existing_records or []) if r.form_id == form_id]
+            if existing_records
+            else None
+        )
 
         # Use generic process_data_rows method
         results, invalid = process_data_rows(
@@ -183,7 +185,7 @@ def process_child_data_for_parent(
 
         # Add form_id to results for tracking
         for result in results:
-            result['form_id'] = form_id
+            result["form_id"] = form_id
 
         all_results.extend(results)
         all_invalid.extend(invalid)
@@ -218,10 +220,7 @@ def create_form_data(
         geo_value = None
         uuid_value = row[CsvColumns.IDENTIFIER]
         if CsvColumns.GEO in row and pd.notna(row[CsvColumns.GEO]):
-            geo_value = [
-                float(g) for g in
-                str(row[CsvColumns.GEO]).split("|")
-            ]
+            geo_value = [float(g) for g in str(row[CsvColumns.GEO]).split("|")]
         if parent and not geo_value:
             geo_value = parent.geo
             uuid_value = parent.uuid
@@ -267,10 +266,7 @@ def create_form_data(
         # Set created timestamp from source data
         data.created = row[CsvColumns.CREATED_AT]
         data.save()
-        logger.info(
-            f"Created new FormData {data.pk} "
-            f"for flow_data_id {flow_data_id}"
-        )
+        logger.info(f"Created new FormData {data.pk} for flow_data_id {flow_data_id}")
         # Save to datapoint json file if parent is None (Registration)
         if data.parent is None:
             data.save_to_file
@@ -287,9 +283,8 @@ def create_form_data(
 # Form Data Deletion (Reverting) - GENERIC METHODS
 # =============================================================================
 
-def revert_form_data(
-    form: Forms
-) -> int:
+
+def revert_form_data(form: Forms) -> int:
     """Generic method to revert all FormData for a given form.
 
     Args:
@@ -303,6 +298,7 @@ def revert_form_data(
         data.children.all().delete(hard=True)
         data.delete(hard=True)
     return total_data + sum([d.children.count() for d in form_data.all()])
+
 
 # =============================================================================
 # Answer Processing - GENERIC METHODS
@@ -358,13 +354,15 @@ def prepare_answer_data(
         )
 
         if name is None and value is None and options is None:
-            invalid_answers.append({
-                "mis_form_id": question.form_id,
-                "mis_question_id": question.pk,
-                "mis_question_type": QuestionTypes.FieldStr[question.type],
-                "flow_data_id": row[CsvColumns.DATAPOINT_ID],
-                "value": row_value,
-            })
+            invalid_answers.append(
+                {
+                    "mis_form_id": question.form_id,
+                    "mis_question_id": question.pk,
+                    "mis_question_type": QuestionTypes.FieldStr[question.type],
+                    "flow_data_id": row[CsvColumns.DATAPOINT_ID],
+                    "value": row_value,
+                }
+            )
             # Skip invalid answer
             continue
 
@@ -401,15 +399,13 @@ def bulk_create_answers(
             Expected format: {"mis_question_id": int, ...}
     """
     # Get existing answers indexed by question_id
-    existing_answers = {
-        answer.question_id: answer
-        for answer in data.data_answer.all()
-    }
+    existing_answers = {answer.question_id: answer for answer in data.data_answer.all()}
 
     # Filter out invalid_records if question already has existing answer
     if invalid_records is not None:
         invalid_records[:] = [
-            r for r in invalid_records
+            r
+            for r in invalid_records
             if r.get("mis_question_id") not in existing_answers
         ]
 
@@ -448,8 +444,7 @@ def bulk_create_answers(
     # Bulk update existing answers
     if answers_to_update:
         AnswerModel.objects.bulk_update(
-            answers_to_update,
-            fields=["value", "options", "name", "created_by"]
+            answers_to_update, fields=["value", "options", "name", "created_by"]
         )
 
     # Bulk create new answers

@@ -22,8 +22,9 @@ class TestJobsFunctions(TestCase, ProfileTestHelperMixin):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects\
-            .filter(level__level=3).order_by('?').first()
+        self.administration = (
+            Administration.objects.filter(level__level=3).order_by("?").first()
+        )
         self.user = self.create_user(
             email="user@example.com",
             role_level=self.IS_ADMIN,
@@ -32,14 +33,10 @@ class TestJobsFunctions(TestCase, ProfileTestHelperMixin):
         )
 
     def test_get_answer_label(self):
-        option_q = self.form.form_questions.filter(
-            type=QuestionTypes.option
-        ).first()
+        option_q = self.form.form_questions.filter(type=QuestionTypes.option).first()
         answer_values = "male"
         expected_label = "Male"
-        result = get_answer_label(
-            answer_values=answer_values, question_id=option_q.id
-        )
+        result = get_answer_label(answer_values=answer_values, question_id=option_q.id)
         self.assertEqual(result, expected_label)
 
         multiple_q = self.form.form_questions.filter(
@@ -54,19 +51,13 @@ class TestJobsFunctions(TestCase, ProfileTestHelperMixin):
         self.assertEqual(result, expected_label)
 
     def test_get_answer_label_is_none_or_NAN(self):
-        option_q = self.form.form_questions.filter(
-            type=QuestionTypes.option
-        ).first()
+        option_q = self.form.form_questions.filter(type=QuestionTypes.option).first()
         answer_values = None
-        result = get_answer_label(
-            answer_values=answer_values, question_id=option_q.id
-        )
+        result = get_answer_label(answer_values=answer_values, question_id=option_q.id)
         self.assertEqual(result, answer_values)
 
         answer_values = np.nan
-        result = get_answer_label(
-            answer_values=answer_values, question_id=option_q.id
-        )
+        result = get_answer_label(answer_values=answer_values, question_id=option_q.id)
         self.assertTrue(np.isnan(result))
 
     def test_job_generate_data_download(self):
@@ -79,25 +70,21 @@ class TestJobsFunctions(TestCase, ProfileTestHelperMixin):
             user=self.user,
             info={
                 "form_id": self.form.id,
-                "child_form_ids": list(
-                    child_forms.values_list("id", flat=True)
-                ),
+                "child_form_ids": list(child_forms.values_list("id", flat=True)),
             },
             result="test-download.xlsx",
         )
 
         # Mock the file operations and upload function
-        with patch(
-            "api.v1.v1_jobs.job.os.path.exists", return_value=False
-        ), patch("api.v1.v1_jobs.job.upload") as mock_upload:
-
+        with (
+            patch("api.v1.v1_jobs.job.os.path.exists", return_value=False),
+            patch("api.v1.v1_jobs.job.upload") as mock_upload,
+        ):
             expected_url = "https://storage.example.com/test-download.xlsx"
             mock_upload.return_value = expected_url
 
             # Call the function with job ID and kwargs
-            result_url = job_generate_data_download(
-                job_id=job.id
-            )
+            result_url = job_generate_data_download(job_id=job.id)
 
             # Verify the result
             self.assertIsNotNone(result_url)
@@ -115,22 +102,22 @@ class TestJobsFunctions(TestCase, ProfileTestHelperMixin):
             info={
                 "form_id": self.form.id,
                 "administration": self.administration.id,
-                "child_form_ids": list(
-                    child_forms.values_list("id", flat=True)
-                ),
+                "child_form_ids": list(child_forms.values_list("id", flat=True)),
             },
             result="test-download-admin.xlsx",
         )
 
         # Mock the dependencies
-        with patch(
-            "api.v1.v1_jobs.job.os.path.exists", return_value=False
-        ), patch("api.v1.v1_jobs.job.upload") as mock_upload, patch(
-            "api.v1.v1_profile.models.Administration.objects.get"
-        ) as mock_admin_get, patch(
-            "api.v1.v1_profile.models.Administration.objects.filter"
-        ) as mock_admin_filter:
-
+        with (
+            patch("api.v1.v1_jobs.job.os.path.exists", return_value=False),
+            patch("api.v1.v1_jobs.job.upload") as mock_upload,
+            patch(
+                "api.v1.v1_profile.models.Administration.objects.get"
+            ) as mock_admin_get,
+            patch(
+                "api.v1.v1_profile.models.Administration.objects.filter"
+            ) as mock_admin_filter,
+        ):
             # Setup mocks
             mock_admin = MagicMock()
             mock_admin.id = 1
@@ -148,9 +135,7 @@ class TestJobsFunctions(TestCase, ProfileTestHelperMixin):
             mock_upload.return_value = expected_url
 
             # Call the function with administration
-            result_url = job_generate_data_download(
-                job_id=job.id, administration=1
-            )
+            result_url = job_generate_data_download(job_id=job.id, administration=1)
 
             # Verify the result
             self.assertIsNotNone(result_url)

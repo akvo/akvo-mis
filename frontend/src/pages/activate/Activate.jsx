@@ -115,10 +115,7 @@ const Activate = () => {
       <div id="login">
         <Row className="wrapper" align="middle">
           <Col span={24} className="right-side">
-            <div
-              className="login-form-container"
-              style={{ textAlign: "center" }}
-            >
+            <div className="login-form-container" style={{ textAlign: "center" }}>
               {children}
             </div>
           </Col>
@@ -212,11 +209,7 @@ const Activate = () => {
             </div>
             <h1 style={{ textAlign: "center" }}>{text.activateExpiredTitle}</h1>
             <p className="disclaimer">{text.activateExpiredDesc}</p>
-            <Form
-              name="resend-activation-form"
-              layout="vertical"
-              onFinish={onResend}
-            >
+            <Form name="resend-activation-form" layout="vertical" onFinish={onResend}>
               {/* The address has to be asked for: an unreadable token yields
                   no account to look it up from. */}
               <Form.Item
@@ -233,13 +226,7 @@ const Activate = () => {
                 <Input placeholder={text.activateEmailPlaceholder} />
               </Form.Item>
               <Form.Item>
-                <Button
-                  type="primary"
-                  htmlType="submit"
-                  shape="round"
-                  block
-                  loading={resending}
-                >
+                <Button type="primary" htmlType="submit" shape="round" block loading={resending}>
                   {text.loginResendActivation}
                 </Button>
               </Form.Item>

@@ -56,7 +56,7 @@ class DataDetailsTestCase(TestCase):
                 "submitter",
                 "duration",
                 "answers",
-            ]
+            ],
         )
 
     def test_error_data_details(self):

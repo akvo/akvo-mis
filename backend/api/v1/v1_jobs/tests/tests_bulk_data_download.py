@@ -87,12 +87,9 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
         call_command("default_roles_seeder", "--test", 1)
 
         self.client.post(
-            '/api/v1/login',
-            {
-                "email": "admin@akvo.org",
-                "password": "Test105*"
-            },
-            content_type='application/json'
+            "/api/v1/login",
+            {"email": "admin@akvo.org", "password": "Test105*"},
+            content_type="application/json",
         )
         self.call_command("-r", 2, "--test", True)
 
@@ -104,17 +101,13 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
         )
         # Assign administration to the mobile assignment
         user_adm = Administration.objects.filter(parent__isnull=True).first()
-        mobile_user.administrations.add(
-            user_adm
-        )
+        mobile_user.administrations.add(user_adm)
         self.form = Forms.objects.get(pk=4)
         # Assign form to the mobile assignment
         mobile_user.forms.add(self.form)
 
         self.mobile_user = mobile_user
-        self.code = CustomPasscode().decode(
-            encoded_passcode=self.mobile_user.passcode
-        )
+        self.code = CustomPasscode().decode(encoded_passcode=self.mobile_user.passcode)
         res = self.client.post(
             "/api/v1/device/auth",
             {"code": self.code},
@@ -160,7 +153,7 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
         download_response = download_data(
             form=form,
             download_type=DataDownloadTypes.all,
-            child_form_ids=list(child_forms.values_list("id", flat=True))
+            child_form_ids=list(child_forms.values_list("id", flat=True)),
         )
         # 2 registrations with 2 monitoring data each
         self.assertEqual(len(download_response), 4)
@@ -174,9 +167,7 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
                 child.is_pending = True
                 child.save()
         download_response = download_data(
-            form=form,
-            download_type=DataDownloadTypes.all,
-            child_form_ids=[]
+            form=form, download_type=DataDownloadTypes.all, child_form_ids=[]
         )
         # 2 registrations with no children
         self.assertEqual(len(download_response), 2)
@@ -187,7 +178,7 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
         download_response = download_data(
             form=form,
             download_type=DataDownloadTypes.recent,
-            child_form_ids=list(child_forms.values_list("id", flat=True))
+            child_form_ids=list(child_forms.values_list("id", flat=True)),
         )
         # 2 registration with the latest data
         self.assertEqual(len(download_response), 2)
@@ -205,7 +196,8 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
         self.assertTrue(download_response)
         download_columns = list(download_response[0].keys())
         questions = Questions.objects.filter(form=form_data.form).values_list(
-            "name", flat=True)
+            "name", flat=True
+        )
         meta_columns = [
             "id",
             "created_at",
@@ -214,27 +206,25 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
             "updated_by",
             "datapoint_name",
             "administration",
-            "geolocation"
+            "geolocation",
         ]
-        columns = list(
-            filter(lambda x: x not in meta_columns, download_columns)
-        )
+        columns = list(filter(lambda x: x not in meta_columns, download_columns))
         self.assertEqual(list(columns).sort(), list(questions).sort())
 
         self.assertCountEqual(
             columns,
             [
-                'uuid',
-                'name',
-                'upload_screenshot_proof',
-                'upload_work',
-                'letter_of_application',
-                'subdistrict',
-                'signature',
-                'testimonial_1',
-                'testimonial_2',
-                'testimonial_3'
-            ]
+                "uuid",
+                "name",
+                "upload_screenshot_proof",
+                "upload_work",
+                "letter_of_application",
+                "subdistrict",
+                "signature",
+                "testimonial_1",
+                "testimonial_2",
+                "testimonial_3",
+            ],
         )
 
     def test_data_download_list_of_columns(self):
@@ -246,12 +236,13 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
         download_response = download_data(
             form=form,
             administration_ids=[administration.id],
-            child_form_ids=list(child_forms.values_list("id", flat=True))
+            child_form_ids=list(child_forms.values_list("id", flat=True)),
         )
         self.assertTrue(download_response)
         download_columns = list(download_response[0].keys())
         questions = Questions.objects.filter(form=form_data.form).values_list(
-            "name", flat=True)
+            "name", flat=True
+        )
         meta_columns = [
             "id",
             "created_at",
@@ -260,40 +251,35 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
             "updated_by",
             "datapoint_name",
             "administration",
-            "geolocation"
+            "geolocation",
         ]
-        columns = list(
-            filter(lambda x: x not in meta_columns, download_columns)
-        )
+        columns = list(filter(lambda x: x not in meta_columns, download_columns))
         self.assertEqual(list(columns).sort(), list(questions).sort())
 
         self.assertCountEqual(
             columns,
             [
-                'uuid',
-                'name',
-                'gender',
-                'phone',
-                'location',
-                'example_geolocation',
-                'family_members',
-                'picture',
-                'data',
-                'decimal',
-                'multiple_of_two',
-                'do_you_have_pets',
-                'whats_the_pet',
-                'monitoring_date',
-            ]
+                "uuid",
+                "name",
+                "gender",
+                "phone",
+                "location",
+                "example_geolocation",
+                "family_members",
+                "picture",
+                "data",
+                "decimal",
+                "multiple_of_two",
+                "do_you_have_pets",
+                "whats_the_pet",
+                "monitoring_date",
+            ],
         )
 
     def test_generate_definition_sheet(self):
         form = Forms.objects.first()
-        writer = pd.ExcelWriter("test.xlsx", engine='xlsxwriter')
-        generate_definition_sheet(
-            writer=writer,
-            form=form
-        )
+        writer = pd.ExcelWriter("test.xlsx", engine="xlsxwriter")
+        generate_definition_sheet(writer=writer, form=form)
         writer.close()
         # test if excel has been created
         self.assertTrue(os.path.exists("test.xlsx"))
@@ -302,7 +288,7 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
     def test_generate_definition_sheet_with_child_forms(self):
         form = Forms.objects.get(pk=1)
         child_forms = form.children.filter(pk=10002)
-        writer = pd.ExcelWriter("test.xlsx", engine='xlsxwriter')
+        writer = pd.ExcelWriter("test.xlsx", engine="xlsxwriter")
         generate_definition_sheet(
             writer=writer,
             form=form,
@@ -315,11 +301,8 @@ class BulkUnitTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_blank_data_template(self):
         form = Forms.objects.first()
-        writer = pd.ExcelWriter("test.xlsx", engine='xlsxwriter')
-        blank_data_template(
-            writer=writer,
-            form=form
-        )
+        writer = pd.ExcelWriter("test.xlsx", engine="xlsxwriter")
+        blank_data_template(writer=writer, form=form)
         writer.close()
         # test if excel has been created
         self.assertTrue(os.path.exists("test.xlsx"))

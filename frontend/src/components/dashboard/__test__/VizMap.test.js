@@ -95,19 +95,12 @@ describe("point mapping", () => {
 
 describe("status colouring", () => {
   test("status_colors wins over the widget colour", () => {
-    render(
-      <VizMap config={widget({ status_colors: STATUS_COLORS })} data={POINTS} />
-    );
+    render(<VizMap config={widget({ status_colors: STATUS_COLORS })} data={POINTS} />);
     expect(lastProps.data.map((d) => d.color)).toEqual(["#e41a1c", "#64A73B"]);
   });
 
   test("a status with no colour assigned falls back", () => {
-    render(
-      <VizMap
-        config={widget({ status_colors: { operational: "#64A73B" } })}
-        data={POINTS}
-      />
-    );
+    render(<VizMap config={widget({ status_colors: { operational: "#64A73B" } })} data={POINTS} />);
     // "issue" is uncoloured here.
     expect(lastProps.data[0].color).toBe("#64A73B");
   });
@@ -125,14 +118,10 @@ describe("status colouring", () => {
 
 describe("legend", () => {
   test("one entry per configured status", () => {
-    render(
-      <VizMap config={widget({ status_colors: STATUS_COLORS })} data={POINTS} />
-    );
+    render(<VizMap config={widget({ status_colors: STATUS_COLORS })} data={POINTS} />);
     expect(screen.getByText("operational")).toBeInTheDocument();
     expect(screen.getByText("issue")).toBeInTheDocument();
-    expect(
-      document.querySelectorAll(".dashboard-view-map-legend-dot")
-    ).toHaveLength(2);
+    expect(document.querySelectorAll(".dashboard-view-map-legend-dot")).toHaveLength(2);
   });
 
   test("scheme colours produce a legend when palette has multiple colours", () => {
@@ -174,8 +163,7 @@ describe("tiles are readable by a canvas", () => {
 // empty `status_colors`, no status request, and a map of identical dots
 // that ignored the question entirely.
 describe("quantity mode", () => {
-  const quantityWidget = (config = {}) =>
-    widget({ map_mode: "quantity", ...config });
+  const quantityWidget = (config = {}) => widget({ map_mode: "quantity", ...config });
 
   const VALUED = [
     { id: 1, name: "Nadi Central EPS", geo: [-17.78, 177.94], value: 12000 },
@@ -254,12 +242,7 @@ describe("quantity mode", () => {
   });
 
   test("circles take one colour rather than a status palette", () => {
-    render(
-      <VizMap
-        config={quantityWidget({ chart_colors: ["#64A73B"] })}
-        data={VALUED}
-      />
-    );
+    render(<VizMap config={quantityWidget({ chart_colors: ["#64A73B"] })} data={VALUED} />);
     expect(lastProps.color).toBe("#64A73B");
   });
 
@@ -329,12 +312,7 @@ describe("range mode", () => {
   });
 
   test("auto-computed scale when no value_ranges", () => {
-    render(
-      <VizMap
-        config={widget({ map_mode: "range", value_ranges: [] })}
-        data={VALUED}
-      />
-    );
+    render(<VizMap config={widget({ map_mode: "range", value_ranges: [] })} data={VALUED} />);
     const colors = lastProps.data.map((d) => d.color);
     expect(colors[0]).toBe("#e8f7e3"); // 120 → lowest bin
     expect(colors[1]).toBe("#e8f7e3"); // 500 → lowest bin
@@ -361,34 +339,22 @@ describe("range mode", () => {
     // "not reported" and "nobody" are different facts; colouring the
     // first as the lowest band asserts something the data never said.
     render(
-      <VizMap
-        config={rangeWidget()}
-        data={[{ id: 9, name: "Unknown", geo: [-17.7, 177.9] }]}
-      />
+      <VizMap config={rangeWidget()} data={[{ id: 9, name: "Unknown", geo: [-17.7, 177.9] }]} />
     );
     expect(lastProps.data[0].color).toBe("#64A73B");
   });
 
   test("the graduated legend shows custom range thresholds", () => {
     render(<VizMap config={rangeWidget()} data={VALUED} />);
-    expect(
-      document.querySelector(".dashboard-view-map-gradation")
-    ).not.toBeNull();
+    expect(document.querySelector(".dashboard-view-map-gradation")).not.toBeNull();
     expect(screen.getByText("≤ 340")).toBeInTheDocument();
     expect(screen.getByText("341 – 890")).toBeInTheDocument();
     expect(screen.getByText("891 +")).toBeInTheDocument();
   });
 
   test("auto-computed legend when no value_ranges", () => {
-    render(
-      <VizMap
-        config={widget({ map_mode: "range", value_ranges: [] })}
-        data={VALUED}
-      />
-    );
-    expect(
-      document.querySelector(".dashboard-view-map-gradation")
-    ).not.toBeNull();
+    render(<VizMap config={widget({ map_mode: "range", value_ranges: [] })} data={VALUED} />);
+    expect(document.querySelector(".dashboard-view-map-gradation")).not.toBeNull();
     expect(screen.getByText("0 - 2400")).toBeInTheDocument();
     expect(screen.getByText(/> 9600/)).toBeInTheDocument();
   });
@@ -409,10 +375,7 @@ describe("range mode", () => {
     // reading "0" would tell the reader this site serves nobody, which
     // is a different fact from nobody having reported.
     render(
-      <VizMap
-        config={rangeWidget()}
-        data={[{ id: 9, name: "Unknown", geo: [-17.7, 177.9] }]}
-      />
+      <VizMap config={rangeWidget()} data={[{ id: 9, name: "Unknown", geo: [-17.7, 177.9] }]} />
     );
     const { container } = require("@testing-library/react").render(
       <div>{lastProps.renderPopup(lastProps.data[0])}</div>
@@ -457,10 +420,7 @@ describe("quantity aggregation", () => {
   test("the author's choice reaches the library", () => {
     // Sum is wrong for a rate: five sites at 50 l/p/d is not 250.
     render(
-      <VizMap
-        config={widget({ map_mode: "quantity", map_aggregate: "average" })}
-        data={VALUED}
-      />
+      <VizMap config={widget({ map_mode: "quantity", map_aggregate: "average" })} data={VALUED} />
     );
     expect(lastProps.aggregate).toBe("average");
   });
@@ -473,17 +433,11 @@ describe("quantity aggregation", () => {
     // Sum -> Average leaves the old closure in place and every circle
     // carries on summing, with nothing on screen to say so.
     const { rerender } = render(
-      <VizMap
-        config={widget({ map_mode: "quantity", map_aggregate: "sum" })}
-        data={VALUED}
-      />
+      <VizMap config={widget({ map_mode: "quantity", map_aggregate: "sum" })} data={VALUED} />
     );
     expect(mountCount).toBe(1);
     rerender(
-      <VizMap
-        config={widget({ map_mode: "quantity", map_aggregate: "average" })}
-        data={VALUED}
-      />
+      <VizMap config={widget({ map_mode: "quantity", map_aggregate: "average" })} data={VALUED} />
     );
     expect(lastProps.aggregate).toBe("average");
     expect(mountCount).toBe(2);
@@ -509,12 +463,7 @@ describe("quantity aggregation", () => {
   });
 
   test("range mode passes no aggregate at all", () => {
-    render(
-      <VizMap
-        config={widget({ map_mode: "range", value_ranges: [] })}
-        data={VALUED}
-      />
-    );
+    render(<VizMap config={widget({ map_mode: "range", value_ranges: [] })} data={VALUED} />);
     expect(lastProps.aggregate).toBeUndefined();
   });
 });

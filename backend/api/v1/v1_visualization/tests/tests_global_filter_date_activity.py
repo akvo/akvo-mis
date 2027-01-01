@@ -30,7 +30,8 @@ class RegistrationActiveInRangeTestCase(GlobalFilterTestMixin, APITestCase):
 
     def map_sites(self, **params):
         response = self.client.get(
-            f"/api/v1/maps/geolocation/{self.REG_ID}", params,
+            f"/api/v1/maps/geolocation/{self.REG_ID}",
+            params,
         )
         self.assertEqual(response.status_code, 200, response.content)
         return self.site_numbers(row["name"] for row in response.json())
@@ -43,22 +44,29 @@ class RegistrationActiveInRangeTestCase(GlobalFilterTestMixin, APITestCase):
 
     def test_the_map_keeps_the_sites_monitored_in_the_range(self):
         self.assertEqual(
-            self.map_sites(**self.MARCH), self.MONITORED_IN_MARCH,
+            self.map_sites(**self.MARCH),
+            self.MONITORED_IN_MARCH,
         )
 
     def test_the_status_colours_keep_them_too(self):
-        formula = json.dumps({
-            "buckets": [{
-                "value": "any",
-                "label": "Any",
-                "all_of": [{
-                    "question_id": self.Q_SOURCE,
-                    "op": "option_in",
-                    "values": [GROUND, SURFACE, RAIN],
-                }],
-            }],
-            "default": {"value": "none", "label": "None"},
-        })
+        formula = json.dumps(
+            {
+                "buckets": [
+                    {
+                        "value": "any",
+                        "label": "Any",
+                        "all_of": [
+                            {
+                                "question_id": self.Q_SOURCE,
+                                "op": "option_in",
+                                "values": [GROUND, SURFACE, RAIN],
+                            }
+                        ],
+                    }
+                ],
+                "default": {"value": "none", "label": "None"},
+            }
+        )
         response = self.client.get(
             "/api/v1/visualization/values/formula",
             {
@@ -71,7 +79,8 @@ class RegistrationActiveInRangeTestCase(GlobalFilterTestMixin, APITestCase):
         self.assertEqual(response.status_code, 200, response.content)
         ids = {row["group"] for row in response.json()["data"]}
         self.assertEqual(
-            ids, {self.site[n].id for n in self.MONITORED_IN_MARCH},
+            ids,
+            {self.site[n].id for n in self.MONITORED_IN_MARCH},
         )
 
     def test_registered_in_the_range_still_counts(self):
@@ -80,7 +89,8 @@ class RegistrationActiveInRangeTestCase(GlobalFilterTestMixin, APITestCase):
         # time (UTC+12), which reads as 12-31 here.
         self.assertEqual(
             self.sites_on_registration(
-                from_date="2024-12-31", to_date="2025-01-01",
+                from_date="2024-12-31",
+                to_date="2025-01-01",
             ),
             {1, 2, 3, 4, 5, 6, 7, 9, 10},
         )

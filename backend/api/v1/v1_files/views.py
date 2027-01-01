@@ -120,9 +120,7 @@ class UploadAttachmentsView(APIView):
                 name="allowed_file_types",
                 required=False,
                 location=OpenApiParameter.QUERY,
-                description=(
-                    "List of allowed file types for the attachment. "
-                ),
+                description=("List of allowed file types for the attachment. "),
                 type={"type": "array", "items": {"type": "string"}},
                 enum=[
                     "pdf",

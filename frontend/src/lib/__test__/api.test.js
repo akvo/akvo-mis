@@ -90,12 +90,10 @@ describe("lib/api", () => {
 
   describe("PUT request", () => {
     test("test a PUT request", async () => {
-      mock
-        .onPut("/something", { id: 2, name: "PUT requests" })
-        .reply((config) => {
-          expect(config.headers).toEqual(headers);
-          return [200];
-        });
+      mock.onPut("/something", { id: 2, name: "PUT requests" }).reply((config) => {
+        expect(config.headers).toEqual(headers);
+        return [200];
+      });
       await api.put("/something", { id: 2, name: "PUT requests" });
     });
   });
@@ -181,13 +179,9 @@ describe("lib/api", () => {
         });
       });
 
-      const firstError = api
-        .get("/c", {}, "test:cancel-detect")
-        .catch((err) => err);
+      const firstError = api.get("/c", {}, "test:cancel-detect").catch((err) => err);
       // Trigger abort by reusing the key.
-      const secondPending = api
-        .get("/c", {}, "test:cancel-detect")
-        .catch(() => null);
+      const secondPending = api.get("/c", {}, "test:cancel-detect").catch(() => null);
 
       const err = await firstError;
       expect(api.isCancel(err)).toBe(true);

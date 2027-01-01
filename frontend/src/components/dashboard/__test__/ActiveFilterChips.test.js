@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  render,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import ActiveFilterChips from "../ActiveFilterChips";
 import { uiText } from "../../../lib";
@@ -61,9 +55,7 @@ const draw = ({ value = THREE, maxCount = 10, disabled = false } = {}) => {
 };
 
 const chipTexts = () =>
-  screen
-    .queryAllByTestId(/^question-filter-chip-/)
-    .map((chip) => chip.textContent);
+  screen.queryAllByTestId(/^question-filter-chip-/).map((chip) => chip.textContent);
 
 test("nothing applied renders no section", () => {
   const { container } = draw({ value: { selections: {}, match: "all" } });
@@ -78,12 +70,8 @@ test("one chip per applied value: the option, kept short", () => {
 test("its info icon names the question, as the WAI portal's tags do", async () => {
   // "Yes" alone does not say which question it answers.
   draw();
-  const chip = screen.getByTestId(
-    `question-filter-chip-${SOURCE_KEY}:rainwater`
-  );
-  expect(
-    within(chip).getByRole("img", { name: SOURCE.label })
-  ).toBeInTheDocument();
+  const chip = screen.getByTestId(`question-filter-chip-${SOURCE_KEY}:rainwater`);
+  expect(within(chip).getByRole("img", { name: SOURCE.label })).toBeInTheDocument();
   fireEvent.mouseEnter(chip);
   expect(await screen.findByRole("tooltip")).toHaveTextContent(SOURCE.label);
 });
@@ -118,18 +106,14 @@ test("closing the last chip of a question removes its filter", () => {
 test("what does not fit collapses into +N", () => {
   draw({ maxCount: 1 });
   expect(chipTexts()).toEqual(["Operational"]);
-  expect(screen.getByTestId("question-filter-chips-rest")).toHaveTextContent(
-    "+2"
-  );
+  expect(screen.getByTestId("question-filter-chips-rest")).toHaveTextContent("+2");
 });
 
 test("+N opens the rest below, each still removable", async () => {
   const { onChange } = draw({ maxCount: 1 });
   fireEvent.click(screen.getByTestId("question-filter-chips-rest"));
   await waitFor(() =>
-    expect(
-      screen.getByTestId(`question-filter-chip-${SOURCE_KEY}:rainwater`)
-    ).toBeInTheDocument()
+    expect(screen.getByTestId(`question-filter-chip-${SOURCE_KEY}:rainwater`)).toBeInTheDocument()
   );
   fireEvent.click(
     screen.getByRole("button", {
@@ -148,9 +132,7 @@ describe("keyboard users", () => {
   // into a click, so the element itself is what is checked.
   test("+N is a native button", () => {
     draw({ maxCount: 1 });
-    expect(
-      screen.getByRole("button", { name: "+2 more filters" }).tagName
-    ).toBe("BUTTON");
+    expect(screen.getByRole("button", { name: "+2 more filters" }).tagName).toBe("BUTTON");
   });
 
   test("each chip's remove control is a native button", () => {
@@ -165,9 +147,9 @@ describe("keyboard users", () => {
   test("focusing the info icon shows the question", async () => {
     draw();
     fireEvent.focus(
-      within(
-        screen.getByTestId(`question-filter-chip-${SOURCE_KEY}:rainwater`)
-      ).getByRole("img", { name: SOURCE.label })
+      within(screen.getByTestId(`question-filter-chip-${SOURCE_KEY}:rainwater`)).getByRole("img", {
+        name: SOURCE.label,
+      })
     );
     expect(await screen.findByRole("tooltip")).toHaveTextContent(SOURCE.label);
   });

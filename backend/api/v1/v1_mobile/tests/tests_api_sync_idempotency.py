@@ -34,9 +34,7 @@ class MobileSyncIdempotencyTest(
         )
 
         self.form = Forms.objects.filter(parent__isnull=True).first()
-        self.monitoring_form = Forms.objects.filter(
-            parent__isnull=False
-        ).first()
+        self.monitoring_form = Forms.objects.filter(parent__isnull=False).first()
 
         self.user = self.create_user(
             email="test@test.org",
@@ -123,9 +121,7 @@ class MobileSyncIdempotencyTest(
 
         # A guard placed after serializer.save() would dedupe the FormData row
         # and still write every answer a second time.
-        self.assertEqual(
-            Answers.objects.filter(data=row).count(), answers_after_first
-        )
+        self.assertEqual(Answers.objects.filter(data=row).count(), answers_after_first)
 
     def test_omitted_submission_key_creates_two_rows(self):
         self.post_sync()

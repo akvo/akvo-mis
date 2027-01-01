@@ -22,8 +22,7 @@ class ValuesFilterTestCases(VisualizationValuesTestMixin, APITestCase):
         from_date=2025-03-01 → only mon1b (Mar 10) and mon2b (Mar 15).
         """
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&from_date=2025-03-01"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&from_date=2025-03-01"
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -50,8 +49,7 @@ class ValuesFilterTestCases(VisualizationValuesTestMixin, APITestCase):
         from_date=2026-01-01 → no records.
         """
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.monitoring.id}"
-            "&from_date=2026-01-01"
+            f"{self.BASE_URL}?form_id={self.monitoring.id}&from_date=2026-01-01"
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -63,8 +61,7 @@ class ValuesFilterTestCases(VisualizationValuesTestMixin, APITestCase):
         Registration form filtered by non-matching administration.
         """
         response = self.client.get(
-            f"{self.BASE_URL}?form_id={self.registration.id}"
-            "&administration_id=99999"
+            f"{self.BASE_URL}?form_id={self.registration.id}&administration_id=99999"
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()

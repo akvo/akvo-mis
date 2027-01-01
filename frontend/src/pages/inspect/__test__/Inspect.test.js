@@ -52,9 +52,7 @@ describe("Inspect landing", () => {
   it("explains a refused code instead of looping", async () => {
     axios.mockRejectedValue({ response: { status: 400 } });
     await renderAt("?code=stale");
-    expect(
-      screen.getByText(/link has expired|already been used/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/link has expired|already been used/i)).toBeInTheDocument();
     // A code is single-use by design, so there is nothing to retry.
     expect(window.location.replace).not.toHaveBeenCalled();
   });

@@ -79,6 +79,7 @@ class AllowlistTestCase(TestCase):
                 "default_filters": default_filters or {},
                 "widgets": widgets,
             }
+
         return allowlist_from(FakeDashboard())
 
     def test_the_root_form_is_always_allowed(self):
@@ -87,9 +88,11 @@ class AllowlistTestCase(TestCase):
         self.assertEqual(allowed.questions, set())
 
     def test_a_widget_contributes_its_form_and_question(self):
-        allowed = self.build([
-            {"form": 6002, "question": 600201, "config": {}},
-        ])
+        allowed = self.build(
+            [
+                {"form": 6002, "question": 600201, "config": {}},
+            ]
+        )
         self.assertEqual(allowed.forms, {6001, 6002})
         self.assertEqual(allowed.questions, {600201})
 
@@ -97,29 +100,33 @@ class AllowlistTestCase(TestCase):
         # A public dashboard would otherwise refuse to serve its own
         # widget: the id reaches /values as stack_question_id, and
         # check_ids rejects what the allowlist never collected.
-        allowed = self.build([
-            {
-                "form": 6002,
-                "question": 600203,
-                "config": {
-                    "stack_by": "option",
-                    "stack_question": 600204,
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": 600203,
+                    "config": {
+                        "stack_by": "option",
+                        "stack_question": 600204,
+                    },
                 },
-            },
-        ])
+            ]
+        )
         self.assertEqual(allowed.questions, {600203, 600204})
 
     def test_a_malformed_stack_question_narrows_rather_than_crashes(self):
-        allowed = self.build([
-            {
-                "form": 6002,
-                "question": 600203,
-                "config": {
-                    "stack_by": "option",
-                    "stack_question": "not-an-id",
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": 600203,
+                    "config": {
+                        "stack_by": "option",
+                        "stack_question": "not-an-id",
+                    },
                 },
-            },
-        ])
+            ]
+        )
         self.assertEqual(allowed.questions, {600203})
 
     def test_a_cross_form_stack_contributes_a_form_and_a_question(self):
@@ -127,103 +134,127 @@ class AllowlistTestCase(TestCase):
         # held only the widgets' own `form` keys. Without it the second
         # /values call is refused and the dashboard will not serve its
         # own widget.
-        allowed = self.build([
-            {
-                "form": 6002,
-                "question": 600203,
-                "config": {
-                    "stack_by": "option",
-                    "stack_form": 6001,
-                    "stack_question": 600102,
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": 600203,
+                    "config": {
+                        "stack_by": "option",
+                        "stack_form": 6001,
+                        "stack_question": 600102,
+                    },
                 },
-            },
-        ])
+            ]
+        )
         self.assertEqual(allowed.forms, {6001, 6002})
         self.assertEqual(allowed.questions, {600203, 600102})
 
     def test_a_malformed_stack_form_narrows_rather_than_crashes(self):
-        allowed = self.build([
-            {
-                "form": 6002,
-                "question": 600203,
-                "config": {
-                    "stack_by": "option",
-                    "stack_form": "not-an-id",
-                    "stack_question": 600102,
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": 600203,
+                    "config": {
+                        "stack_by": "option",
+                        "stack_form": "not-an-id",
+                        "stack_question": 600102,
+                    },
                 },
-            },
-        ])
+            ]
+        )
         self.assertEqual(allowed.forms, {6001, 6002})
 
     def test_a_line_period_question_is_collected(self):
         # A line's own X-axis date reaches /values as
         # period_question_id; the dashboard's date filter stays apart.
-        allowed = self.build([
-            {
-                "form": 6002,
-                "question": 600203,
-                "config": {"date_question_id": 600204},
-            },
-        ])
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": 600203,
+                    "config": {"date_question_id": 600204},
+                },
+            ]
+        )
         self.assertEqual(allowed.questions, {600203, 600204})
 
     def test_a_line_category_question_is_collected(self):
         # A line grouped by category sends it as question_id instead of
         # the widget's own question, so check_ids sees this id.
-        allowed = self.build([
-            {
-                "form": 6002,
-                "question": 600203,
-                "config": {"category_question_id": 600205},
-            },
-        ])
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": 600203,
+                    "config": {"category_question_id": 600205},
+                },
+            ]
+        )
         self.assertEqual(allowed.questions, {600203, 600205})
 
     def test_a_value_question_is_collected(self):
-        allowed = self.build([
-            {
-                "form": 6002,
-                "question": 600203,
-                "config": {"value_question": 600202},
-            },
-        ])
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": 600203,
+                    "config": {"value_question": 600202},
+                },
+            ]
+        )
         self.assertEqual(allowed.questions, {600203, 600202})
 
     def test_criteria_question_ids_are_collected(self):
-        allowed = self.build([
-            {"form": 6001, "question": None, "config": {
-                "criteria": [
-                    {"type": "option_equals", "question": 600105,
-                     "value": "Yes"},
-                ],
-            }},
-        ])
+        allowed = self.build(
+            [
+                {
+                    "form": 6001,
+                    "question": None,
+                    "config": {
+                        "criteria": [
+                            {
+                                "type": "option_equals",
+                                "question": 600105,
+                                "value": "Yes",
+                            },
+                        ],
+                    },
+                },
+            ]
+        )
         self.assertEqual(allowed.questions, {600105})
 
     def test_table_column_question_ids_are_collected(self):
-        allowed = self.build([
-            {"form": 6002, "question": None, "config": {
-                "columns": [
-                    {"key": "a", "source": "parent_name"},
-                    {"key": "b", "source": "answer", "question": 600203},
-                    {"key": "c", "source": "latest_date",
-                     "question": 600204},
-                ],
-            }},
-        ])
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": None,
+                    "config": {
+                        "columns": [
+                            {"key": "a", "source": "parent_name"},
+                            {"key": "b", "source": "answer", "question": 600203},
+                            {"key": "c", "source": "latest_date", "question": 600204},
+                        ],
+                    },
+                },
+            ]
+        )
         self.assertEqual(allowed.questions, {600203, 600204})
 
     def test_the_date_filter_question_is_collected(self):
-        allowed = self.build(
-            [], default_filters={"date": {"date_question": 600106}}
-        )
+        allowed = self.build([], default_filters={"date": {"date_question": 600106}})
         self.assertEqual(allowed.questions, {600106})
 
     def test_nulls_and_a_missing_config_do_not_crash(self):
-        allowed = self.build([
-            {"form": None, "question": None, "config": None},
-            {"form": 6002},
-        ])
+        allowed = self.build(
+            [
+                {"form": None, "question": None, "config": None},
+                {"form": 6002},
+            ]
+        )
         self.assertEqual(allowed.forms, {6001, 6002})
         self.assertEqual(allowed.questions, set())
 
@@ -238,9 +269,11 @@ class AllowlistTestCase(TestCase):
         self.assertTrue(ALLOW_ANY.permits_question(9999))
 
     def test_a_restricted_allowlist_permits_only_its_own_ids(self):
-        allowed = self.build([
-            {"form": 6002, "question": 600201, "config": {}},
-        ])
+        allowed = self.build(
+            [
+                {"form": 6002, "question": 600201, "config": {}},
+            ]
+        )
         self.assertTrue(allowed.permits_form(6001))
         self.assertTrue(allowed.permits_form(6002))
         self.assertFalse(allowed.permits_form(9999))
@@ -250,9 +283,11 @@ class AllowlistTestCase(TestCase):
     def test_ids_compare_across_string_and_int(self):
         # check_ids (Task 6) passes values straight off the query
         # string, where every id is a string.
-        allowed = self.build([
-            {"form": 6002, "question": 600201, "config": {}},
-        ])
+        allowed = self.build(
+            [
+                {"form": 6002, "question": 600201, "config": {}},
+            ]
+        )
         self.assertTrue(allowed.permits_form("6002"))
         self.assertFalse(allowed.permits_form("9999"))
 
@@ -261,9 +296,11 @@ class AllowlistTestCase(TestCase):
         # off the query string with no int() upstream, so "abc", ""
         # and None must all be refused as ids rather than blow up
         # int() and 500 a public page.
-        allowed = self.build([
-            {"form": 6002, "question": 600201, "config": {}},
-        ])
+        allowed = self.build(
+            [
+                {"form": 6002, "question": 600201, "config": {}},
+            ]
+        )
         self.assertFalse(allowed.permits_form("abc"))
         self.assertFalse(allowed.permits_form(""))
         self.assertFalse(allowed.permits_form(None))
@@ -272,9 +309,11 @@ class AllowlistTestCase(TestCase):
         self.assertTrue(ALLOW_ANY.permits_form(None))
 
     def test_unparseable_question_ids_are_refused_not_raised(self):
-        allowed = self.build([
-            {"form": 6002, "question": 600201, "config": {}},
-        ])
+        allowed = self.build(
+            [
+                {"form": 6002, "question": 600201, "config": {}},
+            ]
+        )
         self.assertFalse(allowed.permits_question("abc"))
         self.assertFalse(allowed.permits_question(""))
         self.assertFalse(allowed.permits_question(None))
@@ -288,14 +327,23 @@ class AllowlistTestCase(TestCase):
         # criterion's question is numeric, so a saved, published
         # widget can carry a garbage one -- it must narrow the
         # allowlist, not 500 every public view of the dashboard.
-        allowed = self.build([
-            {"form": 6002, "question": None, "config": {
-                "criteria": [
-                    {"type": "option_equals", "question": "abc",
-                     "value": "Yes"},
-                ],
-            }},
-        ])
+        allowed = self.build(
+            [
+                {
+                    "form": 6002,
+                    "question": None,
+                    "config": {
+                        "criteria": [
+                            {
+                                "type": "option_equals",
+                                "question": "abc",
+                                "value": "Yes",
+                            },
+                        ],
+                    },
+                },
+            ]
+        )
         self.assertEqual(allowed.questions, set())
 
 
@@ -304,9 +352,7 @@ class IdExtractionTestCase(TestCase):
 
     def test_criteria_grammar(self):
         self.assertEqual(
-            question_ids_in_criteria(
-                "option_equals:600105:Yes,threshold_gt:600107:3"
-            ),
+            question_ids_in_criteria("option_equals:600105:Yes,threshold_gt:600107:3"),
             [600105, 600107],
         )
 

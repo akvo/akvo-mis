@@ -12,15 +12,14 @@ class ForUserMechanismTestCase(TestCase):
         self.acme = Tenant.objects.create(subdomain="acme")
         self.beta = Tenant.objects.create(subdomain="beta")
         self.acme_user = SystemUser.objects.create_superuser(
-            email="a@acme.org", password="Secret#Pass123",
-            first_name="A", last_name="A", tenant=self.acme,
+            email="a@acme.org",
+            password="Secret#Pass123",
+            first_name="A",
+            last_name="A",
+            tenant=self.acme,
         )
-        self.acme_level = Levels.objects.create(
-            name="", level=0, tenant=self.acme
-        )
-        self.beta_level = Levels.objects.create(
-            name="", level=0, tenant=self.beta
-        )
+        self.acme_level = Levels.objects.create(name="", level=0, tenant=self.acme)
+        self.beta_level = Levels.objects.create(name="", level=0, tenant=self.beta)
         self.acme_root = Administration.objects.create(
             parent=None, level=self.acme_level, name="acme", tenant=self.acme
         )
@@ -37,20 +36,18 @@ class ForUserMechanismTestCase(TestCase):
         self.assertEqual(list(levels), [self.acme_level])
 
     def test_forms_scope_to_tenant(self):
-        self.assertEqual(
-            list(Forms.objects.for_user(self.acme_user)), [self.acme_form]
-        )
+        self.assertEqual(list(Forms.objects.for_user(self.acme_user)), [self.acme_form])
 
     def test_organisation_scopes_to_tenant(self):
-        self.assertEqual(
-            Organisation.objects.for_user(self.acme_user).count(), 1
-        )
+        self.assertEqual(Organisation.objects.for_user(self.acme_user).count(), 1)
 
     def test_tenantless_user_matches_tenantless_rows(self):
         Levels.objects.create(name="legacy", level=0)  # tenant is NULL
         legacy = SystemUser.objects.create_superuser(
-            email="legacy@x.org", password="Secret#Pass123",
-            first_name="L", last_name="L",
+            email="legacy@x.org",
+            password="Secret#Pass123",
+            first_name="L",
+            last_name="L",
         )
         scoped = Levels.objects.for_user(legacy)
         self.assertEqual(scoped.count(), 1)

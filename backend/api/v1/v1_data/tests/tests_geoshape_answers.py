@@ -28,27 +28,25 @@ ADDIS_PLOT = [
 class GeoshapeAnswerTestCase(TestCase):
     def setUp(self):
         self.form = Forms.objects.create(name="Plot Form", version=1)
-        self.group = QuestionGroup.objects.create(
-            form=self.form, name="Group", order=1
-        )
+        self.group = QuestionGroup.objects.create(form=self.form, name="Group", order=1)
 
     def question(self, qtype):
         return Questions.objects.create(
-            form=self.form, question_group=self.group,
-            name=f"q{qtype}", label="Plot boundary", order=1, type=qtype,
+            form=self.form,
+            question_group=self.group,
+            name=f"q{qtype}",
+            label="Plot boundary",
+            order=1,
+            type=qtype,
         )
 
     def test_geoshape_goes_to_options(self):
         q = self.question(QuestionTypes.geoshape)
-        self.assertEqual(
-            answer_fields(q, ADDIS_PLOT), (None, None, ADDIS_PLOT)
-        )
+        self.assertEqual(answer_fields(q, ADDIS_PLOT), (None, None, ADDIS_PLOT))
 
     def test_geotrace_goes_to_options(self):
         q = self.question(QuestionTypes.geotrace)
-        self.assertEqual(
-            answer_fields(q, ADDIS_PLOT), (None, None, ADDIS_PLOT)
-        )
+        self.assertEqual(answer_fields(q, ADDIS_PLOT), (None, None, ADDIS_PLOT))
 
     def test_stored_verbatim_latitude_first(self):
         """Axis-order regression guard. See spec D-2.
@@ -60,9 +58,9 @@ class GeoshapeAnswerTestCase(TestCase):
         q = self.question(QuestionTypes.geoshape)
         _, _, options = answer_fields(q, ADDIS_PLOT)
         self.assertEqual(options, ADDIS_PLOT)
-        self.assertEqual(options[0][0], 9.03)   # latitude
+        self.assertEqual(options[0][0], 9.03)  # latitude
         self.assertEqual(options[0][1], 38.74)  # longitude
-        self.assertEqual(len(options), 4)       # ring not closed
+        self.assertEqual(len(options), 4)  # ring not closed
         self.assertNotEqual(options[0], options[-1])
 
 
@@ -70,12 +68,14 @@ class GeoshapeAnswerTestCase(TestCase):
 class GeoshapeValidationTestCase(TestCase):
     def setUp(self):
         self.form = Forms.objects.create(name="Plot Form", version=1)
-        self.group = QuestionGroup.objects.create(
-            form=self.form, name="Group", order=1
-        )
+        self.group = QuestionGroup.objects.create(form=self.form, name="Group", order=1)
         self.q = Questions.objects.create(
-            form=self.form, question_group=self.group, name="plot",
-            label="Plot boundary", order=1, type=QuestionTypes.geoshape,
+            form=self.form,
+            question_group=self.group,
+            name="plot",
+            label="Plot boundary",
+            order=1,
+            type=QuestionTypes.geoshape,
         )
 
     def validate(self, value):
@@ -178,12 +178,14 @@ class GeoshapeValidationTestCase(TestCase):
 class GeoshapeSeederTestCase(TestCase):
     def setUp(self):
         self.form = Forms.objects.create(name="Plot Form", version=1)
-        self.group = QuestionGroup.objects.create(
-            form=self.form, name="Group", order=1
-        )
+        self.group = QuestionGroup.objects.create(form=self.form, name="Group", order=1)
         self.q = Questions.objects.create(
-            form=self.form, question_group=self.group, name="plot",
-            label="Plot boundary", order=1, type=QuestionTypes.geoshape,
+            form=self.form,
+            question_group=self.group,
+            name="plot",
+            label="Plot boundary",
+            order=1,
+            type=QuestionTypes.geoshape,
         )
 
     def test_seeder_produces_a_usable_polygon(self):
@@ -212,12 +214,14 @@ class GeoshapeReadPathTestCase(TestCase):
 
     def setUp(self):
         self.form = Forms.objects.create(name="Plot Form", version=1)
-        self.group = QuestionGroup.objects.create(
-            form=self.form, name="Group", order=1
-        )
+        self.group = QuestionGroup.objects.create(form=self.form, name="Group", order=1)
         self.q = Questions.objects.create(
-            form=self.form, question_group=self.group, name="plot",
-            label="Plot boundary", order=1, type=QuestionTypes.geoshape,
+            form=self.form,
+            question_group=self.group,
+            name="plot",
+            label="Plot boundary",
+            order=1,
+            type=QuestionTypes.geoshape,
         )
         self.answer = Answers(question=self.q, options=ADDIS_PLOT)
 
@@ -230,15 +234,11 @@ class GeoshapeReadPathTestCase(TestCase):
 
     def test_to_key_keeps_the_repeat_index_suffix(self):
         self.answer.index = 1
-        self.assertEqual(
-            self.answer.to_key, {f"{self.q.id}-1": ADDIS_PLOT}
-        )
+        self.assertEqual(self.answer.to_key, {f"{self.q.id}-1": ADDIS_PLOT})
 
     def test_to_data_frame_renders_json(self):
         """One spreadsheet cell, and one that parses back."""
-        self.assertEqual(
-            self.answer.to_data_frame, {"plot": json.dumps(ADDIS_PLOT)}
-        )
+        self.assertEqual(self.answer.to_data_frame, {"plot": json.dumps(ADDIS_PLOT)})
 
     def test_get_answer_value_returns_the_polygon(self):
         self.assertEqual(get_answer_value(self.answer), ADDIS_PLOT)

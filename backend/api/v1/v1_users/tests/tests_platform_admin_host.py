@@ -43,9 +43,7 @@ class AdminHostTestCase(TestCase):
     def test_the_admin_host_is_not_a_missing_workspace(self):
         # The middleware 404s an unresolvable host. The console must
         # not be one, or every request to it dies before its view.
-        response = self.client.get(
-            "/api/v1/tenant-info", HTTP_HOST="admin.app.com"
-        )
+        response = self.client.get("/api/v1/tenant-info", HTTP_HOST="admin.app.com")
         self.assertNotEqual(response.status_code, 404)
 
     def register(self, subdomain):
@@ -80,9 +78,7 @@ class AdminHostTestCase(TestCase):
         # only come from them being the console's current host.
         self.assertEqual(self.register("ops-desk").status_code, 400)
         with override_settings(ADMIN_SUBDOMAIN="mission-control"):
-            self.assertEqual(
-                self.register("mission-control").status_code, 400
-            )
+            self.assertEqual(self.register("mission-control").status_code, 400)
             self.assertEqual(self.register("ops-desk").status_code, 200)
 
 

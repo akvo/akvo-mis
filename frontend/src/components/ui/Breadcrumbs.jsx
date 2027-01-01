@@ -11,11 +11,7 @@ const Breadcrumbs = ({ pagePath }) => {
     <Breadcrumb>
       {pagePath.map((path, pathIndex) => (
         <Breadcrumb.Item key={pathIndex}>
-          {path.link ? (
-            <Link to={path.link}>{path.title}</Link>
-          ) : (
-            <>{path.title}</>
-          )}
+          {path.link ? <Link to={path.link}>{path.title}</Link> : <>{path.title}</>}
         </Breadcrumb.Item>
       ))}
     </Breadcrumb>

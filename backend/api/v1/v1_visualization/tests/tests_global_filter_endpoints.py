@@ -13,9 +13,7 @@ from api.v1.v1_visualization.tests.global_filter_mixin import (
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class FilterOutNonOperationalOnOtherWidgetsTestCase(
-    GlobalFilterTestMixin, APITestCase
-):
+class FilterOutNonOperationalOnOtherWidgetsTestCase(GlobalFilterTestMixin, APITestCase):
     """Map, table, status colours (formula) and scatter build their own
     queries (§7), so each needs its own test.
 
@@ -34,7 +32,8 @@ class FilterOutNonOperationalOnOtherWidgetsTestCase(
 
     def map_sites(self, form_id, **params):
         response = self.client.get(
-            f"/api/v1/maps/geolocation/{form_id}", params,
+            f"/api/v1/maps/geolocation/{form_id}",
+            params,
         )
         self.assertEqual(response.status_code, 200, response.content)
         return self.site_numbers(row["name"] for row in response.json())
@@ -42,13 +41,15 @@ class FilterOutNonOperationalOnOtherWidgetsTestCase(
     def colour_sites(self, form_id, question_id, op, value, **params):
         """Water points that get a colour from /values/formula."""
         formula = {
-            "buckets": [{
-                "value": "hit",
-                "label": "Hit",
-                "all_of": [
-                    {"question_id": question_id, "op": op, "value": value},
-                ],
-            }],
+            "buckets": [
+                {
+                    "value": "hit",
+                    "label": "Hit",
+                    "all_of": [
+                        {"question_id": question_id, "op": op, "value": value},
+                    ],
+                }
+            ],
             "default": {"value": "miss", "label": "Miss"},
         }
         response = self.client.get(
@@ -61,10 +62,7 @@ class FilterOutNonOperationalOnOtherWidgetsTestCase(
             },
         )
         self.assertEqual(response.status_code, 200, response.content)
-        return {
-            self.number_by_id[row["group"]]
-            for row in response.json()["data"]
-        }
+        return {self.number_by_id[row["group"]] for row in response.json()["data"]}
 
     def table_sites(self, **params):
         response = self.client.get(
@@ -77,16 +75,15 @@ class FilterOutNonOperationalOnOtherWidgetsTestCase(
             },
         )
         self.assertEqual(response.status_code, 200, response.content)
-        return {
-            self.number_by_id[row["id"]]
-            for row in response.json()["results"]
-        }
+        return {self.number_by_id[row["id"]] for row in response.json()["results"]}
 
     def scatter_sites(self, **params):
         # Households on both axes: one point per visited water point.
         response = self.values(
-            form_id=self.VISIT_ID, mode="scatter",
-            question_id=self.Q_HOUSEHOLDS, question_y=self.Q_HOUSEHOLDS,
+            form_id=self.VISIT_ID,
+            mode="scatter",
+            question_id=self.Q_HOUSEHOLDS,
+            question_y=self.Q_HOUSEHOLDS,
             **params,
         )
         self.assertEqual(response.status_code, 200, response.content)
@@ -133,7 +130,10 @@ class FilterOutNonOperationalOnOtherWidgetsTestCase(
         )
         self.assertEqual(
             self.colour_sites(
-                self.VISIT_ID, self.Q_HOUSEHOLDS, ">=", 0,
+                self.VISIT_ID,
+                self.Q_HOUSEHOLDS,
+                ">=",
+                0,
                 global_criteria=self.no_broken,
             ),
             self.KEPT_VISITED,
@@ -144,7 +144,10 @@ class FilterOutNonOperationalOnOtherWidgetsTestCase(
         # still gets the default colour, so it is listed.
         self.assertEqual(
             self.colour_sites(
-                self.REG_ID, self.Q_SOURCE, "option_equals", GROUND,
+                self.REG_ID,
+                self.Q_SOURCE,
+                "option_equals",
+                GROUND,
                 global_criteria=self.no_broken,
             ),
             {1, 2, 3, 7, 8, 9, 10},
@@ -167,16 +170,20 @@ class OtherWidgetsValidationTestCase(GlobalFilterTestMixin, APITestCase):
     empty 200, but not this one."""
 
     def requests(self, value):
-        formula = json.dumps({
-            "buckets": [{
-                "value": "hit",
-                "label": "Hit",
-                "all_of": [
-                    {"question_id": self.Q_HOUSEHOLDS, "op": ">=", "value": 0},
+        formula = json.dumps(
+            {
+                "buckets": [
+                    {
+                        "value": "hit",
+                        "label": "Hit",
+                        "all_of": [
+                            {"question_id": self.Q_HOUSEHOLDS, "op": ">=", "value": 0},
+                        ],
+                    }
                 ],
-            }],
-            "default": {"value": "miss", "label": "Miss"},
-        })
+                "default": {"value": "miss", "label": "Miss"},
+            }
+        )
         return {
             "map": self.client.get(
                 f"/api/v1/maps/geolocation/{self.REG_ID}",

@@ -9,6 +9,7 @@ With BASE_DOMAIN unset — the default, and what the test suite and any
 single-host deployment run with — every host is the base domain and no
 host resolves to a tenant, so host routing is inert.
 """
+
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -100,9 +101,7 @@ def tenant_may_embed(tenant):
     """
     if not settings.EMBED_HOST or tenant is None:
         return False
-    return bool(
-        (tenant.features or {}).get(FeatureFlags.embedded_dashboard)
-    )
+    return bool((tenant.features or {}).get(FeatureFlags.embedded_dashboard))
 
 
 def resolve_tenant_from_host(host):

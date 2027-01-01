@@ -13,6 +13,7 @@ This subclass adds `--tenant` and leaves the rest to Django. It only
 takes effect because `api.v1.v1_users` precedes `django.contrib.auth` in
 INSTALLED_APPS -- see the note there.
 """
+
 from django.contrib.auth.management.commands import createsuperuser
 from django.core.management.base import CommandError
 from django.db import IntegrityError, transaction
@@ -45,9 +46,7 @@ class Command(createsuperuser.Command):
         tenant = resolve_tenant(options.pop("tenant", None))
         if tenant is None:
             return super().handle(*args, **options)
-        existing = set(
-            SystemUser.objects_with_deleted.values_list("pk", flat=True)
-        )
+        existing = set(SystemUser.objects_with_deleted.values_list("pk", flat=True))
         try:
             # Atomic because the workspace can only be applied after
             # Django has written the row. Django's own uniqueness check
@@ -60,9 +59,9 @@ class Command(createsuperuser.Command):
                 # nothing, so the new row is found by difference rather
                 # than by email, which the interactive path never puts in
                 # options.
-                SystemUser.objects_with_deleted.exclude(
-                    pk__in=existing
-                ).update(tenant=tenant)
+                SystemUser.objects_with_deleted.exclude(pk__in=existing).update(
+                    tenant=tenant
+                )
         except IntegrityError:
             raise CommandError(
                 f"An account with that email already exists in workspace "

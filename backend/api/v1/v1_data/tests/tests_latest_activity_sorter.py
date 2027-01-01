@@ -175,14 +175,12 @@ class LatestActivitySortingTestCase(TestCase, ProfileTestHelperMixin):
 
         # Find data_recent_monitoring in response
         recent_item = next(
-            item for item in data["data"]
+            item
+            for item in data["data"]
             if item["id"] == self.data_recent_monitoring.id
         )
         # Should have the monitoring form name as source
-        self.assertEqual(
-            recent_item["latest_activity_source"],
-            self.child_form.name
-        )
+        self.assertEqual(recent_item["latest_activity_source"], self.child_form.name)
 
     def test_latest_activity_source_without_monitoring(self):
         """Test latest_activity_source is null for registration only."""
@@ -198,8 +196,7 @@ class LatestActivitySortingTestCase(TestCase, ProfileTestHelperMixin):
 
         # Find data_no_monitoring in response
         no_monitoring_item = next(
-            item for item in data["data"]
-            if item["id"] == self.data_no_monitoring.id
+            item for item in data["data"] if item["id"] == self.data_no_monitoring.id
         )
         # Should have null as source (no monitoring)
         self.assertIsNone(no_monitoring_item["latest_activity_source"])
@@ -215,16 +212,14 @@ class LatestActivitySortingTestCase(TestCase, ProfileTestHelperMixin):
 
         # Find data_old_monitoring in response
         old_monitoring_item = next(
-            item for item in data["data"]
-            if item["id"] == self.data_old_monitoring.id
+            item for item in data["data"] if item["id"] == self.data_old_monitoring.id
         )
 
         # The latest_activity should be from monitoring (5 days ago)
         # not from registration (8 days ago)
         # We verify by checking it has a source (monitoring form name)
         self.assertEqual(
-            old_monitoring_item["latest_activity_source"],
-            self.child_form.name
+            old_monitoring_item["latest_activity_source"], self.child_form.name
         )
 
     def test_pending_monitoring_excluded_from_latest_activity(self):
@@ -259,8 +254,7 @@ class LatestActivitySortingTestCase(TestCase, ProfileTestHelperMixin):
 
         # And it should still have no source
         no_monitoring_item = next(
-            item for item in data["data"]
-            if item["id"] == self.data_no_monitoring.id
+            item for item in data["data"] if item["id"] == self.data_no_monitoring.id
         )
         self.assertIsNone(no_monitoring_item["latest_activity_source"])
 

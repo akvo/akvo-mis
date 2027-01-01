@@ -54,9 +54,7 @@ class CreateDataBatchTestCase(TestCase, ProfileTestHelperMixin):
         response_json = response.json()
         self.assertEqual(response.status_code, 201)
         self.assertIn("message", response_json)
-        self.assertEqual(
-            response_json["message"], "Batch created successfully"
-        )
+        self.assertEqual(response_json["message"], "Batch created successfully")
 
     def test_create_batch_without_data(self):
         payload = {
@@ -138,11 +136,7 @@ class CreateDataBatchTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIn("detail", response.json())
         self.assertEqual(
             response.json()["detail"],
-            {
-                "data": [
-                    "One or more data items were not submitted by the user."
-                ]
-            },
+            {"data": ["One or more data items were not submitted by the user."]},
         )
 
     def test_create_batch_with_multiple_data_entries(self):
@@ -150,7 +144,7 @@ class CreateDataBatchTestCase(TestCase, ProfileTestHelperMixin):
         additional_data = []
         for i in range(2):
             new_data = FormData.objects.create(
-                name=f"Test Data #{i+1}",
+                name=f"Test Data #{i + 1}",
                 geo=[0, 0],
                 form=self.data.form,
                 administration=self.data.administration,
@@ -173,9 +167,7 @@ class CreateDataBatchTestCase(TestCase, ProfileTestHelperMixin):
         response_json = response.json()
         self.assertEqual(response.status_code, 201)
         self.assertIn("message", response_json)
-        self.assertEqual(
-            response_json["message"], "Batch created successfully"
-        )
+        self.assertEqual(response_json["message"], "Batch created successfully")
 
     def test_create_batch_with_different_administration(self):
         # Create additional data entries with a different administration
@@ -189,7 +181,7 @@ class CreateDataBatchTestCase(TestCase, ProfileTestHelperMixin):
         additional_data = []
         for i in range(2):
             new_data = FormData.objects.create(
-                name=f"Test Data Other Admin #{i+1}",
+                name=f"Test Data Other Admin #{i + 1}",
                 geo=[0, 0],
                 form=self.data.form,
                 administration=other_administration,
@@ -218,9 +210,7 @@ class CreateDataBatchTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_create_batch_with_different_forms(self):
         # Create additional data entries with a different form
-        other_form = self.submitter.user_form.exclude(
-            form=self.data.form
-        ).first().form
+        other_form = self.submitter.user_form.exclude(form=self.data.form).first().form
         additional_data = []
         for _ in range(5):
             new_data = FormData.objects.create(
@@ -257,19 +247,20 @@ class CreateDataBatchTestCase(TestCase, ProfileTestHelperMixin):
 
     def test_create_batch_with_monitorng_data(self):
         # Create monitoring data
-        monitoring_data = FormData.objects.filter(
-            is_pending=True,
-            parent__isnull=False,
-        ).order_by("?").first()
+        monitoring_data = (
+            FormData.objects.filter(
+                is_pending=True,
+                parent__isnull=False,
+            )
+            .order_by("?")
+            .first()
+        )
         self.assertIsNotNone(monitoring_data, "No monitoring data found")
 
         payload = {
             "name": "Test Batch with Monitoring Data",
             "comment": "This batch contains monitoring data",
-            "data": [
-                monitoring_data.id,
-                monitoring_data.parent.id
-            ],
+            "data": [monitoring_data.id, monitoring_data.parent.id],
         }
         response = self.client.post(
             "/api/v1/batch",

@@ -11,9 +11,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from mis.settings import WEBDOMAIN
-from api.v1.v1_approval.constants import (
-    DataApprovalStatus, allowed_batch_attach
-)
+from api.v1.v1_approval.constants import DataApprovalStatus, allowed_batch_attach
 from api.v1.v1_approval.functions import (
     lock_simple_approval,
     uses_simple_approval,
@@ -59,9 +57,7 @@ class BatchDataFilterSerializer(serializers.Serializer):
 
 class PendingBatchApproverSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="user.get_full_name")
-    administration_level = serializers.CharField(
-        source="administration.level.level"
-    )
+    administration_level = serializers.CharField(source="administration.level.level")
     status_text = serializers.SerializerMethodField()
     allow_approve = serializers.SerializerMethodField()
 
@@ -134,50 +130,53 @@ class ListDataBatchSerializer(serializers.ModelSerializer):
             user=user,
         ).first()
         next_level = my_approval.administration.level.level + 1
-        approvers = instance.batch_approval.filter(
-            administration__level__level__lt=next_level,
-            status=DataApprovalStatus.pending,
-        ).order_by(
-            "administration__level__level"
-        ).all()
+        approvers = (
+            instance.batch_approval.filter(
+                administration__level__level__lt=next_level,
+                status=DataApprovalStatus.pending,
+            )
+            .order_by("administration__level__level")
+            .all()
+        )
         # Get all approvers grouped by administration level
         if not approved:
             # For pending status, check if all approvers at a level are pending
             # Get levels where all approvers are pending
-            adm_levels_with_all_pending = instance.batch_approval.values(
-                'administration__level__level'
-            ).annotate(
-                total=Count('id'),
-                pending=Count(
-                    'id', filter=Q(status=DataApprovalStatus.pending)
+            adm_levels_with_all_pending = (
+                instance.batch_approval.values("administration__level__level")
+                .annotate(
+                    total=Count("id"),
+                    pending=Count("id", filter=Q(status=DataApprovalStatus.pending)),
                 )
-            ).filter(
-                # Only include levels where all approvers are pending
-                total=F('pending'),
-                administration__level__level__gte=next_level
-            ).values_list('administration__level__level', flat=True)
+                .filter(
+                    # Only include levels where all approvers are pending
+                    total=F("pending"),
+                    administration__level__level__gte=next_level,
+                )
+                .values_list("administration__level__level", flat=True)
+            )
             # Get approvers from those levels where all are pending
-            approvers = instance.batch_approval.filter(
-                administration__level__level__in=adm_levels_with_all_pending,
-                status=DataApprovalStatus.pending
-            ).order_by(
-                "-administration__level__level"
-            ).all()
+            approvers = (
+                instance.batch_approval.filter(
+                    administration__level__level__in=adm_levels_with_all_pending,
+                    status=DataApprovalStatus.pending,
+                )
+                .order_by("-administration__level__level")
+                .all()
+            )
         if subordinate:
             approvers = instance.batch_approval.filter(
                 administration__level__level=next_level,
                 status=DataApprovalStatus.pending,
             ).all()
         if (
-            approvers.count() == 0 and
-            not approved and
-            my_approval.status != DataApprovalStatus.rejected
+            approvers.count() == 0
+            and not approved
+            and my_approval.status != DataApprovalStatus.rejected
         ):
             approvers = [my_approval]
         return PendingBatchApproverSerializer(
-            approvers,
-            many=True,
-            context={"user": user}
+            approvers, many=True, context={"user": user}
         ).data
 
     class Meta:
@@ -213,9 +212,7 @@ class ListPendingFormDataSerializer(serializers.ModelSerializer):
     @extend_schema_field(OpenApiTypes.BOOL)
     def get_answer_history(self, instance: FormData):
         # Check for history in answer_history table
-        history = AnswerHistory.objects.filter(
-            data=instance
-        ).count()
+        history = AnswerHistory.objects.filter(data=instance).count()
         return True if history > 0 else False
 
     @extend_schema_field(ParentFormDataSerializer)
@@ -279,9 +276,7 @@ class ApproveDataRequestSerializer(serializers.Serializer):
         # Add comment if provided
         if comment:
             DataBatchComments.objects.create(
-                user=user,
-                batch=approval.batch,
-                comment=comment
+                user=user, batch=approval.batch, comment=comment
             )
         # Get the batch and get all pending data for this batch
         batch = approval.batch
@@ -364,15 +359,13 @@ class ApproveDataRequestSerializer(serializers.Serializer):
             if lower_approvers.exists():
                 for approver in lower_approvers:
                     if (
-                        approver.status == DataApprovalStatus.approved and
-                        approver.administration.level.level == adm_level + 1
+                        approver.status == DataApprovalStatus.approved
+                        and approver.administration.level.level == adm_level + 1
                     ):
                         approver.status = DataApprovalStatus.pending
                         approver.save()
                 # Inform lower level approvers
-                lower_emails = [
-                    approver.user.email for approver in lower_approvers
-                ]
+                lower_emails = [approver.user.email for approver in lower_approvers]
                 inform_data = {
                     "send_to": lower_emails,
                     "user": user,
@@ -389,24 +382,25 @@ class ApproveDataRequestSerializer(serializers.Serializer):
         # Check if all administration levels have at least one approval
         # Get all unique administration levels for this batch
         adm_levels_with_status = batch.batch_approval.values(
-            'administration__level__level'
+            "administration__level__level"
         ).annotate(
-            total=Count('id'),
-            approved=Count(
-                'id', filter=Q(status=DataApprovalStatus.approved)
-            )
+            total=Count("id"),
+            approved=Count("id", filter=Q(status=DataApprovalStatus.approved)),
         )
 
         # Check if each administration level has at least one approval
         all_levels_have_approval = all(
-            level_data['approved'] > 0
-            for level_data in adm_levels_with_status
+            level_data["approved"] > 0 for level_data in adm_levels_with_status
         )
         # If all levels have
         if all_levels_have_approval:
-            for dl in batch.batch_data_list.filter(
-                data__is_pending=True,
-            ).select_related("data").all():
+            for dl in (
+                batch.batch_data_list.filter(
+                    data__is_pending=True,
+                )
+                .select_related("data")
+                .all()
+            ):
                 data = dl.data
                 # Flip is_pending synchronously so it commits together
                 # with batch.approved. Previously is_pending was only set
@@ -424,9 +418,7 @@ class ApproveDataRequestSerializer(serializers.Serializer):
             # refresh) run off the request path, once per batch rather than
             # once per datapoint, so bulk approvals no longer storm DB
             # connections.
-            async_task(
-                "api.v1.v1_data.tasks.finalize_batch_approval", batch.id
-            )
+            async_task("api.v1.v1_data.tasks.finalize_batch_approval", batch.id)
         return approval
 
     def update(self, instance, validated_data):
@@ -476,7 +468,7 @@ class ListBatchSerializer(serializers.ModelSerializer):
             first_pos = path.rfind("/")
             last_pos = len(path)
             return {
-                "name": path[first_pos + 1: last_pos],
+                "name": path[first_pos + 1 : last_pos],
                 "file": instance.file,
             }
         return None
@@ -508,9 +500,7 @@ class ListBatchSerializer(serializers.ModelSerializer):
                     "name": approver.user.get_full_name(),
                     "administration": approver.administration.name,
                     "status": approver.status,
-                    "status_text": DataApprovalStatus.FieldStr.get(
-                        approver.status
-                    ),
+                    "status_text": DataApprovalStatus.FieldStr.get(approver.status),
                 }
             )
         return data
@@ -560,15 +550,13 @@ class ListBatchSummarySerializer(serializers.ModelSerializer):
         batch = self.context.get("batch")
         if instance.question.type == QuestionTypes.number:
             val = Answers.objects.filter(
-                data__data_batch_list__batch=batch,
-                question_id=instance.question.id
+                data__data_batch_list__batch=batch, question_id=instance.question.id
             ).aggregate(Sum("value"))
             return val.get("value__sum")
         elif instance.question.type == QuestionTypes.cascade:
             return (
                 Answers.objects.filter(
-                    data__data_batch_list__batch=batch,
-                    question_id=instance.question.id
+                    data__data_batch_list__batch=batch, question_id=instance.question.id
                 )
                 .distinct("value")
                 .count()
@@ -620,14 +608,12 @@ class ListBatchCommentSerializer(serializers.ModelSerializer):
 class BatchListRequestSerializer(serializers.Serializer):
     approved = CustomBooleanField(default=False)
     form = CustomPrimaryKeyRelatedField(
-        queryset=Forms.objects.filter(parent__isnull=True).all(),
-        required=False
+        queryset=Forms.objects.filter(parent__isnull=True).all(), required=False
     )
 
 
 SIMPLE_NO_BATCH = (
-    "This workspace uses simple approval. Submissions are reviewed without "
-    "a batch."
+    "This workspace uses simple approval. Submissions are reviewed without a batch."
 )
 
 
@@ -635,9 +621,7 @@ class CreateBatchSerializer(serializers.Serializer):
     name = CustomCharField()
     comment = CustomCharField(required=False)
     data = CustomListField(
-        child=CustomPrimaryKeyRelatedField(
-            queryset=FormData.objects.none()
-        ),
+        child=CustomPrimaryKeyRelatedField(queryset=FormData.objects.none()),
     )
     files = CustomListField(
         child=CustomFileField(),
@@ -666,14 +650,10 @@ class CreateBatchSerializer(serializers.Serializer):
         for item in data:
             # Check if the data item has approval
             if not item.has_approval:
-                raise ValidationError(
-                    "One or more data items do not have approval."
-                )
+                raise ValidationError("One or more data items do not have approval.")
             # Check if the data item is pending
             if not item.is_pending:
-                raise ValidationError(
-                    "One or more data items are not pending."
-                )
+                raise ValidationError("One or more data items are not pending.")
             # Check if the data item was created by the user
             if item.created_by != self.context.get("user"):
                 raise ValidationError(
@@ -703,33 +683,22 @@ class CreateBatchSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         if len(attrs.get("data")) == 0:
-            raise ValidationError(
-                {"data": "No form found for this batch"}
-            )
+            raise ValidationError({"data": "No form found for this batch"})
         if any(uses_simple_approval(d.form) for d in attrs.get("data")):
-            raise ValidationError({
-                "data": SIMPLE_NO_BATCH
-            })
+            raise ValidationError({"data": SIMPLE_NO_BATCH})
         # Get form from the data that have form parent_id is None
         find_form = list(
-            set(
-                data.form for data in attrs.get("data")
-                if data.form.parent is None
-            )
+            set(data.form for data in attrs.get("data") if data.form.parent is None)
         )
-        form = find_form[0] if len(find_form) > 0 \
-            else attrs.get("data")[0].form
+        form = find_form[0] if len(find_form) > 0 else attrs.get("data")[0].form
         for pending in attrs.get("data"):
             if (
-                pending.form_id != form.id and
-                not form.children.filter(pk=pending.form_id).exists()
+                pending.form_id != form.id
+                and not form.children.filter(pk=pending.form_id).exists()
             ):
-                raise ValidationError({
-                    "data": (
-                        "Mismatched form ID for one or more"
-                        " pending data items."
-                    )
-                })
+                raise ValidationError(
+                    {"data": ("Mismatched form ID for one or more pending data items.")}
+                )
         return attrs
 
     def lock_and_recheck(self, data):
@@ -741,66 +710,65 @@ class CreateBatchSerializer(serializers.Serializer):
         if tenant and lock_simple_approval(tenant).simple_approval:
             raise ValidationError({"detail": {"data": [SIMPLE_NO_BATCH]}})
         ids = {d.id for d in data}
-        pending = FormData.objects.select_for_update(no_key=True).filter(
-            pk__in=ids, is_pending=True
-        ).order_by("pk")
+        pending = (
+            FormData.objects.select_for_update(no_key=True)
+            .filter(pk__in=ids, is_pending=True)
+            .order_by("pk")
+        )
         if len(pending) != len(ids):
-            raise ValidationError({
-                "detail": {"data": ["One or more data items are not pending."]}
-            })
+            raise ValidationError(
+                {"detail": {"data": ["One or more data items are not pending."]}}
+            )
 
     def create(self, validated_data):
         form_id = validated_data.get("data")[0].form_id
         user: SystemUser = validated_data.get("user")
         ordered_data = sorted(
-            validated_data.get("data"),
-            key=lambda x: x.administration.level.level
+            validated_data.get("data"), key=lambda x: x.administration.level.level
         )
         first_data = ordered_data[0]
         user = self.context.get("user")
         adm_ids = [first_data.administration.id]
         if first_data.administration.ancestors:
             adm_ids = [
-                *first_data.administration.ancestors.values_list(
-                    "id", flat=True
-                ),
-                first_data.administration.id
+                *first_data.administration.ancestors.values_list("id", flat=True),
+                first_data.administration.id,
             ]
-        user_role = user.user_user_role.filter(
-            role__role_role_access__data_access=DataAccessTypes.submit,
-            administration__in=adm_ids
-        ).order_by(
-            "administration__level__level"
-        ).first()
+        user_role = (
+            user.user_user_role.filter(
+                role__role_role_access__data_access=DataAccessTypes.submit,
+                administration__in=adm_ids,
+            )
+            .order_by("administration__level__level")
+            .first()
+        )
         if not user_role:
-            raise ValidationError({
-                "detail": {
-                    "data": [
-                        "All data must belong to the user's administrations."
-                    ]
+            raise ValidationError(
+                {
+                    "detail": {
+                        "data": ["All data must belong to the user's administrations."]
+                    }
                 }
-            })
+            )
         # Make sure all data have starting with the same administration path
         user_adm_level = user_role.administration.level.level
         for data in validated_data.get("data"):
-            if (
-                data.administration.level.level > user_adm_level
-            ):
+            if data.administration.level.level > user_adm_level:
                 adm_path = f"{user_role.administration.id}."
                 if user_role.administration.path:
                     adm_path = "{0}{1}.".format(
-                        user_role.administration.path,
-                        user_role.administration.id
+                        user_role.administration.path, user_role.administration.id
                     )
                 if not data.administration.path.startswith(adm_path):
-                    raise ValidationError({
-                        "detail": {
-                            "data": [(
-                                "All data must belong to the same "
-                                "administration."
-                            )]
+                    raise ValidationError(
+                        {
+                            "detail": {
+                                "data": [
+                                    ("All data must belong to the same administration.")
+                                ]
+                            }
                         }
-                    })
+                    )
         with transaction.atomic():
             self.lock_and_recheck(validated_data.get("data"))
             # Anchor the batch at the data's own administration, not the
@@ -821,23 +789,25 @@ class CreateBatchSerializer(serializers.Serializer):
                 for data in validated_data.get("data"):
                     DataBatchList.objects.create(batch=obj, data=data)
             except Exception as e:
-                raise ValidationError({
-                    "detail": f"Failed to create batch data list: {str(e)}"
-                })
+                raise ValidationError(
+                    {"detail": f"Failed to create batch data list: {str(e)}"}
+                )
             # Resolve the approvers once. validate_data already guarantees each
             # data item has_approval, so an empty list here means a config gap;
             # refuse rather than leave the data in an un-approvable pending
             # batch (the transaction rolls back).
             batch_approvers = obj.approvers()
             if not batch_approvers:
-                raise ValidationError({
-                    "detail": {
-                        "data": [
-                            "No approver is configured for this "
-                            "administration and form."
-                        ]
+                raise ValidationError(
+                    {
+                        "detail": {
+                            "data": [
+                                "No approver is configured for this "
+                                "administration and form."
+                            ]
+                        }
                     }
-                })
+                )
             # Create DataApproval for each approver
             for approver in batch_approvers:
                 DataApproval.objects.create(
@@ -855,10 +825,7 @@ class CreateBatchSerializer(serializers.Serializer):
                     "user": obj.user,
                     "listing": [
                         {"name": "Batch Name", "value": obj.name},
-                        {
-                            "name": "Questionnaire",
-                            "value": obj.form.name
-                        },
+                        {"name": "Questionnaire", "value": obj.form.name},
                         {
                             "name": "Number of Records",
                             "value": number_of_records,
@@ -869,37 +836,28 @@ class CreateBatchSerializer(serializers.Serializer):
                         },
                     ],
                 }
-                send_email(
-                    context=data,
-                    type=EmailTypes.pending_approval
-                )
+                send_email(context=data, type=EmailTypes.pending_approval)
             except Exception as e:
-                raise ValidationError({
-                    "detail": (
-                        f"Failed to send email to approvers: {str(e)}"
-                    )
-                })
+                raise ValidationError(
+                    {"detail": (f"Failed to send email to approvers: {str(e)}")}
+                )
 
             # Add comment if provided
             if validated_data.get("comment"):
                 try:
                     DataBatchComments.objects.create(
-                        user=user,
-                        batch=obj,
-                        comment=validated_data.get("comment")
+                        user=user, batch=obj, comment=validated_data.get("comment")
                     )
                 except Exception as e:
-                    raise ValidationError({
-                        "detail": (
-                            f"Failed to add comment: {str(e)}"
-                        )
-                    })
+                    raise ValidationError(
+                        {"detail": (f"Failed to add comment: {str(e)}")}
+                    )
             # Handle file uploads
             if validated_data.get("files"):
                 for f in validated_data.get("files"):
                     try:
                         ext = f.name.split(".")[-1]
-                        batch_name = re.sub(r'\W+', '-', obj.name.lower())
+                        batch_name = re.sub(r"\W+", "-", obj.name.lower())
                         filename = f"{batch_name}_{uuid4()}.{ext}"
                         upload_file(
                             file=f,
@@ -908,20 +866,17 @@ class CreateBatchSerializer(serializers.Serializer):
                         )
                         file_path = f"{WEBDOMAIN}/batch-attachments/{filename}"
                         obj.batch_batch_attachment.create(
-                            name=f.name,
-                            file_path=file_path
+                            name=f.name, file_path=file_path
                         )
                         obj.batch_batch_comment.create(
-                            user=self.context['user'],
+                            user=self.context["user"],
                             comment=f"Attachment uploaded: {f.name}",
                             file_path=file_path,
                         )
                     except Exception as e:
-                        raise ValidationError({
-                            "detail": (
-                                f"Failed to upload file {f.name}: {str(e)}"
-                            )
-                        })
+                        raise ValidationError(
+                            {"detail": (f"Failed to upload file {f.name}: {str(e)}")}
+                        )
         return obj
 
 
@@ -956,7 +911,7 @@ class BatchAttachmentsSerializer(serializers.ModelSerializer):
 
         file = validated_data.get("file")
         ext = file.name.split(".")[-1]
-        batch_name = re.sub(r'\W+', '-', batch.name.lower())
+        batch_name = re.sub(r"\W+", "-", batch.name.lower())
         filename = f"{batch_name}_{uuid4()}.{ext}"
         upload_file(
             file=file,
@@ -966,9 +921,7 @@ class BatchAttachmentsSerializer(serializers.ModelSerializer):
         file_path = f"{WEBDOMAIN}/batch-attachments/{filename}"
 
         attachment = DataBatchAttachments.objects.create(
-            batch=batch,
-            name=file.name,
-            file_path=file_path
+            batch=batch, name=file.name, file_path=file_path
         )
         comment = validated_data.get("comment", None)
         if not comment or comment.strip() == "":
@@ -976,10 +929,7 @@ class BatchAttachmentsSerializer(serializers.ModelSerializer):
 
         # Create a comment for the attachment
         DataBatchComments.objects.create(
-            user=user,
-            batch=batch,
-            comment=comment,
-            file_path=file_path
+            user=user, batch=batch, comment=comment, file_path=file_path
         )
         return attachment
 
@@ -990,7 +940,7 @@ class BatchAttachmentsSerializer(serializers.ModelSerializer):
         if instance.name == file.name:
             return instance
         ext = file.name.split(".")[-1]
-        batch_name = re.sub(r'\W+', '-', batch.name.lower())
+        batch_name = re.sub(r"\W+", "-", batch.name.lower())
         filename = f"{batch_name}_{uuid4()}.{ext}"
         upload_file(
             file=file,
@@ -1007,17 +957,12 @@ class BatchAttachmentsSerializer(serializers.ModelSerializer):
 
         comment = validated_data.get("comment", None)
         if not comment or comment.strip() == "":
-            comment = (
-                f"Attachment updated: {file.name}. "
-                f"Previous file: {previous_file}"
-            )
+            comment = f"Attachment updated: {file.name}. Previous file: {previous_file}"
 
         # Add a comment for the update
         user: SystemUser = self.context.get("user")
         batch.batch_batch_comment.create(
-            user=user,
-            comment=comment,
-            file_path=instance.file_path
+            user=user, comment=comment, file_path=instance.file_path
         )
         return instance
 
@@ -1038,9 +983,7 @@ class PendingReviewFilterSerializer(serializers.Serializer):
     PENDING = "pending"
     REJECTED = "rejected"
 
-    status = serializers.ChoiceField(
-        choices=[PENDING, REJECTED], default=PENDING
-    )
+    status = serializers.ChoiceField(choices=[PENDING, REJECTED], default=PENDING)
     form = serializers.IntegerField(required=False)
     administration = serializers.IntegerField(required=False)
     search = serializers.CharField(required=False, allow_blank=True)
@@ -1112,9 +1055,7 @@ class PendingReviewSerializer(serializers.ModelSerializer):
 
 
 class ReviewDecisionRequestSerializer(serializers.Serializer):
-    ids = serializers.ListField(
-        child=serializers.IntegerField(), allow_empty=False
-    )
+    ids = serializers.ListField(child=serializers.IntegerField(), allow_empty=False)
     versions = serializers.DictField(
         child=serializers.CharField(allow_blank=True),
         required=False,

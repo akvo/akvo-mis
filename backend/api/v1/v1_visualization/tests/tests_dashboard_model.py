@@ -33,9 +33,7 @@ class DashboardModelTestCase(TestCase):
             type=FormTypes.registration,
             tenant=self.beta,
         )
-        group = QuestionGroup.objects.create(
-            form=self.acme_form, name="general"
-        )
+        group = QuestionGroup.objects.create(form=self.acme_form, name="general")
         self.question = Questions.objects.create(
             form=self.acme_form,
             question_group=group,
@@ -68,9 +66,9 @@ class DashboardModelTestCase(TestCase):
         self.make_widget(dashboard, order=2)
         self.make_widget(dashboard, order=1)
         orders = list(
-            DashboardWidget.objects.filter(
-                dashboard=dashboard
-            ).values_list("order", flat=True)
+            DashboardWidget.objects.filter(dashboard=dashboard).values_list(
+                "order", flat=True
+            )
         )
         self.assertEqual(orders, [1, 2])
 
@@ -82,22 +80,16 @@ class DashboardModelTestCase(TestCase):
         dashboard.soft_delete()
 
         self.assertFalse(Dashboard.objects.filter(pk=dashboard.pk).exists())
-        self.assertTrue(
-            Dashboard.objects_deleted.filter(pk=dashboard.pk).exists()
-        )
+        self.assertTrue(Dashboard.objects_deleted.filter(pk=dashboard.pk).exists())
         # Widgets are not soft-deleted with their dashboard; they are
         # replaced wholesale on save (VIZ-005) and cascade on hard delete.
-        self.assertTrue(
-            DashboardWidget.objects.filter(pk=widget.pk).exists()
-        )
+        self.assertTrue(DashboardWidget.objects.filter(pk=widget.pk).exists())
 
     def test_hard_delete_cascades_to_widgets(self):
         dashboard = self.make_dashboard()
         widget = self.make_widget(dashboard)
         dashboard.hard_delete()
-        self.assertFalse(
-            DashboardWidget.objects.filter(pk=widget.pk).exists()
-        )
+        self.assertFalse(DashboardWidget.objects.filter(pk=widget.pk).exists())
 
     # ---- slug constraint ------------------------------------------
 
@@ -109,12 +101,8 @@ class DashboardModelTestCase(TestCase):
 
     def test_same_slug_allowed_across_tenants(self):
         self.make_dashboard(slug="overview")
-        self.make_dashboard(
-            tenant=self.beta, form=self.beta_form, slug="overview"
-        )
-        self.assertEqual(
-            Dashboard.objects.filter(slug="overview").count(), 2
-        )
+        self.make_dashboard(tenant=self.beta, form=self.beta_form, slug="overview")
+        self.assertEqual(Dashboard.objects.filter(slug="overview").count(), 2)
 
     def test_slug_of_a_soft_deleted_dashboard_can_be_reused(self):
         first = self.make_dashboard(slug="overview")
@@ -127,9 +115,7 @@ class DashboardModelTestCase(TestCase):
 
     def test_for_user_scopes_dashboards(self):
         mine = self.make_dashboard()
-        self.make_dashboard(
-            tenant=self.beta, form=self.beta_form, slug="beta-overview"
-        )
+        self.make_dashboard(tenant=self.beta, form=self.beta_form, slug="beta-overview")
         visible = Dashboard.objects.for_user(self.acme_user)
         self.assertEqual(list(visible), [mine])
 
@@ -183,9 +169,7 @@ class DashboardModelTestCase(TestCase):
                 self.question.hard_delete()
 
     def test_soft_deleting_a_question_leaves_the_widget_intact(self):
-        widget = self.make_widget(
-            self.make_dashboard(), question=self.question
-        )
+        widget = self.make_widget(self.make_dashboard(), question=self.question)
         self.question.soft_delete()
 
         widget.refresh_from_db()
@@ -264,9 +248,7 @@ class DashboardKindConstraintTestCase(TestCase):
             )
 
     def test_both_valid_arms_are_writable(self):
-        widgets = self.create(
-            slug="w", kind=DashboardKind.widgets, root_form=self.root
-        )
+        widgets = self.create(slug="w", kind=DashboardKind.widgets, root_form=self.root)
         embed = self.create(
             slug="e",
             kind=DashboardKind.embed,
@@ -277,6 +259,4 @@ class DashboardKindConstraintTestCase(TestCase):
         self.assertEqual(embed.kind, DashboardKind.embed)
 
     def test_kind_defaults_to_widgets(self):
-        self.assertEqual(
-            self.create(root_form=self.root).kind, DashboardKind.widgets
-        )
+        self.assertEqual(self.create(root_form=self.root).kind, DashboardKind.widgets)

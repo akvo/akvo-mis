@@ -10,14 +10,10 @@ from api.v1.v1_users.models import SystemUser, Tenant
 # Reuses the backend from the send-logging tests rather than defining a
 # second one: there is only one way for a provider to fail here, and two
 # copies of it would drift.
-EXPLODING_BACKEND = (
-    "api.v1.v1_users.tests.tests_email_send_logging.ExplodingBackend"
-)
+EXPLODING_BACKEND = "api.v1.v1_users.tests.tests_email_send_logging.ExplodingBackend"
 
 
-@override_settings(
-    USE_TZ=False, BASE_DOMAIN="app.com", WEBDOMAIN="https://app.com"
-)
+@override_settings(USE_TZ=False, BASE_DOMAIN="app.com", WEBDOMAIN="https://app.com")
 class SecondWorkspaceActivationEmailTestCase(TestCase):
     """Registering a second workspace with an already-registered address.
 
@@ -63,9 +59,7 @@ class SecondWorkspaceActivationEmailTestCase(TestCase):
 
         # Two accounts, because email is unique per tenant rather than
         # globally -- which is what makes this scenario legal at all.
-        self.assertEqual(
-            SystemUser.objects.filter(email=self.email).count(), 2
-        )
+        self.assertEqual(SystemUser.objects.filter(email=self.email).count(), 2)
 
         # ...and two emails actually handed to the mail backend. Before
         # this was tested, a send that failed produced the same 200 and
@@ -95,12 +89,8 @@ class SecondWorkspaceActivationEmailTestCase(TestCase):
         self.register("acme")
         # Not "beta": see the comment in the test above.
         self.register("zeta")
-        acme_user = SystemUser.objects.get(
-            email=self.email, tenant__subdomain="acme"
-        )
-        zeta_user = SystemUser.objects.get(
-            email=self.email, tenant__subdomain="zeta"
-        )
+        acme_user = SystemUser.objects.get(email=self.email, tenant__subdomain="acme")
+        zeta_user = SystemUser.objects.get(email=self.email, tenant__subdomain="zeta")
         self.assertFalse(acme_user.is_active)
         self.assertFalse(zeta_user.is_active)
 
@@ -121,9 +111,7 @@ class SecondWorkspaceActivationEmailTestCase(TestCase):
         # account and the registrant would still be locked out of zeta.
         self.assertFalse(acme_user.is_active)
 
-    @override_settings(
-        MAILERS={"default": {"BACKEND": EXPLODING_BACKEND}}
-    )
+    @override_settings(MAILERS={"default": {"BACKEND": EXPLODING_BACKEND}})
     def test_registration_reports_success_but_logs_when_the_email_fails(self):
         with self.assertLogs("utils.email_helper", level="ERROR") as logs:
             response = self.register("acme")
@@ -133,9 +121,7 @@ class SecondWorkspaceActivationEmailTestCase(TestCase):
         # in the other direction. The registrant recovers with resend.
         self.assertEqual(response.status_code, 200)
         self.assertTrue(Tenant.objects.filter(subdomain="acme").exists())
-        self.assertFalse(
-            SystemUser.objects.get(email=self.email).is_active
-        )
+        self.assertFalse(SystemUser.objects.get(email=self.email).is_active)
 
         # The part that was missing when this was reported: the failure is
         # now on the record, naming the email type and the recipient.

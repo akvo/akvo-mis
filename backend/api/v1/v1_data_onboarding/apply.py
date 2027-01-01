@@ -5,6 +5,7 @@ apply_proposal adds levels and units, creates and publishes the forms
 data. Row rules are ported from #462's mis.py. Report reasons name
 columns and questions, never cell values.
 """
+
 import datetime
 import logging
 import re
@@ -96,6 +97,7 @@ def _match_option(options, value_map, raw):
 
 # --------------------------------------------------------- administration
 
+
 def check_hierarchy(proposal, tenant, user):
     """Why the Proposal may not add its levels here, or None."""
     wanted = len(proposal["administration"]["levels"])
@@ -104,10 +106,7 @@ def check_hierarchy(proposal, tenant, user):
     if not user.is_superuser:
         return "Only a super admin can add administration levels."
     if Levels.objects.filter(tenant=tenant, level__gt=0).exists():
-        return (
-            "Levels cannot be added: the tenant already has levels below"
-            " the root."
-        )
+        return "Levels cannot be added: the tenant already has levels below the root."
     return None
 
 
@@ -116,9 +115,7 @@ def _add_administration(admin, paths, tenant, index, scope):
     # check_hierarchy has allowed any levels beyond the existing ones.
     for depth, name in enumerate(admin["levels"]):
         if depth >= len(levels):
-            levels.append(Levels.objects.create(
-                tenant=tenant, name=name, level=depth
-            ))
+            levels.append(Levels.objects.create(tenant=tenant, name=name, level=depth))
 
     for path in sorted(paths, key=len):
         for depth in range(1, len(path) + 1):
@@ -132,13 +129,14 @@ def _add_administration(admin, paths, tenant, index, scope):
                     "The locations go deeper than the administration levels."
                 )
             index[key] = Administration.objects.create(
-                parent=index[key[:-1]], level=levels[depth],
-                name=path[depth - 1], tenant=tenant,
+                parent=index[key[:-1]],
+                level=levels[depth],
+                name=path[depth - 1],
+                tenant=tenant,
             )
 
 
-def planned_units(proposal, sheets, tenant, user, blocked,
-                  resolutions=None):
+def planned_units(proposal, sheets, tenant, user, blocked, resolutions=None):
     """The units Apply would add for user, for the review only.
 
     {"new": [path], "outside": [path]}: name paths from depth 1 of each
@@ -160,6 +158,7 @@ def planned_units(proposal, sheets, tenant, user, blocked,
 
 
 # ------------------------------------------------------------------ forms
+
 
 def _dependency(d, ids):
     rule = {"id": ids[d["question"]]}
@@ -186,19 +185,18 @@ def _create_forms(forms, user):
         for group in norm["question_group"]:
             for question in group["question"]:
                 question["dependency"] = [
-                    _dependency(d, ids)
-                    for d in question.get("dependency") or []
+                    _dependency(d, ids) for d in question.get("dependency") or []
                 ] or None
-        errors = [
-            i for i in validate_form_definition(norm) if i["level"] == "error"
-        ]
+        errors = [i for i in validate_form_definition(norm) if i["level"] == "error"]
         if errors:
             raise OnboardingError(
                 f"Form '{spec['name']}' is not valid: {errors[0]['message']}"
             )
         parent = created.get(spec["parent"])
         form, _ = import_form_definition(
-            norm, user, mode="create_copy",
+            norm,
+            user,
+            mode="create_copy",
             parent_id=parent.id if parent else None,
         )
         create_published_version(form, user, activate=True)
@@ -210,9 +208,9 @@ def _create_forms(forms, user):
 
 # ------------------------------------------------------------------- rows
 
+
 class _Rows:
-    def __init__(self, form, spec, places, index, user, scope=None,
-                 parents=None):
+    def __init__(self, form, spec, places, index, user, scope=None, parents=None):
         self.form, self.spec, self.parents = form, spec, parents
         self.records = {}  # key: FormData, for monitoring rows to find
         self.places, self.index, self.user = places, index, user
@@ -239,10 +237,15 @@ class _Rows:
         self.seen = set()
 
     def issue(self, line, question, kind, reason):
-        self.issues.append({
-            "sheet": self.spec["sheet"], "row": line,
-            "question": question, "kind": kind, "reason": reason,
-        })
+        self.issues.append(
+            {
+                "sheet": self.spec["sheet"],
+                "row": line,
+                "question": question,
+                "kind": kind,
+                "reason": reason,
+            }
+        )
 
     def convert(self, q, raw):
         t = q.type
@@ -258,12 +261,12 @@ class _Rows:
         if t == QuestionTypes.multiple_option:
             # Each character of the separator splits, as a literal.
             seps = self.spec["multi_separator"] or ";,|/"
-            parts = [p.strip() for p in
-                     re.split(f"[{re.escape(seps)}]", text(raw))
-                     if p.strip()]
-            return sorted({
-                _match_option(self.options[q.id], vmap, p) for p in parts
-            })
+            parts = [
+                p.strip()
+                for p in re.split(f"[{re.escape(seps)}]", text(raw))
+                if p.strip()
+            ]
+            return sorted({_match_option(self.options[q.id], vmap, p) for p in parts})
         return text(raw)
 
     def raw(self, q, row):
@@ -279,9 +282,9 @@ class _Rows:
         if not column:
             return False
         value = row[column]
-        if value is not None and not norm(lookup(
-            self.value_maps.get(q.name, {}), text(value)
-        )):
+        if value is not None and not norm(
+            lookup(self.value_maps.get(q.name, {}), text(value))
+        ):
             return None  # blank, or a value mapped to blank
         return value
 
@@ -293,8 +296,7 @@ class _Rows:
         if path is None:
             raise ValueError("Location is not in the administration tree.")
         key = tuple(fold(n) for n in path)
-        known = next(key[:n] for n in range(len(key), -1, -1)
-                     if key[:n] in self.index)
+        known = next(key[:n] for n in range(len(key), -1, -1) if key[:n] in self.index)
         if not in_scope(self.index[known], self.scope):
             raise ValueError("Location is outside your administration area.")
         if known != key:
@@ -310,12 +312,12 @@ class _Rows:
         if self.parents is not None:
             cells = [row[c] for c in self.spec["parent_key_columns"]]
             if any(c is None for c in cells):
-                return self.issue(line, None, "skipped",
-                                  "Parent key column is blank.")
+                return self.issue(line, None, "skipped", "Parent key column is blank.")
             parent = self.parents.get("|".join(text(c) for c in cells))
             if not parent:
-                return self.issue(line, None, "skipped",
-                                  "No registration record has this key.")
+                return self.issue(
+                    line, None, "skipped", "No registration record has this key."
+                )
         if key in self.seen:
             return self.issue(
                 line, None, "skipped", "Repeated key; an earlier row loaded."
@@ -324,8 +326,10 @@ class _Rows:
         missing, warnings, values = [], [], []
         administration = geo = None
         for q in self.questions:
-            if q.type == QuestionTypes.cascade and \
-                    (q.extra or {}).get("type") == "administration":
+            if (
+                q.type == QuestionTypes.cascade
+                and (q.extra or {}).get("type") == "administration"
+            ):
                 try:
                     administration = self.location(row)
                     values.append((q, administration.id))
@@ -335,16 +339,19 @@ class _Rows:
             raw = self.raw(q, row)
             if raw is False or raw is None:
                 if q.required:
-                    missing.append((q.name, "Required answer is blank."
-                                    if raw is None else
-                                    "No column feeds this required question."))
+                    missing.append(
+                        (
+                            q.name,
+                            "Required answer is blank."
+                            if raw is None
+                            else "No column feeds this required question.",
+                        )
+                    )
                 continue
             try:
                 value = self.convert(q, raw)
             except ValueError as exc:
-                (missing if q.required else warnings).append(
-                    (q.name, str(exc))
-                )
+                (missing if q.required else warnings).append((q.name, str(exc)))
                 continue
             if q.type == QuestionTypes.geo:
                 geo = value
@@ -357,31 +364,43 @@ class _Rows:
         for name, reason in warnings:
             self.issue(line, name, "warning", reason)
 
-        name = " - ".join(
-            str(administration.name if q.type == QuestionTypes.cascade
-                else v)
-            for q, v in values if q.meta and q.type != QuestionTypes.geo
-        ) or key
+        name = (
+            " - ".join(
+                str(administration.name if q.type == QuestionTypes.cascade else v)
+                for q, v in values
+                if q.meta and q.type != QuestionTypes.geo
+            )
+            or key
+        )
         record_uuid = str(uuid.uuid5(ONBOARDING_NS, f"{self.form.id}/{key}"))
         if parent:
             # A visit takes its identity and location from its parent.
-            name, administration, geo = (
-                parent.name, parent.administration, parent.geo
-            )
+            name, administration, geo = (parent.name, parent.administration, parent.geo)
             record_uuid = parent.uuid
         data = FormData.objects.create(
-            name=name, form=self.form, administration=administration,
-            geo=geo, created_by=self.user, is_pending=False,
-            uuid=record_uuid, parent=parent,
+            name=name,
+            form=self.form,
+            administration=administration,
+            geo=geo,
+            created_by=self.user,
+            is_pending=False,
+            uuid=record_uuid,
+            parent=parent,
             published_version=self.form.active_version,
         )
         answers = []
         for q, value in values:
             a_name, a_value, a_options = answer_fields(q, value)
-            answers.append(Answers(
-                data=data, question=q, name=a_name, value=a_value,
-                options=a_options, created_by=self.user,
-            ))
+            answers.append(
+                Answers(
+                    data=data,
+                    question=q,
+                    name=a_name,
+                    value=a_value,
+                    options=a_options,
+                    created_by=self.user,
+                )
+            )
         Answers.objects.bulk_create(answers)
         if not settings.TEST_ENV and not self.form.parent:
             data.save_to_file
@@ -393,14 +412,19 @@ class _Rows:
 def _unblocked(proposal, blocked, chosen):
     """The Proposal cut down to the chosen forms that are not blocked."""
     skip = {b["form"] for b in blocked}
-    return cut_forms(proposal, {
-        f["key"] for f in proposal["forms"]
-        if f["key"] not in skip and (chosen is None or f["key"] in chosen)
-    })
+    return cut_forms(
+        proposal,
+        {
+            f["key"]
+            for f in proposal["forms"]
+            if f["key"] not in skip and (chosen is None or f["key"] in chosen)
+        },
+    )
 
 
-def apply_proposal(proposal, path, file_name, tenant, user, forms=None,
-                   resolutions=None):
+def apply_proposal(
+    proposal, path, file_name, tenant, user, forms=None, resolutions=None
+):
     """Apply a Proposal to the tenant and return the Onboarding Report.
 
     The ambiguity checks run again first: only the chosen forms (all
@@ -422,8 +446,11 @@ def apply_proposal(proposal, path, file_name, tenant, user, forms=None,
             raise OnboardingError(refusal)
         places = Places(proposal, index, resolutions)
         _add_administration(
-            proposal["administration"], places.unit_paths(proposal, sheets),
-            tenant, index, scope,
+            proposal["administration"],
+            places.unit_paths(proposal, sheets),
+            tenant,
+            index,
+            scope,
         )
         forms = _create_forms(proposal["forms"], user)
     # The forms are committed: a failed refresh must not fail Apply.
@@ -435,17 +462,27 @@ def apply_proposal(proposal, path, file_name, tenant, user, forms=None,
         logger.exception("Data Onboarding: refresh after forms failed")
 
     # The causes' units hold names from the file: the Report keeps none.
-    report = {"forms": [], "issues": [], "blocked": [
-        {"form": b["form"], "name": b["name"], "causes": [
-            {"kind": c["kind"], "reason": c["reason"]} for c in b["causes"]
-        ]} for b in blocked
-    ]}
+    report = {
+        "forms": [],
+        "issues": [],
+        "blocked": [
+            {
+                "form": b["form"],
+                "name": b["name"],
+                "causes": [
+                    {"kind": c["kind"], "reason": c["reason"]} for c in b["causes"]
+                ],
+            }
+            for b in blocked
+        ],
+    }
     loaded = {}  # form key: records loaded
     records = {}  # form key: {row key: FormData}
     # Registration rows first, so visits can find their parent records.
     parent_of = {f["key"]: f["parent"] for f in proposal["forms"]}
-    for spec in sorted(proposal["data"],
-                       key=lambda s: parent_of[s["form"]] is not None):
+    for spec in sorted(
+        proposal["data"], key=lambda s: parent_of[s["form"]] is not None
+    ):
         form = forms[spec["form"]]
         parents = None
         if parent_of[spec["form"]]:
@@ -466,8 +503,7 @@ def apply_proposal(proposal, path, file_name, tenant, user, forms=None,
         report["issues"] += rows.issues
     # Every form Apply created; a form definition's forms load nothing.
     report["forms"] = [
-        {"key": key, "name": form.name, "form": form.id,
-         "loaded": loaded.get(key, 0)}
+        {"key": key, "name": form.name, "form": form.id, "loaded": loaded.get(key, 0)}
         for key, form in forms.items()
     ]
     try:

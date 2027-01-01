@@ -15,13 +15,8 @@ from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class EntitiesDataBulkUploadTemplateExportTestCase(
-    TestCase, ProfileTestHelperMixin
-):
-
-    XLSX_MIME = (
-        "application/vnd.openxmlformats-officedocument" ".spreadsheetml.sheet"
-    )
+class EntitiesDataBulkUploadTemplateExportTestCase(TestCase, ProfileTestHelperMixin):
+    XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
     def setUp(self):
         super().setUp()
@@ -33,7 +28,7 @@ class EntitiesDataBulkUploadTemplateExportTestCase(
         self.adm = Administration.objects.filter(path__isnull=False)
 
     def test_export_entity_template(self):
-        entity_type = Entity.objects.order_by('?').first()
+        entity_type = Entity.objects.order_by("?").first()
         api_url = "/api/v1/export/entity-data-template"
         response = cast(
             Response,
@@ -46,22 +41,17 @@ class EntitiesDataBulkUploadTemplateExportTestCase(
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], self.XLSX_MIME)
 
-        df = pd.read_excel(
-            io.BytesIO(response.content), sheet_name=entity_type.name
+        df = pd.read_excel(io.BytesIO(response.content), sheet_name=entity_type.name)
+        level_names = list(
+            Levels.objects.order_by("level").values_list("name", flat=True)
         )
-        level_names = list(Levels.objects.order_by("level").values_list(
-            "name", flat=True
-        ))
-        static_columns = ['Name', 'Code']
+        static_columns = ["Name", "Code"]
         expected = static_columns + level_names
         actual = [val for val in list(df)]
-        self.assertCountEqual(
-            sorted(expected),
-            sorted(actual)
-        )
+        self.assertCountEqual(sorted(expected), sorted(actual))
 
     def test_export_prefilled_entity_without_selected_adm_template(self):
-        entity_type = Entity.objects.order_by('?').first()
+        entity_type = Entity.objects.order_by("?").first()
         api_url = "/api/v1/export/prefilled-entity-data-template"
         response = cast(
             Response,
@@ -74,12 +64,10 @@ class EntitiesDataBulkUploadTemplateExportTestCase(
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], self.XLSX_MIME)
 
-        df = pd.read_excel(
-            io.BytesIO(response.content), sheet_name=entity_type.name
-        )
+        df = pd.read_excel(io.BytesIO(response.content), sheet_name=entity_type.name)
         self.assertGreater(
             len(df.to_records("dict")),
-            1  # Ensure that the template is prefilled with at least one record
+            1,  # Ensure that the template is prefilled with at least one record
         )
 
     def test_export_prefilled_entity_with_selected_adm_template(self):
@@ -92,7 +80,7 @@ class EntitiesDataBulkUploadTemplateExportTestCase(
         # deletes the lowest-level row from the shared CSV,
         # which would produce an empty DataFrame when filtering by village_id.
         # Subdistrict rows are never deleted by that parallel test.
-        levels = list(Levels.objects.order_by('-level'))
+        levels = list(Levels.objects.order_by("-level"))
         target_level = levels[1] if len(levels) > 1 else levels[0]
         adm = Administration.objects.filter(level=target_level).first()
         response = cast(
@@ -106,9 +94,7 @@ class EntitiesDataBulkUploadTemplateExportTestCase(
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], self.XLSX_MIME)
 
-        df = pd.read_excel(
-            io.BytesIO(response.content), sheet_name=entity_type.name
-        )
+        df = pd.read_excel(io.BytesIO(response.content), sheet_name=entity_type.name)
         self.assertGreater(
             len(df), 0, "Filtered template must contain at least one row"
         )

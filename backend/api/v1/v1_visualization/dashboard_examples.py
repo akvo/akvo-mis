@@ -71,9 +71,7 @@ VALUES_EXAMPLES = [
     OpenApiExample(
         name="Option Percentage",
         summary="Donut with value_type=percentage",
-        description=(
-            "Slice values expressed as percentages summing to 100."
-        ),
+        description=("Slice values expressed as percentages summing to 100."),
         value={
             "data": [
                 {
@@ -179,7 +177,9 @@ VALUES_EXAMPLES = [
             ],
             "labels": ["Active", "Pending", "Inactive"],
             "stack_labels": [
-                "Feature X", "Feature Y", "Feature Z",
+                "Feature X",
+                "Feature Y",
+                "Feature Z",
             ],
             "colors": ["#1f77b4", "#ff7f0e", "#2ca02c"],
         },
@@ -216,9 +216,7 @@ VALUES_EXAMPLES = [
         name="Validation error",
         summary="400 for malformed criteria / missing form",
         value={
-            "message": (
-                "Invalid criteria type: 'option_matches'."
-            ),
+            "message": ("Invalid criteria type: 'option_matches'."),
         },
         response_only=True,
         status_codes=["400"],
@@ -239,9 +237,7 @@ ESCALATION_EXAMPLES = [
         value={
             "count": 2,
             "next": (
-                "?monitoring_form_id=6002"
-                "&criteria=option_equals:600203:inactive"
-                "&page=2"
+                "?monitoring_form_id=6002&criteria=option_equals:600203:inactive&page=2"
             ),
             "previous": None,
             "results": [
@@ -264,9 +260,7 @@ ESCALATION_EXAMPLES = [
     OpenApiExample(
         name="Overdue criterion",
         summary="overdue:completion_qid:deadline_qid",
-        description=(
-            "Incomplete and past deadline, with admin column."
-        ),
+        description=("Incomplete and past deadline, with admin column."),
         value={
             "count": 1,
             "next": None,

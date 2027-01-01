@@ -13,9 +13,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("form", nargs="+", type=int)
         parser.add_argument("user", nargs="+", type=int)
-        parser.add_argument(
-            "-a", "--administration", nargs="?", default=0, type=int
-        )
+        parser.add_argument("-a", "--administration", nargs="?", default=0, type=int)
         parser.add_argument(
             "-t",
             "--type",
@@ -23,21 +21,11 @@ class Command(BaseCommand):
             default=DataDownloadTypes.recent,
             type=str,
         )
-        parser.add_argument(
-            "-l", "--use_label", nargs="?", default=1, type=int
-        )
-        parser.add_argument(
-            "-c", "--child_form_ids", nargs="*", default=[], type=int
-        )
-        parser.add_argument(
-            "-s", "--selection_ids", nargs="*", default=[], type=int
-        )
-        parser.add_argument(
-            "-df", "--date_from", nargs="?", default=None, type=str
-        )
-        parser.add_argument(
-            "-dt", "--date_to", nargs="?", default=None, type=str
-        )
+        parser.add_argument("-l", "--use_label", nargs="?", default=1, type=int)
+        parser.add_argument("-c", "--child_form_ids", nargs="*", default=[], type=int)
+        parser.add_argument("-s", "--selection_ids", nargs="*", default=[], type=int)
+        parser.add_argument("-df", "--date_from", nargs="?", default=None, type=str)
+        parser.add_argument("-dt", "--date_to", nargs="?", default=None, type=str)
 
     def handle(self, *args, **options):
         administration = options.get("administration")
@@ -103,7 +91,7 @@ class Command(BaseCommand):
             "api.v1.v1_jobs.job.job_generate_data_download",
             job.id,
             **info,
-            hook="api.v1.v1_jobs.job.job_generate_data_download_result"
+            hook="api.v1.v1_jobs.job.job_generate_data_download_result",
         )
         job.task_id = task_id
         job.save()

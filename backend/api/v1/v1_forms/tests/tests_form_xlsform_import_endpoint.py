@@ -114,9 +114,7 @@ class XLSFormImportEndpointTestCase(TestCase):
             **self.header,
         )
         self.assertEqual(res.status_code, 400)
-        self.assertIn(
-            "Only .xlsx or .xls files are supported", res.json()["message"]
-        )
+        self.assertIn("Only .xlsx or .xls files are supported", res.json()["message"])
 
     def test_preflight_empty_survey_returns_400(self):
         f = _build_xlsx_file(
@@ -131,9 +129,7 @@ class XLSFormImportEndpointTestCase(TestCase):
         self.assertFalse(res.json()["valid"])
 
     @patch("api.v1.v1_forms.views.storage.upload")
-    @patch(
-        "api.v1.v1_forms.views.async_task", return_value="task-test-uuid-123"
-    )
+    @patch("api.v1.v1_forms.views.async_task", return_value="task-test-uuid-123")
     def test_import_xlsform_registration_enqueues_job_200(
         self, mock_async, mock_upload
     ):
@@ -170,12 +166,8 @@ class XLSFormImportEndpointTestCase(TestCase):
         )
 
     @patch("api.v1.v1_forms.views.storage.upload")
-    @patch(
-        "api.v1.v1_forms.views.async_task", return_value="task-test-uuid-456"
-    )
-    def test_import_xlsform_monitoring_with_parent_200(
-        self, mock_async, mock_upload
-    ):
+    @patch("api.v1.v1_forms.views.async_task", return_value="task-test-uuid-456")
+    def test_import_xlsform_monitoring_with_parent_200(self, mock_async, mock_upload):
         f = _build_xlsx_file(
             [["text", "name", "Your Name", "yes", None, None, None, None]],
         )
@@ -196,9 +188,7 @@ class XLSFormImportEndpointTestCase(TestCase):
 
     @patch("api.v1.v1_forms.views.storage.upload")
     @patch("api.v1.v1_forms.tasks.download")
-    def test_round_trip_export_and_import_endpoint(
-        self, mock_download, mock_upload
-    ):
+    def test_round_trip_export_and_import_endpoint(self, mock_download, mock_upload):
         # 1. Export seeded form to XLSForm binary
         stream, skipped = generate_xlsform(self.existing_form)
         self.assertIsNotNone(stream)

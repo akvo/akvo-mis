@@ -118,10 +118,7 @@ const ManageEntityTypes = () => {
             search={search}
           />
           <Divider />
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               rowClassName={() => "editable-row"}
@@ -133,8 +130,7 @@ const ManageEntityTypes = () => {
                 current: currentPage,
                 total: totalCount,
                 pageSize: 10,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} items`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} items`,
               }}
               rowKey="id"
             />

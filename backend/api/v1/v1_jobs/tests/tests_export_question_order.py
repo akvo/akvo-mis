@@ -30,9 +30,7 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
         call_command("administration_seeder", "--test", 1)
         call_command("default_roles_seeder", "--test", 1)
         self.administration = (
-            Administration.objects.filter(level__level=1)
-            .order_by("id")
-            .first()
+            Administration.objects.filter(level__level=1).order_by("id").first()
         )
         self.user = self.create_user(
             email="admin@akvo.org",
@@ -74,12 +72,8 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             type=QuestionTypes.option,
             order=2,
         )
-        QuestionOptions.objects.create(
-            question=q2, value="1", label="Male", order=1
-        )
-        QuestionOptions.objects.create(
-            question=q2, value="2", label="Female", order=2
-        )
+        QuestionOptions.objects.create(question=q2, value="1", label="Male", order=1)
+        QuestionOptions.objects.create(question=q2, value="2", label="Female", order=2)
 
         q3 = Questions.objects.create(
             form=form,
@@ -216,12 +210,8 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             administration=self.administration,
             created_by=self.user,
         )
-        Answers.objects.create(
-            data=fd, question=q1, name="John", created_by=self.user
-        )
-        Answers.objects.create(
-            data=fd, question=q3, name="Smith", created_by=self.user
-        )
+        Answers.objects.create(data=fd, question=q1, name="John", created_by=self.user)
+        Answers.objects.create(data=fd, question=q3, name="Smith", created_by=self.user)
 
         test_file = "./tmp/test_unanswered_order.xlsx"
         if os.path.exists(test_file):
@@ -293,9 +283,7 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
         QuestionOptions.objects.create(
             question=cq2, value="1", label="Operational", order=1
         )
-        QuestionOptions.objects.create(
-            question=cq2, value="2", label="Closed", order=2
-        )
+        QuestionOptions.objects.create(question=cq2, value="2", label="Closed", order=2)
 
         cq3 = Questions.objects.create(
             form=child_form,
@@ -384,9 +372,7 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             name="Household Survey",
             created_by=self.user,
         )
-        qg1 = QuestionGroup.objects.create(
-            form=form, name="Household Info", order=1
-        )
+        qg1 = QuestionGroup.objects.create(form=form, name="Household Info", order=1)
         q1 = Questions.objects.create(
             form=form,
             question_group=qg1,
@@ -412,16 +398,10 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             type=QuestionTypes.option,
             order=2,
         )
-        QuestionOptions.objects.create(
-            question=q3, value="1", label="Spouse", order=1
-        )
-        QuestionOptions.objects.create(
-            question=q3, value="2", label="Child", order=2
-        )
+        QuestionOptions.objects.create(question=q3, value="1", label="Spouse", order=1)
+        QuestionOptions.objects.create(question=q3, value="2", label="Child", order=2)
 
-        qg3 = QuestionGroup.objects.create(
-            form=form, name="Survey Notes", order=3
-        )
+        qg3 = QuestionGroup.objects.create(form=form, name="Survey Notes", order=3)
         q4 = Questions.objects.create(
             form=form,
             question_group=qg3,
@@ -527,9 +507,7 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(get_answer_label("1", 999999), "1")
 
         # Create a real question with options for negative option lookups
-        form = Forms.objects.create(
-            name="Edge Case Form", created_by=self.user
-        )
+        form = Forms.objects.create(name="Edge Case Form", created_by=self.user)
         qg = QuestionGroup.objects.create(form=form, name="Group", order=1)
         q = Questions.objects.create(
             form=form,
@@ -573,9 +551,7 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             _resolve_base_question_name("water_source_type", question_map),
             "water_source_type",
         )
-        self.assertEqual(
-            _resolve_base_question_name("age", question_map), "age"
-        )
+        self.assertEqual(_resolve_base_question_name("age", question_map), "age")
 
         # Indexed repeatable matches
         self.assertEqual(
@@ -586,19 +562,13 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             _resolve_base_question_name("water_source_type_12", question_map),
             "water_source_type",
         )
-        self.assertEqual(
-            _resolve_base_question_name("age_3", question_map), "age"
-        )
+        self.assertEqual(_resolve_base_question_name("age_3", question_map), "age")
 
         # Negative / non-matching cases
         self.assertIsNone(
-            _resolve_base_question_name(
-                "water_source_type_extra", question_map
-            )
+            _resolve_base_question_name("water_source_type_extra", question_map)
         )
-        self.assertIsNone(
-            _resolve_base_question_name("unknown_question", question_map)
-        )
+        self.assertIsNone(_resolve_base_question_name("unknown_question", question_map))
         self.assertIsNone(
             _resolve_base_question_name("unknown_question_1", question_map)
         )
@@ -686,9 +656,7 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             type=QuestionTypes.option,
             order=2,
         )
-        QuestionOptions.objects.create(
-            question=q2, value="1", label="Active", order=1
-        )
+        QuestionOptions.objects.create(question=q2, value="1", label="Active", order=1)
         q3 = Questions.objects.create(
             form=form,
             question_group=qg,
@@ -710,9 +678,7 @@ class ExportQuestionOrderTestCase(TestCase, ProfileTestHelperMixin):
             data=fd, question=q2, options=["999"], created_by=self.user
         )
         # q3 is empty string
-        Answers.objects.create(
-            data=fd, question=q3, name="", created_by=self.user
-        )
+        Answers.objects.create(data=fd, question=q3, name="", created_by=self.user)
 
         test_file = "./tmp/test_corrupt_answers.xlsx"
         if os.path.exists(test_file):

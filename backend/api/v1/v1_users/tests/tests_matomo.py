@@ -11,9 +11,7 @@ from utils.matomo import (
 
 
 class MatomoServiceTestCase(TestCase):
-    @override_settings(
-        MATOMO_SITE_ID=None, MATOMO_URL="https://matomo.example.org"
-    )
+    @override_settings(MATOMO_SITE_ID=None, MATOMO_URL="https://matomo.example.org")
     @mock.patch("utils.matomo.requests.post")
     def test_matomo_disabled_when_site_id_none(self, mock_post):
         res = track_matomo_event(
@@ -141,9 +139,7 @@ class MatomoServiceTestCase(TestCase):
         )
         self.assertTrue(res)
         params = mock_post.call_args[1]["params"]
-        self.assertEqual(
-            params.get("url"), "https://kenya-water.akvo.org/forms"
-        )
+        self.assertEqual(params.get("url"), "https://kenya-water.akvo.org/forms")
         self.assertEqual(params.get("action_name"), "Forms List")
 
     @override_settings(
@@ -160,8 +156,5 @@ class MatomoServiceTestCase(TestCase):
             )
             self.assertFalse(res)
             self.assertTrue(
-                any(
-                    "Matomo tracking request failed" in msg
-                    for msg in cm.output
-                )
+                any("Matomo tracking request failed" in msg for msg in cm.output)
             )

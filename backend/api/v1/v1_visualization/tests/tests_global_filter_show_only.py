@@ -43,7 +43,8 @@ class ShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
 
     def test_show_only_operational_on_every_chart(self):
         self.assertEqual(
-            self.sites_on_visit_form(global_criteria=self.working), WORKING,
+            self.sites_on_visit_form(global_criteria=self.working),
+            WORKING,
         )
         # Site 10 was never checked, so it has no "Operational": hidden.
         self.assertEqual(
@@ -53,14 +54,16 @@ class ShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
 
     def test_the_kpi_counts_only_the_shown_points(self):
         response = self.values(
-            form_id=self.REG_ID, global_criteria=self.working,
+            form_id=self.REG_ID,
+            global_criteria=self.working,
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["data"][0]["value"], 6)
 
     def test_show_only_a_registration_answer(self):
         self.assertEqual(
-            self.sites_on_registration(global_criteria=self.rain), {8, 9},
+            self.sites_on_registration(global_criteria=self.rain),
+            {8, 9},
         )
 
     def test_two_filters_match_all_by_default(self):
@@ -93,9 +96,7 @@ class ShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
         # 8 and 9 the first; 4, 5, 6 pass neither.
         self.assertEqual(
             self.sites_on_visit_form(
-                global_criteria=(
-                    self.rain + self.filter_out(self.Q_STATUS, BROKEN)
-                ),
+                global_criteria=(self.rain + self.filter_out(self.Q_STATUS, BROKEN)),
                 global_match="any",
             ),
             WORKING,
@@ -124,12 +125,14 @@ class ShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
         # Ground water. Ending the range on 02-10 leaves the visit out, so
         # the registration decides and site 1 is not shown.
         visit = FormData.objects.get(
-            form=self.visit_form, parent=self.site[1],
+            form=self.visit_form,
+            parent=self.site[1],
         )
         self._answer(visit, self.Q_SOURCE_SEEN, options=[RAIN])
         self.assertEqual(
             self.sites_on_registration(
-                global_criteria=self.rain, to_date="2025-02-10",
+                global_criteria=self.rain,
+                to_date="2025-02-10",
             ),
             {8, 9},
         )
@@ -144,7 +147,8 @@ class ShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
         # checked in March (D-13's table: 1 water point).
         self.assertEqual(
             self.sites_on_registration(
-                global_criteria=self.working, to_date="2025-02-28",
+                global_criteria=self.working,
+                to_date="2025-02-28",
             ),
             {4},
         )
@@ -153,10 +157,12 @@ class ShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
         # D-9: site 7's newer check reports two pumps, one of each.
         self._check(7, datetime(2025, 3, 20), [OPERATIONAL, BROKEN])
         self.assertIn(
-            7, self.sites_on_registration(global_criteria=self.working),
+            7,
+            self.sites_on_registration(global_criteria=self.working),
         )
         self.assertIn(
-            7, self.sites_on_registration(
+            7,
+            self.sites_on_registration(
                 global_criteria=self.show_only(self.Q_STATUS, BROKEN),
             ),
         )
@@ -180,29 +186,33 @@ class ShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
             {
                 "form_id": self.VISIT_ID,
                 "group_by": "parent_id",
-                "formula": json.dumps({
-                    "buckets": [{
-                        "value": "hit", "label": "Hit",
-                        "all_of": [{
-                            "question_id": self.Q_HOUSEHOLDS,
-                            "op": ">=", "value": 0,
-                        }],
-                    }],
-                    "default": {"value": "miss", "label": "Miss"},
-                }),
+                "formula": json.dumps(
+                    {
+                        "buckets": [
+                            {
+                                "value": "hit",
+                                "label": "Hit",
+                                "all_of": [
+                                    {
+                                        "question_id": self.Q_HOUSEHOLDS,
+                                        "op": ">=",
+                                        "value": 0,
+                                    }
+                                ],
+                            }
+                        ],
+                        "default": {"value": "miss", "label": "Miss"},
+                    }
+                ),
                 "global_criteria": self.working,
             },
         )
         self.assertEqual(
             {
                 "map": self.site_numbers(r["name"] for r in pins.json()),
-                "table": {
-                    self.number_by_id[r["id"]]
-                    for r in table.json()["results"]
-                },
+                "table": {self.number_by_id[r["id"]] for r in table.json()["results"]},
                 "colours": {
-                    self.number_by_id[r["group"]]
-                    for r in colours.json()["data"]
+                    self.number_by_id[r["group"]] for r in colours.json()["data"]
                 },
             },
             {"map": WORKING, "table": WORKING, "colours": WORKING},
@@ -216,9 +226,8 @@ class ShowOnlyValidationTestCase(GlobalFilterTestMixin, APITestCase):
         return self.values(**params).status_code
 
     def test_results(self):
-        both = (
-            self.show_only(self.Q_STATUS, OPERATIONAL)
-            + self.filter_out(self.Q_STATUS, BROKEN)
+        both = self.show_only(self.Q_STATUS, OPERATIONAL) + self.filter_out(
+            self.Q_STATUS, BROKEN
         )
         self.assertEqual(
             {
@@ -227,13 +236,15 @@ class ShowOnlyValidationTestCase(GlobalFilterTestMixin, APITestCase):
                 ),
                 "match both": self.status(
                     global_criteria=self.show_only(
-                        self.Q_STATUS, OPERATIONAL,
+                        self.Q_STATUS,
+                        OPERATIONAL,
                     ),
                     global_match="both",
                 ),
                 "match any": self.status(
                     global_criteria=self.show_only(
-                        self.Q_STATUS, OPERATIONAL,
+                        self.Q_STATUS,
+                        OPERATIONAL,
                     ),
                     global_match="any",
                 ),
@@ -278,28 +289,42 @@ class PublicShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
             status=DashboardStatus.published,
             is_public=True,
             published_config={
-                "default_filters": {"questions": [{
-                    "form": self.CHECK_ID,
-                    "name": "infrastructure_status",
-                }]},
-                "widgets": [{
-                    "id": 1, "order": 1, "type": "bar", "col_span": 12,
-                    "title": "Sample taken", "color": None,
-                    "form": self.VISIT_ID, "question": self.Q_SAMPLE,
-                    "config": {"group_by": "option"},
-                }],
+                "default_filters": {
+                    "questions": [
+                        {
+                            "form": self.CHECK_ID,
+                            "name": "infrastructure_status",
+                        }
+                    ]
+                },
+                "widgets": [
+                    {
+                        "id": 1,
+                        "order": 1,
+                        "type": "bar",
+                        "col_span": 12,
+                        "title": "Sample taken",
+                        "color": None,
+                        "form": self.VISIT_ID,
+                        "question": self.Q_SAMPLE,
+                        "config": {"group_by": "option"},
+                    }
+                ],
             },
         )
         self.client.credentials()
 
     def sample_chart(self, global_criteria):
-        return self.client.get(self.VALUES_URL, {
-            "form_id": self.VISIT_ID,
-            "question_id": self.Q_SAMPLE,
-            "group_by": "option",
-            "dashboard_slug": "water-points",
-            "global_criteria": global_criteria,
-        })
+        return self.client.get(
+            self.VALUES_URL,
+            {
+                "form_id": self.VISIT_ID,
+                "question_id": self.Q_SAMPLE,
+                "group_by": "option",
+                "dashboard_slug": "water-points",
+                "global_criteria": global_criteria,
+            },
+        )
 
     def test_show_only_on_the_published_filter(self):
         # Yes on the latest visit: sites 1-3, 5-9. Shown: 1-3, 7-9 -> 6.
@@ -308,8 +333,7 @@ class PublicShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
-            {row["group"]: row["value"] for row in response.json()["data"]}
-            [YES],
+            {row["group"]: row["value"] for row in response.json()["data"]}[YES],
             6,
         )
 
@@ -319,15 +343,18 @@ class PublicShowOnlyTestCase(GlobalFilterTestMixin, APITestCase):
             + self.show_only(self.Q_SOURCE, RAIN),
         )
         self.assertEqual(response.status_code, 404, response.content)
-        response = self.client.get(self.VALUES_URL, {
-            "form_id": self.VISIT_ID,
-            "dashboard_slug": "water-points",
-            "global_criteria": (
-                self.show_only(self.Q_STATUS, OPERATIONAL)
-                + self.show_only(self.Q_SOURCE, RAIN)
-            ),
-            "global_match": "any",
-        })
+        response = self.client.get(
+            self.VALUES_URL,
+            {
+                "form_id": self.VISIT_ID,
+                "dashboard_slug": "water-points",
+                "global_criteria": (
+                    self.show_only(self.Q_STATUS, OPERATIONAL)
+                    + self.show_only(self.Q_SOURCE, RAIN)
+                ),
+                "global_match": "any",
+            },
+        )
         self.assertEqual(response.status_code, 404, response.content)
 
     def test_another_filter_is_refused(self):
@@ -349,40 +376,59 @@ class ShowOnlyOnTheChartedQuestionTestCase(GlobalFilterTestMixin, APITestCase):
     def setUp(self):
         super().setUp()
         self._question(
-            self.registration, self.Q_USES, "water_uses",
+            self.registration,
+            self.Q_USES,
+            "water_uses",
             "What is the water used for?",
             [("drinking", "Drinking"), ("irrigation", "Irrigation")],
             type_=QuestionTypes.multiple_option,
         )
         self._answer(
-            self.site[8], self.Q_USES, options=["drinking", "irrigation"],
+            self.site[8],
+            self.Q_USES,
+            options=["drinking", "irrigation"],
         )
         self._answer(self.site[9], self.Q_USES, options=["drinking"])
         self.irrigation = self.show_only(self.Q_USES, "irrigation")
 
     def test_the_filtered_question_counts_only_the_ticked_values(self):
-        counts = self.by_option(self.values(
-            form_id=self.REG_ID, question_id=self.Q_USES, group_by="option",
-            global_criteria=self.irrigation,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.REG_ID,
+                question_id=self.Q_USES,
+                group_by="option",
+                global_criteria=self.irrigation,
+            )
+        )
         self.assertEqual(
-            (counts["irrigation"], counts["drinking"]), (1, 0),
+            (counts["irrigation"], counts["drinking"]),
+            (1, 0),
         )
 
     def test_another_question_charts_every_answer_of_the_shown_points(self):
         # Site 8 is shown; its water source is Rainwater.
-        counts = self.by_option(self.values(
-            form_id=self.REG_ID, question_id=self.Q_SOURCE,
-            group_by="option", global_criteria=self.irrigation,
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.REG_ID,
+                question_id=self.Q_SOURCE,
+                group_by="option",
+                global_criteria=self.irrigation,
+            )
+        )
         self.assertEqual(
-            (counts[RAIN], counts[GROUND], counts[SURFACE]), (1, 0, 0),
+            (counts[RAIN], counts[GROUND], counts[SURFACE]),
+            (1, 0, 0),
         )
 
     def test_without_a_filter_every_value_counts(self):
-        counts = self.by_option(self.values(
-            form_id=self.REG_ID, question_id=self.Q_USES, group_by="option",
-        ))
+        counts = self.by_option(
+            self.values(
+                form_id=self.REG_ID,
+                question_id=self.Q_USES,
+                group_by="option",
+            )
+        )
         self.assertEqual(
-            (counts["irrigation"], counts["drinking"]), (1, 2),
+            (counts["irrigation"], counts["drinking"]),
+            (1, 2),
         )

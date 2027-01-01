@@ -21,25 +21,17 @@ const WorkspaceNotFound = () => {
       <div id="login">
         <Row className="wrapper" align="middle">
           <Col span={24} className="right-side">
-            <div
-              className="login-form-container"
-              style={{ textAlign: "center" }}
-            >
+            <div className="login-form-container" style={{ textAlign: "center" }}>
               <div style={{ fontSize: 46, lineHeight: 1 }}>🧭</div>
               <Title level={2} style={{ marginTop: 12 }}>
                 No workspace here
               </Title>
               <Text type="secondary">
-                Nothing is set up at <strong>{window.location.hostname}</strong>
-                . Check the address for a typo, or create this workspace.
+                Nothing is set up at <strong>{window.location.hostname}</strong>. Check the address
+                for a typo, or create this workspace.
               </Text>
               <div style={{ marginTop: 24 }}>
-                <Button
-                  type="primary"
-                  shape="round"
-                  block
-                  href={baseDomainUrl("/find-workspace")}
-                >
+                <Button type="primary" shape="round" block href={baseDomainUrl("/find-workspace")}>
                   Try another address
                 </Button>
               </div>
@@ -47,9 +39,7 @@ const WorkspaceNotFound = () => {
                 <Button
                   shape="round"
                   block
-                  href={baseDomainUrl(
-                    `/?subdomain=${encodeURIComponent(requested)}`
-                  )}
+                  href={baseDomainUrl(`/?subdomain=${encodeURIComponent(requested)}`)}
                 >
                   Create this workspace
                 </Button>

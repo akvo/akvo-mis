@@ -76,11 +76,7 @@
 
   // Header
   .chatbot-header {
-    background: linear-gradient(
-      135deg,
-      var(--primary-color, #{$blue}) 0%,
-      #{$blue-dark} 100%
-    );
+    background: linear-gradient(135deg, var(--primary-color, #{$blue}) 0%, #{$blue-dark} 100%);
     color: #ffffff;
     padding: 14px 16px;
     display: flex;

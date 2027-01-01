@@ -37,9 +37,7 @@
       flex: 1 0 auto;
       min-height: calc(100vh - #{$header-height} - var(--inspection-offset));
       background-color: $bg-page;
-      padding-top: calc(
-        #{$header-height} + #{$padding-default} + var(--inspection-offset)
-      );
+      padding-top: calc(#{$header-height} + #{$padding-default} + var(--inspection-offset));
       padding-bottom: $padding-default;
     }
 

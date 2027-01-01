@@ -12,11 +12,8 @@ from api.v1.v1_forms.functions import (
     normalize_form_definition,
     validate_form_definition,
 )
-from api.v1.v1_forms.models import (
-    Forms, Questions,
-    QuestionAttribute as QA)
-from api.v1.v1_data.models import (
-    Answers, AnswerHistory, FormData)
+from api.v1.v1_forms.models import Forms, Questions, QuestionAttribute as QA
+from api.v1.v1_data.models import Answers, AnswerHistory, FormData
 from utils.tenant_command import resolve_tenant
 
 # A seedable form definition. `--file <id>` builds the same name.
@@ -36,9 +33,7 @@ def migrate_question_answers(question, target_form_id, tenant=None):
     the helper keeps its original two-argument signature for callers
     that predate workspaces.
     """
-    target_form = Forms.objects.filter(
-        id=target_form_id, tenant=tenant
-    ).first()
+    target_form = Forms.objects.filter(id=target_form_id, tenant=tenant).first()
     if not target_form:
         return
 
@@ -67,9 +62,7 @@ def migrate_question_answers(question, target_form_id, tenant=None):
     histories = AnswerHistory.objects.filter(question=question)
     for history in histories:
         source_data = history.data
-        children = FormData.objects.filter(
-            parent=source_data, form=target_form
-        )
+        children = FormData.objects.filter(parent=source_data, form=target_form)
         if children.exists():
             for child in children:
                 AnswerHistory.objects.create(
@@ -113,30 +106,21 @@ def structure_fingerprint(form):
 
 class Command(BaseCommand):
     def add_arguments(self, parser):
-        parser.add_argument("-t",
-                            "--test",
-                            nargs="?",
-                            const=1,
-                            default=False,
-                            type=int)
-        parser.add_argument("-f",
-                            "--file",
-                            nargs="?",
-                            default=False,
-                            type=str)
-        parser.add_argument("-s",
-                            "--source",
-                            nargs="?",
-                            default=None,
-                            type=str)
+        parser.add_argument("-t", "--test", nargs="?", const=1, default=False, type=int)
+        parser.add_argument("-f", "--file", nargs="?", default=False, type=str)
+        parser.add_argument("-s", "--source", nargs="?", default=None, type=str)
         # No short flag: -t is already --test on this command, and two
         # flags one keystroke apart is how a form id ends up in --tenant.
-        parser.add_argument("--tenant",
-                            default=None,
-                            type=str,
-                            help=("Workspace subdomain to seed the forms "
-                                  "into. Omit to seed into the "
-                                  "tenant-less space."))
+        parser.add_argument(
+            "--tenant",
+            default=None,
+            type=str,
+            help=(
+                "Workspace subdomain to seed the forms "
+                "into. Omit to seed into the "
+                "tenant-less space."
+            ),
+        )
 
     def copy_into_workspace(self, norm, tenant, seeded_ids, test):
         """This workspace's own copy of a definition another one owns.
@@ -155,9 +139,7 @@ class Command(BaseCommand):
         has since edited it -- editing the seeded form is the expected
         workflow.
         """
-        existing = Forms.objects.filter(
-            tenant=tenant, name=norm["name"]
-        ).first()
+        existing = Forms.objects.filter(tenant=tenant, name=norm["name"]).first()
         if existing is not None:
             if not test:
                 self.stdout.write(
@@ -190,8 +172,7 @@ class Command(BaseCommand):
         form.save(update_fields=["tenant", "status"])
         if not test:
             self.stdout.write(
-                f"Form Copied  | {norm['name']} "
-                f"({tenant.subdomain}) id {form.id}"
+                f"Form Copied  | {norm['name']} ({tenant.subdomain}) id {form.id}"
             )
         return form
 
@@ -204,14 +185,16 @@ class Command(BaseCommand):
         # Form source. Overridable via --source so tests can point the
         # seeder at an isolated copy of the fixtures instead of mutating
         # the shared repo fixtures (which races under --parallel).
-        source_folder = options.get("source") or './source/forms/'
+        source_folder = options.get("source") or "./source/forms/"
         if not source_folder.endswith(os.sep):
             source_folder = f"{source_folder}{os.sep}"
         source_files = [
             f"{source_folder}{json_file}"
             for json_file in os.listdir(source_folder)
-            if (os.path.isfile(os.path.join(source_folder, json_file))
-                and json_file.endswith('.json'))
+            if (
+                os.path.isfile(os.path.join(source_folder, json_file))
+                and json_file.endswith(".json")
+            )
         ]
         # The filename says what a file is for. `--test` takes the bundled
         # example-* fixtures; every other run takes *.prod.json, the same
@@ -247,7 +230,7 @@ class Command(BaseCommand):
             # broke seeding in all three modes at once. Raise rather than
             # skip: a file the operator put there and expects to be seeded
             # must not disappear quietly.
-            with open(source, 'r') as f:
+            with open(source, "r") as f:
                 try:
                     raw = json.load(f)
                 except ValueError as err:
@@ -296,8 +279,7 @@ class Command(BaseCommand):
                     # everything that needs fixing.
                     for e in errors:
                         self.stderr.write(
-                            f"{source}: [{e['code']}] "
-                            f"{e['path']}: {e['message']}"
+                            f"{source}: [{e['code']}] {e['path']}: {e['message']}"
                         )
                     failed_sources.append(source)
                     continue
@@ -353,9 +335,7 @@ class Command(BaseCommand):
                         id=norm["form_id"],
                         name=norm["name"],
                         version=1,
-                        approval_instructions=norm.get(
-                            "approval_instructions"
-                        ),
+                        approval_instructions=norm.get("approval_instructions"),
                         type=norm.get("type"),
                         status=FormStatus.published,
                         parent=parent,
@@ -387,9 +367,7 @@ class Command(BaseCommand):
                 # Collect IDs from the file before processing
                 list_of_question_ids = []
                 for g in norm["question_group"]:
-                    list_of_question_ids += [
-                        q["id"] for q in g["question"]
-                    ]
+                    list_of_question_ids += [q["id"] for q in g["question"]]
 
                 # A question this form no longer declares is left alone as
                 # long as it carries answers: deleting it would cascade to
@@ -404,15 +382,13 @@ class Command(BaseCommand):
                 # below copies them down to the monitoring children first
                 # and only then drops the originals — it deletes strictly
                 # what it has already copied.
-                removed_qs = Questions.objects.filter(
-                    form=form
-                ).exclude(id__in=list_of_question_ids)
+                removed_qs = Questions.objects.filter(form=form).exclude(
+                    id__in=list_of_question_ids
+                )
                 for question in removed_qs:
                     target_form_id = question_target_map.get(question.id)
                     if target_form_id and target_form_id != form.id:
-                        migrate_question_answers(
-                            question, target_form_id, tenant
-                        )
+                        migrate_question_answers(question, target_form_id, tenant)
 
                 # Shared write path (D-8): groups/questions/options upsert
                 # by exported id; cross-form moves claimed by PK so answers
@@ -446,16 +422,15 @@ class Command(BaseCommand):
                         for a in q.get("attributes") or []:
                             declared.add(getattr(AttributeTypes, a))
                         current = set(
-                            QA.objects.filter(
-                                question=db_q
-                            ).values_list("attribute", flat=True)
+                            QA.objects.filter(question=db_q).values_list(
+                                "attribute", flat=True
+                            )
                         )
                         QA.objects.filter(question=db_q).exclude(
                             attribute__in=declared
                         ).delete()
                         qa_rows += [
-                            QA(attribute=a, question=db_q)
-                            for a in declared - current
+                            QA(attribute=a, question=db_q) for a in declared - current
                         ]
                 if qa_rows:
                     QA.objects.bulk_create(qa_rows)
@@ -472,8 +447,7 @@ class Command(BaseCommand):
 
                 if not TEST:
                     verb = "Created" if created else "Updated"
-                    self.stdout.write(
-                        f"Form {verb} | {norm['name']} V{form.version}")
+                    self.stdout.write(f"Form {verb} | {norm['name']} V{form.version}")
 
             # A file that failed validation must not be a silent skip.
             # seeder.sh calls this command bare and reports success on
@@ -490,8 +464,7 @@ class Command(BaseCommand):
             if failed_sources:
                 raise CommandError(
                     "form_seeder failed to load {0} of {1} definition(s): "
-                    "{2}. See the errors above; no forms were written."
-                    .format(
+                    "{2}. See the errors above; no forms were written.".format(
                         len(failed_sources),
                         len(source_files),
                         ", ".join(failed_sources),

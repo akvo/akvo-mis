@@ -43,9 +43,7 @@ const DetailAssignment = ({ record }) => {
               {
                 key: "administrations",
                 field: "Administration(s)",
-                value: (
-                  <>{record.administrations.map((a) => a.name).join(" | ")}</>
-                ),
+                value: <>{record.administrations.map((a) => a.name).join(" | ")}</>,
               },
               {
                 key: "forms",

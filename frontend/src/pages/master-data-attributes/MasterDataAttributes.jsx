@@ -1,10 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Col, Divider, Row, Table, Typography } from "antd";
-import {
-  AttributeFilters,
-  Breadcrumbs,
-  DescriptionPanel,
-} from "../../components";
+import { AttributeFilters, Breadcrumbs, DescriptionPanel } from "../../components";
 
 import { api, store, uiText } from "../../lib";
 import { useNavigate } from "react-router-dom";
@@ -59,11 +55,7 @@ const MasterDataAttributes = () => {
       title: "Value",
       dataIndex: "options",
       render: (options) => {
-        return (
-          <Text>
-            {options.length ? options.map((o) => o).join(" | ") : "Number"}
-          </Text>
-        );
+        return <Text>{options.length ? options.map((o) => o).join(" | ") : "Number"}</Text>;
       },
     },
     {
@@ -73,11 +65,7 @@ const MasterDataAttributes = () => {
       render: (_, record) => {
         return (
           <>
-            <Button
-              shape="round"
-              type="primary"
-              onClick={() => handleOnEdit(record)}
-            >
+            <Button shape="round" type="primary" onClick={() => handleOnEdit(record)}>
               {text.editButton}
             </Button>
           </>
@@ -90,9 +78,7 @@ const MasterDataAttributes = () => {
     const filtered = dataset
       .filter((data) => {
         if (query) {
-          const nameMatch = data.name
-            .toLowerCase()
-            .includes(query.toLowerCase());
+          const nameMatch = data.name.toLowerCase().includes(query.toLowerCase());
           return nameMatch;
         }
         return data;
@@ -191,10 +177,7 @@ const MasterDataAttributes = () => {
             selectedAttribute={attributeType}
           />
           <Divider />
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               rowClassName={() => "editable-row"}

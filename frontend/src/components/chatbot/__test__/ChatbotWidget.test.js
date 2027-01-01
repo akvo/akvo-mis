@@ -51,8 +51,6 @@ describe("ChatbotWidget", () => {
 
     // Empty state welcome text
     expect(screen.getByText(/Hi! I'm Mira/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/What can I do on this page\?/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/What can I do on this page\?/i)).toBeInTheDocument();
   });
 });

@@ -41,8 +41,7 @@ export const LANGS = [
 
 export const DEFAULT_LANG = "en";
 
-export const resolveLang = (code) =>
-  LANGS.some((l) => l.code === code) ? code : DEFAULT_LANG;
+export const resolveLang = (code) => (LANGS.some((l) => l.code === code) ? code : DEFAULT_LANG);
 
 const isPlainObject = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);

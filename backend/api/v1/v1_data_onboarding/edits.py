@@ -7,6 +7,7 @@ Edits never call OpenAI. Names from the file (alias, parent and
 near-match choices) go in resolutions only (see places.Places): the
 Proposal goes back to OpenAI on a revision.
 """
+
 import re
 
 from api.v1.v1_data_onboarding.places import cut_forms, fold
@@ -14,9 +15,7 @@ from api.v1.v1_data_onboarding.profile import OnboardingError
 
 
 def _form(proposal, body):
-    form = next(
-        (f for f in proposal["forms"] if f["key"] == body.get("form")), None
-    )
+    form = next((f for f in proposal["forms"] if f["key"] == body.get("form")), None)
     if not form:
         raise OnboardingError("There is no such form in this Proposal.")
     return form
@@ -24,8 +23,7 @@ def _form(proposal, body):
 
 def _spec(proposal, body):
     form = _form(proposal, body)
-    spec = next((d for d in proposal["data"] if d["form"] == form["key"]),
-                None)
+    spec = next((d for d in proposal["data"] if d["form"] == form["key"]), None)
     if not spec:
         raise OnboardingError("No sheet loads into this form.")
     return form, spec
@@ -48,18 +46,11 @@ def drop_column(proposal, profile, body, *_):
     gone = {c["question"] for c in mapped}
     spec["columns"] = [c for c in spec["columns"] if c["column"] != column]
     gone -= {c["question"] for c in spec["columns"]}
-    spec["value_maps"] = [
-        v for v in spec["value_maps"] if v["question"] not in gone
-    ]
+    spec["value_maps"] = [v for v in spec["value_maps"] if v["question"] not in gone]
     for group in form["question_group"]:
-        group["question"] = [
-            q for q in group["question"] if q["name"] not in gone
-        ]
-    form["question_group"] = [g for g in form["question_group"]
-                              if g["question"]]
-    spec["unmapped_columns"].append(
-        {"column": column, "reason": "Dropped in review."}
-    )
+        group["question"] = [q for q in group["question"] if q["name"] not in gone]
+    form["question_group"] = [g for g in form["question_group"] if g["question"]]
+    spec["unmapped_columns"].append({"column": column, "reason": "Dropped in review."})
 
 
 # Question types a column can be kept as without knowing its values.
@@ -75,26 +66,30 @@ def keep_column(proposal, profile, body, *_):
     if not form["question_group"]:
         raise OnboardingError("The form has no question group.")
     info = next(
-        c for s in profile["sheets"] if s["name"] == spec["sheet"]
-        for c in s["columns"] if c["name"] == column
+        c
+        for s in profile["sheets"]
+        if s["name"] == spec["sheet"]
+        for c in s["columns"]
+        if c["name"] == column
     )
-    taken = {q["name"] for g in form["question_group"]
-             for q in g["question"]}
+    taken = {q["name"] for g in form["question_group"] for q in g["question"]}
     base = re.sub(r"[^a-z0-9]+", "_", column.lower()).strip("_") or "column"
     name, n = base, 1
     while name in taken:
         n += 1
         name = f"{base}_{n}"
-    form["question_group"][-1]["question"].append({
-        "name": name,
-        "label": column,
-        "type": KEEP_TYPES.get(info["type"], "input"),
-        "required": False,
-        "meta": False,
-        "option": [],
-        "rule": None,
-        "extra": None,
-    })
+    form["question_group"][-1]["question"].append(
+        {
+            "name": name,
+            "label": column,
+            "type": KEEP_TYPES.get(info["type"], "input"),
+            "required": False,
+            "meta": False,
+            "option": [],
+            "rule": None,
+            "extra": None,
+        }
+    )
     spec["unmapped_columns"] = [
         c for c in spec["unmapped_columns"] if c["column"] != column
     ]
@@ -102,6 +97,7 @@ def keep_column(proposal, profile, body, *_):
 
 
 # ------------------------------------------- Ambiguous Administration
+
 
 def _get(body, key, kind=str):
     value = body.get(key)
@@ -112,8 +108,7 @@ def _get(body, key, kind=str):
 
 def _units(blocked, kind):
     return [
-        u for b in blocked for c in b["causes"] if c["kind"] == kind
-        for u in c["units"]
+        u for b in blocked for c in b["causes"] if c["kind"] == kind for u in c["units"]
     ]
 
 
@@ -131,11 +126,13 @@ def map_level(proposal, profile, body, resolutions, blocked):
     _, spec = _spec(proposal, body)
     columns = _get(body, "columns", list)
     level = _get(body, "level", int)
-    if not columns or len(set(columns)) != len(columns) or \
-            not all(isinstance(c, str) for c in columns) or level < 1:
-        raise OnboardingError(
-            "Pick distinct columns and a level below the root."
-        )
+    if (
+        not columns
+        or len(set(columns)) != len(columns)
+        or not all(isinstance(c, str) for c in columns)
+        or level < 1
+    ):
+        raise OnboardingError("Pick distinct columns and a level below the root.")
     _set_location(proposal, resolutions, spec, columns, level)
 
 
@@ -148,22 +145,24 @@ def drop_form(proposal, profile, body, resolutions, blocked):
     """Drop a form, with the monitoring forms that hang off it."""
     key = _form(proposal, body)["key"]
     gone = {key} | {f["key"] for f in proposal["forms"] if f["parent"] == key}
-    proposal.update(cut_forms(proposal, {
-        f["key"] for f in proposal["forms"] if f["key"] not in gone
-    }))
+    proposal.update(
+        cut_forms(
+            proposal, {f["key"] for f in proposal["forms"] if f["key"] not in gone}
+        )
+    )
     for k in gone:
         resolutions.get("levels", {}).pop(k, None)
 
 
 def choose_parent(proposal, profile, body, resolutions, blocked):
     name, parent = _get(body, "name"), _get(body, "parent", int)
-    if not any(fold(u["name"]) == fold(name)
-               and parent in {p["id"] for p in u["parents"]}
-               for u in _units(blocked, "shared_name")):
+    if not any(
+        fold(u["name"]) == fold(name) and parent in {p["id"] for p in u["parents"]}
+        for u in _units(blocked, "shared_name")
+    ):
         raise OnboardingError("Pick one of the parents the review offers.")
     resolutions["parents"] = [
-        p for p in resolutions.get("parents", [])
-        if fold(p["name"]) != fold(name)
+        p for p in resolutions.get("parents", []) if fold(p["name"]) != fold(name)
     ] + [{"name": name, "parent": parent}]
 
 
@@ -175,14 +174,13 @@ def resolve_near_match(proposal, profile, body, resolutions, blocked):
         for u in _units(blocked, "near_match")
     ):
         raise OnboardingError("Pick a near-match the review offers.")
-    aliases = [a for a in resolutions.get("aliases", [])
-               if fold(a["from"]) != fold(name)]
+    aliases = [
+        a for a in resolutions.get("aliases", []) if fold(a["from"]) != fold(name)
+    ]
     if use == "existing":
         aliases.append({"from": name, "to": match})
     else:
-        resolutions.setdefault("new_units", []).append(
-            {"name": name, "match": match}
-        )
+        resolutions.setdefault("new_units", []).append({"name": name, "match": match})
     resolutions["aliases"] = aliases
 
 

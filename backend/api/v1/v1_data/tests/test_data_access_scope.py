@@ -30,15 +30,11 @@ class AccessibleAdministrationQTest(TestCase, ProfileTestHelperMixin):
         self.assertEqual(accessible_administration_q(superuser), Q())
 
     def test_anonymous_matches_nothing(self):
-        self.assertEqual(
-            accessible_administration_q(AnonymousUser()), Q(pk__in=[])
-        )
+        self.assertEqual(accessible_administration_q(AnonymousUser()), Q(pk__in=[]))
 
     def test_non_superuser_with_role_is_scoped(self):
         adm = Administration.objects.filter(level__level=1).first()
-        user = self.create_user(
-            "prov@akvo.org", self.IS_ADMIN, administration=adm
-        )
+        user = self.create_user("prov@akvo.org", self.IS_ADMIN, administration=adm)
         scope = accessible_administration_q(user)
         # Restricted, but not the "match nothing" sentinel.
         self.assertNotEqual(scope, Q())

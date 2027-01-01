@@ -2,11 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Divider, Col, Row, Space, Table, Modal } from "antd";
 import { Link, useNavigate } from "react-router-dom";
 
-import {
-  Breadcrumbs,
-  DescriptionPanel,
-  EntityDataFilters,
-} from "../../../components";
+import { Breadcrumbs, DescriptionPanel, EntityDataFilters } from "../../../components";
 import { api, store, uiText } from "../../../lib";
 
 const EntityData = () => {
@@ -137,10 +133,7 @@ const EntityData = () => {
         <Row justify="space-between" align="bottom">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={text.manageEntitiesText}
-              title={text.manageEntities}
-            />
+            <DescriptionPanel description={text.manageEntitiesText} title={text.manageEntities} />
           </Col>
         </Row>
       </div>
@@ -166,10 +159,7 @@ const EntityData = () => {
             entityType={entityType}
           />
           <Divider />
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               rowClassName={() => "editable-row"}
@@ -181,8 +171,7 @@ const EntityData = () => {
                 current: currentPage,
                 total: totalCount,
                 pageSize: 10,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} items`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} items`,
               }}
               rowKey="id"
             />

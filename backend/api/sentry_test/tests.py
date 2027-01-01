@@ -5,6 +5,7 @@ class TestSettings(TestCase):
     # test sentry
     def test_sentry(self):
         from os import environ
+
         sentry_dsn = environ["SENTRY_DSN"]
         self.assertIsNotNone(sentry_dsn)
 

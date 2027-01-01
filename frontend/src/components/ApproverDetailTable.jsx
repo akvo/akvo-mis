@@ -1,10 +1,6 @@
 import React from "react";
 import { Table, Tag } from "antd";
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  ClockCircleOutlined,
-} from "@ant-design/icons";
+import { CheckCircleOutlined, CloseCircleOutlined, ClockCircleOutlined } from "@ant-design/icons";
 
 const ApproverDetailTable = ({ data = [] }) => {
   const columnsApprover = [
@@ -57,9 +53,7 @@ const ApproverDetailTable = ({ data = [] }) => {
 
   // Group dataSource by administration
   const groupedData = data?.reduce((acc, item) => {
-    const existingGroup = acc.find(
-      (group) => group.administration === item.administration
-    );
+    const existingGroup = acc.find((group) => group.administration === item.administration);
 
     if (existingGroup) {
       existingGroup.names.push(item.name);

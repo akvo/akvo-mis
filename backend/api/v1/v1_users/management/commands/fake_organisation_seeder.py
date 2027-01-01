@@ -12,12 +12,7 @@ class Command(BaseCommand):
     help = "Generate fake organisations, optionally for one workspace."
 
     def add_arguments(self, parser):
-        parser.add_argument("-r",
-                            "--repeat",
-                            nargs="?",
-                            const=1,
-                            default=1,
-                            type=int)
+        parser.add_argument("-r", "--repeat", nargs="?", const=1, default=1, type=int)
         parser.add_argument(
             "--tenant",
             default=None,
@@ -39,11 +34,8 @@ class Command(BaseCommand):
                 name=fake.company() if r != 0 else "Akvo",
                 tenant=tenant,
             )
-            org_types = [
-                OrganisationTypes.member, OrganisationTypes.partnership
-            ]
+            org_types = [OrganisationTypes.member, OrganisationTypes.partnership]
             for org_type in org_types:
                 OrganisationAttribute.objects.update_or_create(
-                    organisation=organisation,
-                    type=org_type
+                    organisation=organisation, type=org_type
                 )

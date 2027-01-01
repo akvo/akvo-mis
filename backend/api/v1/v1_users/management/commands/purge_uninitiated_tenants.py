@@ -5,6 +5,7 @@ created by v1_users migration 0012. This command exists so that a
 human can see what the scheduler would do (--dry-run) or make it
 happen now, without reaching into the worker.
 """
+
 from django.core.management.base import BaseCommand
 
 from api.v1.v1_users.tasks import purge_uninitiated_tenants
@@ -27,12 +28,12 @@ class Command(BaseCommand):
         result = purge_uninitiated_tenants(dry_run=options["dry_run"])
         purged, skipped = result["purged"], result["skipped"]
         verb = "Would purge" if result["dry_run"] else "Purged"
-        self.stdout.write(self.style.SUCCESS(
-            f"{verb} {len(purged)}: {', '.join(purged) or '-'}"
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(f"{verb} {len(purged)}: {', '.join(purged) or '-'}")
+        )
         # Skips are the half an operator has to act on: a workspace
         # that owns rows will never purge on its own.
         if skipped:
-            self.stdout.write(self.style.WARNING(
-                f"Skipped {len(skipped)}: {', '.join(skipped)}"
-            ))
+            self.stdout.write(
+                self.style.WARNING(f"Skipped {len(skipped)}: {', '.join(skipped)}")
+            )

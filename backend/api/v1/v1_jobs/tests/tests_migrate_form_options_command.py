@@ -36,9 +36,7 @@ class MigrateFormOptionsCommand(TestCase):
         call_command("administration_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         user = {"email": "admin@akvo.org", "password": "Test105*"}
-        user = self.client.post(
-            "/api/v1/login", user, content_type="application/json"
-        )
+        user = self.client.post("/api/v1/login", user, content_type="application/json")
         self.call_command("-r", 2)
 
         # get answer which has options answer
@@ -62,9 +60,7 @@ class MigrateFormOptionsCommand(TestCase):
                 QuestionTypes.multiple_option,
             ],
         ).values_list("id", flat=True)
-        for option in QuestionOptions.objects.filter(
-            question__in=questions
-        ).all():
+        for option in QuestionOptions.objects.filter(question__in=questions).all():
             current.append(option.value)
             next.append(f"new_{self.form_id}_{option.value}")
         # EOL populate options

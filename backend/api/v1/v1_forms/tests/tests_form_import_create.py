@@ -69,7 +69,7 @@ def _reset_pk_sequences():
             cur.execute(
                 f"SELECT setval("
                 f"pg_get_serial_sequence('{tbl}', 'id'),"
-                f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                 f"false)"
             )
 
@@ -84,73 +84,53 @@ class ImportFormDefinitionCreateTestCase(TestCase):
         call_command("default_roles_seeder", "--test")
         call_command("form_seeder", "--test")
         _reset_pk_sequences()
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def test_create_path_produces_draft_form(self):
         raw = _make_export_payload(form_id=888001)
         norm = normalize_form_definition(raw)
-        form, action = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
+        form, action = import_form_definition(norm, self.user, mode="create_or_update")
         self.assertEqual(action, "created")
         self.assertEqual(form.status, FormStatus.draft)
 
     def test_create_path_preserves_form_id_when_free(self):
         raw = _make_export_payload(form_id=888002)
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_or_update")
         self.assertEqual(form.id, 888002)
 
     def test_create_path_preserves_question_ids_when_free(self):
         raw = _make_export_payload(form_id=888003)
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
-        q_ids = list(
-            Questions.objects.filter(form=form).values_list("id", flat=True)
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_or_update")
+        q_ids = list(Questions.objects.filter(form=form).values_list("id", flat=True))
         self.assertIn(999200, q_ids)
         self.assertIn(999201, q_ids)
 
     def test_create_path_creates_question_groups(self):
         raw = _make_export_payload(form_id=888004)
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
-        self.assertEqual(
-            QuestionGroup.objects.filter(form=form).count(), 1
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_or_update")
+        self.assertEqual(QuestionGroup.objects.filter(form=form).count(), 1)
 
     def test_create_path_creates_options(self):
         raw = _make_export_payload(form_id=888005)
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_or_update")
         gender_q = Questions.objects.get(form=form, name="gender")
         self.assertEqual(gender_q.options.count(), 2)
 
     def test_create_copy_mode_assigns_new_form_id(self):
         raw = _make_export_payload(form_id=888006)
         norm = normalize_form_definition(raw)
-        form, action = import_form_definition(
-            norm, self.user, mode="create_copy"
-        )
+        form, action = import_form_definition(norm, self.user, mode="create_copy")
         self.assertEqual(action, "copied")
         self.assertNotEqual(form.id, 888006)
 
     def test_create_copy_mode_remaps_dependency_refs(self):
         raw = _make_export_payload(form_id=888007)
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_copy"
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_copy")
         gender_q = Questions.objects.get(form=form, name="gender")
         full_name_q = Questions.objects.get(form=form, name="full_name")
         deps = gender_q.dependency or []
@@ -161,7 +141,5 @@ class ImportFormDefinitionCreateTestCase(TestCase):
     def test_import_sets_created_by(self):
         raw = _make_export_payload(form_id=888008)
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_or_update")
         self.assertEqual(form.created_by, self.user)

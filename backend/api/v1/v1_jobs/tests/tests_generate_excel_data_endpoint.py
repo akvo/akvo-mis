@@ -30,26 +30,23 @@ class GenerateExcelDataAPITestCase(TestCase, ProfileTestHelperMixin):
         self.call_command(repeat=2, approved=True)
 
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            level__level=1
-        ).order_by("?").first()
+        self.administration = (
+            Administration.objects.filter(level__level=1).order_by("?").first()
+        )
         user = self.create_user(
             email="admin@akvo.org",
             password="Test105*",
             role_level=self.IS_ADMIN,
             administration=self.administration,
-            form=self.form
+            form=self.form,
         )
-        self.token = self.get_auth_token(
-            email=user.email,
-            password="Test105*"
-        )
+        self.token = self.get_auth_token(email=user.email, password="Test105*")
         self.url = "/api/v1/download/generate"
 
     def test_generate_export_data_with_form_only(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
@@ -71,16 +68,14 @@ class GenerateExcelDataAPITestCase(TestCase, ProfileTestHelperMixin):
         )
         self.assertIsNotNone(other)
         response = self.client.get(
-            f"{self.url}?form_id={self.form.id}"
-            f"&administration_id={other.id}",
+            f"{self.url}?form_id={self.form.id}&administration_id={other.id}",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_generate_export_data_with_invalid_form(self):
         response = self.client.get(
-            f"{self.url}?form_id=9999",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            f"{self.url}?form_id=9999", HTTP_AUTHORIZATION=f"Bearer {self.token}"
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -90,63 +85,62 @@ class GenerateExcelDataAPITestCase(TestCase, ProfileTestHelperMixin):
                 f"{self.url}?form_id={self.form.id}"
                 f"&administration_id={self.administration.id}"
             ),
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_generate_export_data_with_invalid_administration(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}&administration_id=9999",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_generate_export_data_with_download_type_all(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}&type=all",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_generate_export_data_with_download_type_recent(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}&type=recent",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_generate_export_data_with_invalid_download_type(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}&type=invalid",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_generate_export_data_with_use_label_true(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}&use_label=true",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_generate_export_data_with_use_label_false(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}&use_label=false",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_generate_export_data_with_invalid_use_label(self):
         response = self.client.get(
             f"{self.url}?form_id={self.form.id}&use_label=invalid",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_generate_export_data_with_empty_params(self):
         response = self.client.get(
-            f"{self.url}",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            f"{self.url}", HTTP_AUTHORIZATION=f"Bearer {self.token}"
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 

@@ -1,9 +1,7 @@
 import os
 import requests_mock
 import requests as r
-from mis.settings import (
-    BASE_DIR, APK_SHORT_NAME, MASTER_DATA, APK_UPLOAD_SECRET
-)
+from mis.settings import BASE_DIR, APK_SHORT_NAME, MASTER_DATA, APK_UPLOAD_SECRET
 from django.test import TestCase
 from api.v1.v1_mobile.models import MobileApk
 
@@ -21,9 +19,7 @@ class MobileApkTestCase(TestCase):
         cls.mock.start()
 
         # Mocking the GET request with the actual APK content
-        cls.apk_url = (
-            "https://expo.dev/artifacts/eas/dpRpygo9iviyK8k3oDUMzn.apk"
-        )
+        cls.apk_url = "https://expo.dev/artifacts/eas/dpRpygo9iviyK8k3oDUMzn.apk"
         cls.mock.get(cls.apk_url, content=cls.apk_content)
 
         # Mocking the wrong URL with a 401 status code
@@ -39,9 +35,7 @@ class MobileApkTestCase(TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        os.remove(
-            f"{cls.apk_path}/{APK_SHORT_NAME}-{cls.mobile_apk.apk_version}.apk"
-        )
+        os.remove(f"{cls.apk_path}/{APK_SHORT_NAME}-{cls.mobile_apk.apk_version}.apk")
         cls.mock.stop()
 
     def test_if_initial_apk_is_created(self):
@@ -63,15 +57,10 @@ class MobileApkTestCase(TestCase):
         )
         self.assertEqual(
             download["Content-Disposition"],
-            (
-                f"attachment; filename={APK_SHORT_NAME}"
-                f"-{cls.mobile_apk.apk_version}.apk"
-            ),
+            (f"attachment; filename={APK_SHORT_NAME}-{cls.mobile_apk.apk_version}.apk"),
         )
         self.assertTrue(download.has_header("Content-Length"))
-        apk_file = (
-            f"{cls.apk_path}/{APK_SHORT_NAME}-{cls.mobile_apk.apk_version}.apk"
-        )
+        apk_file = f"{cls.apk_path}/{APK_SHORT_NAME}-{cls.mobile_apk.apk_version}.apk"
         self.assertTrue(os.path.exists(apk_file))
 
     def test_mobile_apk_upload(self):

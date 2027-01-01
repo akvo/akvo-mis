@@ -47,17 +47,13 @@ class XLSFormExportServiceTestCase(TestCase):
         # 2. Number
         self.assertEqual(
             _map_type(
-                DummyObject(
-                    type=QuestionTypes.number, rule={"allowDecimal": True}
-                )
+                DummyObject(type=QuestionTypes.number, rule={"allowDecimal": True})
             ),
             ("decimal", None),
         )
         self.assertEqual(
             _map_type(
-                DummyObject(
-                    type=QuestionTypes.number, rule={"allowDecimal": False}
-                )
+                DummyObject(type=QuestionTypes.number, rule={"allowDecimal": False})
             ),
             ("integer", None),
         )
@@ -82,9 +78,7 @@ class XLSFormExportServiceTestCase(TestCase):
             name="water_source",
             options=mock_mgr_normal,
         )
-        self.assertEqual(
-            _map_type(q_opt), ("select_one option_water_source", None)
-        )
+        self.assertEqual(_map_type(q_opt), ("select_one option_water_source", None))
 
         q_opt_other = DummyObject(
             type=QuestionTypes.option,
@@ -101,9 +95,7 @@ class XLSFormExportServiceTestCase(TestCase):
             name="amenities",
             options=mock_mgr_normal,
         )
-        self.assertEqual(
-            _map_type(q_mopt), ("select_multiple option_amenities", None)
-        )
+        self.assertEqual(_map_type(q_mopt), ("select_multiple option_amenities", None))
 
         q_mopt_other = DummyObject(
             type=QuestionTypes.multiple_option,
@@ -140,12 +132,8 @@ class XLSFormExportServiceTestCase(TestCase):
         )
 
         # 8. Skipped / unsupported types (tree, table, autofield, unknown)
-        self.assertEqual(
-            _map_type(DummyObject(type=QuestionTypes.tree)), (None, None)
-        )
-        self.assertEqual(
-            _map_type(DummyObject(type=QuestionTypes.table)), (None, None)
-        )
+        self.assertEqual(_map_type(DummyObject(type=QuestionTypes.tree)), (None, None))
+        self.assertEqual(_map_type(DummyObject(type=QuestionTypes.table)), (None, None))
         self.assertEqual(
             _map_type(DummyObject(type=QuestionTypes.autofield)), (None, None)
         )
@@ -239,9 +227,7 @@ class XLSFormExportServiceTestCase(TestCase):
             label="Member Name",
             tooltip={"text": "Enter full name"},
             rule={"required": True},
-            translations={
-                "en": {"label": "Member Name EN", "tooltip": "Full name EN"}
-            },
+            translations={"en": {"label": "Member Name EN", "tooltip": "Full name EN"}},
         )
 
         g_repeat = DummyObject(
@@ -256,9 +242,7 @@ class XLSFormExportServiceTestCase(TestCase):
 
         q_map = {1: {"name": "member_name", "type": QuestionTypes.text}}
         # Two display-name langs: primary Spanish, secondary English
-        rows, skipped = _build_survey_rows(
-            f, q_map, ["Spanish (es)", "English (en)"]
-        )
+        rows, skipped = _build_survey_rows(f, q_map, ["Spanish (es)", "English (en)"])
 
         self.assertEqual(len(skipped), 0)
         self.assertEqual(len(rows), 3)  # begin_repeat, question, end_repeat
@@ -344,17 +328,13 @@ class XLSFormExportServiceTestCase(TestCase):
             "version": 1,
             "languages": ["en", "id"],
             "defaultLanguage": "en",
-            "translations": [
-                {"language": "id", "name": "Formulir Percobaan 4"}
-            ],
+            "translations": [{"language": "id", "name": "Formulir Percobaan 4"}],
             "question_group": [
                 {
                     "id": 44,
                     "name": "completeness_check",
                     "label": "Completeness Check",
-                    "translations": [
-                        {"language": "id", "name": "Memastikan Komplit"}
-                    ],
+                    "translations": [{"language": "id", "name": "Memastikan Komplit"}],
                     "question": [
                         {
                             "id": 442,
@@ -385,9 +365,7 @@ class XLSFormExportServiceTestCase(TestCase):
         r2 = [cell.value for cell in ws_survey[2]]
         r2_map = dict(zip(headers, r2))
         self.assertEqual(r2_map["label::English (en)"], "Completeness Check")
-        self.assertEqual(
-            r2_map["label::Indonesian (id)"], "Memastikan Komplit"
-        )
+        self.assertEqual(r2_map["label::Indonesian (id)"], "Memastikan Komplit")
 
         # Check row 3 (question 'name')
         r3 = [cell.value for cell in ws_survey[3]]
@@ -427,9 +405,7 @@ class XLSFormExportServiceTestCase(TestCase):
 
         # Secondary lang (id) must fall back to primary label instead of empty
         self.assertEqual(row_q["label::English (en)"], "Untranslated Question")
-        self.assertEqual(
-            row_q["label::Indonesian (id)"], "Untranslated Question"
-        )
+        self.assertEqual(row_q["label::Indonesian (id)"], "Untranslated Question")
 
     def test_lang_display_edge_cases(self):
         # 1. Standard mapped codes
@@ -492,9 +468,7 @@ class XLSFormExportServiceTestCase(TestCase):
         wb = openpyxl.load_workbook(stream)
 
         ws_settings = wb["settings"]
-        self.assertEqual(
-            ws_settings.cell(row=2, column=4).value, "Korean (ko)"
-        )
+        self.assertEqual(ws_settings.cell(row=2, column=4).value, "Korean (ko)")
 
         ws_survey = wb["survey"]
         headers = [cell.value for cell in ws_survey[1]]
@@ -599,9 +573,7 @@ class XLSFormExportServiceTestCase(TestCase):
         wb = openpyxl.load_workbook(stream)
         ws_survey = wb["survey"]
         headers = [cell.value for cell in ws_survey[1]]
-        row_begin_repeat = dict(
-            zip(headers, [cell.value for cell in ws_survey[2]])
-        )
+        row_begin_repeat = dict(zip(headers, [cell.value for cell in ws_survey[2]]))
         self.assertEqual(row_begin_repeat["type"], "begin_repeat")
         self.assertEqual(
             row_begin_repeat["repeat_count"], "count-selected(${num_members})"
@@ -721,9 +693,7 @@ class XLSFormExportServiceTestCase(TestCase):
         # Row 4: location_level_4 (Village)
         # Row 5: end_group
         cascade_rows = [
-            r
-            for r in rows
-            if r[type_idx] == "select_one_from_file administration.csv"
+            r for r in rows if r[type_idx] == "select_one_from_file administration.csv"
         ]  # noqa
         self.assertEqual(len(cascade_rows), 4)
 
@@ -738,18 +708,14 @@ class XLSFormExportServiceTestCase(TestCase):
         self.assertEqual(
             cascade_rows[1][filter_idx], "parent_key = ${location_level_1}"
         )
-        self.assertEqual(
-            cascade_rows[1][relevant_idx], "${location_level_1} != ''"
-        )
+        self.assertEqual(cascade_rows[1][relevant_idx], "${location_level_1} != ''")
 
         # Level 3
         self.assertEqual(cascade_rows[2][name_idx], "location_level_3")
         self.assertEqual(
             cascade_rows[2][filter_idx], "parent_key = ${location_level_2}"
         )
-        self.assertEqual(
-            cascade_rows[2][relevant_idx], "${location_level_2} != ''"
-        )
+        self.assertEqual(cascade_rows[2][relevant_idx], "${location_level_2} != ''")
 
     def test_attachment_allowed_file_types_body_accept(self):
         payload_attachment = {
@@ -767,18 +733,14 @@ class XLSFormExportServiceTestCase(TestCase):
                             "name": "id_card_photo",
                             "label": "ID Card Photo",
                             "type": "attachment",
-                            "rule": {
-                                "allowedFileTypes": ["png", "jpg", "jpeg"]
-                            },
+                            "rule": {"allowedFileTypes": ["png", "jpg", "jpeg"]},
                         },
                         {
                             "id": 2,
                             "name": "supporting_doc",
                             "label": "Supporting Document",
                             "type": "attachment",
-                            "rule": {
-                                "allowedFileTypes": ["pdf", "docx", "doc"]
-                            },
+                            "rule": {"allowedFileTypes": ["pdf", "docx", "doc"]},
                         },
                         {
                             "id": 3,
@@ -803,12 +765,8 @@ class XLSFormExportServiceTestCase(TestCase):
         q_map = {r[name_idx]: r for r in rows if r[name_idx]}
 
         # Photo proof has image/*,.png,.jpg,.jpeg
-        self.assertEqual(
-            q_map["id_card_photo"][accept_idx], "image/*,.png,.jpg,.jpeg"
-        )
+        self.assertEqual(q_map["id_card_photo"][accept_idx], "image/*,.png,.jpg,.jpeg")
         # Supporting doc has .pdf,.docx,.doc
-        self.assertEqual(
-            q_map["supporting_doc"][accept_idx], ".pdf,.docx,.doc"
-        )
+        self.assertEqual(q_map["supporting_doc"][accept_idx], ".pdf,.docx,.doc")
         # Unconstrained file has None
         self.assertIsNone(q_map["other_file"][accept_idx])

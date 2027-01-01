@@ -49,16 +49,13 @@ class Command(BaseCommand):
         # with no explicit form list (v1_users/serializers.py: "if forms is
         # empty and is_superuser is True then assign all published forms").
         # The two paths disagreed; the API's answer is the right one.
-        forms = Forms.objects.filter(
-            status=FormStatus.published
-        ).for_user(user)
+        forms = Forms.objects.filter(status=FormStatus.published).for_user(user)
         assigned = 0
         for form in forms:
             _, created = user.user_form.get_or_create(form=form)
             assigned += 1 if created else 0
         self.stdout.write(
             self.style.SUCCESS(
-                f"Successfully assigned {assigned} forms "
-                f"to user {user.email}."
+                f"Successfully assigned {assigned} forms to user {user.email}."
             )
         )

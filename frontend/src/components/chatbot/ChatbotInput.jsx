@@ -33,9 +33,7 @@ const ChatbotInput = ({ input, setInput, onSend, loading }) => {
       />
       <button
         type="button"
-        className={`chatbot-send-btn ${
-          input.trim() && !loading ? "active" : ""
-        }`}
+        className={`chatbot-send-btn ${input.trim() && !loading ? "active" : ""}`}
         onClick={onSend}
         disabled={!input.trim() || loading}
         aria-label="Send Message"

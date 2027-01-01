@@ -51,11 +51,7 @@ const InspectionBanner = () => {
     }
     api
       .get("inspect/tenants")
-      .then((res) =>
-        setOptions(
-          res.data.filter((row) => row.subdomain !== tenant?.subdomain)
-        )
-      )
+      .then((res) => setOptions(res.data.filter((row) => row.subdomain !== tenant?.subdomain)))
       .catch(() => setOptions([]));
   };
 
@@ -70,9 +66,7 @@ const InspectionBanner = () => {
           `${workspaceUrl(res.data.subdomain)}/inspect?code=${res.data.code}`
         );
       })
-      .catch(() =>
-        notify({ type: "error", message: "Could not switch workspace" })
-      );
+      .catch(() => notify({ type: "error", message: "Could not switch workspace" }));
   };
 
   // A menu needs items even before the answer arrives, and "none" and
@@ -87,9 +81,7 @@ const InspectionBanner = () => {
     ),
   }));
   const empty = items ? "No other workspaces" : "Loading...";
-  const menu = items?.length
-    ? items
-    : [{ key: "empty", label: empty, disabled: true }];
+  const menu = items?.length ? items : [{ key: "empty", label: empty, disabled: true }];
 
   // Erase, then leave. Staying put would re-render the workspace's own
   // pages with no session at all, which is a screen of failed requests

@@ -5,6 +5,7 @@ builds both the Levels and the Administration rows from a file the
 operator authored by hand. See
 doc/design/SEED-tenant-aware-seeders.md.
 """
+
 import csv
 import os
 import re
@@ -39,9 +40,7 @@ LEVEL_HEADER = re.compile(r"^(\d+)_(.+)$")
 # attribute columns as `{id}|{Name}` and looks them up by primary key
 # (administrations_bulk_upload.map_column_model); a notebook has no database
 # ids, so the CSV path is name-keyed instead.
-ATTRIBUTE_HEADER = re.compile(
-    r"^" + re.escape(ATTRIBUTE_COLUMN_PREFIX) + r"(.*)$"
-)
+ATTRIBUTE_HEADER = re.compile(r"^" + re.escape(ATTRIBUTE_COLUMN_PREFIX) + r"(.*)$")
 
 CODE_ALIAS = "code"
 
@@ -84,8 +83,7 @@ def parse_headers(columns):
             f"expected {expected}."
         )
     return {
-        depth: (col, alias, codes.get(depth))
-        for depth, (col, alias) in levels.items()
+        depth: (col, alias, codes.get(depth)) for depth, (col, alias) in levels.items()
     }
 
 
@@ -133,9 +131,7 @@ def apply_attributes(administration, row, attribute_map, row_number):
             try:
                 parse_bbox(raw)
             except BboxError as error:
-                raise CommandError(
-                    f"Row {row_number}, column '{column}': {error}."
-                )
+                raise CommandError(f"Row {row_number}, column '{column}': {error}.")
         pending.append((attribute, raw, column))
     if pending:
         seed_attributes(administration, pending)
@@ -177,8 +173,7 @@ def read_rows(path):
         reader = csv.DictReader(handle)
         columns = list(reader.fieldnames or [])
         rows = [
-            {key: (value or "").strip() for key, value in row.items()}
-            for row in reader
+            {key: (value or "").strip() for key, value in row.items()} for row in reader
         ]
     if not rows:
         raise CommandError(f"'{path}' has a header but no rows.")
@@ -234,9 +229,7 @@ def reconcile_root(header_map, rows, tenant, rename_root):
             f"one root."
         )
     csv_root = csv_roots.pop()
-    root = Administration.objects.filter(
-        tenant=tenant, parent__isnull=True
-    ).first()
+    root = Administration.objects.filter(tenant=tenant, parent__isnull=True).first()
     if not root:
         return csv_root, None
     if root.name.lower() == csv_root.lower():
@@ -275,14 +268,20 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "-s", "--source", type=str, required=True,
+            "-s",
+            "--source",
+            type=str,
+            required=True,
             help=(
                 "CSV path. Resolved against STORAGE_PATH first, then as a "
                 "literal file path."
             ),
         )
         parser.add_argument(
-            "-t", "--tenant", type=str, required=True,
+            "-t",
+            "--tenant",
+            type=str,
+            required=True,
             help=(
                 "Workspace subdomain to import into. 'default' exists on "
                 "any migrated database."
@@ -292,8 +291,7 @@ class Command(BaseCommand):
             "--rename-root",
             action="store_true",
             help=(
-                "Allow the level-0 column to rename the workspace's "
-                "existing root unit."
+                "Allow the level-0 column to rename the workspace's existing root unit."
             ),
         )
         parser.add_argument(
@@ -314,8 +312,7 @@ class Command(BaseCommand):
         validate_rows(header_map, rows)
 
         detected = ", ".join(
-            f"{depth} {header_map[depth][1]}"
-            for depth in sorted(header_map)
+            f"{depth} {header_map[depth][1]}" for depth in sorted(header_map)
         )
         self.stdout.write(f"   Levels detected: {detected}")
         if attr_headers:
@@ -326,9 +323,7 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             levels_before = Levels.objects.filter(tenant=tenant).count()
-            admins_before = Administration.objects.filter(
-                tenant=tenant
-            ).count()
+            admins_before = Administration.objects.filter(tenant=tenant).count()
 
             levels, notes = self._ensure_levels(header_map, tenant)
             _root, rename_note = reconcile_root(
@@ -348,16 +343,13 @@ class Command(BaseCommand):
                 # attaches to a leaf, so that is the only tier that needs one.
                 unit = seed_administrations(row_data, tenant=tenant)
                 if unit and attribute_map:
-                    values_written += apply_attributes(
-                        unit, row, attribute_map, index
-                    )
+                    values_written += apply_attributes(unit, row, attribute_map, index)
 
             levels_created = (
                 Levels.objects.filter(tenant=tenant).count() - levels_before
             )
             admins_created = (
-                Administration.objects.filter(tenant=tenant).count()
-                - admins_before
+                Administration.objects.filter(tenant=tenant).count() - admins_before
             )
             self.stdout.write(
                 f"-- Levels:          {levels_created} created, "
@@ -365,18 +357,12 @@ class Command(BaseCommand):
             )
             for note in notes:
                 self.stdout.write(note)
-            self.stdout.write(
-                f"-- Administrations: {admins_created} created"
-            )
+            self.stdout.write(f"-- Administrations: {admins_created} created")
             if attribute_map:
-                self.stdout.write(
-                    f"-- Attribute values: {values_written} written"
-                )
+                self.stdout.write(f"-- Attribute values: {values_written} written")
             if dry_run:
                 transaction.set_rollback(True)
-                self.stdout.write(
-                    self.style.WARNING("-- Dry run: rolled back")
-                )
+                self.stdout.write(self.style.WARNING("-- Dry run: rolled back"))
                 return
         # Devices read the hierarchy from a per-tenant SQLite snapshot, which
         # the download endpoint only builds when absent. Regenerate it here so
@@ -410,7 +396,9 @@ class Command(BaseCommand):
         levels, notes = {}, []
         for depth, (_col, alias, _code) in sorted(header_map.items()):
             level, created = Levels.objects.get_or_create(
-                tenant=tenant, level=depth, defaults={"name": alias},
+                tenant=tenant,
+                level=depth,
+                defaults={"name": alias},
             )
             levels[depth] = level
             if not created and level.name != alias:

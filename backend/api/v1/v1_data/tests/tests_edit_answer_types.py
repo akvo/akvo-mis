@@ -30,35 +30,44 @@ class EditAnswerTypesTestCase(TestCase):
         )
         self.token = login.json().get("token")
         self.user = SystemUser.objects.get(email="admin@akvo.org")
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.form = Forms.objects.create(name="Edit Form", version=1)
-        self.group = QuestionGroup.objects.create(
-            form=self.form, name="Group", order=1
-        )
+        self.group = QuestionGroup.objects.create(form=self.form, name="Group", order=1)
         self.cascade_q = Questions.objects.create(
-            form=self.form, question_group=self.group, name="adm",
-            label="Administration", order=1,
+            form=self.form,
+            question_group=self.group,
+            name="adm",
+            label="Administration",
+            order=1,
             type=QuestionTypes.cascade,
             api={"endpoint": "/api/v1/administration"},
         )
         self.autofield_q = Questions.objects.create(
-            form=self.form, question_group=self.group, name="auto",
-            label="Auto", order=2, type=QuestionTypes.autofield,
+            form=self.form,
+            question_group=self.group,
+            name="auto",
+            label="Auto",
+            order=2,
+            type=QuestionTypes.autofield,
         )
         self.data = FormData.objects.create(
-            name="Datapoint", form=self.form,
-            administration=self.administration, created_by=self.user,
-        )
-        Answers.objects.create(
-            data=self.data, question=self.cascade_q,
-            name=self.administration.name, value=self.administration.id,
+            name="Datapoint",
+            form=self.form,
+            administration=self.administration,
             created_by=self.user,
         )
         Answers.objects.create(
-            data=self.data, question=self.autofield_q,
-            name="original", created_by=self.user,
+            data=self.data,
+            question=self.cascade_q,
+            name=self.administration.name,
+            value=self.administration.id,
+            created_by=self.user,
+        )
+        Answers.objects.create(
+            data=self.data,
+            question=self.autofield_q,
+            name="original",
+            created_by=self.user,
         )
 
     def put_answers(self, payload):
@@ -71,9 +80,7 @@ class EditAnswerTypesTestCase(TestCase):
 
     def test_editing_cascade_keeps_its_label(self):
         """The bug: name was set to None, wiping the administration label."""
-        child = Administration.objects.filter(
-            parent=self.administration
-        ).first()
+        child = Administration.objects.filter(parent=self.administration).first()
         response = self.put_answers(
             [{"question": self.cascade_q.id, "value": child.id}]
         )

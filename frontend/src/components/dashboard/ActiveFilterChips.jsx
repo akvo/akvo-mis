@@ -69,21 +69,11 @@ const ActiveFilterChips = ({
   // Native buttons, not role="button" spans: Enter and Space work, and the
   // info icon's tooltip opens on keyboard focus too.
   const chip = (item) => (
-    <Tooltip
-      key={item.key}
-      title={item.question.label}
-      trigger={["hover", "focus"]}
-    >
+    <Tooltip key={item.key} title={item.question.label} trigger={["hover", "focus"]}>
       <Tag
         className="dashboard-question-filter-chip"
         data-testid={`question-filter-chip-${item.key}`}
-        icon={
-          <InfoCircleOutlined
-            role="img"
-            tabIndex={0}
-            aria-label={item.question.label}
-          />
-        }
+        icon={<InfoCircleOutlined role="img" tabIndex={0} aria-label={item.question.label} />}
         closable={!disabled}
         closeIcon={
           <button

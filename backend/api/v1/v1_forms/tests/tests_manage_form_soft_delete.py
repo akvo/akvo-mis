@@ -72,13 +72,11 @@ class ManageFormSoftDeleteTestCase(TestCase):
                 cur.execute(
                     f"SELECT setval("
                     f"pg_get_serial_sequence('{tbl}', 'id'),"
-                    f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                    f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                     f"false)"
                 )
         self.header = _login(self.client)
-        self.admin = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.admin = SystemUser.objects.filter(email="admin@akvo.org").first()
 
     def _create_form(self, payload=None):
         res = self.client.post(
@@ -136,26 +134,28 @@ class ManageFormSoftDeleteTestCase(TestCase):
     def test_update_cannot_delete_question_with_answers(self):
         """PUT removing an answered question returns 400."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"].append({
-            "id": None,
-            "order": 2,
-            "label": "Age",
-            "short_label": None,
-            "name": "age",
-            "type": "number",
-            "meta": False,
-            "required": False,
-            "rule": None,
-            "dependency": None,
-            "dependency_rule": "AND",
-            "api": None,
-            "extra": None,
-            "tooltip": None,
-            "fn": None,
-            "pre": None,
-            "display_only": False,
-            "option": [],
-        })
+        payload["question_group"][0]["question"].append(
+            {
+                "id": None,
+                "order": 2,
+                "label": "Age",
+                "short_label": None,
+                "name": "age",
+                "type": "number",
+                "meta": False,
+                "required": False,
+                "rule": None,
+                "dependency": None,
+                "dependency_rule": "AND",
+                "api": None,
+                "extra": None,
+                "tooltip": None,
+                "fn": None,
+                "pre": None,
+                "display_only": False,
+                "option": [],
+            }
+        )
         form_id = self._create_form(payload)
         form = Forms.objects.get(pk=form_id)
         group = form.form_question_group.first()
@@ -189,14 +189,28 @@ class ManageFormSoftDeleteTestCase(TestCase):
     def test_update_allow_delete_question_with_answers(self):
         """PUT allow_delete=true removes an answered question."""
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"].append({
-            "id": None, "order": 2, "label": "Age",
-            "short_label": None, "name": "age", "type": "number",
-            "meta": False, "required": False, "rule": None,
-            "dependency": None, "dependency_rule": "AND",
-            "api": None, "extra": None, "tooltip": None,
-            "fn": None, "pre": None, "display_only": False, "option": [],
-        })
+        payload["question_group"][0]["question"].append(
+            {
+                "id": None,
+                "order": 2,
+                "label": "Age",
+                "short_label": None,
+                "name": "age",
+                "type": "number",
+                "meta": False,
+                "required": False,
+                "rule": None,
+                "dependency": None,
+                "dependency_rule": "AND",
+                "api": None,
+                "extra": None,
+                "tooltip": None,
+                "fn": None,
+                "pre": None,
+                "display_only": False,
+                "option": [],
+            }
+        )
         form_id = self._create_form(payload)
         form = Forms.objects.get(pk=form_id)
         group = form.form_question_group.first()
@@ -204,11 +218,16 @@ class ManageFormSoftDeleteTestCase(TestCase):
 
         adm = Administration.objects.filter(level__level=1).first()
         fd = FormData.objects.create(
-            form=form, name="Test Submission",
-            administration=adm, created_by=self.admin,
+            form=form,
+            name="Test Submission",
+            administration=adm,
+            created_by=self.admin,
         )
         Answers.objects.create(
-            data=fd, question=q2, value=25, created_by=self.admin,
+            data=fd,
+            question=q2,
+            value=25,
+            created_by=self.admin,
         )
 
         detail = self.client.get(
@@ -216,15 +235,17 @@ class ManageFormSoftDeleteTestCase(TestCase):
         ).json()
         q1 = detail["question_group"][0]["question"][0]
         update_payload = {
-            "question_group": [{
-                "id": detail["question_group"][0]["id"],
-                "name": detail["question_group"][0]["name"],
-                "label": detail["question_group"][0]["label"],
-                "order": detail["question_group"][0]["order"],
-                "repeatable": detail["question_group"][0]["repeatable"],
-                "repeat_text": detail["question_group"][0]["repeat_text"],
-                "question": [{**q1, "option": []}],
-            }],
+            "question_group": [
+                {
+                    "id": detail["question_group"][0]["id"],
+                    "name": detail["question_group"][0]["name"],
+                    "label": detail["question_group"][0]["label"],
+                    "order": detail["question_group"][0]["order"],
+                    "repeatable": detail["question_group"][0]["repeatable"],
+                    "repeat_text": detail["question_group"][0]["repeat_text"],
+                    "question": [{**q1, "option": []}],
+                }
+            ],
         }
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}?allow_delete=true",
@@ -247,14 +268,28 @@ class ManageFormSoftDeleteTestCase(TestCase):
         the DB row survives with deleted_at set, preserving Answer FK validity.
         """
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"].append({
-            "id": None, "order": 2, "label": "Age",
-            "short_label": None, "name": "age", "type": "number",
-            "meta": False, "required": False, "rule": None,
-            "dependency": None, "dependency_rule": "AND",
-            "api": None, "extra": None, "tooltip": None,
-            "fn": None, "pre": None, "display_only": False, "option": [],
-        })
+        payload["question_group"][0]["question"].append(
+            {
+                "id": None,
+                "order": 2,
+                "label": "Age",
+                "short_label": None,
+                "name": "age",
+                "type": "number",
+                "meta": False,
+                "required": False,
+                "rule": None,
+                "dependency": None,
+                "dependency_rule": "AND",
+                "api": None,
+                "extra": None,
+                "tooltip": None,
+                "fn": None,
+                "pre": None,
+                "display_only": False,
+                "option": [],
+            }
+        )
         form_id = self._create_form(payload)
         form = Forms.objects.get(pk=form_id)
         group = form.form_question_group.first()
@@ -263,11 +298,16 @@ class ManageFormSoftDeleteTestCase(TestCase):
 
         adm = Administration.objects.filter(level__level=1).first()
         fd = FormData.objects.create(
-            form=form, name="Submission",
-            administration=adm, created_by=self.admin,
+            form=form,
+            name="Submission",
+            administration=adm,
+            created_by=self.admin,
         )
         ans = Answers.objects.create(
-            data=fd, question=q2, value=25, created_by=self.admin,
+            data=fd,
+            question=q2,
+            value=25,
+            created_by=self.admin,
         )
 
         detail = self.client.get(
@@ -277,24 +317,26 @@ class ManageFormSoftDeleteTestCase(TestCase):
         grp = detail["question_group"][0]
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}?allow_delete=true",
-            json.dumps({
-                "question_group": [{
-                    "id": grp["id"],
-                    "name": grp["name"],
-                    "label": grp["label"],
-                    "order": grp["order"],
-                    "repeatable": grp["repeatable"],
-                    "repeat_text": grp["repeat_text"],
-                    "question": [{**q1, "option": []}],
-                }],
-            }),
+            json.dumps(
+                {
+                    "question_group": [
+                        {
+                            "id": grp["id"],
+                            "name": grp["name"],
+                            "label": grp["label"],
+                            "order": grp["order"],
+                            "repeatable": grp["repeatable"],
+                            "repeat_text": grp["repeat_text"],
+                            "question": [{**q1, "option": []}],
+                        }
+                    ],
+                }
+            ),
             content_type="application/json",
             **self.header,
         )
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(
-            len(res.json()["question_group"][0]["question"]), 1
-        )
+        self.assertEqual(len(res.json()["question_group"][0]["question"]), 1)
         # DB row still exists with deleted_at set
         q2_db = Questions.objects_with_deleted.get(pk=q2_id)
         self.assertIsNotNone(
@@ -310,33 +352,68 @@ class ManageFormSoftDeleteTestCase(TestCase):
         DB rows survive with deleted_at set; Answer FK valid.
         """
         two_group_payload = {
-            "name": "Two Group Form", "type": 1,
+            "name": "Two Group Form",
+            "type": 1,
             "question_group": [
                 {
-                    "id": None, "name": "group_one", "label": "Group One",
-                    "order": 1, "repeatable": False, "repeat_text": None,
-                    "question": [{
-                        "id": None, "order": 1, "label": "Q1",
-                        "short_label": None, "name": "q1", "type": "input",
-                        "meta": True, "required": True, "rule": None,
-                        "dependency": None, "dependency_rule": "AND",
-                        "api": None, "extra": None, "tooltip": None,
-                        "fn": None, "pre": None, "display_only": False,
-                        "option": [],
-                    }],
+                    "id": None,
+                    "name": "group_one",
+                    "label": "Group One",
+                    "order": 1,
+                    "repeatable": False,
+                    "repeat_text": None,
+                    "question": [
+                        {
+                            "id": None,
+                            "order": 1,
+                            "label": "Q1",
+                            "short_label": None,
+                            "name": "q1",
+                            "type": "input",
+                            "meta": True,
+                            "required": True,
+                            "rule": None,
+                            "dependency": None,
+                            "dependency_rule": "AND",
+                            "api": None,
+                            "extra": None,
+                            "tooltip": None,
+                            "fn": None,
+                            "pre": None,
+                            "display_only": False,
+                            "option": [],
+                        }
+                    ],
                 },
                 {
-                    "id": None, "name": "group_two", "label": "Group Two",
-                    "order": 2, "repeatable": False, "repeat_text": None,
-                    "question": [{
-                        "id": None, "order": 1, "label": "Q2",
-                        "short_label": None, "name": "q2", "type": "input",
-                        "meta": False, "required": True, "rule": None,
-                        "dependency": None, "dependency_rule": "AND",
-                        "api": None, "extra": None, "tooltip": None,
-                        "fn": None, "pre": None, "display_only": False,
-                        "option": [],
-                    }],
+                    "id": None,
+                    "name": "group_two",
+                    "label": "Group Two",
+                    "order": 2,
+                    "repeatable": False,
+                    "repeat_text": None,
+                    "question": [
+                        {
+                            "id": None,
+                            "order": 1,
+                            "label": "Q2",
+                            "short_label": None,
+                            "name": "q2",
+                            "type": "input",
+                            "meta": False,
+                            "required": True,
+                            "rule": None,
+                            "dependency": None,
+                            "dependency_rule": "AND",
+                            "api": None,
+                            "extra": None,
+                            "tooltip": None,
+                            "fn": None,
+                            "pre": None,
+                            "display_only": False,
+                            "option": [],
+                        }
+                    ],
                 },
             ],
         }
@@ -349,11 +426,15 @@ class ManageFormSoftDeleteTestCase(TestCase):
 
         adm = Administration.objects.filter(level__level=1).first()
         fd = FormData.objects.create(
-            form=form, name="Submission",
-            administration=adm, created_by=self.admin,
+            form=form,
+            name="Submission",
+            administration=adm,
+            created_by=self.admin,
         )
         ans = Answers.objects.create(
-            data=fd, question=q2, created_by=self.admin,
+            data=fd,
+            question=q2,
+            created_by=self.admin,
         )
 
         detail = self.client.get(
@@ -364,19 +445,21 @@ class ManageFormSoftDeleteTestCase(TestCase):
         )
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}?allow_delete=true",
-            json.dumps({
-                "question_group": [{
-                    "id": grp1_detail["id"],
-                    "name": grp1_detail["name"],
-                    "label": grp1_detail["label"],
-                    "order": grp1_detail["order"],
-                    "repeatable": grp1_detail["repeatable"],
-                    "repeat_text": grp1_detail["repeat_text"],
-                    "question": [{
-                        **grp1_detail["question"][0], "option": []
-                    }],
-                }],
-            }),
+            json.dumps(
+                {
+                    "question_group": [
+                        {
+                            "id": grp1_detail["id"],
+                            "name": grp1_detail["name"],
+                            "label": grp1_detail["label"],
+                            "order": grp1_detail["order"],
+                            "repeatable": grp1_detail["repeatable"],
+                            "repeat_text": grp1_detail["repeat_text"],
+                            "question": [{**grp1_detail["question"][0], "option": []}],
+                        }
+                    ],
+                }
+            ),
             content_type="application/json",
             **self.header,
         )
@@ -394,14 +477,28 @@ class ManageFormSoftDeleteTestCase(TestCase):
         the DB row is completely removed, not soft-deleted.
         """
         payload = json.loads(json.dumps(FORM_PAYLOAD))
-        payload["question_group"][0]["question"].append({
-            "id": None, "order": 2, "label": "Age",
-            "short_label": None, "name": "age", "type": "number",
-            "meta": False, "required": False, "rule": None,
-            "dependency": None, "dependency_rule": "AND",
-            "api": None, "extra": None, "tooltip": None,
-            "fn": None, "pre": None, "display_only": False, "option": [],
-        })
+        payload["question_group"][0]["question"].append(
+            {
+                "id": None,
+                "order": 2,
+                "label": "Age",
+                "short_label": None,
+                "name": "age",
+                "type": "number",
+                "meta": False,
+                "required": False,
+                "rule": None,
+                "dependency": None,
+                "dependency_rule": "AND",
+                "api": None,
+                "extra": None,
+                "tooltip": None,
+                "fn": None,
+                "pre": None,
+                "display_only": False,
+                "option": [],
+            }
+        )
         form_id = self._create_form(payload)
         form = Forms.objects.get(pk=form_id)
         group = form.form_question_group.first()
@@ -415,17 +512,21 @@ class ManageFormSoftDeleteTestCase(TestCase):
         grp = detail["question_group"][0]
         res = self.client.put(
             f"/api/v1/manage/forms/{form_id}",
-            json.dumps({
-                "question_group": [{
-                    "id": grp["id"],
-                    "name": grp["name"],
-                    "label": grp["label"],
-                    "order": grp["order"],
-                    "repeatable": grp["repeatable"],
-                    "repeat_text": grp["repeat_text"],
-                    "question": [{**q1, "option": []}],
-                }],
-            }),
+            json.dumps(
+                {
+                    "question_group": [
+                        {
+                            "id": grp["id"],
+                            "name": grp["name"],
+                            "label": grp["label"],
+                            "order": grp["order"],
+                            "repeatable": grp["repeatable"],
+                            "repeat_text": grp["repeat_text"],
+                            "question": [{**q1, "option": []}],
+                        }
+                    ],
+                }
+            ),
             content_type="application/json",
             **self.header,
         )

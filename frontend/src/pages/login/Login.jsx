@@ -104,9 +104,7 @@ const Login = () => {
                       <div className="login-form-container">
                         <img
                           src={tenant?.logo || "./logo-square.svg"}
-                          alt={
-                            tenant?.name ? `${tenant.name} Logo` : "login-logo"
-                          }
+                          alt={tenant?.name ? `${tenant.name} Logo` : "login-logo"}
                           onError={(e) => {
                             e.target.onerror = null;
                             e.target.src = "./logo-square.svg";

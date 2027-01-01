@@ -1,9 +1,5 @@
 import React, { useMemo } from "react";
-import {
-  CaretDownOutlined,
-  CaretUpOutlined,
-  HistoryOutlined,
-} from "@ant-design/icons";
+import { CaretDownOutlined, CaretUpOutlined, HistoryOutlined } from "@ant-design/icons";
 import { Space, Table } from "antd";
 import { isEqual } from "lodash";
 import HistoryTable from "./HistoryTable";
@@ -98,8 +94,7 @@ const RawDataTable = ({
       pagination={false}
       dataSource={questions}
       rowClassName={(row) =>
-        (row.newValue || row.newValue === 0) &&
-        !isEqual(row.newValue, row.value)
+        (row.newValue || row.newValue === 0) && !isEqual(row.newValue, row.value)
           ? "row-edited"
           : "row-normal"
       }
@@ -110,12 +105,7 @@ const RawDataTable = ({
           if (!record?.history) {
             return "";
           }
-          return (
-            <HistoryOutlined
-              className="expand-icon"
-              onClick={(e) => onExpand(record, e)}
-            />
-          );
+          return <HistoryOutlined className="expand-icon" onClick={(e) => onExpand(record, e)} />;
         },
         expandedRowRender: (record) => <HistoryTable record={record} />,
         rowExpandable: (record) => record?.history,

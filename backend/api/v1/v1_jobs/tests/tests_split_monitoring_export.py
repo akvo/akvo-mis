@@ -104,9 +104,9 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
         )
         self.assertTrue(len(result) > 0)
         parent_ids = set(
-            self.form.form_form_data.filter(
-                is_pending=False
-            ).values_list("id", flat=True)
+            self.form.form_form_data.filter(is_pending=False).values_list(
+                "id", flat=True
+            )
         )
         for row in result:
             self.assertIn("parent_id", row)
@@ -139,9 +139,7 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
         # query count grew with datapoints x answers. download_monitoring_data
         # now prefetches them, so the whole export is a small, constant number
         # of queries. Assert a bound the old per-answer behaviour blew past.
-        children = FormData.objects.filter(
-            form=self.child_form, is_pending=False
-        )
+        children = FormData.objects.filter(form=self.child_form, is_pending=False)
         total_answers = sum(c.data_answer.count() for c in children)
         self.assertGreater(total_answers, 10)  # enough to expose an N+1
 
@@ -160,11 +158,7 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
         )
 
     def test_with_administration_filter(self):
-        parents = list(
-            self.form.form_form_data.filter(
-                is_pending=False
-            ).all()
-        )
+        parents = list(self.form.form_form_data.filter(is_pending=False).all())
         adm = parents[0].administration
         adm_ids = [adm.id]
         result = download_monitoring_data(
@@ -213,9 +207,7 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
         FormData.objects.filter(pk=children[0].pk).update(
             created=timezone.now() - timedelta(days=5)
         )
-        FormData.objects.filter(pk=children[1].pk).update(
-            created=timezone.now()
-        )
+        FormData.objects.filter(pk=children[1].pk).update(created=timezone.now())
         result = download_monitoring_data(
             parent_form=self.form,
             child_form=self.child_form,
@@ -270,9 +262,7 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
         self.assertIn(children[0].id, result_ids)
 
     def test_empty_result_with_out_of_range_dates(self):
-        far_future = str(
-            (timezone.now() + timedelta(days=365)).date()
-        )
+        far_future = str((timezone.now() + timedelta(days=365)).date())
         result = download_monitoring_data(
             parent_form=self.form,
             child_form=self.child_form,
@@ -281,11 +271,7 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(len(result), 0)
 
     def test_with_date_and_administration(self):
-        parents = list(
-            self.form.form_form_data.filter(
-                is_pending=False
-            ).all()
-        )
+        parents = list(self.form.form_form_data.filter(is_pending=False).all())
         adm = parents[0].administration
         children = list(
             FormData.objects.filter(
@@ -312,9 +298,7 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
     def test_monitoring_date_filter_independent_from_parent(self):
         """Parent created outside range, monitoring in range."""
         parents = list(
-            self.form.form_form_data.filter(
-                is_pending=False
-            ).order_by("id").all()
+            self.form.form_form_data.filter(is_pending=False).order_by("id").all()
         )
         parent = parents[0]
         # Parent: 5 days ago (outside range)
@@ -346,9 +330,7 @@ class DownloadMonitoringDataTestCase(TestCase, ProfileTestHelperMixin):
     def test_monitoring_excludes_out_of_range_even_if_parent_in_range(self):
         """Parent in range, monitoring out of range."""
         parents = list(
-            self.form.form_form_data.filter(
-                is_pending=False
-            ).order_by("id").all()
+            self.form.form_form_data.filter(is_pending=False).order_by("id").all()
         )
         parent = parents[0]
         # Parent: yesterday (in range)

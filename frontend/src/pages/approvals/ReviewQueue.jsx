@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Input, Modal, Select, Space, Table, Tabs } from "antd";
 import { DownCircleOutlined, LeftCircleOutlined } from "@ant-design/icons";
 import { useSearchParams } from "react-router-dom";
@@ -24,9 +18,7 @@ const withCount = (message, count) => message.replace("{count}", count);
 const ReviewQueue = () => {
   // Settings links straight to the rejected submissions
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(
-    searchParams.get("status") === REJECTED ? REJECTED : PENDING
-  );
+  const [tab, setTab] = useState(searchParams.get("status") === REJECTED ? REJECTED : PENDING);
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState({});
   const [reload, setReload] = useState(0);
@@ -76,9 +68,7 @@ const ReviewQueue = () => {
         if (active) {
           setRows(data);
           setTotals((prev) => ({ ...prev, [tab]: total }));
-          setSelected((prev) =>
-            prev.filter((id) => data.some((d) => d.id === id))
-          );
+          setSelected((prev) => prev.filter((id) => data.some((d) => d.id === id)));
         }
       })
       .catch((e) => {
@@ -157,9 +147,7 @@ const ReviewQueue = () => {
 
   // Tells the server what we saw, so it can refuse what was edited since
   const versionsOf = (ids) =>
-    rows
-      .filter((r) => ids.includes(r.id))
-      .reduce((all, r) => ({ ...all, [r.id]: r.version }), {});
+    rows.filter((r) => ids.includes(r.id)).reduce((all, r) => ({ ...all, [r.id]: r.version }), {});
 
   const decide = (decision, ids) =>
     run(() =>
@@ -170,16 +158,12 @@ const ReviewQueue = () => {
             notify({
               type: "success",
               message: withCount(
-                decision === "approve"
-                  ? text.reviewApproved
-                  : text.reviewRejected,
+                decision === "approve" ? text.reviewApproved : text.reviewRejected,
                 data.updated.length
               ),
             });
           }
-          setSelected((prev) =>
-            prev.filter((id) => !data.updated.includes(id))
-          );
+          setSelected((prev) => prev.filter((id) => !data.updated.includes(id)));
           setSkipped(
             data.skipped.map(({ id, reason }) => ({
               id,
@@ -193,10 +177,7 @@ const ReviewQueue = () => {
   const confirmDecision = (decision, ids) => {
     const approving = decision === "approve";
     Modal.confirm({
-      title: withCount(
-        approving ? text.reviewApproveTitle : text.reviewRejectTitle,
-        ids.length
-      ),
+      title: withCount(approving ? text.reviewApproveTitle : text.reviewRejectTitle, ids.length),
       content: approving ? text.reviewApproveDesc : text.reviewRejectDesc,
       okText: approving ? text.approveText : text.rejectText,
       okType: approving ? "primary" : "danger",
@@ -225,13 +206,10 @@ const ReviewQueue = () => {
   };
 
   // Without its form the answers cannot be shown
-  const isFormMissing = (row) =>
-    allForms.length > 0 && !allForms.some((f) => f.id === row.form.id);
+  const isFormMissing = (row) => allForms.length > 0 && !allForms.some((f) => f.id === row.form.id);
 
   const toggle = (id) => {
-    setExpandedKeys((prev) =>
-      prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]
-    );
+    setExpandedKeys((prev) => (prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]));
   };
 
   const columns = [
@@ -278,12 +256,7 @@ const ReviewQueue = () => {
               </Button>
             )}
             {user?.is_superuser && (
-              <Button
-                danger
-                type="link"
-                disabled={blocked}
-                onClick={() => confirmDelete(row)}
-              >
+              <Button danger type="link" disabled={blocked} onClick={() => confirmDelete(row)}>
                 {text.deleteText}
               </Button>
             )}
@@ -297,15 +270,9 @@ const ReviewQueue = () => {
   ];
 
   const selectionEdited = selected.some((id) => edited[id]);
-  const selectionFormMissing = rows.some(
-    (row) => selected.includes(row.id) && isFormMissing(row)
-  );
+  const selectionFormMissing = rows.some((row) => selected.includes(row.id) && isFormMissing(row));
   const bulkDisabled =
-    !selected.length ||
-    selectionEdited ||
-    selected.some((id) => unseen[id]) ||
-    deciding ||
-    loading;
+    !selected.length || selectionEdited || selected.some((id) => unseen[id]) || deciding || loading;
 
   return (
     <div className="review-queue">
@@ -386,9 +353,7 @@ const ReviewQueue = () => {
           },
         }}
         onRow={(row) => ({ onClick: () => toggle(row.id) })}
-        rowClassName={(row) =>
-          `expandable-row ${edited[row.id] ? "row-edited" : "row-normal"}`
-        }
+        rowClassName={(row) => `expandable-row ${edited[row.id] ? "row-edited" : "row-normal"}`}
         expandable={{
           expandedRowKeys: expandedKeys,
           expandedRowRender: (row) => (

@@ -1,15 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from "react";
-import {
-  Table,
-  Checkbox,
-  Button,
-  Modal,
-  Row,
-  Col,
-  Input,
-  Divider,
-  Space,
-} from "antd";
+import { Table, Checkbox, Button, Modal, Row, Col, Input, Divider, Space } from "antd";
 import { FileTextFilled } from "@ant-design/icons";
 import { api, store, uiText } from "../lib";
 import { useNotification } from "../util/hooks";
@@ -17,12 +7,7 @@ import DocumentUploader from "./DocumentUploader";
 
 const { TextArea } = Input;
 
-const CreateBatchModal = ({
-  onCancel,
-  onSuccess,
-  isOpen = false,
-  selectedRows = [],
-}) => {
+const CreateBatchModal = ({ onCancel, onSuccess, isOpen = false, selectedRows = [] }) => {
   const [loading, setLoading] = useState(false);
   const [batchName, setBatchName] = useState("");
   const [comment, setComment] = useState("");
@@ -107,9 +92,7 @@ const CreateBatchModal = ({
     }
     // If selectedRows are provided, fetch data for those rows
     if (selectedRows.length) {
-      const selectionIds = selectedRows
-        .map((id) => `selection_ids=${id}`)
-        .join("&");
+      const selectionIds = selectedRows.map((id) => `selection_ids=${id}`).join("&");
       api
         .get(`/form-pending-data/${selectedForm}/?${selectionIds}`)
         .then(({ data }) => {
@@ -216,11 +199,7 @@ const CreateBatchModal = ({
             />
           </div>
           <label>{text.submissionComment}</label>
-          <TextArea
-            rows={4}
-            onChange={(e) => setComment(e.target.value)}
-            value={comment}
-          />
+          <TextArea rows={4} onChange={(e) => setComment(e.target.value)} value={comment} />
           <DocumentUploader
             setFileList={setFileList}
             fileList={fileList}

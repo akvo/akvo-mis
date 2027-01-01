@@ -27,12 +27,7 @@ const Turnstile = ({ siteKey, onToken, resetSignal }) => {
     }
     let cancelled = false;
     const render = () => {
-      if (
-        cancelled ||
-        !boxRef.current ||
-        idRef.current !== null ||
-        !window.turnstile
-      ) {
+      if (cancelled || !boxRef.current || idRef.current !== null || !window.turnstile) {
         return;
       }
       idRef.current = window.turnstile.render(boxRef.current, {

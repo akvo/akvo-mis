@@ -4,6 +4,7 @@ Covers the three backend seams: the public catalogue endpoint
 (GET /register/form-library), the register `meta.template_ids` bound, and the
 clone step that runs at /register/configure.
 """
+
 import base64
 from unittest import mock
 
@@ -44,9 +45,7 @@ def _template(
         tenant=None,
         meta={"template": True},
     )
-    group = QuestionGroup.objects.create(
-        form=reg, name="g_" + name, label="G", order=1
-    )
+    group = QuestionGroup.objects.create(form=reg, name="g_" + name, label="G", order=1)
     Questions.objects.create(
         form=reg,
         question_group=group,
@@ -90,18 +89,14 @@ class FormLibraryEndpointTestCase(TestCase):
 
     def test_groups_published_templates_by_category_with_children(self):
         wash = FormCategory.objects.create(name="WASH", slug="wash")
-        agri = FormCategory.objects.create(
-            name="Agriculture", slug="agriculture"
-        )
+        agri = FormCategory.objects.create(name="Agriculture", slug="agriculture")
         _template(
             "JMP WASH Household",
             categories=[wash],
             published_children=1,
             description="Household WASH survey",
         )
-        _template(
-            "Water Point Mapping", categories=[wash], published_children=0
-        )
+        _template("Water Point Mapping", categories=[wash], published_children=0)
         _template("Farm Census", categories=[agri], published_children=2)
 
         body = self.get().json()
@@ -110,9 +105,7 @@ class FormLibraryEndpointTestCase(TestCase):
             [c["name"] for c in body["categories"]], ["Agriculture", "WASH"]
         )
         by_name = {c["name"]: c for c in body["categories"]}
-        wash_templates = {
-            t["name"]: t for t in by_name["WASH"]["templates"]
-        }
+        wash_templates = {t["name"]: t for t in by_name["WASH"]["templates"]}
         self.assertEqual(
             set(wash_templates), {"JMP WASH Household", "Water Point Mapping"}
         )
@@ -123,9 +116,7 @@ class FormLibraryEndpointTestCase(TestCase):
             [c["name"] for c in jmp_children],
             ["JMP WASH Household Monitoring 0"],
         )
-        self.assertEqual(
-            wash_templates["Water Point Mapping"]["children"], []
-        )
+        self.assertEqual(wash_templates["Water Point Mapping"]["children"], [])
         farm_children = by_name["Agriculture"]["templates"][0]["children"]
         self.assertEqual(
             [c["name"] for c in farm_children],
@@ -136,17 +127,13 @@ class FormLibraryEndpointTestCase(TestCase):
         jmp = wash_templates["JMP WASH Household"]
         self.assertEqual(set(jmp), {"id", "name", "description", "children"})
         self.assertEqual(jmp["description"], "Household WASH survey")
-        self.assertEqual(
-            set(jmp["children"][0]), {"id", "name", "description"}
-        )
+        self.assertEqual(set(jmp["children"][0]), {"id", "name", "description"})
         self.assertEqual(
             jmp["children"][0]["description"],
             "JMP WASH Household Monitoring 0 description",
         )
         # A template without its own description still carries the key (null).
-        self.assertIsNone(
-            wash_templates["Water Point Mapping"]["description"]
-        )
+        self.assertIsNone(wash_templates["Water Point Mapping"]["description"])
 
     def test_empty_and_uncategorised_are_omitted(self):
         FormCategory.objects.create(name="Empty", slug="empty")
@@ -155,9 +142,7 @@ class FormLibraryEndpointTestCase(TestCase):
 
     def test_drafts_and_workspace_forms_are_excluded(self):
         health = FormCategory.objects.create(name="Health", slug="health")
-        _template(
-            "Draft Template", categories=[health], status=FormStatus.draft
-        )
+        _template("Draft Template", categories=[health], status=FormStatus.draft)
         tenant = Tenant.objects.create(subdomain="acme", name="Acme")
         workspace_form = Forms.objects.create(
             name="Workspace Form",
@@ -212,19 +197,13 @@ class RegisterMetaTemplateIdsTestCase(TestCase):
         self.assertEqual(self.register({"template_ids": 5}).status_code, 400)
 
     def test_non_int_member_is_rejected(self):
-        self.assertEqual(
-            self.register({"template_ids": ["x"]}).status_code, 400
-        )
+        self.assertEqual(self.register({"template_ids": ["x"]}).status_code, 400)
 
     def test_boolean_member_is_rejected(self):
-        self.assertEqual(
-            self.register({"template_ids": [True]}).status_code, 400
-        )
+        self.assertEqual(self.register({"template_ids": [True]}).status_code, 400)
 
     def test_non_positive_member_is_rejected(self):
-        self.assertEqual(
-            self.register({"template_ids": [0]}).status_code, 400
-        )
+        self.assertEqual(self.register({"template_ids": [0]}).status_code, 400)
 
 
 @override_settings(USE_TZ=False)
@@ -343,9 +322,7 @@ class ConfigureClonesStarterFormsTestCase(TestCase):
     def test_only_valid_published_templates_are_cloned_as_drafts(self):
         valid = _template("JMP WASH", published_children=1)
         draft = _template("Draft Template", status=FormStatus.draft)
-        user, auth = self.signup(
-            {"template_ids": [valid.id, draft.id, 999999]}
-        )
+        user, auth = self.signup({"template_ids": [valid.id, draft.id, 999999]})
         res = self.configure(auth)
         self.assertEqual(res.status_code, 200)
 
@@ -369,20 +346,14 @@ class ConfigureClonesStarterFormsTestCase(TestCase):
             res = self.configure(auth)
         self.assertEqual(res.status_code, 200)
         self.assertTrue(res.json()["configured"])
-        self.assertTrue(
-            Levels.objects.filter(tenant=user.tenant, level=0).exists()
-        )
+        self.assertTrue(Levels.objects.filter(tenant=user.tenant, level=0).exists())
         # The failed clone left nothing behind.
-        self.assertEqual(
-            Forms.objects.filter(tenant=user.tenant).count(), 0
-        )
+        self.assertEqual(Forms.objects.filter(tenant=user.tenant).count(), 0)
 
     def test_no_template_ids_clones_nothing(self):
         user, auth = self.signup({})
         self.assertEqual(self.configure(auth).status_code, 200)
-        self.assertEqual(
-            Forms.objects.filter(tenant=user.tenant).count(), 0
-        )
+        self.assertEqual(Forms.objects.filter(tenant=user.tenant).count(), 0)
 
     def test_starter_forms_keep_names_and_selection_order(self):
         # Two templates staged reversed, so the clone order is observable.
@@ -401,9 +372,7 @@ class ConfigureClonesStarterFormsTestCase(TestCase):
             ["WASH Household", "Agriculture Baseline"],
         )
         # The monitoring child keeps its real name too.
-        child = Forms.objects.get(
-            tenant=user.tenant, type=FormTypes.monitoring
-        )
+        child = Forms.objects.get(tenant=user.tenant, type=FormTypes.monitoring)
         self.assertEqual(child.name, "Agriculture Baseline Monitoring 0")
 
     def test_configure_seeds_organisation_from_meta_when_omitted(self):

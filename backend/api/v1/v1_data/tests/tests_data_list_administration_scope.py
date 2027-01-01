@@ -28,9 +28,7 @@ class FormDataListAdministrationScopeTest(TestCase, ProfileTestHelperMixin):
 
         self.form = Forms.objects.get(pk=1)
         self.root = Administration.objects.get(level__level=0)
-        level1 = list(
-            Administration.objects.filter(level__level=1).order_by("id")
-        )
+        level1 = list(Administration.objects.filter(level__level=1).order_by("id"))
         self.adm_in = level1[0]
         self.adm_out = level1[1]
 

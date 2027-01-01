@@ -1,17 +1,7 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useRef,
-} from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import "./style.scss";
 import { Row, Col, Card, Button, Space, Select, Form, Checkbox } from "antd";
-import {
-  AdministrationDropdown,
-  Breadcrumbs,
-  DescriptionPanel,
-} from "../../components";
+import { AdministrationDropdown, Breadcrumbs, DescriptionPanel } from "../../components";
 import { api, store, uiText } from "../../lib";
 import { useNotification } from "../../util/hooks";
 
@@ -26,9 +16,7 @@ const DownloadEntitiesData = () => {
   const [isPrefilled, setIsPrefilled] = useState(true);
   const formRef = useRef();
   const { notify } = useNotification();
-  const levels = store.useState((s) =>
-    s.levels?.slice(1, s.levels?.length - 1)
-  );
+  const levels = store.useState((s) => s.levels?.slice(1, s.levels?.length - 1));
   const [selectedAdm] = store.useState((s) => s.administration?.slice(-1));
   const { active: activeLang } = store.useState((s) => s.language);
 
@@ -89,8 +77,7 @@ const DownloadEntitiesData = () => {
       })
       .then((res) => {
         const contentDispositionHeader = res.headers["content-disposition"];
-        const filename = regExpFilename.exec(contentDispositionHeader)?.groups
-          ?.filename;
+        const filename = regExpFilename.exec(contentDispositionHeader)?.groups?.filename;
         if (filename) {
           const url = window.URL.createObjectURL(new Blob([res.data]));
           const link = document.createElement("a");
@@ -151,10 +138,7 @@ const DownloadEntitiesData = () => {
       </div>
       <div className="table-section">
         <div className="table-wrapper">
-          <Card
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <Card style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Space align="center" size={32}>
               <img src="/assets/data-download.svg" />
               <p>{text.EntitiesDownloadPageHint}</p>
@@ -179,16 +163,8 @@ const DownloadEntitiesData = () => {
                 </Form.Item>
               )}
               {isPrefilled && level && (
-                <Form.Item
-                  label={text.administrationLabel}
-                  name="administration"
-                >
-                  {level && (
-                    <AdministrationDropdown
-                      className="administration"
-                      maxLevel={level}
-                    />
-                  )}
+                <Form.Item label={text.administrationLabel} name="administration">
+                  {level && <AdministrationDropdown className="administration" maxLevel={level} />}
                 </Form.Item>
               )}
               <Form.Item

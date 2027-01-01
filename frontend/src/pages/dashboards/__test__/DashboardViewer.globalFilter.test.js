@@ -62,9 +62,7 @@ jest.mock("../../../components/dashboard/DashboardViewFilters", () => {
       <button onClick={() => onChange({ ...value, match: "any" })}>
         match any, nothing filtered
       </button>
-      <button onClick={() => onChange({ ...value, selections: {} })}>
-        clear
-      </button>
+      <button onClick={() => onChange({ ...value, selections: {} })}>clear</button>
     </div>
   );
   MockFilters.displayName = "DashboardViewFilters";
@@ -99,8 +97,7 @@ const BOTH = [
   "option_in:7003:infrastructure_status:operational",
 ];
 
-const gridFilters = () =>
-  JSON.parse(screen.getByTestId("grid").getAttribute("data-filters"));
+const gridFilters = () => JSON.parse(screen.getByTestId("grid").getAttribute("data-filters"));
 
 const renderViewer = async () => {
   dashboardApi.getPublished.mockResolvedValue({ data: PAYLOAD });

@@ -5,10 +5,7 @@ from django.core.management import call_command
 from django.utils import timezone
 from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 from api.v1.v1_profile.models import EntityData
-from utils.upload_entities import (
-    validate_entity_file,
-    validate_entity_data
-)
+from utils.upload_entities import validate_entity_file, validate_entity_data
 from api.v1.v1_jobs.job import handle_entities_bulk_upload
 
 
@@ -28,11 +25,14 @@ class EntityTestBulkUploadCase(TestCase, ProfileTestHelperMixin):
         # validate the entity file
         error_list = validate_entity_file(self.test_file)
         self.assertEqual(
-            error_list, [{
-                "sheet": "Train Station",
-                "row": 1,
-                "message": "Entity of Train Station not found",
-            }],
+            error_list,
+            [
+                {
+                    "sheet": "Train Station",
+                    "row": 1,
+                    "message": "Entity of Train Station not found",
+                }
+            ],
         )
         # validate the entity data
         total_entities_before = EntityData.objects.count()
@@ -66,20 +66,17 @@ class EntityTestBulkUploadCase(TestCase, ProfileTestHelperMixin):
         successful_upload = EntityData.objects.count() - total_entities_before
         self.assertEqual(successful_upload, 2)
         all_entities = EntityData.objects.all()
-        successful_predictions = [{
-            "name": "Cepit Basic School",
-            "administration": "Cepit Baru"
-        }, {
-            "name": "Seturan Basic School",
-            "administration": "Seturan"
-        }]
-        self.assertEqual([
-            {
-                "name": entity.name,
-                "administration": entity.administration.name
-            }
-            for entity in all_entities
-        ], successful_predictions)
+        successful_predictions = [
+            {"name": "Cepit Basic School", "administration": "Cepit Baru"},
+            {"name": "Seturan Basic School", "administration": "Seturan"},
+        ]
+        self.assertEqual(
+            [
+                {"name": entity.name, "administration": entity.administration.name}
+                for entity in all_entities
+            ],
+            successful_predictions,
+        )
 
     def test_bulk_upload_url(self):
         response = self.client.post(
@@ -93,9 +90,5 @@ class EntityTestBulkUploadCase(TestCase, ProfileTestHelperMixin):
         self.assertEqual(list(response.data), ["task_id", "filename"])
         filename = response.data["filename"]
 
-        errors = handle_entities_bulk_upload(
-            filename,
-            self.user.id,
-            timezone.now()
-        )
+        errors = handle_entities_bulk_upload(filename, self.user.id, timezone.now())
         self.assertEqual(errors, None)

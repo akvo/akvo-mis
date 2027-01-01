@@ -47,9 +47,7 @@ def generate_sqlite(model, tenant=None, test: bool = False):
     # columns= keeps the frame's shape when a tenant has no rows yet, so an
     # empty tenant still gets a valid nodes table rather than no file: the
     # device asks for entity_data.sqlite whether or not entities exist.
-    data = pd.DataFrame(
-        list(objects.values(*field_names)), columns=field_names
-    )
+    data = pd.DataFrame(list(objects.values(*field_names)), columns=field_names)
     # Add full_path_name for Administration model
     if model.__name__ == "Administration":
         # Get all Administration objects with their full_path_name property
@@ -66,9 +64,7 @@ def generate_sqlite(model, tenant=None, test: bool = False):
         # arbitrary: a National level can outrank its children (e.g. PK 10
         # above PK 8), which pinned the administration cascade at National.
         level_depths = {lvl.id: lvl.level for lvl in Levels.objects.all()}
-        data["level"] = data["level"].apply(
-            lambda lid: level_depths.get(lid)
-        )
+        data["level"] = data["level"].apply(lambda lid: level_depths.get(lid))
 
     # pd.notna, not `x == x`. The latter is a NaN check and nothing else:
     # it is False for NaN and True for None. pandas types a column of
@@ -78,9 +74,7 @@ def generate_sqlite(model, tenant=None, test: bool = False):
     # is exactly that column, and it aborted generate_sqlite for every
     # workspace after it.
     if "parent" in field_names:
-        data["parent"] = data["parent"].apply(
-            lambda x: int(x) if pd.notna(x) else 0
-        )
+        data["parent"] = data["parent"].apply(lambda x: int(x) if pd.notna(x) else 0)
     elif "administration" in field_names:
         data["parent"] = data["administration"].apply(
             lambda x: int(x) if pd.notna(x) else 0
@@ -98,7 +92,7 @@ def generate_sqlite(model, tenant=None, test: bool = False):
             return file_name
         except sqlite3.OperationalError as err:
             last_err = err
-            time.sleep(0.1 * (2 ** attempt))
+            time.sleep(0.1 * (2**attempt))
     raise last_err
 
 
@@ -137,9 +131,7 @@ def update_sqlite(model, data, tenant=None, id=None):
 
 def administration_csv_add(data: dict):
     test = settings.TEST_ENV
-    filename = "{0}-administration.csv".format(
-        "test" if test else COUNTRY_NAME
-    )
+    filename = "{0}-administration.csv".format("test" if test else COUNTRY_NAME)
     filepath = f"{STORAGE_PATH}/master_data/{filename}"
     if os.path.exists(filepath):
         df = pd.read_csv(filepath)
@@ -182,18 +174,14 @@ def find_index_by_id(df, id):
 
 def administration_csv_update(data: dict):
     test = settings.TEST_ENV
-    filename = "{0}-administration.csv".format(
-        "test" if test else COUNTRY_NAME
-    )
+    filename = "{0}-administration.csv".format("test" if test else COUNTRY_NAME)
     filepath = f"{STORAGE_PATH}/master_data/{filename}"
     if os.path.exists(filepath):
         df = pd.read_csv(filepath)
         index = find_index_by_id(df=df, id=data.pk)
         if index is not None:
             if data.path:
-                parent_ids = list(
-                    filter(lambda path: path, data.path.split("."))
-                )
+                parent_ids = list(filter(lambda path: path, data.path.split(".")))
                 parents = Administration.objects.filter(
                     pk__in=parent_ids, level__id__gt=1
                 ).all()
@@ -216,9 +204,7 @@ def administration_csv_update(data: dict):
 
 def administration_csv_delete(id: int):
     test = settings.TEST_ENV
-    filename = "{0}-administration.csv".format(
-        "test" if test else COUNTRY_NAME
-    )
+    filename = "{0}-administration.csv".format("test" if test else COUNTRY_NAME)
     filepath = f"{STORAGE_PATH}/master_data/{filename}"
     if os.path.exists(filepath):
         df = pd.read_csv(filepath)

@@ -43,12 +43,10 @@ export const ACCESS_LEVELS = {
   [DELETE_ACCESS]: "Delete",
 };
 
-export const ACCESS_LEVELS_LIST = Object.entries(ACCESS_LEVELS).map(
-  ([key, value]) => ({
-    key: parseInt(key, 10),
-    value,
-  })
-);
+export const ACCESS_LEVELS_LIST = Object.entries(ACCESS_LEVELS).map(([key, value]) => ({
+  key: parseInt(key, 10),
+  value,
+}));
 
 export const APPROVAL_STATUS_PENDING = 1;
 export const APPROVAL_STATUS_APPROVED = 2;

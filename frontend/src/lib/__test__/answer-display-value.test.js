@@ -1,7 +1,4 @@
-import {
-  getAnswerDisplayValue,
-  getLastAnswerDisplayValue,
-} from "../form-helpers";
+import { getAnswerDisplayValue, getLastAnswerDisplayValue } from "../form-helpers";
 
 const option = {
   type: "option",
@@ -27,9 +24,7 @@ describe("getAnswerDisplayValue for option questions", () => {
   });
 
   test("multiple option mixes labels and 'other' text", () => {
-    expect(getAnswerDisplayValue(multiple, ["male", "custom"])).toBe(
-      "Male, custom"
-    );
+    expect(getAnswerDisplayValue(multiple, ["male", "custom"])).toBe("Male, custom");
   });
 
   test("last value uses the same rule", () => {

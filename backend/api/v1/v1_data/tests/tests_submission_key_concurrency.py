@@ -13,9 +13,7 @@ from api.v1.v1_profile.tests.mixins import ProfileTestHelperMixin
 
 
 @override_settings(USE_TZ=False, TEST_ENV=True)
-class SubmissionKeyConcurrencyTest(
-    TransactionTestCase, ProfileTestHelperMixin
-):
+class SubmissionKeyConcurrencyTest(TransactionTestCase, ProfileTestHelperMixin):
     """Two retries racing from one device must still store one row.
 
     The application-level lookup in SubmitPendingFormSerializer.create() can
@@ -33,9 +31,7 @@ class SubmissionKeyConcurrencyTest(
         call_command("form_seeder", "--test")
         call_command("default_roles_seeder", "--test", 1)
         self.form = Forms.objects.get(pk=1)
-        self.administration = Administration.objects.filter(
-            parent__isnull=True
-        ).first()
+        self.administration = Administration.objects.filter(parent__isnull=True).first()
         self.user = self.create_user(
             email="concurrency@test.com",
             role_level=self.IS_SUPER_ADMIN,
@@ -82,6 +78,4 @@ class SubmissionKeyConcurrencyTest(
 
         # Neither caller sees an error: the loser adopts the winner's row.
         self.assertEqual([e for e in errors if e is not None], [])
-        self.assertEqual(
-            FormData._base_manager.filter(submission_key=key).count(), 1
-        )
+        self.assertEqual(FormData._base_manager.filter(submission_key=key).count(), 1)

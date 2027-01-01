@@ -15,9 +15,7 @@ const useHasBatches = (formId, enabled) => {
       return () => {};
     }
     let active = true;
-    const urls = ["", "&approved=true"].map(
-      (filter) => `batch/?form=${formId}&page=1${filter}`
-    );
+    const urls = ["", "&approved=true"].map((filter) => `batch/?form=${formId}&page=1${filter}`);
     Promise.all(urls.map((url) => api.get(url)))
       .then((responses) => {
         if (active) {

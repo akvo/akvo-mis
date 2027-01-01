@@ -68,7 +68,7 @@ def _reset_pk_sequences():
             cur.execute(
                 f"SELECT setval("
                 f"pg_get_serial_sequence('{tbl}', 'id'),"
-                f"(SELECT COALESCE(MAX(id), 0) FROM \"{tbl}\") + 1,"
+                f'(SELECT COALESCE(MAX(id), 0) FROM "{tbl}") + 1,'
                 f"false)"
             )
 
@@ -83,9 +83,7 @@ class ImportFormDefinitionUpdateTestCase(TestCase):
         call_command("default_roles_seeder", "--test")
         call_command("form_seeder", "--test")
         _reset_pk_sequences()
-        self.user = SystemUser.objects.filter(
-            email="admin@akvo.org"
-        ).first()
+        self.user = SystemUser.objects.filter(email="admin@akvo.org").first()
         raw = _make_export_payload(form_id=777001)
         norm = normalize_form_definition(raw)
         self.existing_form, _ = import_form_definition(
@@ -93,23 +91,15 @@ class ImportFormDefinitionUpdateTestCase(TestCase):
         )
 
     def test_update_path_returns_updated_action(self):
-        raw = _make_export_payload(
-            form_id=self.existing_form.id, name="Updated Form"
-        )
+        raw = _make_export_payload(form_id=self.existing_form.id, name="Updated Form")
         norm = normalize_form_definition(raw)
-        _, action = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
+        _, action = import_form_definition(norm, self.user, mode="create_or_update")
         self.assertEqual(action, "updated")
 
     def test_update_path_syncs_form_name(self):
-        raw = _make_export_payload(
-            form_id=self.existing_form.id, name="New Name"
-        )
+        raw = _make_export_payload(form_id=self.existing_form.id, name="New Name")
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_or_update")
         self.assertEqual(form.name, "New Name")
         self.assertEqual(form.id, self.existing_form.id)
 
@@ -117,16 +107,12 @@ class ImportFormDefinitionUpdateTestCase(TestCase):
         original_status = self.existing_form.status
         raw = _make_export_payload(form_id=self.existing_form.id)
         norm = normalize_form_definition(raw)
-        form, _ = import_form_definition(
-            norm, self.user, mode="create_or_update"
-        )
+        form, _ = import_form_definition(norm, self.user, mode="create_or_update")
         self.assertEqual(form.status, original_status)
 
     def test_update_path_soft_deletes_absent_question(self):
         raw = _make_export_payload(form_id=self.existing_form.id)
-        raw["question_group"][0]["question"] = [
-            raw["question_group"][0]["question"][0]
-        ]
+        raw["question_group"][0]["question"] = [raw["question_group"][0]["question"][0]]
         norm = normalize_form_definition(raw)
         import_form_definition(norm, self.user, mode="create_or_update")
         deleted_q = Questions.objects_deleted.filter(
@@ -136,13 +122,9 @@ class ImportFormDefinitionUpdateTestCase(TestCase):
         self.assertIsNotNone(deleted_q.deleted_at)
 
     def test_update_path_does_not_duplicate_form(self):
-        count_before = Forms.objects.filter(
-            id=self.existing_form.id
-        ).count()
+        count_before = Forms.objects.filter(id=self.existing_form.id).count()
         raw = _make_export_payload(form_id=self.existing_form.id)
         norm = normalize_form_definition(raw)
         import_form_definition(norm, self.user, mode="create_or_update")
-        count_after = Forms.objects.filter(
-            id=self.existing_form.id
-        ).count()
+        count_after = Forms.objects.filter(id=self.existing_form.id).count()
         self.assertEqual(count_before, count_after)

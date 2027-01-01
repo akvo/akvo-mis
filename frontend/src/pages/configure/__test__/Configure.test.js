@@ -16,10 +16,7 @@ const renderConfigure = () =>
         <Route path="/configure" element={<Configure />} />
         <Route path="/login" element={<div>login reached</div>} />
         <Route path="/control-center" element={<div>dashboard reached</div>} />
-        <Route
-          path="/control-center/master-data/levels"
-          element={<div>levels reached</div>}
-        />
+        <Route path="/control-center/master-data/levels" element={<div>levels reached</div>} />
       </Routes>
     </MemoryRouter>
   );
@@ -118,9 +115,7 @@ describe("Configure", () => {
     expect(await screen.findByText(/You're all set/i)).toBeInTheDocument();
     expect(screen.queryByText(/dashboard reached/i)).toBeNull();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Continue to Level management/i })
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Continue to Level management/i }));
     expect(await screen.findByText(/levels reached/i)).toBeInTheDocument();
   });
 });

@@ -16,10 +16,7 @@ from utils.report_generator import generate_datapoint_report
 def _cell_texts(path):
     doc = Document(path)
     return [
-        cell.text
-        for table in doc.tables
-        for row in table.rows
-        for cell in row.cells
+        cell.text for table in doc.tables for row in table.rows for cell in row.cells
     ]
 
 
@@ -34,8 +31,7 @@ class ReportFormSectionHeaderRenderTestCase(TestCase):
     def _render(self, report_data, form_name, display_names):
         tmp = tempfile.NamedTemporaryFile(suffix=".docx", delete=False)
         tmp.close()
-        self.addCleanup(lambda: os.path.exists(tmp.name)
-                        and os.unlink(tmp.name))
+        self.addCleanup(lambda: os.path.exists(tmp.name) and os.unlink(tmp.name))
         path = generate_datapoint_report(
             report_data,
             file_path=tmp.name,
@@ -46,9 +42,11 @@ class ReportFormSectionHeaderRenderTestCase(TestCase):
 
     def test_monitoring_form_gets_labelled_section_header(self):
         report_data = [
-            {"questions": [
-                {"question": "Display Name", "answers": ["DP-1"]},
-            ]},
+            {
+                "questions": [
+                    {"question": "Display Name", "answers": ["DP-1"]},
+                ]
+            },
             {
                 "name": "Registration Group",
                 "form_name": "Registration Form",
@@ -64,12 +62,9 @@ class ReportFormSectionHeaderRenderTestCase(TestCase):
                 ],
             },
         ]
-        texts = self._render(
-            report_data, "Registration Form", ["DP-1"]
-        )
+        texts = self._render(report_data, "Registration Form", ["DP-1"])
         self.assertTrue(
-            any("Monitoring Form: Water Quality Monitoring" in t
-                for t in texts),
+            any("Monitoring Form: Water Quality Monitoring" in t for t in texts),
             "monitoring form section header must be rendered",
         )
 
@@ -85,9 +80,7 @@ class ReportFormSectionHeaderRenderTestCase(TestCase):
                 ],
             },
         ]
-        texts = self._render(
-            report_data, "Registration Form", ["DP-1"]
-        )
+        texts = self._render(report_data, "Registration Form", ["DP-1"])
         self.assertFalse(
             any("Monitoring Form: Registration Form" in t for t in texts),
             "registration form should not get a redundant section header",
@@ -113,16 +106,11 @@ class ReportFormSectionHeaderRenderTestCase(TestCase):
                 "questions": [{"question": "Turbidity", "answers": ["0.08"]}],
             },
         ]
-        texts = self._render(
-            report_data, "Registration Form", ["DP-1"]
-        )
+        texts = self._render(report_data, "Registration Form", ["DP-1"])
         self.assertTrue(
-            any("Monitoring Form: Water Quality Monitoring" in t
-                for t in texts)
+            any("Monitoring Form: Water Quality Monitoring" in t for t in texts)
         )
-        self.assertTrue(
-            any("Monitoring Form: EPS Monitoring" in t for t in texts)
-        )
+        self.assertTrue(any("Monitoring Form: EPS Monitoring" in t for t in texts))
 
     def test_groups_without_form_name_render_no_header(self):
         # Legacy / datapoint-info groups carry no form_name and must not
@@ -135,12 +123,8 @@ class ReportFormSectionHeaderRenderTestCase(TestCase):
                 ],
             },
         ]
-        texts = self._render(
-            report_data, "Registration Form", ["DP-1"]
-        )
-        self.assertFalse(
-            any(t.startswith("Monitoring Form:") for t in texts)
-        )
+        texts = self._render(report_data, "Registration Form", ["DP-1"])
+        self.assertFalse(any(t.startswith("Monitoring Form:") for t in texts))
 
 
 class ReportFormSectionHeaderTransformTestCase(TransformReportBaseTest):
@@ -167,8 +151,10 @@ class ReportFormSectionHeaderTransformTestCase(TransformReportBaseTest):
             ).first()
             if q:
                 Answers.objects.create(
-                    data=child_fd, question=q,
-                    name="an answer", created_by=self.user,
+                    data=child_fd,
+                    question=q,
+                    name="an answer",
+                    created_by=self.user,
                 )
 
         result = transform_form_data_for_report(
@@ -181,13 +167,12 @@ class ReportFormSectionHeaderTransformTestCase(TransformReportBaseTest):
         self.assertTrue(named_groups, "expected at least one named group")
         for group in named_groups:
             self.assertIn(
-                "form_name", group,
+                "form_name",
+                group,
                 "every named group must carry its owning form name",
             )
 
-        child_groups = [
-            g for g in result if g.get("form_name") == child_form.name
-        ]
+        child_groups = [g for g in result if g.get("form_name") == child_form.name]
         self.assertTrue(
             child_groups,
             "monitoring form groups must be labelled with the child "

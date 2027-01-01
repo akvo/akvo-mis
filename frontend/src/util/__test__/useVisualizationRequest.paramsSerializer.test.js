@@ -48,9 +48,7 @@ test("an array repeats the key, without brackets", async () => {
 
 test("a value with `:`, `,` and `|` survives the round trip", async () => {
   const query = await serializedFor({
-    global_criteria: [
-      "option_in:7003:infrastructure_status:pump:_broken,_leaking|pipe",
-    ],
+    global_criteria: ["option_in:7003:infrastructure_status:pump:_broken,_leaking|pipe"],
   });
   expect(new URLSearchParams(query).getAll("global_criteria")).toEqual([
     "option_in:7003:infrastructure_status:pump:_broken,_leaking|pipe",

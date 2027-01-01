@@ -25,16 +25,11 @@ class MobileFormsApiTest(TestCase, AssignmentTokenTestHelperMixin):
             first_name="test",
             last_name="testing",
         )
-        adm1, adm2 = Administration.objects.filter(
-            level__gt=0
-        ).all()[:2]
+        adm1, adm2 = Administration.objects.filter(level__gt=0).all()[:2]
         self.administration = adm1
         self.administration2 = adm2
         self.form = Forms.objects.get(pk=4)
-        role_name = "{0} {1}".format(
-            self.administration.level.name,
-            "Submitter"
-        )
+        role_name = "{0} {1}".format(self.administration.level.name, "Submitter")
         role = Role.objects.filter(name=role_name).first()
         UserRole.objects.create(
             user=self.user,
@@ -51,17 +46,14 @@ class MobileFormsApiTest(TestCase, AssignmentTokenTestHelperMixin):
         self.administration_children = Administration.objects.filter(
             parent=self.administration
         ).all()
-        self.mobile_assignment.administrations.add(
-            *self.administration_children
-        )
+        self.mobile_assignment.administrations.add(*self.administration_children)
         self.mobile_assignment.forms.add(self.form)
         # Explicitly add monitoring forms (children) to the assignment
         # Since selective monitoring form assignment feature,
         # children are no longer auto-included
         # Filter to published status to match API behavior
         self.form_children = Forms.objects.filter(
-            parent=self.form,
-            status=FormStatus.published
+            parent=self.form, status=FormStatus.published
         )
         self.mobile_assignment.forms.add(*self.form_children)
 

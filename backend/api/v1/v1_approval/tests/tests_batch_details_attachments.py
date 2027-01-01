@@ -1,5 +1,6 @@
 from io import StringIO
 from django.test import TestCase, override_settings
+
 # from unittest import mock
 from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -43,12 +44,12 @@ class BatchAttachmentDetailsTestCase(TestCase, ProfileTestHelperMixin):
         self.pdf1 = SimpleUploadedFile(
             name="test_attachment1.pdf",
             content="This is a test PDF file content".encode(),
-            content_type="application/pdf"
+            content_type="application/pdf",
         )
         self.pdf2 = SimpleUploadedFile(
             name="test_attachment2.pdf",
             content="This is another test PDF file content".encode(),
-            content_type="application/pdf"
+            content_type="application/pdf",
         )
 
         data = {
@@ -84,7 +85,7 @@ class BatchAttachmentDetailsTestCase(TestCase, ProfileTestHelperMixin):
                 "name",
                 "file_path",
                 "created",
-            ]
+            ],
         )
 
         # Verify the first attachment

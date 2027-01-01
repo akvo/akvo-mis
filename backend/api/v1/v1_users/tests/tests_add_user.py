@@ -116,9 +116,7 @@ class AddUserTestCase(TestCase):
                 DataAccessTypes.submit,
             ],
         ).first()
-        adm = (
-            Administration.objects.filter(level__level=2).order_by("?").first()
-        )
+        adm = Administration.objects.filter(level__level=2).order_by("?").first()
         form = Forms.objects.get(pk=1)
         payload = {
             "email": "admin.3@test.com",
@@ -163,18 +161,14 @@ class AddUserTestCase(TestCase):
     def test_add_user_with_multiple_roles(self):
         # Get role for level 2
         second_level = Levels.objects.get(level=1)
-        role_level_2 = Role.objects.filter(
-            administration_level=second_level
-        ).first()
+        role_level_2 = Role.objects.filter(administration_level=second_level).first()
         adm_level_2 = (
             Administration.objects.filter(level__level=1).order_by("?").first()
         )
 
         # Get role for level 3
         third_level = Levels.objects.get(level=2)
-        role_level_3 = Role.objects.filter(
-            administration_level=third_level
-        ).first()
+        role_level_3 = Role.objects.filter(administration_level=third_level).first()
         adm_level_3 = (
             Administration.objects.filter(level__level=2).order_by("?").first()
         )
@@ -289,9 +283,7 @@ class AddUserTestCase(TestCase):
     def test_add_user_with_invalid_role(self):
         # Get a valid role for level 2
         second_level = Levels.objects.get(level=1)
-        role_level_2 = Role.objects.filter(
-            administration_level=second_level
-        ).first()
+        role_level_2 = Role.objects.filter(administration_level=second_level).first()
         adm_level_2 = (
             Administration.objects.filter(level__level=1).order_by("?").first()
         )
@@ -326,16 +318,12 @@ class AddUserTestCase(TestCase):
         self.assertIn("role", data)
         self.assertEqual(data["role"], ["Invalid role ID: 9999"])
         # Ensure no user was created
-        self.assertFalse(
-            SystemUser.objects.filter(email=payload["email"]).exists()
-        )
+        self.assertFalse(SystemUser.objects.filter(email=payload["email"]).exists())
 
     def test_add_user_with_invalid_administration(self):
         # Get a valid role for level 2
         second_level = Levels.objects.get(level=1)
-        role_level_2 = Role.objects.filter(
-            administration_level=second_level
-        ).first()
+        role_level_2 = Role.objects.filter(administration_level=second_level).first()
         adm_level_2 = (
             Administration.objects.filter(level__level=1).order_by("?").first()
         )
@@ -368,9 +356,7 @@ class AddUserTestCase(TestCase):
         self.assertEqual(response.status_code, 400)
         data = response.json()["details"]
         self.assertIn("administration", data)
-        self.assertEqual(
-            data["administration"], ["Invalid administration ID: 9999"]
-        )
+        self.assertEqual(data["administration"], ["Invalid administration ID: 9999"])
 
     def test_add_user_with_empty_payload(self):
         payload = {}
@@ -459,9 +445,7 @@ class AddUserTestCase(TestCase):
         self.assertEqual(data["last_name"], ["This field is required."])
 
 
-@override_settings(
-    BASE_DOMAIN="app.com", WEBDOMAIN="https://app.com", TEST_ENV=True
-)
+@override_settings(BASE_DOMAIN="app.com", WEBDOMAIN="https://app.com", TEST_ENV=True)
 class InviteEmailUrlTestCase(TestCase):
     def setUp(self):
         call_command("administration_seeder", "--test", 1)
@@ -478,9 +462,7 @@ class InviteEmailUrlTestCase(TestCase):
     @mock.patch("api.v1.v1_users.views.send_email")
     def test_invite_email_tenant_url(self, mock_send_email):
         request = mock.Mock()
-        send_email_to_user(
-            type=EmailTypes.user_invite, user=self.user, request=request
-        )
+        send_email_to_user(type=EmailTypes.user_invite, user=self.user, request=request)
 
         mock_send_email.assert_called_once()
         button_url = mock_send_email.call_args.kwargs["context"]["button_url"]

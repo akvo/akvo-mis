@@ -40,9 +40,7 @@ const AddAttribute = () => {
     },
   ];
 
-  const descriptionData = (
-    <p>{id ? text.editAttributeDesc : text.addAttributeDesc}</p>
-  );
+  const descriptionData = <p>{id ? text.editAttributeDesc : text.addAttributeDesc}</p>;
 
   const onFinish = async (values) => {
     try {
@@ -172,17 +170,10 @@ const AddAttribute = () => {
                               <Form.Item name={[name, "name"]} {...restField}>
                                 <Input />
                               </Form.Item>
-                              <Button
-                                icon={<MinusCircleOutlined />}
-                                onClick={() => remove(name)}
-                              />
+                              <Button icon={<MinusCircleOutlined />} onClick={() => remove(name)} />
                             </Space>
                           ))}
-                          <Button
-                            onClick={() => add()}
-                            shape="round"
-                            icon={<PlusCircleFilled />}
-                          >
+                          <Button onClick={() => add()} shape="round" icon={<PlusCircleFilled />}>
                             {text.addOptionButton}
                           </Button>
                         </Space>
@@ -195,12 +186,7 @@ const AddAttribute = () => {
             <Row justify="center" align="middle">
               <Col span={18} offset={6}>
                 <Space direction="horizontal">
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    shape="round"
-                    loading={submitting}
-                  >
+                  <Button type="primary" htmlType="submit" shape="round" loading={submitting}>
                     {text.saveButton}
                   </Button>
                   {initialValues?.id && (

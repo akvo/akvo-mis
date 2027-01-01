@@ -7,6 +7,11 @@ set -eu
 # The image leaves out the dev group (ruff, coverage, ...); add it.
 uv sync --locked --inexact
 
+# Format only: lint runs on changed lines in the quality workflow, so old
+# findings never fail this required job.
+echo "Checking format"
+ruff format --check
+
 echo "Running tests"
 COVERAGE_PROCESS_START=./.coveragerc \
   coverage run --parallel-mode --concurrency=multiprocessing --rcfile=./.coveragerc \

@@ -37,17 +37,27 @@ describe('selectLatestFormVersion', () => {
 
   it('returns the latest parent form with zeroed counts when it has no datapoints', async () => {
     db.raw
-      .prepare('INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)',
+      )
       .run(1, 123, null, '1.0.0', 'Form Test', '{}', 1, 1);
     const [row] = await crudForms.selectLatestFormVersion(db, { user: 1 });
     expect(row.formId).toBe(123);
     expect(row.name).toBe('Form Test');
-    expect(row).toMatchObject({ draft: 0, submitted: 0, synced: 0, registered: 0, subFormCount: 0 });
+    expect(row).toMatchObject({
+      draft: 0,
+      submitted: 0,
+      synced: 0,
+      registered: 0,
+      subFormCount: 0,
+    });
   });
 
   it('skips non-latest versions', async () => {
     db.raw
-      .prepare('INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)',
+      )
       .run(1, 123, null, '1.0.0', 'Old', '{}', 0, 1);
     const result = await crudForms.selectLatestFormVersion(db, { user: 1 });
     expect(result).toEqual([]);
@@ -57,7 +67,9 @@ describe('selectLatestFormVersion', () => {
 describe('selectFormByIdAndVersion', () => {
   beforeEach(() => {
     db.raw
-      .prepare('INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)',
+      )
       .run(1, 123, null, '1.0.0', 'Form Test', '{}', 1, 1);
   });
 
@@ -76,7 +88,9 @@ describe('selectFormByIdAndVersion', () => {
 describe('selectFormById', () => {
   it('returns the form for a valid local id', async () => {
     db.raw
-      .prepare('INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO forms (id, formId, parentId, version, name, json, latest, userId) VALUES (?,?,?,?,?,?,?,?)',
+      )
       .run(1, 123, null, '1.0.0', 'Form 1', '{"question_group":[]}', 1, 1);
     const result = await crudForms.selectFormById(db, { id: 1 });
     expect(result.name).toBe('Form 1');

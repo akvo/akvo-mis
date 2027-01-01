@@ -2,11 +2,7 @@ import React, { useState, useCallback, useEffect, useMemo } from "react";
 import "./style.scss";
 import { Row, Col, Button, Divider, Table, Input, Modal } from "antd";
 import { Link } from "react-router-dom";
-import {
-  LeftCircleOutlined,
-  DownCircleOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
+import { LeftCircleOutlined, DownCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import debounce from "lodash/debounce";
 import { api, store, uiText } from "../../lib";
 import RoleDetail from "./RoleDetail";
@@ -115,10 +111,7 @@ const RolesPage = () => {
         <Row justify="space-between" align="bottom">
           <Col>
             <Breadcrumbs pagePath={pagePath} />
-            <DescriptionPanel
-              description={text.manageRoleText}
-              title={text.manageRoles}
-            />
+            <DescriptionPanel description={text.manageRoleText} title={text.manageRoles} />
           </Col>
         </Row>
       </div>
@@ -146,10 +139,7 @@ const RolesPage = () => {
             </Col>
           </Row>
           <Divider />
-          <div
-            style={{ padding: 0, minHeight: "40vh" }}
-            bodystyle={{ padding: 0 }}
-          >
+          <div style={{ padding: 0, minHeight: "40vh" }} bodystyle={{ padding: 0 }}>
             <Table
               columns={columns}
               dataSource={dataset}
@@ -160,17 +150,12 @@ const RolesPage = () => {
                 current: currentPage,
                 total: totalCount,
                 pageSize: 10,
-                showTotal: (total, range) =>
-                  `Results: ${range[0]} - ${range[1]} of ${total} roles`,
+                showTotal: (total, range) => `Results: ${range[0]} - ${range[1]} of ${total} roles`,
               }}
               rowKey="id"
               expandable={{
                 expandedRowRender: (record) => (
-                  <RoleDetail
-                    record={record}
-                    onDelete={handleOnDelete}
-                    deleting={deleting}
-                  />
+                  <RoleDetail record={record} onDelete={handleOnDelete} deleting={deleting} />
                 ),
                 expandIcon: ({ expanded, onExpand, record }) =>
                   expanded ? (

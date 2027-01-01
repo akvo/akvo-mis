@@ -8,9 +8,7 @@ from api.v1.v1_users.models import Organisation, SystemUser
 from utils.tenant_test_case import TenantIsolationTestCase
 
 
-EXPLODING_BACKEND = (
-    "api.v1.v1_users.tests.tests_email_send_logging.ExplodingBackend"
-)
+EXPLODING_BACKEND = "api.v1.v1_users.tests.tests_email_send_logging.ExplodingBackend"
 
 
 @override_settings(
@@ -80,9 +78,7 @@ class InviteEmailDeliveryTestCase(TenantIsolationTestCase):
         # The invitee's only way in is this link, and it is only valid on
         # the workspace that invited them.
         self.assertTrue(
-            self.invite_link(mail.outbox[0]).startswith(
-                "https://acme.app.com/login/"
-            ),
+            self.invite_link(mail.outbox[0]).startswith("https://acme.app.com/login/"),
             self.invite_link(mail.outbox[0]),
         )
 
@@ -128,14 +124,10 @@ class InviteEmailDeliveryTestCase(TenantIsolationTestCase):
         self.assertEqual(verified.status_code, 200)
         self.assertEqual(verified.json()["name"], "InvitedAtAcme Colleague")
 
-        invited = SystemUser.objects.get(
-            email=self.invitee, tenant=self.a["tenant"]
-        )
+        invited = SystemUser.objects.get(email=self.invitee, tenant=self.a["tenant"])
         self.assertNotEqual(invited.pk, existing.pk)
 
-    @override_settings(
-        MAILERS={"default": {"BACKEND": EXPLODING_BACKEND}}
-    )
+    @override_settings(MAILERS={"default": {"BACKEND": EXPLODING_BACKEND}})
     def test_invite_still_succeeds_but_logs_when_the_email_fails(self):
         with self.assertLogs("utils.email_helper", level="ERROR") as logs:
             response = self.invite(self.a)
