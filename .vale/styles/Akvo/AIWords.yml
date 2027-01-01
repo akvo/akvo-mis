@@ -1,0 +1,81 @@
+# Words and phrases models use far more than people. Seeded from the no-ai-slop
+# ("Words to cut", "Patterns to cut") and humanizer (§2-5, 12-18, 22-23) lists,
+# keeping only fixed wording a regex can match without reading the sentence.
+extends: existence
+message: "'%s' reads as AI filler: state the fact plainly."
+link: https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing
+level: error
+ignorecase: true
+tokens:
+  # Words
+  - bolster(?:s|ed|ing)?
+  - breathtaking
+  - cutting-edge
+  - delv(?:e|es|ed|ing)
+  - elevat(?:e|es|ed|ing)
+  - embark(?:s|ed|ing)?
+  - empower(?:s|ed|ing|ment)?
+  - ever-evolving
+  - foster(?:s|ed|ing)?
+  - game[- ]changer
+  - garner(?:s|ed|ing)?
+  - groundbreaking
+  - interplay
+  - intricac(?:y|ies)
+  - intricate
+  - meticulous(?:ly)?
+  - multifaceted
+  - nestled
+  - paramount
+  - pivotal
+  - realm
+  - renowned
+  - robust(?:ly|ness)?
+  - seamless(?:ly)?
+  - showcas(?:e|es|ed|ing)
+  - streamlin(?:e|es|ed|ing)
+  - supercharg(?:e|es|ed|ing)
+  - tapestry
+  - testament
+  - transformative
+  - vibrant
+  # Phrases
+  - a deep dive
+  - a step in the right direction
+  - as you can see
+  - at its core
+  - at the end of the day
+  - certainly!
+  - diverse array
+  - don't get me wrong
+  - evolving landscape
+  - exciting times ahead
+  - experts (?:agree|argue|believe)
+  - great question
+  - here's the thing
+  - here's what (?:you need to know|nobody tells you)
+  - i hope this helps
+  - in (?:today's|the age of)
+  - in the heart of
+  - indelible mark
+  - it is (?:worth noting|important to note)
+  - it's (?:worth noting|important to note)
+  - let me be clear
+  - let that sink in
+  - let's (?:dive|delve|explore|break (?:this|it) down|be honest)
+  - plays? an? (?:key|vital|crucial|pivotal) role
+  - plot twist
+  - read that again
+  - setting the stage for
+  - the (?:reality|truth) is
+  - the future looks bright
+  - the heart of the matter
+  - the real question is
+  - the uncomfortable truth is
+  - this changes everything
+  - this is huge
+  - (?:up to|as of) my last (?:training|knowledge) (?:update|cutoff)
+  - what if i told you
+  - what (?:most people get wrong|really matters)
+  - without further ado
+  - you're absolutely right

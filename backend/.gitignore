@@ -4,6 +4,7 @@ __pycache__
 /tmp
 .coverage
 .coverage.*
+coverage.xml
 .category.json
 db.dbml
 diagram.png
