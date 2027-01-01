@@ -67,7 +67,8 @@ the display at it.**
 
 Make "available offline" a function of the filesystem, not of the json chain.
 The download already writes to a **deterministic** path
-(`documentDirectory/{images|attachments}/<basename-of-url>`). The display can
+(`documentDirectory/{images|attachments}/<shortHash>-<basename-of-url>`, the
+hash disambiguating datapoints that share a photo basename). The display can
 compute the same path and use the local file when it exists.
 
 - Add one resolver at the single display chokepoint, **`ImageView`** (and

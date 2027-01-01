@@ -54,8 +54,10 @@ download **off**, and (b) **download media on demand** from a dedicated Settings
 - [ ] The automatic-drain gate treats a **missing/undefined** value as ON
       (`settings?.downloadMediaOnSync !== 0`), so pre-migration rows keep downloading (D-1).
 - [ ] `downloadDatapointMedia` gains an **optional** `onProgress(processed, total, stats)`
-      callback (`stats = { downloaded, missing, failed }`); omitting it leaves behaviour
-      byte-identical (D-2). No new runtime dependency (the foreground service reuses the
+      callback (`stats = { downloaded, missing, failed }`) and an **optional**
+      `shouldContinue` predicate checked once per row (false → the drain stops and the result
+      reports `stopped: true`); it returns `{ rows, downloaded, missing, failed, stopped }`.
+      Omitting both leaves behaviour byte-identical (D-2). No new runtime dependency (the foreground service reuses the
       already-installed `react-native-background-actions`, upgraded 3.0.1 → 4.3.0 for Android 14).
 - [ ] Airbnb ESLint + prettier clean; real-SQL crud test for the pending-count; unit tests for
       the gate and the progress callback.
@@ -95,6 +97,9 @@ falsy → wrongly **skip** download for everyone until they open Settings. **Dec
 (`stats = { downloaded, missing, failed }`); the OfflineData screen passes one to drive a
 determinate bar, and the foreground/background callers pass a lighter one that only updates
 the service notification. Avoids a new Pullstate field and keeps the drain usable headless.
+A fourth optional `shouldContinue` predicate (checked once per row) lets a caller cancel an
+in-flight drain: "Download now" passes `() => isWifiAllowed(syncWifiOnly)`, so the drain stops
+the moment the device slips off Wi-Fi (D-3) and the result reports `stopped: true`.
 
 ### D-3: "Download now" respects Sync Wi-Fi
 The manual button is explicit intent, but the user also set a data-saving preference.
@@ -102,7 +107,10 @@ The manual button is explicit intent, but the user also set a data-saving prefer
 with a clear message, reusing the same network check as
 [SyncService.js](../../app/src/components/SyncService.js). The automatic toggle and the Wi-Fi
 gate compose: both must pass for an automatic drain; the manual button bypasses only the
-toggle, not Wi-Fi.
+toggle, not Wi-Fi. The manual drain also re-checks Wi-Fi **per row** via `shouldContinue`
+(D-2), so a download that slips onto cellular mid-run stops rather than finishing on metered
+data. The check is the shared `isWifiAllowed` (`lib/media-gate.js`), reused by the automatic
+gate too.
 
 ### D-4: One dedicated screen, not a scattered toggle
 **Decision** (user, 2026-12-30): a single **Offline data** Settings item hosts both the toggle
@@ -206,7 +214,8 @@ Offline data
 | `app/src/database/migrations/index.js` | export `m16` |
 | `app/src/database/tables.js` | `downloadMediaOnSync: 'TINYINT DEFAULT 1'` |
 | `app/src/store/buildParams.js` | default `downloadMediaOnSync: 1` |
-| `app/src/lib/sync-monitoring.js` | `downloadDatapointMedia(db, user, onProgress?)` + `countMedia(db, user)` → `{ pending, missing }` |
+| `app/src/lib/sync-monitoring.js` | `downloadDatapointMedia(db, user, onProgress?, shouldContinue?)` + `countMedia(db, user)` → `{ pending, missing }` |
+| `app/src/lib/media-gate.js` | `isWifiAllowed(syncWifiOnly)` shared by the auto gate and the manual drain's `shouldContinue` |
 | `app/src/lib/foreground-download.js` | **new** — `runMonitoringDownload` runs Stage A + Stage B in an Android foreground service (D-6), inline fallback |
 | `app/src/components/SyncService.js` | `onSyncMonitoring` calls `runMonitoringDownload` |
 | `app/src/lib/background-task.js` | every-tick drain runs Stage A + Stage B, media gated on `downloadMediaOnSync !== 0`; force-registers the datapoint task |
