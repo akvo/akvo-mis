@@ -10,6 +10,29 @@ import useTheme from '../../lib/theme';
 import { crudConfig } from '../../database/crud';
 import { langConfig } from './config';
 
+const LanguageRow = ({ option, checked, onSelect, theme }) => (
+  <TouchableOpacity
+    style={styles.row}
+    onPress={onSelect}
+    testID={`language-option-${option.value}`}
+    accessibilityRole="radio"
+    accessibilityState={{ checked }}
+  >
+    <Text style={[styles.label, { color: theme.text.primary }]}>{option.label}</Text>
+    <View
+      style={[
+        styles.checkbox,
+        checked
+          ? { backgroundColor: theme.buttonPrimary.bg, borderColor: theme.buttonPrimary.bg }
+          : { borderColor: theme.icon.secondary },
+      ]}
+    >
+      {checked && <Icon name="checkmark" size={16} color={theme.buttonPrimary.text} />}
+    </View>
+    <View style={[styles.divider, { backgroundColor: theme.border.divider }]} />
+  </TouchableOpacity>
+);
+
 // Figma F4 · Language (APP-487 D-4). Picking a language switches both the interface
 // (UIState) and the question text of translated forms (FormState, A13).
 const Language = () => {
@@ -36,35 +59,15 @@ const Language = () => {
     <BaseLayout title={trans.langTitle} rightComponent={false}>
       <BaseLayout.Content>
         <ScrollView>
-          {langConfig.options.map((option) => {
-            const checked = option.value === activeLang;
-            return (
-              <TouchableOpacity
-                key={option.value}
-                style={styles.row}
-                onPress={() => handleSelect(option.value)}
-                testID={`language-option-${option.value}`}
-                accessibilityRole="radio"
-                accessibilityState={{ checked }}
-              >
-                <Text style={[styles.label, { color: theme.text.primary }]}>{option.label}</Text>
-                <View
-                  style={[
-                    styles.checkbox,
-                    checked
-                      ? {
-                          backgroundColor: theme.buttonPrimary.bg,
-                          borderColor: theme.buttonPrimary.bg,
-                        }
-                      : { borderColor: theme.icon.secondary },
-                  ]}
-                >
-                  {checked && <Icon name="checkmark" size={16} color={theme.buttonPrimary.text} />}
-                </View>
-                <View style={[styles.divider, { backgroundColor: theme.border.divider }]} />
-              </TouchableOpacity>
-            );
-          })}
+          {langConfig.options.map((option) => (
+            <LanguageRow
+              key={option.value}
+              option={option}
+              checked={option.value === activeLang}
+              onSelect={() => handleSelect(option.value)}
+              theme={theme}
+            />
+          ))}
           <View style={styles.note}>
             <MessageNote lines={[trans.languageNote]} testID="settings-note" />
           </View>

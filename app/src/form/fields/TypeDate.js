@@ -8,6 +8,27 @@ import { FieldLabel } from '../support';
 import getStyles from '../styles';
 import useTheme from '../../lib/theme';
 
+const getDate = (v) => (typeof v === 'string' ? moment(v, 'YYYY-MM-DD').toDate() : v || new Date());
+
+const dateFieldStyle = (styles, hasError) => ({
+  ...styles.inputFieldContainer,
+  ...(hasError ? styles.inputFieldError : {}),
+});
+
+const DatePopover = ({ show, value, onPick }) => {
+  if (!show) {
+    return null;
+  }
+  return (
+    <DateTimePicker
+      testID="date-time-picker"
+      value={value}
+      mode="date"
+      onChange={({ nativeEvent: val }) => onPick(new Date(val.timestamp))}
+    />
+  );
+};
+
 const TypeDate = ({
   onChange,
   value,
@@ -24,31 +45,18 @@ const TypeDate = ({
   const theme = useTheme();
   const styles = getStyles(theme);
   const [showDatepicker, setShowDatePicker] = useState(false);
-
-  const getDate = (v) =>
-    typeof v === 'string' ? moment(v, 'YYYY-MM-DD').toDate() : v || new Date();
-
   const datePickerValue = getDate(value);
   const requiredValue = required ? requiredSign : null;
   const dateValue = value ? moment(value).format('YYYY-MM-DD') : value;
-
-  const handleFocus = () => {
-    if (onFocus) {
-      onFocus();
-    }
-  };
 
   return (
     <View>
       <FieldLabel keyform={keyform} name={label} tooltip={tooltip} requiredSign={requiredValue} />
       <Input
-        inputContainerStyle={{
-          ...styles.inputFieldContainer,
-          ...(hasError ? styles.inputFieldError : {}),
-        }}
+        inputContainerStyle={dateFieldStyle(styles, hasError)}
         inputStyle={{ color: theme.input.textInput }}
         onPressIn={() => setShowDatePicker(true)}
-        onFocus={handleFocus}
+        onFocus={() => onFocus?.()}
         showSoftInputOnFocus={false}
         testID="type-date"
         value={dateValue}
@@ -57,19 +65,16 @@ const TypeDate = ({
         renderErrorMessage={false}
         rightIcon={<Icon name="calendar-outline" size={20} color={theme.icon.secondary} />}
       />
-      {showDatepicker && (
-        <DateTimePicker
-          testID="date-time-picker"
-          value={datePickerValue}
-          mode="date"
-          onChange={({ nativeEvent: val }) => {
-            setShowDatePicker(false);
-            if (onChange) {
-              onChange(id, new Date(val.timestamp));
-            }
-          }}
-        />
-      )}
+      <DatePopover
+        show={showDatepicker}
+        value={datePickerValue}
+        onPick={(picked) => {
+          setShowDatePicker(false);
+          if (onChange) {
+            onChange(id, picked);
+          }
+        }}
+      />
     </View>
   );
 };

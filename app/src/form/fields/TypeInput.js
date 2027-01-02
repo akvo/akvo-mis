@@ -46,6 +46,12 @@ export const addSuffix = (addonAfter, theme) => {
   };
 };
 
+const inputFieldStyle = (styles, { metaUUID, disabled, hasError }) => ({
+  ...styles.inputFieldContainer,
+  ...(metaUUID || disabled ? styles.inputFieldDisabled : {}),
+  ...(hasError ? styles.inputFieldError : {}),
+});
+
 const TypeInput = ({
   onChange,
   value,
@@ -65,11 +71,7 @@ const TypeInput = ({
   const theme = useTheme();
   const styles = getStyles(theme);
   const requiredValue = required ? requiredSign : null;
-  const inputContainerStyle = {
-    ...styles.inputFieldContainer,
-    ...(metaUUID || disabled ? styles.inputFieldDisabled : {}),
-    ...(hasError ? styles.inputFieldError : {}),
-  };
+  const inputContainerStyle = inputFieldStyle(styles, { metaUUID, disabled, hasError });
 
   const handleFocus = () => {
     if (onFocus) {

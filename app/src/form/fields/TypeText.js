@@ -5,6 +5,12 @@ import { FieldLabel } from '../support';
 import getStyles from '../styles';
 import useTheme from '../../lib/theme';
 
+const textAreaStyle = (styles, { metaUUID, disabled, hasError }) => ({
+  ...styles.textAreaContainer,
+  ...(metaUUID || disabled ? styles.inputFieldDisabled : {}),
+  ...(hasError ? styles.inputFieldError : {}),
+});
+
 const TypeText = ({
   onChange,
   value,
@@ -22,11 +28,7 @@ const TypeText = ({
   const theme = useTheme();
   const styles = getStyles(theme);
   const requiredValue = required ? requiredSign : null;
-  const inputContainerStyle = {
-    ...styles.textAreaContainer,
-    ...(metaUUID || disabled ? styles.inputFieldDisabled : {}),
-    ...(hasError ? styles.inputFieldError : {}),
-  };
+  const inputContainerStyle = textAreaStyle(styles, { metaUUID, disabled, hasError });
 
   const handleFocus = () => {
     if (onFocus) {

@@ -3,6 +3,23 @@ import { View, Modal, TouchableOpacity, StyleSheet, Pressable } from 'react-nati
 import { Text } from '@rneui/themed';
 import useTheme from '../lib/theme';
 
+const DialogAction = ({ action, theme }) => {
+  const isPrimary = action.type === 'primary';
+  const isDanger = action.type === 'danger';
+  const solidBg = isDanger ? theme.status.error : theme.buttonPrimary.bg;
+  const buttonBg = isPrimary || isDanger ? solidBg : theme.buttonSecondary.bg;
+  const buttonText = isPrimary || isDanger ? theme.buttonPrimary.text : theme.buttonSecondary.text;
+  return (
+    <TouchableOpacity
+      style={[styles.button, { backgroundColor: buttonBg, flex: 1 }]}
+      onPress={action.onPress}
+      testID={action.testID}
+    >
+      <Text style={[styles.buttonText, { color: buttonText }]}>{action.label}</Text>
+    </TouchableOpacity>
+  );
+};
+
 const ConfirmDialog = ({
   visible = false,
   title,
@@ -36,24 +53,9 @@ const ConfirmDialog = ({
           {children}
           {actions.length > 0 && (
             <View style={styles.buttonRow}>
-              {actions.map((action) => {
-                const isPrimary = action.type === 'primary';
-                const isDanger = action.type === 'danger';
-                const solidBg = isDanger ? theme.status.error : theme.buttonPrimary.bg;
-                const buttonBg = isPrimary || isDanger ? solidBg : theme.buttonSecondary.bg;
-                const buttonText =
-                  isPrimary || isDanger ? theme.buttonPrimary.text : theme.buttonSecondary.text;
-                return (
-                  <TouchableOpacity
-                    key={action.label}
-                    style={[styles.button, { backgroundColor: buttonBg, flex: 1 }]}
-                    onPress={action.onPress}
-                    testID={action.testID}
-                  >
-                    <Text style={[styles.buttonText, { color: buttonText }]}>{action.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
+              {actions.map((action) => (
+                <DialogAction key={action.label} action={action} theme={theme} />
+              ))}
             </View>
           )}
         </Pressable>
