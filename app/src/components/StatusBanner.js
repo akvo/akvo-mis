@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
-import { UIState, DatapointSyncState } from '../store';
+import { UIState, UserState, DatapointSyncState } from '../store';
 import { i18n } from '../lib';
 import useTheme from '../lib/theme';
 import { SYNC_STATUS } from '../lib/constants';
@@ -30,12 +30,15 @@ const SYNC_FALLBACK_TEXT_KEY = {
  * 2. low storage — a condition, and the only message here that predicts data loss
  * 3. sync failed / refused — sticky, so neither must mask (2). Low storage still
  *    outranks a refusal: the refused answers are safe as a draft, storage loss is not.
- * 4. offline — normal in the field, so it sits below (2) as well
+ * 4. Wi-Fi blocked — online, but sync is held for Wi-Fi-only. A standing hint, so it
+ *    sits below the events and the alarms above but explains why nothing is syncing.
+ * 5. offline — normal in the field, so it sits lowest
  */
 export const resolveBanner = ({
   syncType: rawSyncType,
   isOnline,
   lowStorage,
+  wifiBlocked,
   statusText,
   theme,
   trans,
@@ -60,6 +63,13 @@ export const resolveBanner = ({
   if (syncType === SYNC_STATUS.failed || syncType === SYNC_STATUS.rejected) {
     return { bg: theme.status.error, color: theme.banner.onError, text: syncText };
   }
+  if (wifiBlocked) {
+    return {
+      bg: theme.text.tertiary,
+      color: theme.banner.onMuted,
+      text: trans.wifiBlockedSyncText,
+    };
+  }
   if (!isOnline) {
     return { bg: theme.text.tertiary, color: theme.banner.onMuted, text: trans.offlineText };
   }
@@ -71,6 +81,9 @@ const StatusBanner = () => {
   const activeLang = UIState.useState((s) => s.lang);
   const statusBar = UIState.useState((s) => s.statusBar);
   const lowStorage = UIState.useState((s) => s.lowStorage);
+  const networkType = UIState.useState((s) => s.networkType);
+  const syncWifiOnly = UserState.useState((s) => s.syncWifiOnly);
+  const wifiBlocked = !!syncWifiOnly && isOnline && !!networkType && networkType !== 'WIFI';
   const syncProgress = DatapointSyncState.useState((s) => s.progress);
   const syncInProgress = DatapointSyncState.useState((s) => s.inProgress);
   const theme = useTheme();
@@ -123,6 +136,7 @@ const StatusBanner = () => {
     syncType: statusBar?.type,
     isOnline,
     lowStorage,
+    wifiBlocked,
     statusText,
     theme,
     trans,

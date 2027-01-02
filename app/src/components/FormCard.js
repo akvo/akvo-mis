@@ -153,19 +153,23 @@ const FormCard = ({
             accessibilityRole="button"
           >
             <Text style={[styles.expandText, { color: theme.text.secondary }]}>{subFormLabel}</Text>
-            <View style={styles.chipsRow}>
-              {subChips.map((c) => (
-                <View
-                  key={c.key}
-                  style={[styles.chip, { backgroundColor: c.token.bg }]}
-                  testID={`subsum-${c.key}`}
-                >
-                  <Text style={[styles.chipText, { color: c.token.fg }]} numberOfLines={1}>
-                    {`${c.value} ${c.label}`}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            {/* Collapsed-only: once expanded, each sub-form card shows its own counts,
+                so the aggregate badge here is redundant (and misread as a per-row total). */}
+            {!expanded && (
+              <View style={styles.chipsRow}>
+                {subChips.map((c) => (
+                  <View
+                    key={c.key}
+                    style={[styles.chip, { backgroundColor: c.token.bg }]}
+                    testID={`subsum-${c.key}`}
+                  >
+                    <Text style={[styles.chipText, { color: c.token.fg }]} numberOfLines={1}>
+                      {`${c.value} ${c.label}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
             <Icon
               name={expanded ? 'chevron-up' : 'chevron-down'}
               size={18}

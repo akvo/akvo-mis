@@ -68,6 +68,12 @@ const Settings = ({ navigation }) => {
               testID="settings-language"
             />
             <SettingRow
+              icon="cloud-download-outline"
+              label={trans.offlineDataTitle}
+              onPress={() => navigation.navigate('OfflineData')}
+              testID="settings-offline-data"
+            />
+            <SettingRow
               icon="contrast-outline"
               label={trans.appearance}
               description={trans[darkModeLabels[darkModePreference]]}

@@ -1,4 +1,5 @@
 import sql from '../sql';
+import monitoringMethods from './crud-datapoints-monitoring';
 
 // Status → WHERE clause for family (registration + its monitoring forms) datapoint queries
 // (APP-586). Pending requires locallyCreated = 1 (the user's own unsynced work); Synced counts
@@ -38,6 +39,7 @@ const selectDataPointById = async (db, { id }) => {
 };
 
 const dataPointsQuery = () => ({
+  ...monitoringMethods,
   selectDataPointById,
   selectDataPointsByFormAndSubmitted: async (db, { form, submitted, user, uuid }) => {
     const uuidVal = uuid ? { uuid } : {};
@@ -99,6 +101,7 @@ const dataPointsQuery = () => ({
       locallyCreated,
       submissionKey,
       sendToWeb,
+      dataId,
     },
   ) => {
     try {
@@ -115,6 +118,7 @@ const dataPointsQuery = () => ({
       const submissionKeyVal = submissionKey ? { submissionKey } : {};
       // Truthy-only, so an edit can never silently unset the flag.
       const sendToWebVal = sendToWeb ? { sendToWeb: 1 } : {};
+      const dataIdVal = dataId ? { dataId } : {};
 
       const dataToInsert = {
         form,
@@ -135,6 +139,7 @@ const dataPointsQuery = () => ({
         ...locallyCreatedVal,
         ...submissionKeyVal,
         ...sendToWebVal,
+        ...dataIdVal,
       };
 
       const res = await sql.insertRow(db, 'datapoints', dataToInsert);
@@ -200,17 +205,20 @@ const dataPointsQuery = () => ({
    * already-serialised json. locallyCreated is an immutable origin flag and is
    * deliberately NOT touched: a device-created row stays locallyCreated = 1
    * after syncing, so "device data that reached the server" remains queryable.
+   *
+   * `serverId` (the FormData.id POST /sync returns) is stamped into dataId when
+   * given, so a device's own monitoring round can be reconciled with the copy
+   * it later downloads instead of duplicating (APP-631 OQ-5). Written only when
+   * present, so a row that already has a dataId is never cleared.
    */
-  markSynced: async (db, id) => {
-    const res = await sql.updateRow(
-      db,
-      'datapoints',
-      { id },
-      {
-        syncedAt: new Date().toISOString(),
-      },
-    );
-    return res;
+  markSynced: async (db, id, serverId = null) => {
+    // Stamping the server id needs the concurrent-pull reconciliation in the
+    // monitoring module (drop a raced-in downloaded twin so the unique (user,
+    // dataId) index does not make the accepted upload retry) — APP-631 / #649.
+    if (serverId) {
+      return monitoringMethods.stampServerId(db, id, serverId);
+    }
+    return sql.updateRow(db, 'datapoints', { id }, { syncedAt: new Date().toISOString() });
   },
   saveAsPending: async (db, id) => {
     const res = await sql.updateRow(
@@ -235,6 +243,29 @@ const dataPointsQuery = () => ({
       { json: JSON.stringify(json).replace(/'/g, "''") },
     );
     return res;
+  },
+  /**
+   * Merge a few keys into a row's json, re-reading the current value first so a
+   * concurrent write to the row's OTHER keys is preserved. Used by the media
+   * drain to write back only the keys it rewrote (local file:// paths / missing
+   * markers), rather than a stale whole-answers snapshot that could revert newer
+   * answers pulled by a monitoring sync running at the same time.
+   */
+  mergeAnswers: async (db, id, updates) => {
+    if (!updates || !Object.keys(updates).length) {
+      return false;
+    }
+    const row = await sql.getFirstRow(db, 'datapoints', { id });
+    // parseAnswers, not a bare JSON.parse: it handles NULL and a corrupt string
+    // (returns null) instead of throwing mid-merge and losing the update (#10).
+    const current = parseAnswers(row?.json) || {};
+    const merged = { ...current, ...updates };
+    return sql.updateRow(
+      db,
+      'datapoints',
+      { id },
+      { json: JSON.stringify(merged).replace(/'/g, "''") },
+    );
   },
   /**
    * Answers for a handful of datapoints, by local row id.
@@ -349,10 +380,15 @@ const dataPointsQuery = () => ({
    * surviving row shows a broken preview.
    */
   countJsonReferences: async (db, uri, excludeId) => {
+    // Escape LIKE wildcards in the uri before embedding it: media filenames
+    // routinely contain `_` (e.g. file_1749...jpg), and an unescaped `_` matches
+    // any character, so a distinct file could be counted as a reference and its
+    // local copy then wrongly kept. `\` is the ESCAPE char below.
+    const escaped = uri.replace(/[\\%_]/g, '\\$&');
     const res = await sql.safeGetFirstRow(
       db,
-      'SELECT COUNT(*) AS total FROM datapoints WHERE id != ? AND json LIKE ?',
-      [excludeId, `%${uri}%`],
+      "SELECT COUNT(*) AS total FROM datapoints WHERE id != ? AND json LIKE ? ESCAPE '\\'",
+      [excludeId, `%${escaped}%`],
       'countJsonReferences',
     );
     return res?.total || 0;

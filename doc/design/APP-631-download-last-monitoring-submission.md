@@ -33,6 +33,28 @@
 
 ---
 
+## 0.1 As-built reconciliation — 2026-12-30 (AUTHORITATIVE for shipped behaviour)
+
+> Records where the shipped code (Tasks 1–2) refines §0's plan. Task 3 (benchmarks) is still pending. Where this section and a decision below disagree, this section describes what actually runs.
+
+**Endpoint (as implemented)**: `GET /api/v1/device/monitoring-datapoint-list/{form_id}?last_id=<id>&page_size=100` — full set, **keyset-paginated**, answers inline, media answers carry the server URL (matches §6 / D-11). The `/last-monitoring/` contract in §4 was never built.
+
+> **Pagination is keyset, not page/offset** (`utils.custom_pagination.KeysetPagination`, `backend/api/v1/v1_mobile/views.py` `get_monitoring_datapoint_download_list`): the queryset is ordered by `-id` and walked with `?last_id=`; each response is `{ total, next, data }` where `next` is the id to pass as the following `last_id` (`null` on the last page). "No cursor" elsewhere in this doc means **no cross-sync delta cursor** — the monitoring path never shares or advances `last_synced_at` (D-15/OQ-6). The `last_id` keyset is an *in-pull* cursor, deliberately chosen over `?page=N`/offset so a round deleted between two page requests cannot shift the window and make the mark-and-sweep (D-15) drop a sibling it never saw. The mobile pager (`fetchMonitoringDatapointsPageByPage`) advances only by `next` and stops when it is `null`; a non-null `next` with an empty/ non-decreasing page is treated as a broken pull and throws, so the sweep never runs on an incomplete seen-set.
+
+**Mobile modules**:
+- `app/src/lib/sync-monitoring.js` — `syncMonitoringDatapoints` (Stage A, per-form full pull + mark-and-sweep), `downloadDatapointMedia` (Stage B, returns `{ rows, downloaded, missing, failed, stopped }`; an optional `shouldContinue` predicate cooperatively cancels the drain per row — used by the manual "Download now" to stop if the device leaves Wi-Fi), `fetchMonitoringDatapointsPageByPage` (async-recursive pager, depth 1).
+- `app/src/lib/media-path.js` (new) — `isRemoteMedia` / `localSubDir` / `localUriFor` / `resolveLocalMedia`. The downloader and the display compute a media file's local path with the **same** rules, so "is this photo available offline" is a single fact: the file on disk.
+- crud (`crud-datapoints.js`): `upsertMonitoringByDataId`, `sweepMonitoringByForm`, `countRemoteMediaRows` / `eachRemoteMediaRow` (keyset-batched over the module-level `REMOTE_MEDIA_WHERE`, narrowed to `/images/` and `/attachments/`), `countJsonReferences`, `updateJson`; `parseAnswers` is a standalone export reused by the sync (not a method on `crudDataPoints` — calling it as one threw and silently aborted the drain; fixed).
+
+**Stage B delivery — reverses D-12/OQ-3's "foreground is the guarantee"**: the **background task is the guarantee**, the foreground is best-effort.
+- Foreground (`SyncService`): Stage B is **fire-and-forget**, non-blocking, guarded by `mediaDownloadRef` against overlap. The media tail can run minutes on a large set, and the display resolves a downloaded file on its own, so blocking the sync on it only pins the UI.
+- Background (`background-task.js`): `downloadDatapointMedia` drains on **every** OS tick in a `finally`, independent of the registration-sync job (which returns early in steady state, so photos never got a background drain before). Resumable + idempotent (skip-if-exists), so each ~15-min tick makes progress across restarts and offline gaps.
+- Display: `ImageView` / `AttachmentView` call `resolveLocalMedia`, swapping an http answer to its downloaded file at render time. Offline viewing therefore does **not** depend on the answer json being rewritten — the Stage B `updateJson` rewrite is an optimisation; the on-disk file is the source of truth.
+
+**Sync button**: a new `DatapointSyncState.syncing` flag (owned by `runSyncSequence`, start → `finally`) disables the Home sync button across the WHOLE sequence (registration + monitoring pull + photo download), fixing the stuck/concurrent-tap state that per-phase `inProgress` allowed.
+
+---
+
 ## 1. Context & Problem Statement
 
 ```
@@ -105,9 +127,10 @@ Goal (revised 2026-12-28 — full naked sync):
 - [ ] Answers serialized with the existing `Answer.to_key` scheme (all question types; media = server URL), delivered **inline in the paginated list** (C7/D-11). `save_to_file` is untouched (still skips children); no new `{id}.json`.
 - [ ] Stored on device as a downloaded row (`submitted=1`, `locallyCreated=0`, `syncedAt = last_updated`, `form` = local FK, `user`, `json` = answers), **deduped per round by a new `dataId` (server FormData.id) column** — NOT by `uuid+form` (rounds share both) and NOT by reusing the server id as the local PK (id-space collision, deliberate in the codebase). See **OQ-5 (resolved)**.
 - [ ] Per monitoring form, after pulling all pages, **mark-and-sweep**: delete downloaded (`locallyCreated=0`) monitoring rows for that form whose `dataId` is absent from the server set, so deletions propagate (C4/D-15).
-- [ ] Photos/attachments downloaded to local storage via a resumable queue (Stage B, D-12): `FileSystem.downloadAsync` + skip-if-exists, `documentDirectory/images`·`/attachments`, `DOWNLOAD_CONCURRENCY` chunking, WiFi-only; answer rewritten to the local path; decoupled so it never blocks answer data.
+  - **Intentional exception (D-15a):** the sweep is scoped to `locallyCreated=0` only, so a device's **own** submitted rounds (`locallyCreated=1`, even after `markSynced` stamps their `dataId`) are **never** swept. If the server later deletes one of those rounds, the device keeps its local copy indefinitely. This is deliberate: a collector's own submission is their work, and silently deleting it on the next sweep (e.g. after a transient server-side removal or an approval bounce) would lose data the device is the only remaining holder of. The trade-off is a rare stale own-round; acceptable versus data loss.
+- [ ] Photos/attachments downloaded to local storage via a resumable queue (Stage B, D-12): `FileSystem.downloadAsync` + skip-if-exists, `documentDirectory/images`·`/attachments`, `DOWNLOAD_CONCURRENCY` chunking, WiFi-only; decoupled so it never blocks answer data. The answer is **not** rewritten to the local path — the **file on disk is the single source of truth** (`resolveLocalMedia` maps the http answer to it at render time), because a later Stage-A/registration re-pull overwrites the row with the server's http answers anyway; a rewrite would be clobbered every sync and re-queue every photo. Only a permanent server 404/410 is recorded, as a `missing://` marker, so it drops out of "pending" and is never retried (D-12a).
 - [ ] Per-form, resumable progress via the registration sync queue + `DatapointSyncState.syncingFormId` + `formProgress[formId]`.
-- [ ] Honors the WiFi-only / network-constraint gate; failures → Sentry, never block registration sync or geometry readiness.
+- [ ] Honors the WiFi-only / network-constraint gate; failures → Sentry, never block registration sync or geometry readiness. *(As-built: the gate covered media (Stage B) only — Stage A answer data still pulled on cellular. [APP-649 whole-sync gate](APP-649-wifi-only-sync-scope-and-feedback.md) now gates Stage A too.)*
 - [ ] Monitoring downloads never write the GEO-006 geometry index / overlap or bump geometry counters — registration-only (C5/D-17).
 - [ ] ~~No SQLite schema change~~ → **a `datapoints.dataId` column is needed** for per-round dedup and mark-and-sweep (OQ-5). No backend *model* change for the read path (answers are inline; `save_to_file` untouched).
 - [ ] On **upload**, capture the server id from `POST /sync` (`res.data.id`) into the local row's `dataId`, so a device's own synced round matches its downloaded copy and is not duplicated (OQ-5).
@@ -338,6 +361,7 @@ APP-631's goal is the in-form hint, not a history view, so these rows are read o
    - Refresh storage-warning after a drain.
 
 **Background + foreground (in v1 scope, 2026-12-28)**: the queue is drained **both** in the foreground sync **and** by a **background drainer** (`expo-background-fetch`, reusing `syncDatapointsBackground`'s registration). The foreground drain is the **guarantee**; the background drain is **best-effort top-up** (Android throttles/kills background fetch — ≥~15 min, no guarantee), so the design never *depends* on it completing. Because the queue is persistent + idempotent (skip-if-exists), both drainers are safe to run against the same queue.
+> **As-built (2026-12-30) — reversed, see §0.1**: shipped the opposite split. The foreground drain is fire-and-forget (the media tail is too long to block the UI), and the **background tick is the guarantee**, draining on every tick. Offline display no longer depends on the drain at all — `resolveLocalMedia` swaps to the on-disk file at render time.
 **Impact**: new photo-queue table/state + a drainer callable from both `SyncService` (foreground) and the background task; `DOWNLOAD_CONCURRENCY` constant; detail view already handles local media paths (reuse). Watch device storage on large syncs.
 
 ### D-13: Benchmark-gated rollout
@@ -422,7 +446,7 @@ Notes: real-SQL crud tests use the better-sqlite3 in-memory harness; jest runs i
 ## 10. Open Questions
 - [x] **OQ-1 — RESOLVED (2026-12-08)**: `Forms.id` **is** the stable identity across versions. Publishing keeps the same `Forms` row and snapshots into `FormPublishedVersion` (`functions.py` `store_version_snapshot` / `create_published_version`). `(uuid, form_id)` grouping spans rounds correctly; D-8 unchanged.
 - [x] **OQ-2 — RESOLVED (2026-12-08)**: `assignment.forms` is a plain M2M of **explicitly assigned** forms and **does** include monitoring (child) forms when assigned; the serializer enforces the parent registration is assigned too. `filter(parent__isnull=False)` is exactly right — no `Forms.children` derivation.
-- [x] **OQ-3 — RESOLVED (2026-12-08; amended 2026-12-28)**: the monitoring **answer-data** download runs **foreground only** (only `SyncService`; the answer-data path in `syncDatapointsBackground` is untouched). The **photo-download queue** (D-12) is drained in **both** foreground and a background drainer in v1 scope — foreground is the guarantee, background is best-effort top-up. Both are safe on the same idempotent queue.
+- [x] **OQ-3 — RESOLVED (2026-12-08; amended 2026-12-28)**: the monitoring **answer-data** download runs **foreground only** (only `SyncService`; the answer-data path in `syncDatapointsBackground` is untouched). The **photo-download queue** (D-12) is drained in **both** foreground and a background drainer in v1 scope — foreground is the guarantee, background is best-effort top-up. Both are safe on the same idempotent queue. *(As-built 2026-12-30: this split was reversed — foreground is fire-and-forget, the background tick is the guarantee. See §0.1.)*
 - [x] **OQ-4 — RESOLVED (2026-12-08) by D-10**: the per-form endpoint removes the payload-ceiling concern by construction — each request is scoped to one monitoring form and paginated, so no giant cross-form response. No `answers=false` probe needed. The device's assigned monitoring forms come from the `/auth` `formsUrl` (`parentId != null`) and are also stored locally (`crud-forms`, `parentId IS NOT NULL`).
 
 - [x] **OQ-5 — RESOLVED (2026-12-28): add a `datapoints.dataId` (server FormData.id) column.** The existing `downloadDatapointsJson` keys a downloaded datapoint by **`uuid` + `form`** and **deliberately lets SQLite assign the local `id`** ([sync-datapoints.js:243-245](../../app/src/lib/sync-datapoints.js#L243-L245): reusing the backend id as the local PK would overwrite an unrelated local row). For full monitoring sync that fails two ways: (1) `uuid + form` is shared by every round of a plot, so update-by-uuid would collapse all rounds into one row; (2) on upload `markSynced` discards `res.data.id` ([background-task.js:393-398](../../app/src/lib/background-task.js#L393-L398)), so a device's own synced round carries no server id and its downloaded copy duplicates. **Resolution**: add nullable `datapoints.dataId` (see §3), match/upsert downloaded monitoring rows on it, and **capture `res.data.id` into it on upload**. This is also the mark-and-sweep key (D-15). SQLite still assigns the local PK — no id-space collision.
@@ -519,10 +543,10 @@ sequenceDiagram
     SS->>DB: list assigned monitoring forms (crud-forms, parentId IS NOT NULL)
     loop each monitoring form (form_id)
         SS->>SS: DatapointSyncState.syncingFormId = form_id (progress bar)
-        loop page by page (full set, no cursor)
-            SS->>API: GET monitoring datapoints form_id, page=N
-            API->>API: full set · is_pending=0 · answers via to_key (inline)<br/>no DISTINCT ON, no last_synced_at filter
-            API-->>SS: {data[]: data_id, uuid, form_id, name, last_updated, answers}
+        loop keyset pages (full set, no delta cursor; ?last_id=)
+            SS->>API: GET monitoring datapoints form_id, last_id=prev next
+            API->>API: full set · is_pending=0 · order by -id · answers via to_key (inline)<br/>no DISTINCT ON, no last_synced_at filter
+            API-->>SS: {total, next, data[]: data_id, uuid, form_id, name, last_updated, answers}
             SS->>DB: upsert by dataId (locallyCreated=0, syncedAt=last_updated)<br/>media URL stored in json, queued for Stage B
             SS->>SS: DatapointSyncState.formProgress[form_id] += page
         end

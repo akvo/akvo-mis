@@ -24,6 +24,9 @@ const BuildParamsState = new Store({
   // still be recovered. Off by default: it needs a media permission and puts
   // site photos where any app can read them.
   saveToGallery: 0,
+  // APP-649: download photos/attachments during sync. 1 = on (default), 0 = defer
+  // to a manual "Download now" from the Offline data settings screen.
+  downloadMediaOnSync: 1,
 });
 
 export default BuildParamsState;

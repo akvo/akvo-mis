@@ -58,3 +58,36 @@ describe.each([
     expect(queryByTestId('sync-progress-bar')).toBeTruthy();
   });
 });
+
+describe('FormCard sub-form aggregate badge', () => {
+  beforeEach(() => {
+    act(() => {
+      UIState.update((s) => {
+        s.lang = 'en';
+      });
+    });
+  });
+
+  const withSubForms = (expanded) => (
+    <FormCard
+      variant="home"
+      title="Parent"
+      version="1"
+      subFormCount={2}
+      subSynced={1036}
+      expanded={expanded}
+    />
+  );
+
+  it('shows the aggregate badge on the collapsed header', () => {
+    const { getByTestId } = render(withSubForms(false));
+    expect(getByTestId('subsum-synced')).toBeTruthy();
+  });
+
+  it('hides the aggregate badge once the card is expanded', () => {
+    const { queryByTestId } = render(withSubForms(true));
+    expect(queryByTestId('subsum-synced')).toBeNull();
+    // Expander itself still renders (the sub-form label / chevron remain).
+    expect(queryByTestId('subform-toggle')).toBeTruthy();
+  });
+});

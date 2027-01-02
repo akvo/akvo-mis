@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -146,43 +146,64 @@ const FormDataDetails = ({ navigation, route }) => {
     }
   };
 
-  const { json: formJSON } = selectedForm || {};
+  const formJSON = selectedForm?.json;
 
-  const form = formJSON ? JSON.parse(formJSON) : {};
+  // Parsing the form definition is the heavy step (some forms are ~200 KB).
+  // Memoized so it runs once per form instead of on every Next/Back, retake
+  // or language re-render — that repeated parse of a large form is what made
+  // this screen freeze.
+  const form = useMemo(() => {
+    try {
+      return formJSON ? JSON.parse(formJSON) : {};
+    } catch (error) {
+      Sentry.captureException(error);
+      return {};
+    }
+  }, [formJSON]);
+
   // Skip question groups without any answered question — repeat-suffixed
   // keys (qid-1, qid-2, ...) count for their base question id
-  const answeredQuestionIds = new Set(
-    Object.entries(currentValues)
-      .filter(
-        ([, value]) => value != null && value !== '' && !(Array.isArray(value) && !value.length),
-      )
-      .map(([key]) => key.split('-')[0]),
-  );
-  const questionGroups = (form?.question_group || []).filter((qg) =>
-    qg?.question?.some((q) => answeredQuestionIds.has(`${q.id}`)),
-  );
-  const currentGroup = questionGroups[currentPage] || [];
+  const questionGroups = useMemo(() => {
+    const answeredQuestionIds = new Set(
+      Object.entries(currentValues)
+        .filter(
+          ([, value]) => value != null && value !== '' && !(Array.isArray(value) && !value.length),
+        )
+        .map(([key]) => key.split('-')[0]),
+    );
+    return (form?.question_group || []).filter((qg) =>
+      qg?.question?.some((q) => answeredQuestionIds.has(`${q.id}`)),
+    );
+  }, [form, currentValues]);
+
   const totalPage = questionGroups.length || 0;
-  const questions = currentGroup?.question || [];
-  const numberOfRepeat =
-    Object.entries(currentValues).filter(([key]) => {
-      const [questionID] = key.split('-');
-      return questionID === `${questions?.[0]?.id}`;
-    }).length || 1;
+  // Memoized so it is a stable dependency for the sections useMemo below.
+  const currentGroup = useMemo(
+    () => questionGroups[currentPage] || {},
+    [questionGroups, currentPage],
+  );
 
   // Create sections data for SectionList
-  const sections = Array.from({ length: numberOfRepeat }, (_, i) => ({
-    repeatIndex: i,
-    title: currentGroup?.repeatable
-      ? `${currentGroup?.label || currentGroup?.name} #${i + 1}`
-      : currentGroup?.label || currentGroup?.name,
-    data: questions.map((q, qx) => ({
-      ...q,
-      id: i === 0 ? q.id : `${q.id}-${i}`,
-      keyform: `${i + 1}.${qx + 1}`,
-      answer: currentValues?.[i === 0 ? q.id : `${q.id}-${i}`],
-    })),
-  }));
+  const sections = useMemo(() => {
+    const questions = currentGroup?.question || [];
+    const numberOfRepeat =
+      Object.entries(currentValues).filter(([key]) => {
+        const [questionID] = key.split('-');
+        return questionID === `${questions?.[0]?.id}`;
+      }).length || 1;
+    return Array.from({ length: numberOfRepeat }, (_, i) => ({
+      repeatIndex: i,
+      title: currentGroup?.repeatable
+        ? `${currentGroup?.label || currentGroup?.name} #${i + 1}`
+        : currentGroup?.label || currentGroup?.name,
+      data: questions.map((q, qx) => ({
+        ...q,
+        id: i === 0 ? q.id : `${q.id}-${i}`,
+        keyform: `${i + 1}.${qx + 1}`,
+        answer: currentValues?.[i === 0 ? q.id : `${q.id}-${i}`],
+      })),
+    }));
+  }, [currentGroup, currentValues]);
 
   const renderItem = ({ item: q, index: qIndex }) => {
     const { label, type, source, option, answer } = q;
@@ -205,6 +226,7 @@ const FormDataDetails = ({ navigation, route }) => {
             retakeLabel={trans.buttonReattachFile}
             loadFailedText={trans.photoLoadFailedText}
             tryAgainLabel={trans.buttonTryAgain}
+            serverMissingText={trans.mediaNotOnServerText}
             onRetake={canRetake ? () => handleReattach(q.id, q.rule) : null}
             isRetaking={retakingKey === q.id}
             processingLabel={trans.compressingImage}
@@ -221,6 +243,7 @@ const FormDataDetails = ({ navigation, route }) => {
           reattachLabel={trans.buttonReattachFile}
           openLabel={trans.openFileButton}
           openFailedText={trans.openFileFailedText}
+          serverMissingText={trans.mediaNotOnServerText}
           onReattach={canRetake ? () => handleReattach(q.id, q.rule) : null}
           isReattaching={retakingKey === q.id}
           processingLabel={trans.compressingImage}
@@ -243,6 +266,7 @@ const FormDataDetails = ({ navigation, route }) => {
           galleryLabel={trans.buttonFromGallery}
           loadFailedText={trans.photoLoadFailedText}
           tryAgainLabel={trans.buttonTryAgain}
+          serverMissingText={trans.mediaNotOnServerText}
           onRetake={isPhoto ? () => handleRetake(q.id) : null}
           onPickGallery={isPhoto ? () => handlePickFromGallery(q.id) : null}
           isRetaking={retakingKey === q.id}
@@ -274,15 +298,16 @@ const FormDataDetails = ({ navigation, route }) => {
 
   useEffect(
     () =>
-      navigation.addListener('beforeRemove', (e) => {
-        // Prevent default behavior of leaving the screen
-        e.preventDefault();
-
+      navigation.addListener('beforeRemove', () => {
+        // Reset the detail buffer on the way out, but never block the back.
+        // The old code called preventDefault() unconditionally and only
+        // re-dispatched when currentValues was non-empty; clearing it here then
+        // re-fired beforeRemove with an empty buffer, hit the no-dispatch branch,
+        // and trapped the user on an empty screen with a dead back button.
         if (Object.keys(currentValues).length) {
           FormState.update((s) => {
             s.currentValues = {};
           });
-          navigation.dispatch(e.data.action);
         }
       }),
     [navigation, currentValues],
@@ -321,6 +346,9 @@ const FormDataDetails = ({ navigation, route }) => {
           renderSectionHeader={renderSectionHeader}
           keyExtractor={(item) => item.keyform}
           contentContainerStyle={styles.sectionList}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={7}
         />
       </View>
       <FormDataNavigation

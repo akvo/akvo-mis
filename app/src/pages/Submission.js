@@ -38,6 +38,11 @@ import { QUESTION_TYPES } from '../lib/constants';
 // Direction a sort mode opens on; re-tapping the active mode flips it (APP-586 D-4).
 const DEFAULT_DIR = { name: 'asc', date: 'desc', distance: 'asc' };
 
+// Lazy-render window: show this many rows, growing by the same step as the user
+// scrolls (onEndReached). A long monitoring list used to build and mount every
+// row at once, which froze the screen on open.
+const PAGE_SIZE = 10;
+
 // Pending counts THIS device's own unsynced submissions (locallyCreated = 1). Synced counts
 // EVERY submission that reached the server, including master data downloaded from the platform
 // (v5 feedback: master counts as synced), matching Home's tile semantics.
@@ -115,8 +120,6 @@ const Submission = ({ navigation, route }) => {
   }, [activeForm?.json]);
 
   const annotateRow = useCallback(async (res, statsByUuid) => {
-    const createdAt = moment(res.createdAt).format('DD/MM/YYYY hh:mm A');
-    const syncedAt = res.syncedAt ? moment(res.syncedAt).format('DD/MM/YYYY hh:mm A') : '-';
     // Flag unsynced rows whose local photo files no longer exist — they will never upload
     // until the user retakes the photo.
     let needsRetake = false;
@@ -141,10 +144,10 @@ const Submission = ({ navigation, route }) => {
       }
     }
     const monitoring = statsByUuid?.get(res.uuid);
+    // Raw ISO createdAt/syncedAt pass through via ...res; getMeta formats them at
+    // render for the handful of visible rows only (not all 500+).
     return {
       ...res,
-      createdAt,
-      syncedAt,
       createdTs: toMs(res.createdAt),
       activityTs: activityTimestamp(res, monitoring?.lastSubmissionAt),
       isSynced: !!res.syncedAt,
@@ -227,8 +230,6 @@ const Submission = ({ navigation, route }) => {
         }
         const annotated = rows.map((r) => ({
           ...r,
-          createdAt: moment(r.createdAt).format('DD/MM/YYYY hh:mm A'),
-          syncedAt: r.syncedAt ? moment(r.syncedAt).format('DD/MM/YYYY hh:mm A') : '-',
           createdTs: toMs(r.createdAt),
           // Same "Latest first" key as the All list, so Synced/Pending/Draft sort by the shown
           // date too; child/monitoring rows have no family monitoring timestamp.
@@ -373,6 +374,18 @@ const Submission = ({ navigation, route }) => {
     geoQuestionIds,
     trans.noLocationGroup,
   ]);
+
+  // Lazy window over listData. Reset to the first page whenever the list the
+  // user is looking at changes (status chip, search, sort), then grow by
+  // PAGE_SIZE as they reach the end.
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [statusFilter, search, effectiveSortMode, sortDir]);
+  const pagedData = useMemo(() => listData.slice(0, visibleCount), [listData, visibleCount]);
+  const loadMore = useCallback(() => {
+    setVisibleCount((count) => (count < listData.length ? count + PAGE_SIZE : count));
+  }, [listData.length]);
 
   const goToNewForm = () => {
     FormState.update((s) => {
@@ -538,7 +551,9 @@ const Submission = ({ navigation, route }) => {
 
   // One line under the name: the date, plus the monitoring count on the registration list.
   const getMeta = (item) => {
-    const date = (item.locallyCreated ? item.createdAt : item.syncedAt).split(' ')[0];
+    // Format here (render-time, visible rows only), not in annotateRow over every row.
+    const raw = item.locallyCreated ? item.createdAt : item.syncedAt;
+    const date = raw ? moment(raw).format('DD/MM/YYYY') : '-';
     const created = (item.submitted === 0 ? trans.createdOn : trans.registeredOn).replace(
       '{date}',
       date,
@@ -663,10 +678,15 @@ const Submission = ({ navigation, route }) => {
           )}
           <View style={styles.listSection}>
             <FlatList
-              data={listData}
+              data={pagedData}
               renderItem={renderItem}
               keyExtractor={keyExtractor}
               testID="submission-list"
+              onEndReached={loadMore}
+              onEndReachedThreshold={0.5}
+              initialNumToRender={PAGE_SIZE}
+              maxToRenderPerBatch={PAGE_SIZE}
+              windowSize={7}
               contentContainerStyle={[
                 styles.flatListContent,
                 listData.length === 0 && styles.emptyListContent,

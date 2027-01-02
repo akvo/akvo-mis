@@ -2,12 +2,18 @@ import React from 'react';
 import { render, renderHook, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { useNavigation } from '@react-navigation/native';
 
+import * as FileSystem from 'expo-file-system';
 import LogoutButton from '../LogoutButton';
 import { AuthState, UserState } from '../../store';
 import { cascades, i18n } from '../../lib';
 
 jest.mock('@react-navigation/native');
 jest.mock('expo-sqlite');
+jest.mock('expo-file-system', () => ({
+  documentDirectory: 'file:///mock/',
+  deleteAsync: jest.fn().mockResolvedValue(undefined),
+  getInfoAsync: jest.fn(),
+}));
 jest.mock('../../lib', () => ({
   cascades: {
     dropFiles: jest.fn(async () => ['file.sqlite', 'file.sqlite-journal']),
@@ -103,6 +109,14 @@ describe('LogoutButton', () => {
       const { result: navigationRef } = renderHook(() => useNavigation());
       const navigation = navigationRef.current;
       expect(navigation.navigate).toHaveBeenCalledWith('GetStarted');
+
+      // Downloaded + captured media dirs are wiped so nothing orphans.
+      expect(FileSystem.deleteAsync).toHaveBeenCalledWith('file:///mock/images', {
+        idempotent: true,
+      });
+      expect(FileSystem.deleteAsync).toHaveBeenCalledWith('file:///mock/attachments', {
+        idempotent: true,
+      });
     });
   });
 });

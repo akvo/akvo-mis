@@ -19,6 +19,8 @@ import {
   markFormGeometryComplete,
   markFormGeometryReady,
 } from './geometry-index-writer';
+import { downloadDatapointMedia, runExclusive, syncMonitoringDatapoints } from './sync-monitoring';
+import { autoMediaDownloadAllowed, syncAllowedNow } from './media-gate';
 import notification from './notification';
 import cascades from './cascades';
 import crudJobs from '../database/crud/crud-jobs';
@@ -218,6 +220,10 @@ const handleOnUploadFiles = async (
       type: fileType,
     });
     return api.post(apiURL, formData, {
+      // A photo/attachment can be several MB; on a slow link the 30s default
+      // (see api.js config) would abort a legitimately-in-progress upload.
+      // ponytail: 2 min per file; raise only if real-world uploads need longer.
+      timeout: 120000,
       headers: {
         Accept: 'application/json',
         'Content-Type': 'multipart/form-data',
@@ -395,7 +401,9 @@ const processBatch = async (
         // Persist the server file paths locally so previews keep working
         // after the uploaded local copies are removed below
         await crudDataPoints.updateJson(db, d.id, answerValues);
-        await crudDataPoints.markSynced(db, d.id);
+        // Capture the server FormData.id so a device's own monitoring round is
+        // reconciled with the copy it later downloads, not duplicated (APP-631).
+        await crudDataPoints.markSynced(db, d.id, res.data?.id);
         // Uploaded local copies are no longer needed — free the storage
         const uploadedForThis = [...photos, ...attachments].filter((f) => f?.dataID === d.id);
         await Promise.all(
@@ -444,6 +452,11 @@ const processBatch = async (
 const syncFormSubmission = async (db, activeJob = {}) => {
   const { isConnected } = await Network.getNetworkStateAsync();
   if (!isConnected) {
+    return BackgroundTask.BackgroundTaskResult.Success;
+  }
+  // Whole-sync Wi-Fi gate (APP-649): don't upload over cellular when the user asked
+  // to sync on Wi-Fi only. The OS tick is a safety net, not an excuse to spend data.
+  if (!(await syncAllowedNow(db))) {
     return BackgroundTask.BackgroundTaskResult.Success;
   }
   try {
@@ -558,9 +571,18 @@ export const defineSyncFormVersionTask = () =>
  */
 const syncDatapointsBackground = async () => {
   const db = await openDatabase();
+  let session;
+  // Whole-sync Wi-Fi gate (APP-649): when "Sync Wi-Fi only" is on and the device is
+  // on cellular, neither the registration download (try) nor the monitoring pull
+  // (finally) runs. Computed once; the finally checks it too since it runs regardless.
+  let allowed = false;
   try {
-    const session = await crudUsers.getActiveUser(db);
+    allowed = await syncAllowedNow(db);
+    session = await crudUsers.getActiveUser(db);
     if (!session?.token) {
+      return;
+    }
+    if (!allowed) {
       return;
     }
     api.setToken(session.token);
@@ -708,6 +730,43 @@ const syncDatapointsBackground = async () => {
   } catch (err) {
     Sentry.captureException(err);
   } finally {
+    // APP-649: make the OS background tick the safety net for the WHOLE monitoring
+    // pipeline, independent of the registration-sync job above (which returns early
+    // in the steady state). The foreground path (SyncService) is the only other
+    // place these run, so without this both stages stop the moment the app is
+    // backgrounded or goes offline mid-batch. Each ~15-min tick advances whatever
+    // is left; the pipeline is resumable + idempotent, so progress survives app
+    // restarts and offline gaps. Each stage is isolated so one failing never fails
+    // the task or blocks the other.
+    // ponytail: Stage A re-pulls a form from scratch if a tick is killed mid-form
+    //   (monitoring has no page cursor) — fine at a 15-min cadence; add a per-form
+    //   resume cursor only if large forms prove too slow to finish in one tick.
+    if (session?.token && allowed) {
+      api.setToken(session.token);
+      // Whole pipeline under the shared lock so a background tick never drains
+      // the same rows as a foreground sync or a "Download now" running at the
+      // same time (they would collide on temp files and double-count work).
+      await runExclusive(async () => {
+        // Stage A: monitoring datapoint JSON. Reached only when `allowed` (the
+        // whole-sync Wi-Fi gate) holds; not additionally gated by the media setting.
+        try {
+          await syncMonitoringDatapoints(db, session.id);
+        } catch (err) {
+          Sentry.captureException(err);
+        }
+        // Stage B: photos/attachments. Automatic, so it honors both the Offline
+        // data toggle and the Wi-Fi-only preference — media is the heavy part of a
+        // sync, and the background net must not pull it behind the user's back or
+        // over cellular. The manual "Download now" bypasses this gate.
+        try {
+          if (await autoMediaDownloadAllowed(db)) {
+            await downloadDatapointMedia(db, session.id);
+          }
+        } catch (err) {
+          Sentry.captureException(err);
+        }
+      });
+    }
     await db.closeAsync();
   }
 };

@@ -252,7 +252,9 @@ exports[`FormDataDetails should match with snapshot 1`] = `
       }
       getItem={[Function]}
       getItemCount={[Function]}
+      initialNumToRender={8}
       keyExtractor={[Function]}
+      maxToRenderPerBatch={8}
       onContentSizeChange={[Function]}
       onLayout={[Function]}
       onMomentumScrollBegin={[Function]}
@@ -267,6 +269,7 @@ exports[`FormDataDetails should match with snapshot 1`] = `
           0,
         ]
       }
+      windowSize={7}
     >
       <View>
         <View

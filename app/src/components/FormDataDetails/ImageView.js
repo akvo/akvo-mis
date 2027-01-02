@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { Image, Button } from '@rneui/themed';
 import { api } from '../../lib';
+import { isMissingMedia, isRemoteMedia, resolveLocalMedia } from '../../lib/media-path';
 import useTheme from '../../lib/theme';
 import getStyles from './styles';
 
@@ -27,6 +28,7 @@ const ImageView = ({
   galleryLabel = '',
   loadFailedText = '',
   tryAgainLabel = '',
+  serverMissingText = '',
   isRetaking = false,
   processingLabel = '',
 }) => {
@@ -42,29 +44,82 @@ const ImageView = ({
   const [failedUri, setFailedUri] = useState(null);
   // Bumping this remounts the Image, which is what makes "Try again" re-request it
   const [reloadKey, setReloadKey] = useState(0);
-  const imageURL = toImageURL(uri);
-  // Repair only makes sense for local files pending upload, not remote images
+  // A downloaded photo lives at a deterministic local path. Resolve the answer to
+  // that file when it exists so it renders OFFLINE even if the stored answer
+  // still holds the remote http URL (APP-649). A remote uri starts unresolved so
+  // we never flash a doomed network request while offline; a local uri renders at
+  // once, keeping behaviour (and the existing tests) unchanged.
+  const [resolvedUri, setResolvedUri] = useState(() => (isRemoteMedia(uri) ? null : uri));
+  const [resolving, setResolving] = useState(() => isRemoteMedia(uri));
+
+  useEffect(() => {
+    let active = true;
+    if (!isRemoteMedia(uri)) {
+      setResolvedUri(uri);
+      setResolving(false);
+      return () => {
+        active = false;
+      };
+    }
+    setResolving(true);
+    resolveLocalMedia(uri)
+      .then((resolved) => {
+        if (active) {
+          setResolvedUri(resolved);
+          setResolving(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setResolvedUri(uri);
+          setResolving(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [uri]);
+
+  const imageURL = toImageURL(resolvedUri);
+  // Repair only makes sense for an answer that is itself a local file pending
+  // upload — judged on the original answer, not a resolved download cache.
   const isLocalFile = !!uri?.startsWith('file://');
   const showRetake = !!onRetake && isLocalFile;
   const showGallery = !!onPickGallery && isLocalFile;
-  const loadFailed = !!uri && failedUri === uri;
+  const loadFailed = !!resolvedUri && failedUri === resolvedUri;
 
   const handleRetry = () => {
     setFailedUri(null);
     setReloadKey((k) => k + 1);
   };
 
-  let content = (
+  // The server returned 404/410 for this file (APP-649): it is gone, not a
+  // connectivity blip, so show a plain "not on server" note and no Try again.
+  const isServerMissing = isMissingMedia(uri);
+
+  let content = isServerMissing ? (
+    <Text style={styles.missingText} testID={`${imageTestID}-server-missing`}>
+      {serverMissingText}
+    </Text>
+  ) : (
     // Keyed on the uri too, so a replacement photo is fetched fresh rather than
     // served from the cached decode of the previous one
     <Image
-      key={`${uri}-${reloadKey}`}
+      key={`${resolvedUri}-${reloadKey}`}
       source={{ uri: imageURL }}
       testID={imageTestID}
       style={styles.image}
-      onError={() => setFailedUri(uri)}
+      onError={() => setFailedUri(resolvedUri)}
     />
   );
+  if (resolving) {
+    // Checking the disk for the local copy — brief, and only for remote uris.
+    content = (
+      <View style={styles.processingContainer} testID={`${imageTestID}-resolving`}>
+        <ActivityIndicator size="small" color="dodgerblue" />
+      </View>
+    );
+  }
   if (loadFailed) {
     content = isLocalFile ? (
       <View>

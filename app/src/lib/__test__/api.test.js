@@ -39,6 +39,15 @@ describe('API module', () => {
     expect(result.data).toEqual(response.data);
   });
 
+  it('lets a POST override the default timeout (e.g. slow file uploads)', async () => {
+    axios.mockResolvedValueOnce({ data: {} });
+    await api.post('/files', { blob: true }, { timeout: 120000 });
+
+    expect(axios).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/files', method: 'POST', timeout: 120000 }),
+    );
+  });
+
   it('should make a PUT request with the correct URL, data, and config', async () => {
     const url = '/users/1';
     const data = { name: 'John Doe', email: 'john@example.com' };

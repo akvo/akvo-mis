@@ -276,4 +276,150 @@ describe('Homepage', () => {
 
     expect(DatapointSyncState.getRawState().inProgress).toBeFalsy();
   });
+
+  // APP-649 — the button stays disabled for the WHOLE sequence. `inProgress` is
+  // cleared when registration finishes, but monitoring is still downloading, so
+  // the button must track `syncing` (owned start→finally) and not re-enable here.
+  it('disables the sync button while syncing even after inProgress clears', async () => {
+    act(() => {
+      UserState.update((s) => {
+        s.id = 1;
+        s.syncWifiOnly = 0;
+      });
+      UIState.update((s) => {
+        s.online = true;
+      });
+      DatapointSyncState.update((s) => {
+        s.syncing = true;
+        s.inProgress = false;
+      });
+    });
+
+    const { getByTestId } = render(<HomePage navigation={mockNavigation} />);
+
+    await waitFor(() => {
+      expect(getByTestId('home-sync-button').props.accessibilityState.disabled).toBe(true);
+    });
+    expect(getByTestId('home-sync-spinner')).toBeDefined();
+
+    act(() => {
+      DatapointSyncState.update((s) => {
+        s.syncing = false;
+      });
+    });
+  });
+
+  // APP-649 — Home polls getUserForms every 3s while a sync runs so monitoring
+  // inserts show live. Guard the interval against leaking: scheduled ONLY while
+  // syncing, and cleared on both unmount and sync-end.
+  describe('sync progress polling', () => {
+    const POLL_MS = 3000;
+
+    // Returns the fake-timer id of OUR 3s poll (ignores any unrelated timers).
+    const pollIntervalId = (setSpy) => {
+      const idx = setSpy.mock.calls.findIndex(([, delay]) => delay === POLL_MS);
+      return idx === -1 ? undefined : setSpy.mock.results[idx].value;
+    };
+
+    let setSpy;
+    let clearSpy;
+
+    beforeEach(() => {
+      // Real timers (the mode the rest of this suite uses): the poll's 3s interval
+      // never fires inside a ms-fast test, and we drive its callback via the spy,
+      // so no fake-timer advance is needed — and none of the fake-timer/RNTL-cleanup
+      // hang. The spies alone prove schedule/clear.
+      setSpy = jest.spyOn(global, 'setInterval');
+      clearSpy = jest.spyOn(global, 'clearInterval');
+      crudForms.selectLatestFormVersion.mockClear();
+      act(() => {
+        UserState.update((s) => {
+          s.id = 1;
+          s.syncWifiOnly = 0;
+        });
+        UIState.update((s) => {
+          s.online = true;
+        });
+        DatapointSyncState.update((s) => {
+          s.syncing = false;
+          s.inProgress = false;
+        });
+      });
+    });
+
+    afterEach(() => {
+      act(() => {
+        DatapointSyncState.update((s) => {
+          s.syncing = false;
+        });
+      });
+      setSpy.mockRestore();
+      clearSpy.mockRestore();
+    });
+
+    it('schedules the 3s poll only while a sync is running', () => {
+      render(<HomePage navigation={mockNavigation} />);
+      expect(pollIntervalId(setSpy)).toBeUndefined();
+
+      act(() => {
+        DatapointSyncState.update((s) => {
+          s.syncing = true;
+        });
+      });
+      expect(pollIntervalId(setSpy)).toBeDefined();
+    });
+
+    it('clears the poll on unmount (no leaked interval)', () => {
+      act(() => {
+        DatapointSyncState.update((s) => {
+          s.syncing = true;
+        });
+      });
+      const { unmount } = render(<HomePage navigation={mockNavigation} />);
+      const id = pollIntervalId(setSpy);
+      expect(id).toBeDefined();
+
+      unmount();
+      expect(clearSpy).toHaveBeenCalledWith(id);
+    });
+
+    it('clears the poll when the sync ends', () => {
+      act(() => {
+        DatapointSyncState.update((s) => {
+          s.syncing = true;
+        });
+      });
+      render(<HomePage navigation={mockNavigation} />);
+      const id = pollIntervalId(setSpy);
+      expect(id).toBeDefined();
+
+      act(() => {
+        DatapointSyncState.update((s) => {
+          s.syncing = false;
+        });
+      });
+      expect(clearSpy).toHaveBeenCalledWith(id);
+    });
+
+    it('re-runs the form refresh on each poll tick while syncing', () => {
+      act(() => {
+        DatapointSyncState.update((s) => {
+          s.syncing = true;
+        });
+      });
+      render(<HomePage navigation={mockNavigation} />);
+      // Drive the interval callback directly — no real/fake timer advance needed,
+      // which keeps the test off the flaky fake-timer + RNTL-cleanup path.
+      const idx = setSpy.mock.calls.findIndex(([, delay]) => delay === POLL_MS);
+      const tick = setSpy.mock.calls[idx][0];
+      crudForms.selectLatestFormVersion.mockClear();
+
+      act(() => {
+        tick();
+        tick();
+        tick();
+      });
+      expect(crudForms.selectLatestFormVersion).toHaveBeenCalledTimes(3);
+    });
+  });
 });

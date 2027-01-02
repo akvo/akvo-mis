@@ -19,6 +19,8 @@ import {
   geometryIndexNeedsFullPull,
   recordGeometryTotal,
 } from '../lib/sync-datapoints';
+import { runMonitoringDownload } from '../lib/foreground-download';
+import { syncAllowedNow } from '../lib/media-gate';
 import {
   jobStatus,
   MAX_ATTEMPT,
@@ -40,7 +42,6 @@ const SyncService = () => {
   const onSyncLockRef = useRef(false);
   const onSyncDirtyRef = useRef(false);
   const syncFailureCount = useRef(0);
-
   const onSync = useCallback(async () => {
     if (onSyncLockRef.current) {
       // A trigger (instant submit / interval tick) arrived mid-run. Record it so
@@ -513,6 +514,20 @@ const SyncService = () => {
     }
   }, [db]);
 
+  // Phase 3 (APP-631 / APP-649): full monitoring datapoint sync (Stage A) + offline
+  // photos (Stage B), run INSIDE a foreground service so the download survives the
+  // user backgrounding the app (pressing Home). runMonitoringDownload owns the
+  // progress updates, the media-setting gate and the cleanup; it is awaited so
+  // `syncing` stays true for the whole pull. Any failure is swallowed to Sentry so
+  // it never fails the sequence or the geometry phase.
+  const onSyncMonitoring = useCallback(async () => {
+    try {
+      await runMonitoringDownload(db, userId);
+    } catch (error) {
+      Sentry.captureException(error);
+    }
+  }, [db, userId]);
+
   const runSyncSequence = useCallback(async () => {
     if (syncLockRef.current) {
       return;
@@ -520,9 +535,19 @@ const SyncService = () => {
     syncLockRef.current = true;
 
     try {
-      // Prevent premature success statusBar from syncFormSubmission
+      // Whole-sync Wi-Fi gate (APP-649): on cellular with "Sync Wi-Fi only" on,
+      // withhold every phase (upload, download, monitoring, media) and DO NOT paint
+      // a success status — the manual path (Home) surfaces the "connect to Wi-Fi"
+      // message; this guards the automatic trigger (sync-datapoints `added`).
+      if (!(await syncAllowedNow(db))) {
+        return;
+      }
+      // Prevent premature success statusBar from syncFormSubmission. `syncing`
+      // spans the whole sequence (cleared only in finally); `inProgress` is a
+      // per-phase flag that Phase 2 clears before the monitoring pull.
       DatapointSyncState.update((s) => {
         s.inProgress = true;
+        s.syncing = true;
       });
 
       // Phase 1: Upload submitted datapoints
@@ -555,6 +580,21 @@ const SyncService = () => {
         Sentry.captureException(error);
       }
 
+      // Phase 3: Download monitoring datapoints (full sync) + photos (APP-631)
+      UIState.update((s) => {
+        s.statusBar = {
+          type: SYNC_STATUS.on_progress,
+          bgColor: '#2563eb',
+          icon: 'cloud-download',
+          syncPhase: 'downloading',
+        };
+      });
+      try {
+        await onSyncMonitoring();
+      } catch (error) {
+        Sentry.captureException(error);
+      }
+
       // Uploaded photos are deleted on success, so this is the moment a low-storage
       // warning can legitimately stand down — and what makes "sync now to free
       // space" visibly true rather than just advice.
@@ -572,8 +612,13 @@ const SyncService = () => {
       });
     } finally {
       syncLockRef.current = false;
+      // Always clears, even if a phase threw — so the button can never strand
+      // in the "syncing" state (fixes the stuck spinner on a second tap).
+      DatapointSyncState.update((s) => {
+        s.syncing = false;
+      });
     }
-  }, [onSync, onSyncDataPoint]);
+  }, [db, onSync, onSyncDataPoint, onSyncMonitoring]);
 
   useEffect(() => {
     const unsubsDataSync = DatapointSyncState.subscribe(

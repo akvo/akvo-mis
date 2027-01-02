@@ -1,7 +1,8 @@
-import moment from 'moment';
-
+// Native Date, not moment: this runs once per row for the list sort key, and
+// moment's parse was ~5 calls/row — the main cost of opening a 500+ row list.
+// DB timestamps are ISO 8601, which Date parses reliably.
 export const toMs = (x) => {
-  const ms = x ? moment(x).valueOf() : 0;
+  const ms = x ? new Date(x).getTime() : 0;
   return Number.isNaN(ms) ? 0 : ms;
 };
 

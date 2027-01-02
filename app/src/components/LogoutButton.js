@@ -3,8 +3,11 @@ import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { Button } from '@rneui/themed';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
+import * as FileSystem from 'expo-file-system';
+import BackgroundService from 'react-native-background-actions';
 import { AuthState, UserState, FormState, UIState, DatapointSyncState } from '../store';
 import { api, cascades, i18n } from '../lib';
+import { requestCancel, whenIdle } from '../lib/sync-monitoring';
 import { openDatabase } from '../database';
 import sql from '../database/sql';
 import useTheme from '../lib/theme';
@@ -24,6 +27,22 @@ const LogoutButton = () => {
 
   const handleYesPress = async () => {
     setLoading(true);
+    // Tear the monitoring pipeline down BEFORE touching the database. It writes
+    // to the datapoints table and the media dirs; if it is still running when we
+    // truncate, drop files and close the DB below, it writes through a closed
+    // handle (Sentry noise) and recreates images/attachments for the next user.
+    //   1. requestCancel() flags the in-flight run so Stage A/B stop at the next
+    //      form / media row instead of continuing the whole pull.
+    //   2. stop() removes the foreground service + notification and clears
+    //      isRunning(), so the next user's first download is not skipped by
+    //      runMonitoringDownload's guard. It does NOT cancel/await the JS task.
+    //   3. whenIdle() awaits that JS task so its last write lands BEFORE we
+    //      truncate — no write ever races the teardown.
+    requestCancel();
+    if (BackgroundService.isRunning()) {
+      await BackgroundService.stop().catch(() => null);
+    }
+    await whenIdle();
     const db = await openDatabase();
     const tables = [
       'sessions',
@@ -72,6 +91,16 @@ const LogoutButton = () => {
     });
 
     await cascades.dropFiles();
+    // Truncating datapoints orphans every downloaded and user-captured photo
+    // or attachment (both live in these two dirs), so wipe them wholesale —
+    // otherwise media accumulates across logins. Mirrors cascades.dropFiles().
+    await Promise.all(
+      ['images', 'attachments'].map((sub) =>
+        FileSystem.deleteAsync(`${FileSystem.documentDirectory}${sub}`, {
+          idempotent: true,
+        }).catch(() => null),
+      ),
+    );
     await db.closeAsync();
     api.setToken(null);
 
